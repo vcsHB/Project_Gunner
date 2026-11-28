@@ -90,7 +90,7 @@ UI는 적재함을 직접 부르지 않고 적재함도 UI를 부르지 않습�
 | 씬 | 있는 것 |
 |---|---|
 | `GarrisonScene` (Build 0) | 필드 씬의 사본에서 적·터렛·`EnemyManager`·`RunController`·착지 불가 지역을 뺀 것. 배경색만 다르다. **출격구** `SortieGate` |
-| `IngameScene` (Build 1) | 필드. **임시 귀환문** `ReturnGate_Temp` — 탈출 지점이 생기면 지운다 |
+| `IngameScene` (Build 1) | 필드. **탈출 지점** `ExtractionZone` (0, 28) |
 
 **바꾸는 곳은 `SceneFlow` 하나.** `Sortie()`(기체 들고 필드로) / `ReturnToGarrison(withMecha)`(탈출 = true, 부서짐 = false). 문은 `SceneGate`(IInteractable, E).
 
@@ -104,7 +104,20 @@ UI는 적재함을 직접 부르지 않고 적재함도 UI를 부르지 않습�
 
 **헷갈리기 쉬운 것** — 필드에서 죽어 새 판이 되면 레지스트리가 비워지며 인스턴스 번호가 1부터 다시 시작한다(남길 것이 없을 때). 들고 온 코어와 새 코어의 번호가 같아 보여도 다른 개체다.
 
-**아직** — 필드에서 죽으면 지금처럼 필드에서 새 판(`RunController`)이다. 죽음 → 결과 → 주둔지(기체 없이)는 탈출·결과 단계에서 바꾼다. 주둔지에서 장비 잠금은 아직 걸려 있다(보조 드론 단계).
+**아직** — 주둔지에서 장비 잠금은 걸려 있다(보조 드론 단계). 기체 없이 돌아오면 주둔지 기체가 기본 구성(무료)을 입는다 — 조립기 단계에서 조립 화면으로 바뀐다.
+
+## 판의 끝 — 탈출 / 파괴 → 결과 → 주둔지 (2026-11-27)
+
+| | 어떻게 | 기체 | 결과 화면 목록 |
+|---|---|---|---|
+| **탈출** | `ExtractionZone` 안에서 버틴다 — 반경 3, 8초. **맞아도 끊기지 않는다.** 나가면 멈추고 돌아오면 이어서. 떠 있어도 찬다 | 들고 온다(손상·적재함 그대로) | 들고 나온 적재함 |
+| **파괴** | `RunController` — 부서지고 3초(사망 연출) 뒤 | 잃는다. **안전 슬롯은 창고로** | 잃은 것(파츠·적재함) + 창고로 옮긴 것 |
+
+- 결과는 떠나는 순간 `PlayerPilot.LeaveScene(carry, recordResult)`가 `Profile.LastResult`(`RunResult`)에 적는다 — 필드 → 주둔지 이동일 때만(`SceneFlow`가 판단). 스택을 복사한 표시용이다
+- 주둔지의 `PanelRunResult`(GameCanvas 맨 위)가 `Start`에서 보고 뜬다. 클릭·ESC로 닫으면 결과를 비운다. 게임플레이 입력을 막는다
+- HUD `PartExtractionStatus`(필드 GameCanvas 위쪽) — 안이면 "탈출 중 N% — M초", 나갔으면 "탈출 중단 N%"
+- `RunController._returnToGarrisonOnDeath` 끄면 예전처럼 필드 새 판(필드 씬만 시험할 때). 주둔지 씬이 빌드에 없어도 새 판
+- 지점은 지금 이 화면의 기체 하나만 본다. 파티 탈출은 멀티 때
 
 ## 안전 슬롯
 

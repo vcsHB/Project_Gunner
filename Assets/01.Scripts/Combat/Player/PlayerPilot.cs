@@ -171,12 +171,42 @@ public class PlayerPilot : MonoBehaviour
 
     /// <summary>
     /// 씬을 떠난다. <paramref name="carryMecha"/>면 탄 기체를 기록으로 적어 들고 간다 — 기체 오브젝트는 씬과 함께 사라진다.
-    /// 아니면(부서짐) 기체를 잃는다. 기체를 비우지 않는다 — 비우면 적재 칸이 줄며 넘친 짐이 바닥에 떨어진다. 기록이 같은 스택을 들고 있어도 기체가 곧 사라지니 괜찮다.
+    /// 아니면(부서짐) 기체를 잃는다 — <b>안전 슬롯만 창고로 옮긴다.</b>
+    /// 기체를 비우지 않는다 — 비우면 적재 칸이 줄며 넘친 짐이 바닥에 떨어진다. 기록이 같은 스택을 들고 있어도 기체가 곧 사라지니 괜찮다.
     /// </summary>
-    public void LeaveScene(bool carryMecha)
+    /// <param name="recordResult">판이 끝나는 이동(필드 → 주둔지)이면 결과를 적는다. 주둔지의 결과 화면이 읽는다.</param>
+    public void LeaveScene(bool carryMecha, bool recordResult = false)
     {
-        Profile.Sortie = carryMecha && Mecha != null && !Mecha.IsDead ? MechaRecord.Capture(Mecha) : null;
+        bool carried = carryMecha && Mecha != null && !Mecha.IsDead;
+
+        if (recordResult)
+            Profile.LastResult = RunResult.Capture(Mecha, carried, Time.timeSinceLevelLoad);
+
+        Profile.Sortie = carried ? MechaRecord.Capture(Mecha) : null;
+
+        if (!carried && Mecha != null)
+            MoveSafeSlotToStorage(Mecha);
+
         Disembark();
+    }
+
+    // 비상탈출해도 안전 슬롯은 남는다 — 기체가 사라지니 창고로. 창고가 차면 잃는다(경고).
+    private void MoveSafeSlotToStorage(Player mecha)
+    {
+        InventoryController inventory = mecha.GetCompo<InventoryController>();
+        Inventory safe = inventory != null ? inventory.SafeSlot : null;
+        if (safe == null) return;
+
+        for (int i = 0; i < safe.Capacity; i++)
+        {
+            ItemStack stack = safe[i];
+            if (stack.IsEmpty) continue;
+
+            if (!Profile.Storage.AddStack(stack))
+                Debug.LogWarning($"[PlayerPilot] 창고가 차서 안전 슬롯의 아이템 {stack.itemId}을 잃었습니다.", this);
+        }
+
+        safe.Clear();
     }
 
     private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)

@@ -1,0 +1,68 @@
+using TMPro;
+using UnityEngine;
+
+/// <summary>
+/// 탈출 진행 표시. 탈출 지점 안에 있거나 진행도가 조금이라도 찼으면 화면 위쪽에 한 줄 띄운다.
+/// 진행도는 <see cref="ExtractionZone"/>이 들고, 여기는 읽기만 한다. 씬에 지점이 여럿이면 진행도가 가장 높은 것.
+/// </summary>
+public class PartExtractionStatus : MonoBehaviour
+{
+    [SerializeField] private TextMeshProUGUI _text;
+
+    [SerializeField] private string _insideKey = "ui.extract.inside";
+    [Tooltip("{0} = 퍼센트, {1} = 남은 초(올림).")]
+    [SerializeField] private string _insideFallback = "탈출 중 {0}% — {1}초";
+
+    [SerializeField] private string _pausedKey = "ui.extract.paused";
+    [SerializeField] private string _pausedFallback = "탈출 중단 {0}% — 탈출 지점으로 돌아가세요";
+
+    private int _lastPercent = -1;
+    private bool _lastInside;
+    private int _lastSeconds = -1;
+
+    private void Awake()
+    {
+        if (_text == null) _text = GetComponentInChildren<TextMeshProUGUI>(true);
+        SetVisible(false);
+    }
+
+    private void Update()
+    {
+        ExtractionZone zone = PickZone();
+        bool show = zone != null && (zone.IsInside || zone.Progress > 0f);
+
+        SetVisible(show);
+        if (!show) return;
+
+        int percent = Mathf.FloorToInt(zone.Progress * 100f);
+        int seconds = Mathf.CeilToInt(zone.Remaining);
+        if (percent == _lastPercent && seconds == _lastSeconds && zone.IsInside == _lastInside) return;
+
+        _lastPercent = percent;
+        _lastSeconds = seconds;
+        _lastInside = zone.IsInside;
+
+        _text.text = zone.IsInside
+            ? Localization.Format(_insideKey, _insideFallback, percent, seconds)
+            : Localization.Format(_pausedKey, _pausedFallback, percent);
+    }
+
+    private static ExtractionZone PickZone()
+    {
+        ExtractionZone best = null;
+
+        for (int i = 0; i < ExtractionZone.All.Count; i++)
+        {
+            ExtractionZone zone = ExtractionZone.All[i];
+            if (best == null || zone.IsInside && !best.IsInside || zone.Progress > best.Progress) best = zone;
+        }
+
+        return best;
+    }
+
+    private void SetVisible(bool visible)
+    {
+        if (_text != null && _text.gameObject.activeSelf != visible)
+            _text.gameObject.SetActive(visible);
+    }
+}

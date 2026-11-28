@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 한 판의 끝과 새 판. <b>죽음 → (연출) → 새 판</b>을 이끈다. 씬에 하나(Managers 아래).
+/// 한 판의 끝. <b>죽음 → (연출) → 주둔지</b>(<see cref="SceneFlow.ReturnToGarrison"/>, 2026-11-27)를 이끈다. 필드 씬에 하나(Managers 아래).
+/// 주둔지로 못 가면(<see cref="_returnToGarrisonOnDeath"/> 끔) 예전처럼 그 자리에서 새 판.
 ///
 /// <b>기체가 부서지면 비상탈출한다</b> — 기체(장착 파츠)도 적재함도 전부 잃는다. 안전 슬롯(<see cref="InventoryController.SafeSlot"/>)만 남는다.
 /// 잃는 순간은 <b>새 판이 시작될 때</b>다. 죽은 직후에는 기체가 잔해로 남아 보여야 해서(사망 연출) 바로 걷어내지 않는다.
@@ -25,6 +26,9 @@ public class RunController : MonoBehaviour
 
     [Tooltip("죽고 나서 새 판이 시작되기까지(초). 사망 연출이 도는 시간이다.")]
     [SerializeField, Min(0f)] private float _respawnDelay = 3f;
+
+    [Tooltip("죽으면 주둔지로 돌아간다(결과 화면 → 기체 없이). 끄면 예전처럼 필드에서 새 판 — 필드 씬만 따로 시험할 때.")]
+    [SerializeField] private bool _returnToGarrisonOnDeath = true;
 
     [Tooltip("되살아날 자리. 비우면 시작할 때 플레이어가 서 있던 자리.")]
     [SerializeField] private Transform _spawnPoint;
@@ -82,6 +86,14 @@ public class RunController : MonoBehaviour
         if (_respawnTimer > 0f) return;
 
         _respawnTimer = -1f;
+
+        // 비상탈출 — 기체와 적재물을 잃고 주둔지로. 주둔지 씬이 빌드에 없으면(필드만 여는 시험) 그 자리에서 새 판.
+        if (_returnToGarrisonOnDeath && Application.CanStreamedLevelBeLoaded(SceneFlow.GarrisonScene))
+        {
+            SceneFlow.ReturnToGarrison(withMecha: false);
+            return;
+        }
+
         StartNewRun();
     }
 

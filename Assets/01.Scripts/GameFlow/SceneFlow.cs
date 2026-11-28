@@ -50,16 +50,18 @@ public static class SceneFlow
             return;
         }
 
-        LeaveAll(carryMecha);
+        // 필드 → 주둔지는 판이 끝나는 이동이다. 결과를 적는다.
+        bool endsRun = scene == GarrisonScene && !IsInGarrison;
+        LeaveAll(carryMecha, endsRun);
 
         IsLoading = true;
         SceneManager.LoadScene(scene);
     }
 
-    private static void LeaveAll(bool carryMecha)
+    private static void LeaveAll(bool carryMecha, bool endsRun)
     {
         for (int i = 0; i < PlayerPilot.All.Count; i++)
-            PlayerPilot.All[i].LeaveScene(carryMecha);
+            PlayerPilot.All[i].LeaveScene(carryMecha, endsRun);
     }
 
     private static void HandleSceneLoaded(Scene scene, LoadSceneMode mode) => IsLoading = false;

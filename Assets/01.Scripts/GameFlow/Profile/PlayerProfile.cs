@@ -25,6 +25,9 @@ public class PlayerProfile
     /// <summary>씬을 건너는 중인 탄 기체. 없으면 null.</summary>
     public MechaRecord Sortie { get; set; }
 
+    /// <summary>지난 판의 결과. 주둔지 결과 화면이 한 번 보여 주고 비운다.</summary>
+    public RunResult LastResult { get; set; }
+
     /// <summary>이 프로필이 붙잡고 있는 아이템 인스턴스. 새 판에 레지스트리를 비울 때 남긴다.</summary>
     public void CollectInstanceIds(ICollection<uint> into)
     {
