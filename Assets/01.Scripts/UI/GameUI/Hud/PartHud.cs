@@ -16,16 +16,13 @@ public class PartHud : MonoBehaviour
 
     public Player Player { get; private set; }
 
+    private CanvasGroup _group;
+
     // Awake가 아니라 Start에서 붙인다. Agent의 컴포넌트 초기화가 Awake에서 끝나기 때문이다.
     private void Start()
     {
         if (Player == null)
-        {
             Bind(PlayerPilot.LocalMecha);
-
-            if (Player == null)
-                Debug.LogWarning("[HUD] 탄 기체가 없습니다(PlayerPilot).", this);
-        }
 
         // 갈아타면 다시 붙는다. 내렸으면(null) 조각들도 떨어진다.
         PlayerPilot.OnLocalMechaChangedEvent += Bind;
@@ -36,6 +33,11 @@ public class PartHud : MonoBehaviour
     public void Bind(Player player)
     {
         Player = player;
+
+        // 탄 기체가 없으면(조립 전) HUD를 숨긴다 — 빈 게이지가 기본값을 보여 준다.
+        if (_group == null) _group = GetComponent<CanvasGroup>();
+        if (_group == null) _group = gameObject.AddComponent<CanvasGroup>();
+        _group.alpha = player != null ? 1f : 0f;
 
         if (_partPlayerStatus != null)
             _partPlayerStatus.Bind(player);

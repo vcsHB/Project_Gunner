@@ -18,11 +18,15 @@ public class SectionPlayerInventory : MonoBehaviour
     // UIInventory는 스스로 붙으므로 여기서는 장착 칸만 챙긴다.
     private void Start()
     {
-        Player player = PlayerPilot.LocalMecha;
-        if (player == null) return;
+        // 갈아타면 새 기체의 장비·안전 슬롯으로. 내렸으면 빈 칸.
+        PlayerPilot.OnLocalMechaChangedEvent += BindMecha;
+        BindMecha(PlayerPilot.LocalMecha);
+    }
 
-        Bind(player.GetCompo<EquipmentController>());
-        BindSafeSlot(player.GetCompo<InventoryController>());
+    private void BindMecha(Player player)
+    {
+        Bind(player != null ? player.GetCompo<EquipmentController>() : null);
+        BindSafeSlot(player != null ? player.GetCompo<InventoryController>() : null);
     }
 
     private void BindSafeSlot(InventoryController controller)
@@ -50,7 +54,13 @@ public class SectionPlayerInventory : MonoBehaviour
         Unbind();
 
         _equipment = equipment;
-        if (_equipment == null) return;
+        if (_equipment == null)
+        {
+            // 기체가 없다 — 장비 칸을 비워 보인다.
+            for (int i = 0; i < _mainEquipmentSlots.Length; i++)
+                if (_mainEquipmentSlots[i] != null) _mainEquipmentSlots[i].Bind(null);
+            return;
+        }
 
         _equipment.OnEquipChangedEvent += HandleEquipChanged;
 
@@ -72,6 +82,7 @@ public class SectionPlayerInventory : MonoBehaviour
 
     private void OnDestroy()
     {
+        PlayerPilot.OnLocalMechaChangedEvent -= BindMecha;
         Unbind();
         BindSafeSlot(null);
     }

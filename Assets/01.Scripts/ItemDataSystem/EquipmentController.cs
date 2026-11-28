@@ -11,7 +11,7 @@ using UnityEngine;
 /// <b>필드에서는 잠겨 있다</b>(<see cref="IsLocked"/>). 무장은 진입할 때 들고 간 것만 쓰고, 교체는 안전지대에서만 한다.
 /// 잠금은 <b>UI 경로(<see cref="IItemSlotContainer"/>)만</b> 막는다 — 드래그로 빼거나 끼우지 못한다.
 /// 코드가 부르는 <see cref="Equip(EquipSlotType, ItemStack)"/> / <see cref="Unequip"/>(출격 로드아웃, 죽음, 툴)는 그대로 통한다.
-/// 격납고(M5)가 생기면 그 Panel이 열려 있는 동안 <see cref="SetLocked"/>(false).
+/// 주둔지(<see cref="GarrisonZone"/>)가 풀고(<see cref="SetLocked"/>(false)) <b>코어만</b> 따로 잠근다(<see cref="SetSlotLocked"/>) — 코어 교체는 조립기에서만(2026-11-29).
 /// </summary>
 public class EquipmentController : MonoBehaviour, IAgentComponent, IItemSlotContainer
 {
@@ -25,7 +25,11 @@ public class EquipmentController : MonoBehaviour, IAgentComponent, IItemSlotCont
     /// <summary>드래그로 장비를 바꿀 수 없다. 필드 = true, 안전지대 = false.</summary>
     public bool IsLocked { get; private set; } = true;
 
+    /// <summary>잠금이 바뀌었다(전체든 슬롯 하나든). 인자는 전체 잠금. 칸은 <see cref="IsSlotLocked"/>로 자기 것을 다시 본다.</summary>
     public event Action<bool> OnLockChangedEvent;
+
+    // 전체가 풀려 있어도 잠긴 슬롯. 주둔지의 코어.
+    private readonly HashSet<EquipSlotType> _lockedSlots = new();
 
     public void SetLocked(bool locked)
     {
@@ -35,8 +39,21 @@ public class EquipmentController : MonoBehaviour, IAgentComponent, IItemSlotCont
         OnLockChangedEvent?.Invoke(locked);
     }
 
+    public void SetSlotLocked(EquipSlotType slot, bool locked)
+    {
+        bool changed = locked ? _lockedSlots.Add(slot) : _lockedSlots.Remove(slot);
+        if (changed) OnLockChangedEvent?.Invoke(IsLocked);
+    }
+
+    public bool IsSlotLocked(EquipSlotType slot) => IsLocked || _lockedSlots.Contains(slot);
+
     /// <summary>잠겨 있을 때 화면에 보일 이유.</summary>
     public static string LockedReason => Localization.Get("ui.equip.locked", "안전지대에서만 교체할 수 있습니다");
+
+    public static string CoreLockedReason => Localization.Get("ui.equip.coreLocked", "코어는 조립기에서만 바꿀 수 있습니다");
+
+    public string GetLockedReason(EquipSlotType slot)
+        => !IsLocked && slot == EquipSlotType.Core ? CoreLockedReason : LockedReason;
 
     public void Initialize(Agent owner)
     {
@@ -113,13 +130,13 @@ public class EquipmentController : MonoBehaviour, IAgentComponent, IItemSlotCont
     {
         reason = string.Empty;
 
-        if (IsLocked)
+        EquipSlotType slot = (EquipSlotType)slotKey;
+        if (IsSlotLocked(slot))
         {
-            reason = LockedReason;
+            reason = GetLockedReason(slot);
             return false;
         }
 
-        EquipSlotType slot = (EquipSlotType)slotKey;
         if (slot == EquipSlotType.None)
         {
             reason = "없는 슬롯입니다.";
@@ -144,16 +161,18 @@ public class EquipmentController : MonoBehaviour, IAgentComponent, IItemSlotCont
 
     public bool CanTake(int slotKey, out string reason)
     {
-        reason = IsLocked ? LockedReason : string.Empty;
-        return !IsLocked;
+        EquipSlotType slot = (EquipSlotType)slotKey;
+        bool locked = IsSlotLocked(slot);
+
+        reason = locked ? GetLockedReason(slot) : string.Empty;
+        return !locked;
     }
 
     /// <summary>장비는 항상 통째로 빠진다. count는 무시한다. 잠겨 있으면 Empty.</summary>
     public ItemStack Take(int slotKey, int count)
     {
-        if (IsLocked) return ItemStack.Empty;
-
         EquipSlotType slot = (EquipSlotType)slotKey;
+        if (IsSlotLocked(slot)) return ItemStack.Empty;
 
         ItemStack stack = GetStack(slot);
         if (stack.IsEmpty) return ItemStack.Empty;

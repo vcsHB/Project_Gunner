@@ -66,11 +66,14 @@ public class PopupItemInformation : Singleton<PopupItemInformation>
         Hide();
     }
 
-    // 비교 기준이 되는 장비. HUD·인벤토리와 같이 Start에서 씬의 플레이어를 찾는다.
-    private void Start()
+    // 비교 기준이 되는 장비. 갈아탈 수 있으므로 매번 지금 탄 기체의 것을 본다.
+    private static EquipmentController CurrentEquipment
     {
-        Player player = PlayerPilot.LocalMecha;
-        _equipment = player != null ? player.GetCompo<EquipmentController>() : null;
+        get
+        {
+            Player player = PlayerPilot.LocalMecha;
+            return player != null ? player.GetCompo<EquipmentController>() : null;
+        }
     }
 
     private void MakeClickThrough()
@@ -149,13 +152,26 @@ public class PopupItemInformation : Singleton<PopupItemInformation>
 
     #region 수치
 
+    private EquipSlotType FindEquippedSlot(ItemStack stack)
+    {
+        foreach (EquipSlotType slot in MechaRecord.Slots)
+        {
+            ItemStack equipped = _equipment.GetStack(slot);
+            if (equipped.itemId == stack.itemId && equipped.instanceId == stack.instanceId) return slot;
+        }
+
+        return EquipSlotType.None;
+    }
+
     private void RefreshStats(ItemStack stack, IItemSlotContainer source)
     {
         if (_textStats == null) return;
 
         ItemStatSheet.Collect(stack, _lines);
 
+        _equipment = CurrentEquipment;
         bool equipped = _equipment != null && ReferenceEquals(source, _equipment);
+        EquipSlotType equippedSlot = equipped ? FindEquippedSlot(stack) : EquipSlotType.None;
         EquipSlotType compareSlot = EquipSlotType.None;
         ItemStack compareWith = equipped ? ItemStack.Empty : FindCompareTarget(stack, out compareSlot);
         bool comparing = !compareWith.IsEmpty;
@@ -166,8 +182,8 @@ public class PopupItemInformation : Singleton<PopupItemInformation>
         _sb.Clear();
 
         string note = equipped
-            ? (_equipment.IsLocked
-                ? Localization.Format("ui.item.equippedLocked", "장착 중 · {0}", EquipmentController.LockedReason)
+            ? (_equipment.IsSlotLocked(equippedSlot)
+                ? Localization.Format("ui.item.equippedLocked", "장착 중 · {0}", _equipment.GetLockedReason(equippedSlot))
                 : ItemText.Label("equipped", "장착 중"))
             : comparing
                 ? Localization.Format("ui.item.compare", "{0} 장착품과 비교", ItemText.SlotName(compareSlot))

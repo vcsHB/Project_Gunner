@@ -1,0 +1,45 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// 기록(<see cref="MechaRecord"/>)으로 기체 오브젝트를 세운다. 씬에 하나. 주둔지가 쓴다 — 도착한 기체, 세워 둔 기체, 조립기가 만든 기체.
+///
+/// 세우는 순서가 중요하다 — <c>Instantiate</c> 직후(기체의 Start 전)에 <see cref="MechaPartController.BeginFromRecord"/>를 불러야
+/// 기본 구성이 덮지 않는다. 세운 기체에는 아무도 타지 않는다. 타는 건 부르는 쪽(<see cref="PlayerPilot.Board"/>).
+/// </summary>
+public class MechaSpawner : MonoBehaviour
+{
+    [Tooltip("플레이어 기체 프리팹. 장비 없이 서고 기록이 입힌다.")]
+    [SerializeField] private Player _mechaPrefab;
+
+    [Tooltip("필드에서 돌아온 기체가 서는 자리. 비우면 이 오브젝트 자리.")]
+    [SerializeField] private Transform _arrivalPoint;
+
+    public static MechaSpawner Current { get; private set; }
+
+    public Vector2 ArrivalPosition => _arrivalPoint != null ? _arrivalPoint.position : transform.position;
+
+    private void Awake() => Current = this;
+
+    private void OnDestroy()
+    {
+        if (Current == this) Current = null;
+    }
+
+    /// <param name="resetWorld">씬에 들어온 기체 하나만 true(<see cref="MechaPartController.BeginFromRecord"/>).</param>
+    public Player Spawn(MechaRecord record, Vector2 position, List<ItemStack> leftover = null, bool resetWorld = false)
+    {
+        if (_mechaPrefab == null)
+        {
+            Debug.LogError("[MechaSpawner] 기체 프리팹이 없습니다.", this);
+            return null;
+        }
+
+        Player mecha = Instantiate(_mechaPrefab, position, Quaternion.identity);
+
+        MechaPartController parts = mecha.GetCompo<MechaPartController>();
+        if (parts != null) parts.BeginFromRecord(record, leftover, resetWorld);
+
+        return mecha;
+    }
+}

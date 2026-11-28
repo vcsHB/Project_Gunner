@@ -226,9 +226,11 @@ public class MechaPartController : MonoBehaviour, IAgentComponent
     /// 기본 구성 대신 이걸 입히고, 첫 출격과 같이 월드 상태를 되돌린다. 기록이 붙잡은 인스턴스는 판 밖 상태라 남는다 —
     /// 그래서 기록을 비우는 건 입힌 <b>뒤</b>다(부르는 쪽).
     /// </summary>
-    public void BeginFromRecord(MechaRecord record, List<ItemStack> leftover = null)
+    /// <param name="resetWorld">씬에 들어온 기체 하나만 true. 격납고에서 다시 세우는 기체·조립기가 세우는 기체는 false —
+    /// 하나를 세울 때마다 레지스트리를 비우면 먼저 세운 기체의 인스턴스가 날아간다.</param>
+    public void BeginFromRecord(MechaRecord record, List<ItemStack> leftover = null, bool resetWorld = true)
     {
-        if (_loadout.resetWorldState)
+        if (resetWorld && _loadout.resetWorldState)
             ResetWorldState();
 
         _resolved = true;

@@ -7,11 +7,15 @@ using UnityEngine;
 ///
 /// <b>루팅</b> — 잔해에서 E를 누르면(<see cref="LootContainer.OnOpenRequestedEvent"/>) 이 패널이 열리며 오른쪽에 잔해 구역이 붙는다.
 /// Tab으로 열면 내 것만. 패널을 닫으면 잔해 구역도 닫힌다. Shift+클릭의 "반대편"도 여기서 정한다(<see cref="ItemQuickMove"/>).
+///
+/// <b>창고</b> — 주둔지에서 열면 오른쪽에 창고(<see cref="PlayerProfile.Storage"/>)가 같이 열린다(2026-11-29). Shift+클릭은 적재함 ↔ 창고.
+/// 기체가 없어도(조립 전) 열린다 — 창고만 보인다.
 /// </summary>
 public class PanelInventory : UIPanelBase
 {
     [SerializeField] private SectionPlayerInventory _playerInventory;
     [SerializeField] private SectionLootingInventory _lootingInventory;
+    [SerializeField] private SectionStorageInventory _storage;
 
     private PlayerInput _input;
     private Health _health;
@@ -21,29 +25,40 @@ public class PanelInventory : UIPanelBase
     // Awake가 아니라 Start에서 붙는다. Agent의 컴포넌트 초기화가 Awake에서 끝나기 때문이다.
     private void Start()
     {
-        Player player = PlayerPilot.LocalMecha;
-        _player = player;
         _input = PlayerPilot.Local != null ? PlayerPilot.Local.Input : null; // 입력은 조종권의 것 — 갈아타도 그대로다
-        _health = player != null ? player.GetCompo<Health>() : null;
-
-        InventoryController cargo = player != null ? player.GetCompo<InventoryController>() : null;
-        _playerCargo = cargo != null ? cargo.Inventory : null;
 
         if (_input != null)
             _input.OnInventoryToggleEvent += HandleToggle;
 
-        if (_health != null)
-            _health.OnDeadEvent += HandleDead;
+        PlayerPilot.OnLocalMechaChangedEvent += BindMecha;
+        BindMecha(PlayerPilot.LocalMecha);
 
         LootContainer.OnOpenRequestedEvent += HandleLootRequested;
         ItemQuickMove.Resolver = ResolveQuickMoveTarget;
         ItemQuickMove.OnFailedEvent += HandleQuickMoveFailed;
     }
 
+    private void BindMecha(Player player)
+    {
+        if (_health != null)
+            _health.OnDeadEvent -= HandleDead;
+
+        _player = player;
+        _health = player != null ? player.GetCompo<Health>() : null;
+
+        InventoryController cargo = player != null ? player.GetCompo<InventoryController>() : null;
+        _playerCargo = cargo != null ? cargo.Inventory : null;
+
+        if (_health != null)
+            _health.OnDeadEvent += HandleDead;
+    }
+
     private void OnDestroy()
     {
         if (_input != null)
             _input.OnInventoryToggleEvent -= HandleToggle;
+
+        PlayerPilot.OnLocalMechaChangedEvent -= BindMecha;
 
         if (_health != null)
             _health.OnDeadEvent -= HandleDead;
@@ -66,10 +81,18 @@ public class PanelInventory : UIPanelBase
         Show();
     }
 
-    /// <summary>Shift+클릭의 반대편. 루팅 중일 때만 있다 — 내 적재함 ↔ 잔해 적재함.</summary>
+    /// <summary>Shift+클릭의 반대편. 루팅 중이면 내 적재함 ↔ 잔해, 주둔지면 내 적재함 ↔ 창고.</summary>
     private Inventory ResolveQuickMoveTarget(IItemSlotContainer from)
     {
-        if (!IsShown || _lootingInventory == null || !_lootingInventory.IsOpen) return null;
+        if (!IsShown) return null;
+
+        if (_storage != null && _storage.IsOpen)
+        {
+            if (ReferenceEquals(from, _storage.Inventory)) return _playerCargo;
+            if (ReferenceEquals(from, _playerCargo)) return _storage.Inventory;
+        }
+
+        if (_lootingInventory == null || !_lootingInventory.IsOpen) return null;
 
         Inventory loot = _lootingInventory.Inventory;
         if (ReferenceEquals(from, loot)) return _playerCargo;
@@ -84,6 +107,8 @@ public class PanelInventory : UIPanelBase
 
         if (_lootingInventory != null && ReferenceEquals(target, _lootingInventory.Inventory))
             grid = _lootingInventory.Grid;
+        else if (_storage != null && ReferenceEquals(target, _storage.Inventory))
+            grid = _storage.Grid;
         else if (_playerInventory != null)
             grid = _playerInventory.GetComponentInChildren<SectionInventoryGrid>();
 
@@ -103,12 +128,20 @@ public class PanelInventory : UIPanelBase
     }
 
     // 칸에서 띄운 작은 창들은 이 패널 안에 있다. 패널이 투명해져도 저들은 "떠 있는" 채로 남아 ESC 한 번을 먹는다.
+    protected override void OnShow()
+    {
+        PlayerPilot pilot = PlayerPilot.Local;
+        if (_storage != null && pilot != null && SceneFlow.IsInGarrison)
+            _storage.Open(pilot.Profile.Storage);
+    }
+
     protected override void OnHide()
     {
         PopupItemContext.HideIfOpen();
         PopupItemSplit.HideIfOpen();
 
         if (_lootingInventory != null) _lootingInventory.Close();
+        if (_storage != null) _storage.Close();
     }
 
     private void HandleDead()

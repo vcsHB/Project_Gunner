@@ -42,11 +42,13 @@ public class CellEquipmentSlot : CellInventorySlot
         if (_equipment != null) _equipment.OnLockChangedEvent += HandleLockChanged;
 
         Bind(equipment, (int)_slotType);
-        HandleLockChanged(_equipment != null && _equipment.IsLocked);
+        HandleLockChanged(false);
     }
 
-    private void HandleLockChanged(bool locked)
+    // 전체 잠금이 아니라 이 칸의 잠금을 본다 — 주둔지에서는 코어만 잠긴다.
+    private void HandleLockChanged(bool _)
     {
+        bool locked = _equipment != null && _equipment.IsSlotLocked(_slotType);
         if (_lockMark != null) _lockMark.SetActive(locked);
     }
 

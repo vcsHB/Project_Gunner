@@ -52,6 +52,9 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
     private PlayerMoveController _move;
     private Player _player;
 
+    // 기체가 아닌 곳을 잠깐 본다(조립기). 기체에 타면 풀린다.
+    private bool _focusing;
+
     private Vector3 _velocity;
     private float _baseSize;
     private bool _isAiming;
@@ -92,9 +95,11 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
 
         if (player == null) return;
 
-        // 기체(또는 그 자식)를 따라가던 중이면 새 기체로 옮긴다. 기체가 아닌 것을 일부러 지정했으면 그대로 둔다.
-        if (_target == null || _target.GetComponentInParent<Player>() != null)
+        // 기체(또는 그 자식)나 잠깐 보던 곳(조립기)을 따라가던 중이면 새 기체로 옮긴다. 기체가 아닌 것을 일부러 지정했으면 그대로 둔다.
+        if (_target == null || _focusing || _target.GetComponentInParent<Player>() != null)
             _target = player.transform;
+
+        _focusing = false;
 
         _aim = player.GetCompo<PlayerAimController>();
         _move = player.GetCompo<PlayerMoveController>();
@@ -108,6 +113,15 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
 
         // 붙는 순간 목표 지점으로 순간이동시킨다. 안 그러면 원점에서 날아온다.
         SnapToTarget();
+    }
+
+    /// <summary>기체 대신 이곳을 본다(조립기 화면). 다음에 기체에 타면(<see cref="Bind"/>) 기체로 돌아간다. 순간이동하지 않고 미끄러져 간다.</summary>
+    public void Focus(Transform target)
+    {
+        if (target == null) return;
+
+        _target = target;
+        _focusing = true;
     }
 
     public void Unbind()

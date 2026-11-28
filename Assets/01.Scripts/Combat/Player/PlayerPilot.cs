@@ -204,6 +204,8 @@ public class PlayerPilot : MonoBehaviour
             }
         }
 
+        if (SceneFlow.IsInGarrison && _isLocal) ParkMechas();
+
         Profile.Sortie = carried ? MechaRecord.Capture(Mecha) : null;
 
         if (startsRun)
@@ -216,6 +218,17 @@ public class PlayerPilot : MonoBehaviour
             MoveSafeSlotToStorage(Mecha);
 
         Disembark();
+    }
+
+    /// <summary>주둔지를 떠난다 — 세워 둔 기체(탄 것 빼고)를 격납고에 적는다. 돌아오면 GarrisonZone이 다시 세운다.</summary>
+    private void ParkMechas()
+    {
+        foreach (Player mecha in FindObjectsByType<Player>(FindObjectsSortMode.None))
+        {
+            if (mecha == null || mecha == Mecha || mecha.IsPiloted || mecha.IsDead) continue;
+
+            Profile.Hangar.Add(MechaRecord.Capture(mecha));
+        }
     }
 
     // 비상탈출해도 안전 슬롯은 남는다 — 기체가 사라지니 창고로. 창고가 차면 잃는다(경고).
@@ -259,23 +272,27 @@ public class PlayerPilot : MonoBehaviour
         if (mecha == null) mecha = FindAnyObjectByType<Player>();
 
         MechaRecord sortie = Profile.Sortie;
+        List<ItemStack> leftover = new();
+
         if (mecha != null && sortie != null)
         {
             MechaPartController parts = mecha.GetCompo<MechaPartController>();
-            if (parts != null)
-            {
-                List<ItemStack> leftover = new();
-                parts.BeginFromRecord(sortie, leftover);
-
-                // 못 실은 것은 창고로. 창고도 차면 잃는다 — 경고는 남긴다.
-                for (int i = 0; i < leftover.Count; i++)
-                {
-                    if (!Profile.Storage.AddStack(leftover[i]))
-                        Debug.LogWarning($"[PlayerPilot] 기체에도 창고에도 못 넣은 아이템 {leftover[i].itemId}을 잃었습니다.", this);
-                }
-            }
+            if (parts != null) parts.BeginFromRecord(sortie, leftover);
+        }
+        else if (mecha == null && sortie != null && MechaSpawner.Current != null)
+        {
+            // 씬에 놓인 기체가 없다(주둔지) — 들고 온 기록으로 도착 지점에 세운다. 이 씬에 들어온 기체라 월드를 되돌린다.
+            mecha = MechaSpawner.Current.Spawn(sortie, MechaSpawner.Current.ArrivalPosition, leftover, resetWorld: true);
         }
 
+        // 못 실은 것은 창고로. 창고도 차면 잃는다 — 경고는 남긴다.
+        for (int i = 0; i < leftover.Count; i++)
+        {
+            if (!Profile.Storage.AddStack(leftover[i]))
+                Debug.LogWarning($"[PlayerPilot] 기체에도 창고에도 못 넣은 아이템 {leftover[i].itemId}을 잃었습니다.", this);
+        }
+
+        // 기체가 없으면(파괴 뒤 주둔지) 아무것도 타지 않는다 — 조립기가 연다(GarrisonZone).
         Profile.Sortie = null;
         Board(mecha);
     }

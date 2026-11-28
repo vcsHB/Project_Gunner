@@ -150,7 +150,9 @@ PlayerInput ──▶ PlayerHandController ──┬─▶ ArmLeft  (좌클릭)
 
 **`Local`은 표시용 포인터입니다.** 상태는 조종권 인스턴스에 있습니다(RULES — 싱글턴에 플레이어별 상태 금지). 멀티에서는 조종권이 여럿이고 `Local`만 하나입니다. 인벤토리·일시정지 창의 입력은 조종권의 것이라 갈아타도 그대로입니다.
 
-**아직 갈아타기를 따라가지 않는 것** — 인벤토리 화면(`PanelInventory`의 적재함·체력, `SectionInventoryGrid`, `SectionPlayerInventory`, `PopupItemInformation`)은 `Start`에서 한 번 잡습니다. 실제로 갈아타는 흐름(조립기)이 생길 때 다시 붙게 바꿉니다. 적 AI(`AcquireTarget`)도 대상이 노릴 수 없게 될 때만 다시 고릅니다.
+인벤토리 화면(`PanelInventory`·`SectionInventoryGrid`·`SectionPlayerInventory`)도 갈아타면 다시 붙고, 툴팁(`PopupItemInformation`)은 매번 지금 기체의 장비를 봅니다(2026-11-29). HUD(`PartHud`)는 기체가 없으면 숨습니다.
+
+**아직** — 적 AI(`AcquireTarget`)는 대상이 노릴 수 없게 될 때만 다시 고릅니다. 갈아타기가 주둔지에서만 되므로 지금은 문제가 없습니다.
 
 ## 이동 — 착륙 / 활공
 

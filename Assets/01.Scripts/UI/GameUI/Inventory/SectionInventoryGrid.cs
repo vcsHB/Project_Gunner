@@ -58,13 +58,18 @@ public class SectionInventoryGrid : MonoBehaviour
     // Awake가 아니라 Start에서 붙인다. Agent의 컴포넌트 초기화가 Awake에서 끝나기 때문이다.
     private void Start()
     {
-        if (!_bindPlayerInventory || _inventory != null) return;
+        if (!_bindPlayerInventory) return;
 
-        Player player = PlayerPilot.LocalMecha;
+        // 갈아타면 새 기체의 적재함으로. 내렸으면(기체 없음) 빈 격자.
+        PlayerPilot.OnLocalMechaChangedEvent += BindPlayer;
+        if (_inventory == null) BindPlayer(PlayerPilot.LocalMecha);
+    }
+
+    private void BindPlayer(Player player)
+    {
         InventoryController controller = player != null ? player.GetCompo<InventoryController>() : null;
-
-        if (controller != null)
-            Bind(controller.Inventory);
+        Bind(controller != null ? controller.Inventory : null);
+        if (controller == null) RefreshAll();
     }
 
     public void Bind(Inventory inventory)
@@ -90,7 +95,11 @@ public class SectionInventoryGrid : MonoBehaviour
         _inventory = null;
     }
 
-    private void OnDestroy() => Unbind();
+    private void OnDestroy()
+    {
+        PlayerPilot.OnLocalMechaChangedEvent -= BindPlayer;
+        Unbind();
+    }
 
     public void RefreshAll()
     {

@@ -27,6 +27,17 @@ public class MechaRecord
 
     public IReadOnlyList<ItemStack> Cargo => _cargo;
 
+    /// <summary>세워 둔 자리(격납). 씬을 건너는 기체는 쓰지 않는다 — 도착 지점에 선다.</summary>
+    public UnityEngine.Vector2 Position { get; set; }
+
+    /// <summary>코어 하나만 든 기록. 조립기가 새 기체를 세울 때 쓴다(팔·추진체는 주둔지에서 끼운다).</summary>
+    public static MechaRecord WithCore(ItemStack core)
+    {
+        MechaRecord record = new();
+        if (!core.IsEmpty) record._equipped[EquipSlotType.Core] = core;
+        return record;
+    }
+
     public bool HasCore => !GetEquipped(EquipSlotType.Core).IsEmpty;
 
     public ItemStack GetEquipped(EquipSlotType slot)
@@ -37,6 +48,8 @@ public class MechaRecord
     {
         MechaRecord record = new();
         if (mecha == null) return record;
+
+        record.Position = mecha.transform.position;
 
         EquipmentController equipment = mecha.GetCompo<EquipmentController>();
         if (equipment != null)
