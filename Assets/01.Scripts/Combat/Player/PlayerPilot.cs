@@ -174,15 +174,43 @@ public class PlayerPilot : MonoBehaviour
     /// 아니면(부서짐) 기체를 잃는다 — <b>안전 슬롯만 창고로 옮긴다.</b>
     /// 기체를 비우지 않는다 — 비우면 적재 칸이 줄며 넘친 짐이 바닥에 떨어진다. 기록이 같은 스택을 들고 있어도 기체가 곧 사라지니 괜찮다.
     /// </summary>
-    /// <param name="recordResult">판이 끝나는 이동(필드 → 주둔지)이면 결과를 적는다. 주둔지의 결과 화면이 읽는다.</param>
-    public void LeaveScene(bool carryMecha, bool recordResult = false)
+    /// <param name="recordResult">판이 끝나는 이동(필드 → 주둔지)이면 결과를 적는다. 주둔지의 결과 화면이 읽는다.
+    /// 탈출이면 이번 판에 얻은 것에 새 아이템 강조를 찍는다(이 화면의 조종권만).</param>
+    /// <param name="startsRun">판이 시작되는 이동(주둔지 → 필드)이면 지금 적재함을 적어 둔다 — 얻은 것을 가리는 기준.</param>
+    public void LeaveScene(bool carryMecha, bool recordResult = false, bool startsRun = false)
     {
         bool carried = carryMecha && Mecha != null && !Mecha.IsDead;
 
         if (recordResult)
-            Profile.LastResult = RunResult.Capture(Mecha, carried, Time.timeSinceLevelLoad);
+        {
+            Profile.LastResult = RunResult.Capture(Mecha, carried, Time.timeSinceLevelLoad, Profile.DepartureCargo);
+            Profile.DepartureCargo.Clear();
+
+            // 강조는 표시 상태다 — 이 화면의 것만.
+            if (_isLocal && Local == this)
+            {
+                RunResult result = Profile.LastResult;
+
+                List<ItemStack> gained = result.Gained;
+                for (int i = 0; i < gained.Count; i++)
+                    Highlight.Mark(HighlightType.NewItem, HighlightKey.ForItem(gained[i]));
+
+                // 잃은 것에 남아 있던 "새것" 점은 지운다 — 없는 아이템을 가리키게 된다.
+                if (!result.Extracted)
+                {
+                    for (int i = 0; i < result.Items.Count; i++)
+                        Highlight.Clear(HighlightType.NewItem, HighlightKey.ForItem(result.Items[i]));
+                }
+            }
+        }
 
         Profile.Sortie = carried ? MechaRecord.Capture(Mecha) : null;
+
+        if (startsRun)
+        {
+            Profile.DepartureCargo.Clear();
+            if (Profile.Sortie != null) Profile.DepartureCargo.AddRange(Profile.Sortie.Cargo);
+        }
 
         if (!carried && Mecha != null)
             MoveSafeSlotToStorage(Mecha);

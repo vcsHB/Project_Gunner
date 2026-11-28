@@ -21,7 +21,7 @@
 
 [RULES.md](docs/RULES.md)의 요약입니다. 이 중 하나에 걸리는 작업이면 RULES의 해당 절을 읽으세요.
 
-- **식별자** — Id·enum 값은 재사용 금지. 아이템 Id는 SO 타입별 대역에서. `WeaponStatType`·`VitalType`은 0부터 빈틈없이, 뒤에만 추가. `PoolType.cs`는 자동 생성이라 직접 편집 금지.
+- **식별자** — Id·enum 값은 재사용 금지. 아이템 Id는 SO 타입별 대역에서. `WeaponStatType`·`VitalType`은 0부터 빈틈없이, 뒤에만 추가. `HighlightType`은 비트 플래그. `PoolType.cs`는 자동 생성이라 직접 편집 금지.
 - **상태 되돌리기** — 풀링 대상은 `OnDespawn`에서 런타임 상태 전부 리셋. 건 modifier는 `Dispose`에서 `RemoveModifier(this)`.
 - **멀티플레이** — `Random.value` 직접 호출 금지(시드 기반). 싱글턴에 플레이어별 상태 금지. 이펙트·사운드·카메라는 이벤트 구독으로.
 - **데이터** — `ItemCategoryType`으로 사용처 판정 금지(표시 전용). 개체 상태 있는 아이템은 `AddStack`. modifier origin에 박싱된 enum/struct 금지.

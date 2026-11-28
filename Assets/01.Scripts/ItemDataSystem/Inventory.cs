@@ -23,6 +23,14 @@ public class Inventory : IItemSlotContainer
     public int Capacity => _slots.Length;
 
     /// <summary>
+    /// 보기만 하는 칸들. 드래그·놓기·꺼내기(<see cref="IItemSlotContainer"/> 경로)가 전부 막힌다 — 결과 화면의 "잃은 것"처럼
+    /// 이미 내 것이 아닌 스택을 늘어놓을 때. 코드에서 채우는 <see cref="AddStack"/>·<see cref="SetAt"/>은 막지 않는다.
+    /// </summary>
+    public bool IsReadOnly { get; set; }
+
+    public static string ReadOnlyReason => Localization.Get("ui.inventory.readonly", "꺼낼 수 없습니다");
+
+    /// <summary>
     /// 칸 수를 바꾼다. 가방을 끼고 빼는 식으로 스탯이 변할 때 호출한다.
     ///
     /// 줄어들면 잘려나간 칸의 아이템을 남은 칸으로 밀어 넣고,
@@ -249,6 +257,12 @@ public class Inventory : IItemSlotContainer
 
     public bool CanTake(int slotKey, out string reason)
     {
+        if (IsReadOnly)
+        {
+            reason = ReadOnlyReason;
+            return false;
+        }
+
         reason = string.Empty;
         return IsValidIndex(slotKey);
     }
@@ -256,6 +270,12 @@ public class Inventory : IItemSlotContainer
     public bool CanAccept(int slotKey, ItemStack stack, out string reason)
     {
         reason = string.Empty;
+
+        if (IsReadOnly)
+        {
+            reason = ReadOnlyReason;
+            return false;
+        }
 
         if (!IsValidIndex(slotKey))
         {
@@ -275,7 +295,7 @@ public class Inventory : IItemSlotContainer
 
     public ItemStack Take(int slotKey, int count)
     {
-        if (!IsValidIndex(slotKey) || count <= 0) return ItemStack.Empty;
+        if (IsReadOnly || !IsValidIndex(slotKey) || count <= 0) return ItemStack.Empty;
 
         ItemStack slot = _slots[slotKey];
         if (slot.IsEmpty) return ItemStack.Empty;
@@ -294,7 +314,7 @@ public class Inventory : IItemSlotContainer
 
     public ItemStack Place(int slotKey, ItemStack stack)
     {
-        if (!IsValidIndex(slotKey) || stack.IsEmpty) return stack;
+        if (IsReadOnly || !IsValidIndex(slotKey) || stack.IsEmpty) return stack;
 
         ItemStack slot = _slots[slotKey];
         int maxStack = GetMaxStack(stack.itemId);

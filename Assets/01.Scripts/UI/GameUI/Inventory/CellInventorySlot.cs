@@ -31,6 +31,12 @@ public class CellInventorySlot : MonoBehaviour,
     [Tooltip("아직 탐색하지 않은 칸(잔해)을 덮는다. 칸 전체를 가리는 \"?\" 판.")]
     [SerializeField] private GameObject _concealedMark;
 
+    [Tooltip("잃은 아이템을 덮는 붉은 판. 결과 화면(기체 파괴)이 켠다.")]
+    [SerializeField] private GameObject _lostCover;
+
+    [Tooltip("강조 표시(새 아이템 점 등). 칸의 아이템이 대상이 된다. 커서를 올리면 확인한 것으로 친다.")]
+    [SerializeField] private HighlighterBase _highlighter;
+
     /// <summary>왼쪽 클릭됐을 때. 핫바처럼 클릭에 다른 의미를 더할 때 쓴다.</summary>
     public event Action<CellInventorySlot> OnClickedEvent;
 
@@ -57,6 +63,24 @@ public class CellInventorySlot : MonoBehaviour,
             PopupItemInformation popup = PopupItemInformation.Instance;
             if (popup != null) popup.HideFor(Stack);
         }
+    }
+
+    /// <summary>잃은 아이템으로 덮는다. 보이기만 하고 동작은 바꾸지 않는다 — 못 꺼내게 하는 건 컨테이너(<see cref="Inventory.IsReadOnly"/>)다.</summary>
+    public void SetLost(bool lost)
+    {
+        if (_lostCover != null && _lostCover.activeSelf != lost) _lostCover.SetActive(lost);
+
+        // 잃은 것에 "새것" 점이 뜨면 헷갈린다. 덮인 동안은 강조를 보지 않는다.
+        _isLost = lost;
+        RefreshHighlightKey();
+    }
+
+    private bool _isLost;
+
+    private void RefreshHighlightKey()
+    {
+        if (_highlighter != null)
+            _highlighter.SetKey(_isLost ? HighlightKey.None : HighlightKey.ForItem(Stack));
     }
 
     private int _displayIndex = -1;
@@ -118,6 +142,8 @@ public class CellInventorySlot : MonoBehaviour,
         }
 
         SubscribeInstance();
+
+        RefreshHighlightKey();
 
         RefreshAmountText();
         RefreshUsable();
@@ -331,6 +357,9 @@ public class CellInventorySlot : MonoBehaviour,
     public void OnPointerEnter(PointerEventData eventData)
     {
         _hovered = true;
+
+        // 봤다 — "새것" 점이 꺼진다. 가려진 칸은 아직 본 게 아니다.
+        if (_highlighter != null && !IsConcealed) _highlighter.Acknowledge();
 
         // 드래그 중에는 띄우지 않는다. 커서 밑에 고스트가 있는데 설명까지 겹치면 아무것도 안 보인다.
         // 메뉴가 떠 있을 때도 — 메뉴 위로 툴팁이 덮인다.

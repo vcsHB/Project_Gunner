@@ -28,6 +28,9 @@ public class PlayerProfile
     /// <summary>지난 판의 결과. 주둔지 결과 화면이 한 번 보여 주고 비운다.</summary>
     public RunResult LastResult { get; set; }
 
+    /// <summary>출격할 때의 적재함(스택 복사). 탈출할 때 "이번 판에 얻은 것"을 가리는 기준(<see cref="RunResult.Gained"/>). 표시용 — 인스턴스를 붙잡지 않는다.</summary>
+    public List<ItemStack> DepartureCargo { get; } = new();
+
     /// <summary>이 프로필이 붙잡고 있는 아이템 인스턴스. 새 판에 레지스트리를 비울 때 남긴다.</summary>
     public void CollectInstanceIds(ICollection<uint> into)
     {

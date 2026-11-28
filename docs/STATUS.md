@@ -168,6 +168,8 @@
 | 인벤토리 배치 | 🟡 | 위 기체 구역(장비 4칸을 실루엣 모양 — 코어 위, 좌·우무기 양옆, 추진체 아래 — + 안전 슬롯), 아래 적재함 격자. 칸 라벨 한글(`ItemText.SlotName`). 게임은 멈추지 않는다. **스타일 임시** |
 | 장비 잠금 | ✅ | 필드에서는 장비 칸을 드래그로 빼거나 끼울 수 없다(`EquipmentController.IsLocked`, 기본 true). 칸 오른쪽 위 자물쇠(`UI_Sheet_5_2`, `CellEquipmentSlot._lockMark`). 막는 건 UI 경로(`IItemSlotContainer.CanTake`/`CanAccept`)뿐 — 출격 로드아웃·죽음·툴의 `Equip`/`Unequip`은 통한다. 툴팁에 "장착 중 · 안전지대에서만 교체할 수 있습니다". 격납고(M5)가 `SetLocked(false)` |
 | 인벤토리 UX 3·5단계 | 🟡 | 3 루팅 구역 ✅(잔해 루팅) · 5 모듈·개량은 격납고의 파츠 상세 화면(M5) |
+| 강조 (`Highlight`) | 🟡 | 찍기 + 관측(`IHighlightSource`). 표시 `YellowDot`·`CountHighlighter`. 아이템 칸 우상단 새것 점(NewItem, 커서 올리면 꺼짐). 퀘스트 쪽은 아직 쓰는 곳 없음 ([ui](arch/ui.md)) |
+| 결과 화면 칸 | ✅ | 탈출 = 적재함 + 얻은 것 노란 점 / 파괴 = 잃은 것 읽기 전용 칸 + 붉은 덮개 ([ui](arch/ui.md#결과-화면--panelrunresult)) |
 | 슬롯 컨테이너 추상화 | ✅ | `IItemSlotContainer` — 인벤토리/장비가 구현 |
 | 드래그 이동 | ✅ | 병합·스왑. **Alt 드래그 = 반**(홀수면 원래 칸에 큰 쪽). 왼쪽 버튼만 — 오른쪽은 메뉴. `ItemTransfer` 한 곳에 규칙(뺄 수 있는지 `CanTake`까지) |
 | 우클릭 메뉴 | 🟡 | `PopupItemContext` — 커서 옆 작은 메뉴. 목록은 `ItemContextActions`: 사용(수리 키트 — 그 칸의 키트로 `MechaRepair.TryStartRepair(slot)`) · 분할 · 분해 · 버리기. 못 하면 회색 + 이유. 메뉴 밖 클릭·ESC로 닫힘. **자세히 보기(도감) 없음** |

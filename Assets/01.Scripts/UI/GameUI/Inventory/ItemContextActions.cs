@@ -40,7 +40,7 @@ public static class ItemContextActions
         bool canTake = container.CanTake(slotKey, out string takeReason);
 
         // 사용 — 수리 키트. 쓰는 규칙(맞으면 끊김 등)은 MechaRepair가 정한다. 여기서는 어느 칸의 키트를 쓸지만 넘긴다.
-        if (data is RepairKitDataSO && container is Inventory)
+        if (data is RepairKitDataSO && container is Inventory && canTake)
         {
             MechaRepair repair = owner != null ? owner.GetCompo<MechaRepair>() : null;
             bool busy = repair != null && repair.IsRepairing;

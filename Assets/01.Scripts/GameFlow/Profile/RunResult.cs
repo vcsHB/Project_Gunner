@@ -5,7 +5,7 @@ using System.Collections.Generic;
 ///
 /// | | <see cref="Items"/> | <see cref="Kept"/> |
 /// |---|---|---|
-/// | 탈출 | 들고 나온 적재함 | — |
+/// | 탈출 | 들고 나온 적재함 (<see cref="Gained"/> = 그중 이번 판에 얻은 것) | — |
 /// | 파괴 | 잃은 것 — 장착 파츠 + 적재함 | 안전 슬롯(창고로 옮겨진다) |
 ///
 /// 스택을 복사해 둔 것뿐이다 — 표시용. 아이템의 주인은 바뀌지 않는다.
@@ -22,7 +22,14 @@ public class RunResult
 
     public List<ItemStack> Kept { get; } = new();
 
-    public static RunResult Capture(Agent mecha, bool extracted, float duration)
+    /// <summary>
+    /// 탈출했을 때, 들고 나온 것 중 <b>이번 판에 얻은 것</b>. 출격할 때의 적재함(<paramref name="departure"/>)과 비교한다 —
+    /// 개체는 출격 때 없던 개체, 겹치는 것은 출격 때보다 늘어난 만큼. 새 아이템 강조(<see cref="HighlightType.NewItem"/>)가 이걸 찍는다.
+    /// </summary>
+    public List<ItemStack> Gained { get; } = new();
+
+    /// <param name="departure">출격할 때의 적재함. 없으면(필드에서 바로 시작) 전부 얻은 것으로 본다.</param>
+    public static RunResult Capture(Agent mecha, bool extracted, float duration, IReadOnlyList<ItemStack> departure = null)
     {
         RunResult result = new() { Extracted = extracted, Duration = duration };
         if (mecha == null) return result;
@@ -45,7 +52,49 @@ public class RunResult
         }
 
         Copy(inventory != null ? inventory.Inventory : null, result.Items);
+
+        if (extracted)
+            CollectGained(result.Items, departure, result.Gained);
+
         return result;
+    }
+
+    private static void CollectGained(List<ItemStack> now, IReadOnlyList<ItemStack> departure, List<ItemStack> into)
+    {
+        HashSet<uint> departedInstances = new();
+        Dictionary<uint, int> departedCounts = new();
+
+        if (departure != null)
+        {
+            for (int i = 0; i < departure.Count; i++)
+            {
+                ItemStack stack = departure[i];
+                if (stack.IsEmpty) continue;
+
+                if (stack.instanceId != 0) departedInstances.Add(stack.instanceId);
+                else departedCounts[stack.itemId] = (departedCounts.TryGetValue(stack.itemId, out int c) ? c : 0) + stack.count;
+            }
+        }
+
+        Dictionary<uint, int> nowCounts = new();
+        for (int i = 0; i < now.Count; i++)
+        {
+            ItemStack stack = now[i];
+
+            if (stack.instanceId != 0)
+            {
+                if (!departedInstances.Contains(stack.instanceId)) into.Add(stack);
+                continue;
+            }
+
+            nowCounts[stack.itemId] = (nowCounts.TryGetValue(stack.itemId, out int c) ? c : 0) + stack.count;
+        }
+
+        foreach (KeyValuePair<uint, int> pair in nowCounts)
+        {
+            int before = departedCounts.TryGetValue(pair.Key, out int c) ? c : 0;
+            if (pair.Value > before) into.Add(new ItemStack(pair.Key, pair.Value - before));
+        }
     }
 
     private static void Copy(Inventory from, List<ItemStack> into)

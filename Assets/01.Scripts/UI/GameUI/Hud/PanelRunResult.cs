@@ -11,7 +11,14 @@ using UnityEngine;
 /// | 탈출 | 탈출 성공 | 들고 나온 적재함 |
 /// | 파괴 | 기체 파괴 | 잃은 것(파츠·적재함) + 창고로 옮긴 안전 슬롯 |
 ///
-/// 클릭이나 ESC로 닫는다. 닫으면 결과를 비운다 — 다시 뜨지 않게.
+/// 가운데에 <b>인벤토리와 같은 칸</b>(<see cref="_grid"/>)을 띄운다 — 2026-11-29.
+///
+/// | | 칸에 보이는 것 | 표시 |
+/// |---|---|---|
+/// | 탈출 | 기체 적재함 그 자체(만질 수 있다) | 이번 판에 얻은 것에 노란 점(<see cref="HighlightType.NewItem"/>, 커서를 올리면 꺼짐) |
+/// | 파괴 | 잃은 것을 늘어놓은 읽기 전용 칸(<see cref="Inventory.IsReadOnly"/>) | 전부 붉은 판(<see cref="CellInventorySlot.SetLost"/>) |
+///
+/// 왼쪽에는 글 요약(작전 시간·목록)이 남는다. 빈 곳 클릭이나 ESC로 닫는다. 닫으면 결과를 비운다 — 다시 뜨지 않게.
 /// 같은 아이템은 묶어서 센다. 가치·점수는 아이템 가치가 정해지면 더한다.
 /// </summary>
 public class PanelRunResult : UIPanelBase
@@ -19,6 +26,12 @@ public class PanelRunResult : UIPanelBase
     [SerializeField] private TextMeshProUGUI _textTitle;
     [SerializeField] private TextMeshProUGUI _textDetail;
     [SerializeField] private TextMeshProUGUI _textFooter;
+
+    [Header("칸")]
+    [SerializeField] private SectionInventoryGrid _grid;
+    [SerializeField] private TextMeshProUGUI _textGridTitle;
+    [SerializeField] private string _gridExtractedTitle = "들고 나온 적재함";
+    [SerializeField] private string _gridWreckedTitle = "잃은 것";
 
     [Header("문구")]
     [SerializeField] private string _extractedTitle = "탈출 성공";
@@ -40,6 +53,9 @@ public class PanelRunResult : UIPanelBase
 
     private PlayerProfile _profile;
 
+    // 파괴일 때 칸에 늘어놓을 잃은 것. 판이 끝난 스택이라 아무 데도 속하지 않는다 — 보기만.
+    private Inventory _lostView;
+
     private void Start()
     {
         PlayerPilot pilot = PlayerPilot.Local;
@@ -53,6 +69,8 @@ public class PanelRunResult : UIPanelBase
 
     protected override void OnHide()
     {
+        if (_grid != null) _grid.Unbind();
+
         // 한 번 봤으면 끝. 다음에 주둔지에 올 때 다시 뜨지 않는다.
         if (_profile != null) _profile.LastResult = null;
     }
@@ -91,6 +109,39 @@ public class PanelRunResult : UIPanelBase
 
         if (_textDetail != null) _textDetail.text = _builder.ToString();
         if (_textFooter != null) _textFooter.text = _footer;
+
+        RenderGrid(result);
+    }
+
+    private void RenderGrid(RunResult result)
+    {
+        if (_grid == null) return;
+
+        if (_textGridTitle != null)
+            _textGridTitle.text = result.Extracted ? _gridExtractedTitle : _gridWreckedTitle;
+
+        Inventory shown;
+
+        if (result.Extracted)
+        {
+            // 들고 온 적재함 그대로 — 여기서 정리해도 된다. 새 아이템 점은 칸이 Highlight를 보고 스스로 켠다.
+            Player mecha = PlayerPilot.LocalMecha;
+            InventoryController cargo = mecha != null ? mecha.GetCompo<InventoryController>() : null;
+            shown = cargo != null ? cargo.Inventory : null;
+        }
+        else
+        {
+            _lostView = new Inventory(Mathf.Max(1, result.Items.Count));
+            for (int i = 0; i < result.Items.Count; i++) _lostView.SetAt(i, result.Items[i]);
+            _lostView.IsReadOnly = true;
+            shown = _lostView;
+        }
+
+        _grid.Bind(shown);
+
+        // 붉은 판은 칸이 아니라 결과가 정한다 — 같은 칸 프리팹을 인벤토리에서도 쓴다.
+        foreach (CellInventorySlot cell in _grid.GetComponentsInChildren<CellInventorySlot>(true))
+            cell.SetLost(!result.Extracted && !cell.IsEmpty);
     }
 
     private void AppendList(string header, List<ItemStack> stacks)
