@@ -295,3 +295,15 @@ assets.Sort((a, b) => {
 **대응** — **null로 나온 참조형을 근거로 원인을 추정하지 마세요.** 확실한 것은 콘솔 로그와 실제 예외 스택입니다. 상태를 알아야 하면 로그를 심어서 확인하는 쪽이 빠릅니다.
 
 이 함정으로 "초기화가 안 됐다"고 몇 번이나 잘못 짚었고, 실제 원인은 전혀 다른 곳(구경 불일치)에 있었습니다.
+
+## `Default` 정렬 레이어는 배경 **뒤**다 (2026-11-29)
+
+정렬 레이어 순서가 `Default, Background, Effect_Back, Object, Unit, Effect_Front, UI`라 **`Default`가 맨 뒤**입니다. 새 스프라이트를 `Default`에 두면 배경(`Background`/0)에 가려 안 보입니다 — 탈출 지점·조립기·출격구가 처음에 그랬습니다. 바닥에 놓이는 것은 `Background` 1 이상, 기체·파츠는 `Unit`.
+
+## `execute_code`에서 프리팹의 컴포넌트 참조가 안 들어간다 (2026-11-29)
+
+`AssetDatabase.LoadAssetAtPath<ResourceNode>(프리팹)`이 null이었고, `GameObject`로 읽어 `GetComponent`한 것을 `SerializedObject`로 넣어도 적용 뒤 null로 남았습니다. 원인은 못 찾았습니다(같은 타입·같은 어셈블리 확인). **필드에 리플렉션으로 직접 넣고 `EditorUtility.SetDirty` + 씬 저장**으로 넣었습니다. 프리팹 컴포넌트를 참조로 넣을 때는 넣은 뒤 다시 읽어 확인하세요.
+
+## 씬을 내릴 때 적이 마지막 한 발을 쏘려 한다 (2026-11-29)
+
+씬 전환으로 적이 파괴되면 `EnemyAIController.Dispose` → 공격 상태 `Exit` → `StopFiring`이 정밀 사격의 "고정까지 갔으면 그 한 발은 나간다"를 실행해, 이미 내려간 풀을 찾았습니다(`[ObjectPool] 씬에 PoolManager가 없습니다`). `Dispose`가 먼저 `CancelFiring`(예고 중인 것도 안 쏨)을 부릅니다. 같은 시기에 `CasterBase.ApplyEffectors`의 NRE(투사체)도 한 번 보였는데 재현하지 못했습니다 — 다시 보이면 씬 전환 중 투사체부터 의심하세요.

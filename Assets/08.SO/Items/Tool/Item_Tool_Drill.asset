@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5fe556a8d2e51c844a6b56ff9d4d521a, type: 3}
   m_Name: Item_Tool_Drill
   m_EditorClassIdentifier: Assembly-CSharp::ToolDataSO
-  _id: 0
+  _id: 5000
   <ItemGrade>k__BackingField: 0
   <ItemCategory>k__BackingField: 3
   <IconSprite>k__BackingField: {fileID: 4185525927680853412, guid: bacd49e56cf9add4aa591dc687400a58, type: 3}
