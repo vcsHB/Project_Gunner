@@ -172,6 +172,7 @@
 | 인벤토리 UX 3·5단계 | 🟡 | 3 루팅 구역 ✅(잔해 루팅) · 5 모듈·개량은 격납고의 파츠 상세 화면(M5) |
 | 강조 (`Highlight`) | 🟡 | 찍기 + 관측(`IHighlightSource`). 표시 `YellowDot`·`CountHighlighter`. 아이템 칸 우상단 새것 점(NewItem, 커서 올리면 꺼짐). 퀘스트 쪽은 아직 쓰는 곳 없음 ([ui](arch/ui.md)) |
 | 결과 화면 칸 | ✅ | 탈출 = 적재함 + 얻은 것 노란 점 / 파괴 = 잃은 것 읽기 전용 칸 + 붉은 덮개 ([ui](arch/ui.md#결과-화면--panelrunresult)) |
+| UI 애니메이션 (`UIAnimationPlayer`) | 🟡 | 레거시 Animation. Show/Hide/이름 클립, `UIPanelBase` 연동, 멈춤에도 돎. `04.Animations/UI/` 자동 Legacy·메뉴·인스펙터 버튼. **에디터에서 아직 안 돌려 봄** ([ui](arch/ui.md#애니메이션--uianimationplayer-2026-11-30)) |
 | 슬롯 컨테이너 추상화 | ✅ | `IItemSlotContainer` — 인벤토리/장비가 구현 |
 | 드래그 이동 | ✅ | 병합·스왑. **Alt 드래그 = 반**(홀수면 원래 칸에 큰 쪽). 왼쪽 버튼만 — 오른쪽은 메뉴. `ItemTransfer` 한 곳에 규칙(뺄 수 있는지 `CanTake`까지) |
 | 우클릭 메뉴 | 🟡 | `PopupItemContext` — 커서 옆 작은 메뉴. 목록은 `ItemContextActions`: 사용(수리 키트 — 그 칸의 키트로 `MechaRepair.TryStartRepair(slot)`) · 분할 · 분해 · 버리기. 못 하면 회색 + 이유. 메뉴 밖 클릭·ESC로 닫힘. **자세히 보기(도감) 없음** |
@@ -214,6 +215,8 @@ TextMeshPro와 UI 스프라이트 시트가 들어와 있습니다.
 | CameraFollowEffector | ✅ (플레이어↔조준점 중간, 정조준 줌) |
 | 발사 / 피격 / 착륙 화면 흔들림 | ✅ (`WeaponFireCameraShake`, `DamageCameraShake`, `SkidCameraShake`) |
 | CameraShakeEffector | ✅ (`CameraRig` 아래 `MainCamera`를 흔든다) |
+| 절대 시각 (`WorldClock`) | 🟡 (2026-11-30) UTC 초, 끝 시각을 데이터에, 힙 타이머, 꺼진 시간(`LastSeenUtc`). 저장(M7) 전이라 끄고 켜면 사라짐 ([base](arch/base.md)) |
+| 기지 — 상태·격자·건물 | 🟡 (2026-11-30) `BaseState`(공유, 블록·건물·건설 타이머) · `BuildGrid`(칸당 int, 정사각형 건물) · `BuildingDataSO`/`Building`/`BaseBuilder`. **코드만** — 씬 연결·건물 에셋·배치 UI 없음 ([base](arch/base.md)) |
 | Map / MapGenerator | ⬜ |
 | 이펙트 / 사운드 재생 | ✅ 구조 + 이펙트 4종 (`WeaponFeedback` 총구 화염, `HitFeedback` 몸체·실드 피격, `SkidFeedback` 긁힘). 소리 에셋 없음 ([arch/feedback](arch/feedback.md)) |
 | 오디오 믹서 | ⬜ (`Master / BGM / SFX / UI`. `SoundManager._defaultGroup`에 SFX를 넣으면 된다) |

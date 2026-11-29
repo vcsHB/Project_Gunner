@@ -6,6 +6,10 @@ using UnityEngine;
 ///
 /// <b>ESC로 닫히는 창</b>(<c>_closesOnCancel</c>)은 열린 순서대로 쌓인다. ESC는 맨 위 하나를 닫고(<see cref="TryCloseTop"/>),
 /// 닫을 게 없을 때만 일시정지가 뜬다(<see cref="PanelGamePause"/>). 인벤토리를 연 채 ESC를 누르면 인벤토리가 닫힌다.
+///
+/// <b>애니메이션</b> — 같은 오브젝트에 <see cref="UIAnimationPlayer"/>가 있으면 열 때 Show, 닫을 때 Hide 클립을 튼다.
+/// 닫힘은 <b>논리가 먼저</b>다: <see cref="IsShown"/>·입력 막기·클릭은 바로 꺼지고, 화면(alpha)만 클립이 끝난 뒤에 사라진다.
+/// 닫히는 중에 다시 열면 Hide를 끊고 Show를 튼다.
 /// </summary>
 [RequireComponent(typeof(CanvasGroup))]
 public class UIPanelBase : MonoBehaviour, IWindowPanel
@@ -23,6 +27,9 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
 
     public CanvasGroup canvasGroup;
 
+    [Tooltip("비우면 같은 오브젝트에서 찾는다. 없으면 애니메이션 없이 바로 켜고 끈다.")]
+    [SerializeField] private UIAnimationPlayer _animation;
+
     public bool IsShown { get; private set; }
 
     // 두 번 밀거나 두 번 빼면 카운터가 어긋난다. 실제로 밀었는지 기억한다.
@@ -38,6 +45,8 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
         // alpha 1 / interactable true로 붙으므로 있던 화면이 달라지지는 않는다.
         if (canvasGroup == null)
             canvasGroup = gameObject.AddComponent<CanvasGroup>();
+
+        if (_animation == null) _animation = GetComponent<UIAnimationPlayer>();
 
         SetShown(_shownOnStart);
     }
@@ -60,6 +69,9 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
 
         // 열린 채로 꺼지거나 파괴되면 아무도 빼주지 않아 조작이 영영 막힌다.
         ReleaseBlock();
+
+        // 닫히는 클립 도중에 꺼지면 완료 콜백이 오지 않는다 — 화면을 여기서 마저 지운다.
+        if (!IsShown && canvasGroup != null) canvasGroup.alpha = 0f;
     }
 
     /// <summary>
@@ -73,6 +85,7 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
         if (IsShown) return;
 
         SetShown(true);
+        PlayShowAnimation();
         OnShow();
     }
 
@@ -80,8 +93,36 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
     {
         if (!IsShown) return;
 
-        SetShown(false);
+        // 클립이 있으면 화면은 끝난 뒤에 지운다. 논리(IsShown·입력)는 지금 꺼진다.
+        bool animated = _animation != null && _animation.isActiveAndEnabled && _animation.HasHide;
+
+        SetShown(false, applyAlpha: !animated);
+        if (animated && !_animation.PlayHide(HandleHideAnimationDone))
+            HandleHideAnimationDone();
+
         OnHide();
+    }
+
+    private void PlayShowAnimation()
+    {
+        if (_animation == null || !_animation.isActiveAndEnabled) return;
+
+        if (_animation.HasShow) _animation.PlayShow();
+        else if (_animation.HasHide && _animation.Current == _animation.HideClip) _animation.SampleAt(_animation.HideClip, 0f); // 닫히던 것을 되돌린다
+    }
+
+    private void HandleHideAnimationDone()
+    {
+        if (IsShown || canvasGroup == null) return;
+
+        canvasGroup.alpha = 0f;
+
+        // Show 클립이 없으면 다음에 열 때 Hide 끝 모양(작아짐 등)으로 뜬다 — 처음 모양으로 돌려 둔다.
+        if (_animation != null && !_animation.HasShow)
+        {
+            _animation.SampleAt(_animation.HideClip, 0f);
+            canvasGroup.alpha = 0f;
+        }
     }
 
     public void Toggle()
@@ -97,7 +138,7 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
 
     // 오브젝트를 끄지 않고 CanvasGroup으로 처리한다.
     // SetActive를 쓰면 꺼진 동안 이벤트 구독이 유지되지 않는 컴포넌트가 생긴다.
-    private void SetShown(bool value)
+    private void SetShown(bool value, bool applyAlpha = true)
     {
         IsShown = value;
         ApplyBlock(value);
@@ -107,7 +148,7 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
 
         if (canvasGroup == null) return;
 
-        canvasGroup.alpha = value ? 1f : 0f;
+        if (applyAlpha) canvasGroup.alpha = value ? 1f : 0f;
         canvasGroup.interactable = value;
         canvasGroup.blocksRaycasts = value;
     }

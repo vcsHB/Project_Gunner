@@ -1,0 +1,46 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// 건물 종류 하나 — 크기·레벨별 비용·짓는 시간·프리팹. 기능(수리·생산·방어)은 프리팹에 붙은 컴포넌트가 <see cref="Building"/>을 보고 한다.
+///
+/// <b>Id는 재사용 금지</b>(RULES 식별자) — 저장된 기지(<see cref="BuildingRecord.dataId"/>)가 이 값으로 찾는다. 아이템 Id와는 따로 센다.
+/// 크기는 정사각형 한 변(칸). 레벨 1 = 처음 짓기, 2부터 업그레이드.
+/// </summary>
+[CreateAssetMenu(menuName = "SO/Base/BuildingData")]
+public class BuildingDataSO : ScriptableObject
+{
+    [Serializable]
+    public class Level
+    {
+        public List<ItemAmount> cost = new();
+
+        [Tooltip("짓는 데 드는 실제 시간(초). 게임을 꺼도 흐른다.")]
+        [Min(0f)] public float buildSeconds = 10f;
+    }
+
+    [Tooltip("재사용 금지. 1부터.")]
+    [SerializeField, Min(1)] private int _id = 1;
+
+    [SerializeField] private string _displayName;
+
+    [Tooltip("정사각형 한 변(칸).")]
+    [SerializeField, Range(1, 8)] private int _size = 2;
+
+    [SerializeField] private Building _prefab;
+
+    [Tooltip("[0] = 레벨 1(처음 짓기). 다음 칸이 업그레이드.")]
+    [SerializeField] private List<Level> _levels = new() { new Level() };
+
+    public int Id => _id;
+    public int Size => _size;
+    public Building Prefab => _prefab;
+    public int MaxLevel => _levels.Count;
+
+    public string NameKey => $"building.{_id}.name";
+    public string DisplayName => Localization.Get(NameKey, string.IsNullOrEmpty(_displayName) ? name : _displayName);
+
+    /// <summary>그 레벨을 짓는 값(1부터). 없으면 null.</summary>
+    public Level GetLevel(int level) => level >= 1 && level <= _levels.Count ? _levels[level - 1] : null;
+}

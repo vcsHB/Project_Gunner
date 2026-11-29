@@ -42,3 +42,25 @@
 - `Inventory.IsReadOnly` — `IItemSlotContainer` 경로(드래그·놓기·꺼내기·메뉴의 사용/분할/분해/버리기)만 막는다. 코드에서 채우는 `AddStack`/`SetAt`은 통한다
 - 빈 곳 클릭·ESC로 닫으면 결과를 비운다
 - 잃은 개체는 주둔지에 오면서 레지스트리에서 지워진다 — 칸은 Id로 그리므로 보이지만, 개체 정보(개량)는 툴팁에 안 나온다
+
+## 애니메이션 — `UIAnimationPlayer` (2026-11-30)
+
+UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다 Animator 상태 머신을 만들지 않으려고 — 클립을 칸에 끼우면 끝.
+
+- 칸: Show(열 때) · Hide(닫을 때, **끝난 뒤 숨김**) · 이름 붙인 나머지(`Play("Pulse")`)
+- **`UIPanelBase`가 알아서 쓴다** — 같은 오브젝트에 있으면 `Show()`/`Hide()`가 튼다. 닫힘은 논리가 먼저: `IsShown`·입력 막기·클릭은 즉시 꺼지고 alpha만 클립 뒤에 0. 닫히는 중에 다시 열면 Hide를 끊는다
+- Show 클립이 없고 Hide만 있으면, 닫힌 뒤 Hide의 0초 모양으로 되돌려 둔다(작아진 채로 다시 뜨지 않게)
+- **멈춤에도 돈다**(`_unscaledTime`, 기본 켬) — 일시정지 메뉴는 timeScale 0. 상태 속도를 0으로 두고 `AnimationState.time`을 직접 민다
+- `Animation` 컴포넌트의 클립 목록은 비워 둬도 된다 — 처음 틀 때 `AddClip`(이름 겹침 방지로 `이름#InstanceID`)
+- 클립이 레거시가 아니면 에러 로그 후 건너뛴다(콜백도 안 부른다 — 패널은 바로 숨는다)
+
+### 레거시 클립 만들기 (`LegacyClipTools`)
+
+| 경로 | |
+|---|---|
+| `Assets/04.Animations/UI/` 아래 새 `.anim` | **자동으로 Legacy** — 애니메이션 창에서 만들어도, 옮겨 와도 |
+| 프로젝트 창 `Create > Animation (Legacy)` | 처음부터 레거시 |
+| 클립 우클릭 `Animation > Legacy 켜기/끄기` | 여러 개 한 번에 |
+| `UIAnimationPlayer` 인스펙터 | 빈 칸 옆 "새로"(위 폴더에 `오브젝트_Show` 생성·연결), 레거시 아닌 클립 경고 + "Legacy로 바꾸기" |
+
+자동 변환을 폴더로 한정한 이유 — Animator용 클립이 레거시가 되면 Animator에서 안 돈다.

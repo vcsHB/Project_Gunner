@@ -1,0 +1,124 @@
+using UnityEngine;
+
+/// <summary>
+/// 기지의 격자 — <b>칸마다 int 하나</b>(주인 번호). 오브젝트·충돌체·타일을 칸마다 만들지 않는다(2026-11-30, 경량).
+///
+/// | 주인 값 | 뜻 |
+/// |---|---|
+/// | 0 | 비었다 |
+/// | 양수 | 건물(<see cref="BuildingRecord.id"/>) |
+/// | <see cref="Reserved"/> | 비워 둘 자리(출격구·도착 지점·조립기) |
+/// | 그 밖의 음수 | 자원 블록(<see cref="NodeOccupant"/>) |
+///
+/// 건물은 <b>정사각형</b>(2×2, 3×3 …). 자리는 왼쪽 아래 칸. 놓기·확인은 차지할 칸 수(size²)만큼 — 50×36 기지 전체가 int 1800개.
+/// 블록 설치(M6)도 같은 배열에 1×1 주인으로 들어간다. 넓은 필드 맵에서 칸이 수십만이 되면 그때 덩어리(청크)로 나눈다.
+/// 순수 데이터라 씬과 무관하다 — 씬에서 쓰는 쪽은 <see cref="BaseGrid"/>.
+/// </summary>
+public sealed class BuildGrid
+{
+    public const int Empty = 0;
+    public const int Reserved = int.MinValue;
+
+    private readonly int[] _cells;
+
+    public BuildGrid(Vector2 origin, int width, int height, float cellSize = 1f)
+    {
+        Origin = origin;
+        Width = Mathf.Max(1, width);
+        Height = Mathf.Max(1, height);
+        CellSize = Mathf.Max(0.01f, cellSize);
+        _cells = new int[Width * Height];
+    }
+
+    /// <summary>왼쪽 아래 모서리(월드).</summary>
+    public Vector2 Origin { get; }
+    public int Width { get; }
+    public int Height { get; }
+    public float CellSize { get; }
+
+    /// <summary>자원 블록의 주인 값. 순번 0 → -1.</summary>
+    public static int NodeOccupant(int nodeIndex) => -(nodeIndex + 1);
+
+    public bool IsInside(Vector2Int cell) => cell.x >= 0 && cell.y >= 0 && cell.x < Width && cell.y < Height;
+
+    /// <summary>칸의 주인. 밖이면 <see cref="Reserved"/> — 밖에는 놓을 수 없다.</summary>
+    public int this[Vector2Int cell] => IsInside(cell) ? _cells[cell.y * Width + cell.x] : Reserved;
+
+    public Vector2Int WorldToCell(Vector2 world)
+    {
+        Vector2 local = (world - Origin) / CellSize;
+        return new Vector2Int(Mathf.FloorToInt(local.x), Mathf.FloorToInt(local.y));
+    }
+
+    /// <summary>size×size 영역의 가운데(월드).</summary>
+    public Vector2 FootprintCenter(Vector2Int cell, int size) => Origin + ((Vector2)cell + Vector2.one * (size * 0.5f)) * CellSize;
+
+    /// <summary>월드 점을 가운데로 하는 size×size 영역의 왼쪽 아래 칸 — 마우스 위치로 놓을 자리를 고를 때.</summary>
+    public Vector2Int FootprintAt(Vector2 world, int size)
+    {
+        Vector2 local = (world - Origin) / CellSize - Vector2.one * (size * 0.5f);
+        return new Vector2Int(Mathf.RoundToInt(local.x), Mathf.RoundToInt(local.y));
+    }
+
+    /// <summary>영역이 전부 안이고 비었나. <paramref name="ignore"/>는 비었다고 본다(옮기기).</summary>
+    public bool CanPlace(Vector2Int cell, int size, int ignore = Empty)
+    {
+        if (size <= 0 || cell.x < 0 || cell.y < 0 || cell.x + size > Width || cell.y + size > Height) return false;
+
+        for (int y = cell.y; y < cell.y + size; y++)
+        {
+            int row = y * Width;
+            for (int x = cell.x; x < cell.x + size; x++)
+            {
+                int owner = _cells[row + x];
+                if (owner != Empty && owner != ignore) return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>영역을 채운다. 밖으로 나간 칸은 버린다. 확인은 <see cref="CanPlace"/>로 먼저.</summary>
+    public void Fill(Vector2Int cell, int size, int occupant)
+    {
+        int xMin = Mathf.Max(0, cell.x), yMin = Mathf.Max(0, cell.y);
+        int xMax = Mathf.Min(Width, cell.x + size), yMax = Mathf.Min(Height, cell.y + size);
+
+        for (int y = yMin; y < yMax; y++)
+        {
+            int row = y * Width;
+            for (int x = xMin; x < xMax; x++)
+                _cells[row + x] = occupant;
+        }
+    }
+
+    /// <summary>영역에서 <paramref name="occupant"/>의 칸만 비운다 — 남의 칸은 건드리지 않는다.</summary>
+    public void Clear(Vector2Int cell, int size, int occupant)
+    {
+        int xMin = Mathf.Max(0, cell.x), yMin = Mathf.Max(0, cell.y);
+        int xMax = Mathf.Min(Width, cell.x + size), yMax = Mathf.Min(Height, cell.y + size);
+
+        for (int y = yMin; y < yMax; y++)
+        {
+            int row = y * Width;
+            for (int x = xMin; x < xMax; x++)
+                if (_cells[row + x] == occupant) _cells[row + x] = Empty;
+        }
+    }
+
+    /// <summary>월드 원 안에 걸치는 칸을 비워 둘 자리로 막는다. 이미 주인이 있는 칸은 그대로.</summary>
+    public void ReserveCircle(Vector2 center, float radius)
+    {
+        Vector2Int min = WorldToCell(center - Vector2.one * radius);
+        Vector2Int max = WorldToCell(center + Vector2.one * radius);
+        float sqr = radius * radius;
+
+        for (int y = Mathf.Max(0, min.y); y <= Mathf.Min(Height - 1, max.y); y++)
+        for (int x = Mathf.Max(0, min.x); x <= Mathf.Min(Width - 1, max.x); x++)
+        {
+            Vector2 c = Origin + new Vector2(x + 0.5f, y + 0.5f) * CellSize;
+            int i = y * Width + x;
+            if ((c - center).sqrMagnitude <= sqr && _cells[i] == Empty) _cells[i] = Reserved;
+        }
+    }
+}

@@ -37,7 +37,9 @@
 
 | | 시드 | 캔 상태 | 지금 값 |
 |---|---|---|---|
-| 주둔지(`_persistInProfile`) | `PlayerProfile.GarrisonSeed`(프로필이 생길 때 한 번) — 늘 같은 배치 | `PlayerProfile.GarrisonNodes`(생성 순번 → 남은 개수). 돌아와도 캔 블록은 잔해 | 18±4개, 50×36 |
+| 주둔지(`_persistInBase`) | `BaseState.Seed`(기지가 생길 때 한 번) — 늘 같은 배치 | `BaseState.Nodes`(생성 순번 → 남은 개수). 돌아와도 캔 블록은 잔해 | 18±4개, 50×36 |
 | 필드 | 그 판의 `GameRandom.World` — 기체가 씬에 들어올 때 다시 정해진 뒤(`Start`) | 판과 함께 사라짐 | 24±6개, 60×60 |
+
+격자(`_grid`, [base](base.md#격자--buildgrid--basegrid))가 있으면 칸에 맞춰 놓고 칸을 차지한다(2026-11-30). 주둔지는 격자 있음, 필드는 없음.
 
 주둔지 블록은 **다시 차지 않는다** — 다 캐면 끝. 재생·자동화(채굴기)는 주둔지 기획([MILESTONE](../MILESTONE.md))이 정한다. 맵 생성(M6)이 생기면 같은 시드 규칙으로 이 자리를 대신한다.

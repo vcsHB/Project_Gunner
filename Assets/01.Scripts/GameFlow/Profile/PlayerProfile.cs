@@ -11,7 +11,7 @@ using System.Collections.Generic;
 ///
 /// 손상·개량은 아이템 인스턴스에 있다. 이 안의 스택이 가리키는 인스턴스는 새 판에 지우지 않는다(<see cref="CollectInstanceIds"/>).
 /// 저장은 M7 — 지금은 게임을 끄면 사라진다. 모양은 그대로 저장할 수 있게 둔다(스택 + 인스턴스).
-/// 플레이어마다 하나다. 싱글턴에 두지 않는다(RULES).
+/// 플레이어마다 하나다. 싱글턴에 두지 않는다(RULES). 기지 것(자원 블록·건물)은 <see cref="BaseState"/>에 — 기지는 함께 쓴다(2026-11-30).
 /// </summary>
 public class PlayerProfile
 {
@@ -24,12 +24,6 @@ public class PlayerProfile
 
     /// <summary>씬을 건너는 중인 탄 기체. 없으면 null.</summary>
     public MechaRecord Sortie { get; set; }
-
-    /// <summary>주둔지 자원 블록 배치의 시드. 프로필이 생길 때 한 번 정한다 — 주둔지는 늘 같은 배치다(<see cref="ResourceFieldGenerator"/>).</summary>
-    public int GarrisonSeed { get; } = System.Environment.TickCount;
-
-    /// <summary>주둔지 블록(생성 순번) → 남은 개수. 캔 블록만 적힌다. 다 캔 것은 0 — 잔해로 다시 선다.</summary>
-    public Dictionary<int, int> GarrisonNodes { get; } = new();
 
     /// <summary>지난 판의 결과. 주둔지 결과 화면이 한 번 보여 주고 비운다.</summary>
     public RunResult LastResult { get; set; }

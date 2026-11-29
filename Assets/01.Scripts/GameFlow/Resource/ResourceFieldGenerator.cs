@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 /// <summary>
 /// 자원 블록을 흩어 놓는다. 씬에 하나(필드·주둔지 각각).
@@ -10,9 +11,11 @@ using UnityEngine;
 ///
 /// | | 시드 | 캔 상태 |
 /// |---|---|---|
-/// | 주둔지(<see cref="_persistInProfile"/>) | 판 밖 상태의 주둔지 시드 — 늘 같은 배치 | 판 밖 상태에 남는다 — 다시 와도 캔 블록은 잔해 |
+/// | 주둔지(<see cref="_persistInBase"/>) | 기지 시드(<see cref="BaseState.Seed"/>) — 늘 같은 배치 | 기지 상태에 남는다 — 다시 와도 캔 블록은 잔해 |
 /// | 필드 | 그 판의 월드 시드(<see cref="GameRandom.World"/>) — 판마다 다름 | 판과 함께 사라진다 |
 ///
+/// 격자(<see cref="_grid"/>)가 있으면 칸에 맞춰 놓고 칸을 차지한다(<see cref="BuildGrid.NodeOccupant"/>) — 건물이 블록 위에 못 선다.
+/// 잔해도 칸을 계속 차지한다. 격자는 블록이 건물보다 먼저 차지해야 같은 시드에서 같은 칸이 나온다(<see cref="BaseBuilder"/>가 뒤에 돈다).
 /// 맵 생성(M6)이 생기면 이 자리를 맵 생성기가 대신한다 — 같은 시드 규칙으로.
 /// </summary>
 public class ResourceFieldGenerator : MonoBehaviour
@@ -54,9 +57,17 @@ public class ResourceFieldGenerator : MonoBehaviour
 
     [SerializeField, Min(0f)] private float _keepClearRadius = 4f;
 
+    [Header("격자")]
+    [Tooltip("있으면 칸에 맞춰 놓고 칸을 차지한다. 기지 씬.")]
+    [SerializeField] private BaseGrid _grid;
+
+    [Tooltip("블록 하나가 차지하는 칸(한 변).")]
+    [SerializeField, Range(1, 4)] private int _nodeCells = 2;
+
     [Header("저장")]
-    [Tooltip("주둔지 — 판 밖 상태의 시드를 쓰고, 캔 상태를 판 밖 상태에 남긴다.")]
-    [SerializeField] private bool _persistInProfile;
+    [Tooltip("주둔지 — 기지 시드를 쓰고, 캔 상태를 기지 상태에 남긴다.")]
+    [FormerlySerializedAs("_persistInProfile")]
+    [SerializeField] private bool _persistInBase;
 
     private readonly List<ResourceNode> _nodes = new();
 
@@ -69,10 +80,11 @@ public class ResourceFieldGenerator : MonoBehaviour
     {
         if (_prefab == null || _entries.Count == 0) return;
 
-        PlayerProfile profile = PlayerPilot.Local != null ? PlayerPilot.Local.Profile : null;
-        bool persist = _persistInProfile && profile != null;
+        BaseState state = _persistInBase ? BaseState.Current : null;
+        bool persist = state != null;
+        BuildGrid grid = _grid != null ? _grid.Grid : null;
 
-        int seed = persist ? profile.GarrisonSeed : GameRandom.World.Range(int.MinValue, int.MaxValue);
+        int seed = persist ? state.Seed : GameRandom.World.Range(int.MinValue, int.MaxValue);
         SeededRandomSource random = new(seed);
 
         int total = Mathf.Max(0, _baseCount + random.Range(-_countVariance, _countVariance + 1));
@@ -86,12 +98,20 @@ public class ResourceFieldGenerator : MonoBehaviour
 
             for (int k = 0; k < counts[e]; k++, index++)
             {
-                if (!TryPickPosition(random, out Vector2 position)) continue;
+                Vector2 position;
+                if (grid != null)
+                {
+                    if (!TryPickCell(grid, random, out Vector2Int cell)) continue;
+
+                    grid.Fill(cell, _nodeCells, BuildGrid.NodeOccupant(index));
+                    position = grid.FootprintCenter(cell, _nodeCells);
+                }
+                else if (!TryPickPosition(random, out position)) continue;
 
                 int amount = random.Range(Mathf.Min(entry.amount.x, entry.amount.y), Mathf.Max(entry.amount.x, entry.amount.y) + 1);
                 int remaining = amount;
 
-                if (persist && profile.GarrisonNodes.TryGetValue(index, out int saved))
+                if (persist && state.Nodes.TryGetValue(index, out int saved))
                     remaining = saved;
 
                 ResourceNode node = Instantiate(_prefab, position, Quaternion.identity, transform);
@@ -102,7 +122,7 @@ public class ResourceFieldGenerator : MonoBehaviour
                 if (persist)
                 {
                     int key = index;
-                    node.OnRemainingChangedEvent += left => profile.GarrisonNodes[key] = left;
+                    node.OnRemainingChangedEvent += left => state.Nodes[key] = left;
                 }
             }
         }
@@ -158,6 +178,18 @@ public class ResourceFieldGenerator : MonoBehaviour
         }
 
         position = default;
+        return false;
+    }
+
+    private bool TryPickCell(BuildGrid grid, IRandomSource random, out Vector2Int cell)
+    {
+        for (int attempt = 0; attempt < 30; attempt++)
+        {
+            cell = new Vector2Int(random.Range(0, grid.Width - _nodeCells + 1), random.Range(0, grid.Height - _nodeCells + 1));
+            if (grid.CanPlace(cell, _nodeCells) && IsClear(grid.FootprintCenter(cell, _nodeCells))) return true;
+        }
+
+        cell = default;
         return false;
     }
 
