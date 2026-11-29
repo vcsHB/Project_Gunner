@@ -33,10 +33,14 @@ public class BuildingDataSO : ScriptableObject
     [Tooltip("[0] = 레벨 1(처음 짓기). 다음 칸이 업그레이드.")]
     [SerializeField] private List<Level> _levels = new() { new Level() };
 
+    [Tooltip("헐기에 드는 실제 시간(초). 드론이 한다.")]
+    [SerializeField, Min(0f)] private float _demolishSeconds = 5f;
+
     public int Id => _id;
     public int Size => _size;
     public Building Prefab => _prefab;
     public int MaxLevel => _levels.Count;
+    public float DemolishSeconds => _demolishSeconds;
 
     public string NameKey => $"building.{_id}.name";
     public string DisplayName => Localization.Get(NameKey, string.IsNullOrEmpty(_displayName) ? name : _displayName);

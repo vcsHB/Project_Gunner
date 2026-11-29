@@ -56,6 +56,9 @@ public static class WorldClock
         }
     }
 
+    /// <summary>[개발용] 지금까지 감은 초(<see cref="Skip"/>).</summary>
+    public static double SkippedSeconds => s_offset;
+
     /// <summary>걸려 있는 타이머 수.</summary>
     public static int PendingCount => s_pending.Count;
 

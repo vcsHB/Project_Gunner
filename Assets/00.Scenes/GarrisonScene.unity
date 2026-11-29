@@ -935,6 +935,7 @@ MonoBehaviour:
   _blocksGameplayInput: 0
   _closesOnCancel: 1
   canvasGroup: {fileID: 0}
+  _animation: {fileID: 0}
   _textTitle: {fileID: 1852468467}
   _imageIcon: {fileID: 1671875951}
   _slider: {fileID: 740215854}
@@ -1663,7 +1664,9 @@ MonoBehaviour:
   - {fileID: 1379251504}
   - {fileID: 1161420742}
   _keepClearRadius: 4.5
-  _persistInProfile: 1
+  _grid: {fileID: 645795308}
+  _nodeCells: 2
+  _persistInBase: 1
 --- !u!4 &99782724
 Transform:
   m_ObjectHideFlags: 0
@@ -2387,6 +2390,7 @@ MonoBehaviour:
   _blocksGameplayInput: 1
   _closesOnCancel: 1
   canvasGroup: {fileID: 147179544}
+  _animation: {fileID: 0}
 --- !u!225 &147179544
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -4378,7 +4382,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 1.0345231}
+  m_AnchoredPosition: {x: 0, y: -0.000007339178}
   m_SizeDelta: {x: 0, y: 300}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &329955618
@@ -6764,6 +6768,7 @@ MonoBehaviour:
   _blocksGameplayInput: 1
   _closesOnCancel: 1
   canvasGroup: {fileID: 466168713}
+  _animation: {fileID: 0}
   _textTitle: {fileID: 530647783}
   _textDetail: {fileID: 1992509857}
   _textFooter: {fileID: 279748662}
@@ -10842,6 +10847,79 @@ MonoBehaviour:
   _text: {fileID: 580164241}
   _worldOffset: {x: 0, y: 0.9}
   _keyLabel: E
+--- !u!1 &645795306
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 645795309}
+  - component: {fileID: 645795308}
+  - component: {fileID: 645795307}
+  m_Layer: 0
+  m_Name: Base
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &645795307
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 645795306}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: abd38c71d063f3345b87a22ec3605c43, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BaseBuilder
+  _grid: {fileID: 645795308}
+  _catalog:
+  - {fileID: 11400000, guid: 7fe568277d652fc4e94e43ed7e74fb2d, type: 2}
+  _root: {fileID: 2039337832}
+  _dronePrefab: {fileID: 2088038404924371470, guid: 2f8fc193e2f235b4282cf654e30ea006, type: 3}
+  _droneDock: {fileID: 1007842977}
+--- !u!114 &645795308
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 645795306}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b8577412dbadfa42a7bfe1a54e81a89, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BaseGrid
+  _size: {x: 50, y: 36}
+  _cellSize: 1
+  _reserved:
+  - {fileID: 1209629038}
+  - {fileID: 1715944918}
+  - {fileID: 1161420742}
+  - {fileID: 1379251504}
+  _reservedRadius: 3
+--- !u!4 &645795309
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 645795306}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1007842977}
+  - {fileID: 2039337832}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &645897052
 GameObject:
   m_ObjectHideFlags: 0
@@ -16410,6 +16488,7 @@ MonoBehaviour:
   _blocksGameplayInput: 1
   _closesOnCancel: 1
   canvasGroup: {fileID: 493340178}
+  _animation: {fileID: 0}
   _playerInventory: {fileID: 900886497}
   _lootingInventory: {fileID: 1141382195}
   _storage: {fileID: 1248842252}
@@ -16591,6 +16670,7 @@ MonoBehaviour:
   _blocksGameplayInput: 0
   _closesOnCancel: 0
   canvasGroup: {fileID: 979540996}
+  _animation: {fileID: 0}
   _slot: 1
   _weaponPreview: {fileID: 113506063}
   _textCurrentAmmo: {fileID: 1655619798}
@@ -17218,6 +17298,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1005032380}
   m_CullTransparentMesh: 1
+--- !u!1 &1007842976
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1007842977}
+  m_Layer: 0
+  m_Name: DroneDock
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1007842977
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1007842976}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -9, y: 4, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 645795309}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1009037871
 GameObject:
   m_ObjectHideFlags: 0
@@ -19369,7 +19480,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -0.000008793395}
+  m_AnchoredPosition: {x: 0, y: -0.0000073373153}
   m_SizeDelta: {x: 0, y: 300}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1109435037
@@ -20339,6 +20450,7 @@ MonoBehaviour:
   _blocksGameplayInput: 0
   _closesOnCancel: 1
   canvasGroup: {fileID: 0}
+  _animation: {fileID: 0}
   _menu: {fileID: 335257525}
   _template: {fileID: 355963252}
   _disabledTextColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
@@ -22037,7 +22149,7 @@ MonoBehaviour:
   m_HandleRect: {fileID: 444106267}
   m_Direction: 2
   m_Value: 0
-  m_Size: 0.9583685
+  m_Size: 1
   m_NumberOfSteps: 0
   m_OnValueChanged:
     m_PersistentCalls:
@@ -25491,6 +25603,7 @@ MonoBehaviour:
   _blocksGameplayInput: 0
   _closesOnCancel: 0
   canvasGroup: {fileID: 1444238279}
+  _animation: {fileID: 0}
   _slot: 2
   _weaponPreview: {fileID: 332344594}
   _textCurrentAmmo: {fileID: 1628828159}
@@ -36181,6 +36294,7 @@ MonoBehaviour:
   _blocksGameplayInput: 1
   _closesOnCancel: 1
   canvasGroup: {fileID: 2003722811}
+  _animation: {fileID: 0}
   _textTitle: {fileID: 1016286870}
   _textHint: {fileID: 1158315319}
   _rowTemplate: {fileID: 320542134}
@@ -37054,6 +37168,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2038170637}
   m_CullTransparentMesh: 1
+--- !u!1 &2039337831
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2039337832}
+  m_Layer: 0
+  m_Name: Buildings
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2039337832
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2039337831}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 645795309}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2044506377
 GameObject:
   m_ObjectHideFlags: 0
@@ -38307,3 +38452,4 @@ SceneRoots:
   - {fileID: 1209629038}
   - {fileID: 1715944918}
   - {fileID: 99782724}
+  - {fileID: 645795309}

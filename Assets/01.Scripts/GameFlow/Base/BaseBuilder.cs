@@ -2,13 +2,19 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 기지 씬의 건물 담당 — 놓기·업그레이드·헐기의 <b>확인과 지불</b>, 그리고 기록(<see cref="BaseState.Buildings"/>)을 씬 오브젝트로 세우기.
+/// 기지 씬의 건물 담당 — <b>건설 계획</b>(짓기·업그레이드·헐기)의 확인과 지불, 기록을 씬 오브젝트로 세우기, 건설 드론 배치.
 ///
-/// 시간은 상태가 잰다(<see cref="BaseState.BeginConstruction"/>) — 이 씬이 없어도(필드에 나가 있어도) 건설은 끝난다.
-/// 여기는 <see cref="BaseState.OnBuildingChangedEvent"/>를 듣고 오브젝트를 고친다.
+/// 공사는 전부 계획으로 줄을 서고 <b>건설 드론</b>이 맡는다(2026-11-30). 시간은 상태가 잰다(<see cref="BaseState"/>) —
+/// 이 씬이 없어도(필드에 나가 있어도) 공사는 끝난다. 여기는 <see cref="BaseState.OnBuildingChangedEvent"/>를 듣고 오브젝트·드론을 맞춘다.
+///
+/// | 계획 | 비용 | 취소하면 |
+/// |---|---|---|
+/// | 짓기(<see cref="PlanBuild"/>) | 계획할 때 레벨 1 비용 | 비용을 돌려받고 자리가 빈다 |
+/// | 업그레이드(<see cref="PlanUpgrade"/>) | 계획할 때 다음 레벨 비용 | 비용을 돌려받는다 |
+/// | 헐기(<see cref="PlanDemolish"/>) | 없음 | 그대로 남는다 |
 ///
 /// 순서 — 자원 블록 다음에 건물을 세운다(<see cref="DefaultExecutionOrder"/>). 블록은 시드로 늘 같은 칸이라 먼저 차지한다.
-/// 비용은 놓는 사람의 창고(<see cref="PlayerProfile.Storage"/>)에서 낸다. 건물은 기지의 것이다.
+/// 비용은 계획하는 사람의 창고(<see cref="PlayerProfile.Storage"/>)에서 낸다. 건물은 기지의 것이다.
 /// </summary>
 [DefaultExecutionOrder(100)]
 public class BaseBuilder : MonoBehaviour
@@ -22,10 +28,18 @@ public class BaseBuilder : MonoBehaviour
 
     [SerializeField] private Transform _root;
 
+    [Header("건설 드론")]
+    [SerializeField] private ConstructionDrone _dronePrefab;
+
+    [Tooltip("드론이 쉬는 곳. 비우면 이 오브젝트.")]
+    [SerializeField] private Transform _droneDock;
+
     private readonly Dictionary<int, Building> _spawned = new();
+    private readonly List<ConstructionDrone> _drones = new();
 
     public IReadOnlyList<BuildingDataSO> Catalog => _catalog;
     public BuildGrid Grid => _grid != null ? _grid.Grid : null;
+    public IReadOnlyList<ConstructionDrone> Drones => _drones;
 
     private static BaseState State => BaseState.Current;
 
@@ -44,6 +58,8 @@ public class BaseBuilder : MonoBehaviour
         List<BuildingRecord> records = State.Buildings;
         for (int i = 0; i < records.Count; i++)
             Spawn(records[i]);
+
+        SyncDrones(snap: true);
     }
 
     private void OnDestroy()
@@ -51,6 +67,12 @@ public class BaseBuilder : MonoBehaviour
         BaseState.OnBuildingChangedEvent -= HandleChanged;
         BaseState.OnBuildingRemovedEvent -= HandleRemoved;
         if (Current == this) Current = null;
+    }
+
+    // 드론 수는 치트·업그레이드로 바뀐다 — 이벤트가 따로 없어 수만 본다.
+    private void Update()
+    {
+        if (_dronePrefab != null && _drones.Count != State.DroneCount) SyncDrones(snap: false);
     }
 
     public BuildingDataSO FindData(int dataId)
@@ -62,6 +84,13 @@ public class BaseBuilder : MonoBehaviour
     }
 
     public Building Find(BuildingRecord record) => record != null && _spawned.TryGetValue(record.id, out Building b) ? b : null;
+
+    /// <summary>그 칸의 건물(없으면 null).</summary>
+    public BuildingRecord RecordAt(Vector2Int cell)
+    {
+        int owner = Grid != null ? Grid[cell] : 0;
+        return owner > 0 ? State.Find(owner) : null;
+    }
 
     #region 확인
 
@@ -91,7 +120,7 @@ public class BaseBuilder : MonoBehaviour
 
     private static void Pay(Inventory payer, BuildingDataSO.Level level)
     {
-        if (payer == null) return;
+        if (payer == null || level == null) return;
 
         for (int i = 0; i < level.cost.Count; i++)
         {
@@ -100,12 +129,27 @@ public class BaseBuilder : MonoBehaviour
         }
     }
 
+    // 창고가 차서 못 돌려받은 것은 발밑이 아니라 그냥 사라지면 안 된다 — 기지 가운데에 떨어뜨린다.
+    private void Refund(Inventory payer, BuildingDataSO.Level level, Vector3 at)
+    {
+        if (level == null) return;
+
+        for (int i = 0; i < level.cost.Count; i++)
+        {
+            ItemAmount c = level.cost[i];
+            if (!c.IsValid) continue;
+
+            int left = payer != null ? payer.Add(c.item.Id, c.count) : c.count;
+            if (left > 0) WorldItemSpawner.Spawn(new ItemStack(c.item.Id, left), at);
+        }
+    }
+
     #endregion
 
-    #region 실행
+    #region 계획
 
-    /// <summary>놓고 레벨 1을 짓기 시작한다. 실패하면 null과 까닭.</summary>
-    public BuildingRecord Place(BuildingDataSO data, Vector2Int cell, Inventory payer, out string reason)
+    /// <summary>짓기 계획. 자리를 잡고 레벨 1 비용을 낸다. 실패하면 null과 까닭.</summary>
+    public BuildingRecord PlanBuild(BuildingDataSO data, Vector2Int cell, Inventory payer, out string reason)
     {
         if (!CanPlace(data, cell, out reason)) return null;
 
@@ -114,33 +158,57 @@ public class BaseBuilder : MonoBehaviour
 
         Pay(payer, first);
 
-        BuildingRecord record = State.Add(data.Id, cell);
+        // 칸은 계획 이벤트에서 Spawn이 채운다. 프리팹이 없어 Spawn이 건너뛰어도 자리는 잡히게 한 번 더.
+        BuildingRecord record = State.PlanBuild(data.Id, cell, first.buildSeconds);
         Grid.Fill(cell, data.Size, record.id);
-        Spawn(record);
-        State.BeginConstruction(record, first.buildSeconds);
 
         return record;
     }
 
-    /// <summary>다음 레벨을 짓기 시작한다.</summary>
-    public bool Upgrade(BuildingRecord record, Inventory payer, out string reason)
+    public bool PlanUpgrade(BuildingRecord record, Inventory payer, out string reason)
     {
         reason = null;
         BuildingDataSO data = record != null ? FindData(record.dataId) : null;
 
-        if (data == null || record.IsPending) { reason = Localization.Get("ui.base.busy", "짓는 중입니다"); return false; }
+        if (data == null || record.HasJob || !record.IsOperational) { reason = Localization.Get("ui.base.busy", "공사 중입니다"); return false; }
 
         BuildingDataSO.Level next = data.GetLevel(record.level + 1);
         if (next == null) { reason = Localization.Get("ui.base.maxlevel", "최고 레벨입니다"); return false; }
         if (!CanAfford(payer, next)) { reason = Localization.Get("ui.base.cost", "재료가 모자랍니다"); return false; }
 
         Pay(payer, next);
-        State.BeginConstruction(record, next.buildSeconds);
-        return true;
+        return State.Plan(record, BuildJobType.Upgrade, next.buildSeconds);
     }
 
-    /// <summary>헌다. 되돌려 받는 것은 아직 없다.</summary>
-    public void Demolish(BuildingRecord record) => State.Remove(record);
+    public bool PlanDemolish(BuildingRecord record, out string reason)
+    {
+        reason = null;
+        BuildingDataSO data = record != null ? FindData(record.dataId) : null;
+
+        if (data == null || record.HasJob) { reason = Localization.Get("ui.base.busy", "공사 중입니다"); return false; }
+
+        return State.Plan(record, BuildJobType.Demolish, data.DemolishSeconds);
+    }
+
+    /// <summary>계획을 거둔다. 낸 비용은 돌려준다(헐기는 낸 게 없다).</summary>
+    public bool CancelPlan(BuildingRecord record, Inventory payer)
+    {
+        if (record == null || !record.HasJob) return false;
+
+        BuildingDataSO data = FindData(record.dataId);
+        BuildingDataSO.Level paid = record.job switch
+        {
+            BuildJobType.Build => data != null ? data.GetLevel(1) : null,
+            BuildJobType.Upgrade => data != null ? data.GetLevel(record.level + 1) : null,
+            _ => null,
+        };
+
+        Vector3 at = Grid != null && data != null ? (Vector3)Grid.FootprintCenter(record.cell, data.Size) : transform.position;
+        if (!State.CancelPlan(record)) return false;
+
+        Refund(payer, paid, at);
+        return true;
+    }
 
     #endregion
 
@@ -157,7 +225,7 @@ public class BaseBuilder : MonoBehaviour
             return;
         }
 
-        // 불러온 기지 — 격자에 다시 적는다(놓을 때는 이미 적었다).
+        // 불러온 기지 — 격자에 다시 적는다(계획할 때는 이미 적었다).
         if (Grid != null && Grid[record.cell] != record.id) Grid.Fill(record.cell, data.Size, record.id);
 
         Vector3 position = Grid != null ? (Vector3)Grid.FootprintCenter(record.cell, data.Size) : transform.position;
@@ -172,6 +240,8 @@ public class BaseBuilder : MonoBehaviour
     {
         if (_spawned.TryGetValue(record.id, out Building building)) building.Refresh();
         else if (State.Find(record.id) != null) Spawn(record);
+
+        SyncDrones(snap: false);
     }
 
     private void HandleRemoved(BuildingRecord record)
@@ -180,7 +250,76 @@ public class BaseBuilder : MonoBehaviour
         if (Grid != null && data != null) Grid.Clear(record.cell, data.Size, record.id);
 
         if (_spawned.Remove(record.id, out Building building) && building != null)
+        {
+            ReleaseDronesOf(building);
             Destroy(building.gameObject);
+        }
+
+        SyncDrones(snap: false);
+    }
+
+    /// <summary>하는 중인 공사 하나에 드론 하나. 맡은 게 끝난 드론은 놓아주고, 빈 드론에 새 공사를 준다.</summary>
+    private void SyncDrones(bool snap)
+    {
+        if (_dronePrefab == null) return;
+
+        int want = State.DroneCount;
+        Transform dock = _droneDock != null ? _droneDock : transform;
+
+        while (_drones.Count < want)
+        {
+            ConstructionDrone drone = Instantiate(_dronePrefab, dock.position, Quaternion.identity, _root != null ? _root : transform);
+            drone.name = $"ConstructionDrone_{_drones.Count}";
+            drone.Setup(dock, _drones.Count * 2.399f); // 황금각 — 서로 겹치지 않게
+            _drones.Add(drone);
+        }
+
+        while (_drones.Count > want)
+        {
+            ConstructionDrone last = _drones[^1];
+            _drones.RemoveAt(_drones.Count - 1);
+            if (last != null) Destroy(last.gameObject);
+        }
+
+        // 끝났거나 사라진 공사에서 놓아준다.
+        for (int i = 0; i < _drones.Count; i++)
+        {
+            Building target = _drones[i].Target;
+            if (target != null && !target.IsWorking) _drones[i].Release();
+        }
+
+        // 아직 드론이 없는 공사에 빈 드론을.
+        foreach (Building building in _spawned.Values)
+        {
+            if (!building.IsWorking || HasDrone(building)) continue;
+
+            ConstructionDrone free = FreeDrone();
+            if (free == null) break;
+
+            free.Assign(building, snap);
+        }
+    }
+
+    private bool HasDrone(Building building)
+    {
+        for (int i = 0; i < _drones.Count; i++)
+            if (_drones[i].Target == building) return true;
+
+        return false;
+    }
+
+    private ConstructionDrone FreeDrone()
+    {
+        for (int i = 0; i < _drones.Count; i++)
+            if (!_drones[i].IsBusy) return _drones[i];
+
+        return null;
+    }
+
+    private void ReleaseDronesOf(Building building)
+    {
+        for (int i = 0; i < _drones.Count; i++)
+            if (_drones[i].Target == building) _drones[i].Release();
     }
 
     #endregion

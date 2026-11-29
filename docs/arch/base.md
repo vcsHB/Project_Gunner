@@ -23,12 +23,29 @@
 |---|---|
 | `Seed` | 기지 맵 시드 — 자원 블록, 나중에 적 전초기지 자리 |
 | `Nodes` | 캔 블록(순번 → 남은 개수) |
-| `Buildings` | `BuildingRecord` 목록 — `id`·`dataId`·`cell`(왼쪽 아래)·`level`·`pendingStart/EndUtc` |
+| `Buildings` | `BuildingRecord` 목록 — `id`·`dataId`·`cell`(왼쪽 아래)·`level`·공사(`job`·`jobSeconds`·`jobPlanned/Start/EndUtc`·`jobOrder`) |
+| `DroneCount` | 건설 드론 수 = 동시에 할 수 있는 공사 수(처음 2, 임시) |
 | `LastSeenUtc` | 마지막으로 본 시각 |
 
 - 지금은 `BaseState.Current` 하나(정적 — 플레이어별 상태가 아니라 RULES 위반 아님). 멀티에서는 호스트가 든다
-- **건설 시간은 상태가 잰다**(`BeginConstruction` → `WorldClock.Schedule`). 기지 씬이 없어도(필드에 있어도) 끝나면 `level++`. 씬 쪽은 `OnBuildingChangedEvent`만 듣는다
 - 불러온 뒤(M7)에는 `ResumeTimers()` 한 번
+
+## 공사 = 계획 → 건설 드론 (2026-11-30)
+
+짓기·업그레이드·헐기 **모두 계획**으로 줄을 서고, 빈 드론이 계획 순서(`jobOrder`)대로 맡는다.
+
+- 시간은 **상태가 잰다**(`WorldClock.Schedule`). 기지 씬이 없어도(필드에 있어도) 끝난다. 씬 쪽은 `OnBuildingChangedEvent`/`OnBuildingRemovedEvent`만 듣는다
+- **드론이 빈 그 시각에 다음 공사를 시작한다**(지금이 아니라, `Dispatch(끝난 공사의 끝 시각)`). 꺼져 있던 동안 여러 공사가 줄줄이 끝나도 시각만으로 정확히 따라잡는다. 다만 계획한 시각보다 먼저 시작하지는 않는다(`jobPlannedUtc`)
+- `ConstructionDrone`은 **표현** — 정박지에서 떠돌다 맡은 건물 위를 돌며 빔(LineRenderer). 날아가는 시간이 공사 시간을 늘리지 않는다(꺼진 동안과 같은 규칙이어야 해서). 씬을 다시 열면 하는 중인 공사 자리에 바로 선다
+- 헐기는 끝나면 기록째 사라지고 칸이 빈다
+
+| 계획 (`BaseBuilder`) | 비용 | 취소(`CancelPlan`) |
+|---|---|---|
+| `PlanBuild` | 계획할 때 레벨 1 비용, 칸도 그때 잡는다 | 돌려받고 기록·칸이 사라진다 |
+| `PlanUpgrade` | 계획할 때 다음 레벨 비용 | 돌려받는다 |
+| `PlanDemolish` | 없음(`_demolishSeconds`) | 그대로 남는다 |
+
+돌려받을 창고가 차면 건물 자리에 떨어뜨린다. 헐 때 되돌려 받는 것은 아직 없다.
 
 ## 격자 — `BuildGrid` / `BaseGrid`
 
@@ -52,11 +69,29 @@
 
 - `BuildingDataSO` — `Id`(**재사용 금지**, 아이템 Id와 따로), 크기, 프리팹, 레벨별 비용(`ItemAmount`)·짓는 초. 레벨 1 = 처음 짓기
 - `Building` — 씬 표현. 상태는 기록에 있다. 짓는 중/완성 비주얼 전환. 기능 컴포넌트(수리 시설 등)는 `IsOperational`·`Level`·`OnChangedEvent`를 본다. 업그레이드 중에는 이전 레벨로 계속 돈다
-- `BaseBuilder` — 기지 씬에 하나. `Place`/`Upgrade`/`Demolish`의 확인·지불(놓는 사람의 창고에서), 기록 → 오브젝트. 카탈로그는 컴포넌트의 목록(전역 조회 SO를 만들지 않았다)
+- `Building` 비주얼 세 칸: 짓기 전(`_constructionVisual`) / 다 지음(`_builtVisual`) / 드론 기다림(`_planMark`). 빔 받는 곳 `_workPoint`
+- `BaseBuilder` — 기지 씬에 하나. 계획의 확인·지불(계획하는 사람의 창고에서), 기록 → 오브젝트, 드론 수 맞추기·배정. 카탈로그는 컴포넌트의 목록(전역 조회 SO를 만들지 않았다)
+
+### 씬 구성 (주둔지)
+
+`Base` 오브젝트(0,0) — `BaseGrid`(50×36, 예약: SortieGate·AssemblyStation·BuildPoint·ArrivalPoint 반지름 3) + `BaseBuilder`. 자식 `DroneDock`(-9,4)·`Buildings`. `ResourceField._grid` = 이 격자(블록 2×2칸).
+시험 에셋: `08.SO/Base/Building_Test`(Id 1, 3×3, Lv1 구리 5·20초 / Lv2 구리 10·주석 5·40초, 헐기 8초), 프리팹 `03.Prefabs/World/Building_Test`·`ConstructionDrone`(임시 사각형·원).
+
+## 치트 — `Tools > Cheats`
+
+`[Cheat("묶음", "이름")]`을 **정적 메서드에 붙이면** 버튼이 생긴다(`Core/Cheat/`). 인자는 int·float·double·bool·string — 창이 입력 칸을 만들고 값은 EditorPrefs에 남는다. `[CheatInfo("묶음")]`(string 반환)은 묶음 머리의 상태 글(플레이 중 갱신). 목록은 `CheatRegistry`(런타임 — 나중의 게임 안 콘솔도 같이 쓴다).
+
+| 묶음 | 있는 것 |
+|---|---|
+| 시간 (`TimeCheats`) | 지금·감은 시간·타이머 수 / 1분·10분·1시간·1일 감기, N초 감기, 오프라인 흉내 |
+| 기지 (`BaseCheats`) | 드론·공사 목록(진행률·남은 시간) / 공사 전부 끝내기, 드론 수, 기체 앞에 짓기 계획(무료 선택), 전부 업그레이드·헐기 계획, 기다리는 계획 취소 |
+| 아이템 | 창고에 모든 재료 N개 |
+
+치트는 **정식 경로만** 부른다(무료 짓기도 비용만큼 든 임시 창고를 건네 같은 확인·지불을 탄다) — 치트로 본 결과가 실제와 같게.
 
 ## 아직 없는 것
 
-- 배치 모드(유령 미리보기·회전 없음·입력), 건물 UI, 실제 건물 에셋 — 에디터 연결 필요
+- 건설 계획 UI(유령 미리보기·입력·건물 창) — 지금 계획은 코드·치트로만
 - 조립기를 건물로 옮기기(지금은 정해진 자리의 별도 오브젝트)
 - 자동 채굴기(생산 = 마지막 거둔 시각 방식), 적 전초기지(기지 시드의 일부), 방어 시설 자동 전투, 습격(퀘스트·이벤트로만)
 - 헐 때 되돌려 받기, 잔해 치우기

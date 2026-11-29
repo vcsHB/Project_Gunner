@@ -1,0 +1,130 @@
+using System.Text;
+using UnityEngine;
+
+/// <summary>기지 치트 — 공사·드론·자원. 전부 정식 경로(<see cref="BaseBuilder"/>·<see cref="BaseState"/>)를 부른다.</summary>
+internal static class BaseCheats
+{
+    private const string Category = "기지";
+    private const string ItemCategory = "아이템";
+
+    [CheatInfo(Category)]
+    private static string Info()
+    {
+        BaseState state = BaseState.Current;
+        StringBuilder sb = new();
+
+        sb.Append("드론 ").Append(state.WorkingCount).Append(" / ").Append(state.DroneCount)
+          .Append("   기다리는 공사 ").Append(state.WaitingCount)
+          .Append("   건물 ").Append(state.Buildings.Count);
+
+        BaseBuilder builder = BaseBuilder.Current;
+        foreach (BuildingRecord r in state.Buildings)
+        {
+            if (!r.HasJob) continue;
+
+            BuildingDataSO data = builder != null ? builder.FindData(r.dataId) : null;
+            string name = data != null ? data.DisplayName : $"#{r.dataId}";
+            string when = r.IsWorking ? $"{r.Progress * 100f:0}% · {TimeCheats.Format(WorldClock.Remaining(r.jobEndUtc))} 남음" : "기다림";
+
+            sb.Append("\n· ").Append(name).Append(" Lv").Append(r.level).Append(' ').Append(r.job).Append(" — ").Append(when);
+        }
+
+        return sb.ToString();
+    }
+
+    [Cheat(Category, "공사 전부 끝내기", Order = 0)]
+    private static void FinishAll() => BaseState.Current.FinishAll();
+
+    [Cheat(Category, "드론 수", Order = 1)]
+    private static void SetDrones(int count = 2) => BaseState.Current.SetDroneCount(count);
+
+    [Cheat(Category, "기체 앞에 짓기 계획", Order = 10, Tooltip = "카탈로그 순번의 건물을 기체 앞 빈 자리에 계획한다. free면 비용 없이")]
+    private static void PlanNearMecha(int catalogIndex = 0, bool free = true)
+    {
+        BaseBuilder builder = BaseBuilder.Current;
+        Player mecha = PlayerPilot.LocalMecha;
+        if (builder == null || builder.Grid == null || mecha == null) { Debug.LogWarning("[Cheat] 기지 씬·기체가 필요하다."); return; }
+        if (catalogIndex < 0 || catalogIndex >= builder.Catalog.Count) { Debug.LogWarning("[Cheat] 카탈로그 순번이 없다."); return; }
+
+        BuildingDataSO data = builder.Catalog[catalogIndex];
+        Vector2 origin = (Vector2)mecha.transform.position + (Vector2)mecha.transform.up * (data.Size + 1.5f);
+
+        // 앞에서부터 둘레로 넓혀 가며 빈 자리를 찾는다.
+        for (int ring = 0; ring < 12; ring++)
+        for (int dx = -ring; dx <= ring; dx++)
+        for (int dy = -ring; dy <= ring; dy++)
+        {
+            if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy)) != ring) continue;
+
+            Vector2Int cell = builder.Grid.FootprintAt(origin, data.Size) + new Vector2Int(dx, dy);
+            if (!builder.CanPlace(data, cell, out _)) continue;
+
+            Inventory payer = free ? FreePayer(data) : PlayerPilot.Local.Profile.Storage;
+
+            BuildingRecord record = builder.PlanBuild(data, cell, payer, out string reason);
+            if (record == null) Debug.LogWarning($"[Cheat] 계획 실패: {reason}");
+            return;
+        }
+
+        Debug.LogWarning("[Cheat] 빈 자리를 못 찾았다.");
+    }
+
+    [Cheat(Category, "공사 없는 건물 전부 업그레이드 계획", Order = 11)]
+    private static void PlanUpgradeAll(bool free = true)
+    {
+        BaseBuilder builder = BaseBuilder.Current;
+        if (builder == null) return;
+
+        foreach (BuildingRecord r in BaseState.Current.Buildings.ToArray())
+        {
+            BuildingDataSO data = builder.FindData(r.dataId);
+            BuildingDataSO.Level next = data != null ? data.GetLevel(r.level + 1) : null;
+            Inventory payer = free ? FreePayer(next) : PlayerPilot.Local.Profile.Storage;
+            builder.PlanUpgrade(r, payer, out _);
+        }
+    }
+
+    [Cheat(Category, "전부 헐기 계획", Order = 12)]
+    private static void PlanDemolishAll()
+    {
+        BaseBuilder builder = BaseBuilder.Current;
+        if (builder == null) return;
+
+        foreach (BuildingRecord r in BaseState.Current.Buildings.ToArray())
+            builder.PlanDemolish(r, out _);
+    }
+
+    [Cheat(Category, "기다리는 계획 전부 취소", Order = 13)]
+    private static void CancelWaiting()
+    {
+        BaseBuilder builder = BaseBuilder.Current;
+        if (builder == null) return;
+
+        foreach (BuildingRecord r in BaseState.Current.Buildings.ToArray())
+            if (r.IsWaiting) builder.CancelPlan(r, PlayerPilot.Local != null ? PlayerPilot.Local.Profile.Storage : null);
+    }
+
+    [Cheat(ItemCategory, "창고에 모든 재료", Order = 0, Tooltip = "등록된 재료(MaterialDataSO) 전부를 창고에 count개씩")]
+    private static void GiveMaterials(int count = 50)
+    {
+        if (PlayerPilot.Local == null) return;
+
+        Inventory storage = PlayerPilot.Local.Profile.Storage;
+        foreach (ItemDataSO item in ItemDatabaseSO.Instance.All)
+            if (item is MaterialDataSO) storage.Add(item.Id, count);
+    }
+
+    // 비용 없이 — 비용만큼 든 임시 창고를 건넨다. 정식 경로(확인·지불)를 그대로 탄다.
+    private static Inventory FreePayer(BuildingDataSO data) => FreePayer(data != null ? data.GetLevel(1) : null);
+
+    private static Inventory FreePayer(BuildingDataSO.Level level)
+    {
+        Inventory temp = new(32);
+        if (level == null) return temp;
+
+        foreach (ItemAmount c in level.cost)
+            if (c.IsValid) temp.Add(c.item.Id, c.count);
+
+        return temp;
+    }
+}

@@ -10,21 +10,26 @@ using UnityEngine;
 /// |---|---|
 /// | <see cref="Seed"/> | 기지 맵의 시드. 자원 블록 배치, 나중에는 적 전초기지 자리까지 |
 /// | <see cref="Nodes"/> | 캔 자원 블록(생성 순번 → 남은 개수) |
-/// | <see cref="Buildings"/> | 지은 건물 — 자리·레벨·짓는 중이면 끝 시각 |
+/// | <see cref="Buildings"/> | 건물 — 자리·레벨·걸린 공사 |
+/// | <see cref="DroneCount"/> | 건설 드론 수 = 한 번에 할 수 있는 공사 수 |
 /// | <see cref="LastSeenUtc"/> | 마지막으로 본 시각. 다시 들어올 때 꺼진 동안을 잰다(<see cref="WorldClock"/>) |
 ///
-/// <b>건설은 씬과 무관하게 흐른다.</b> 타이머는 이 상태가 건다 — 필드에 나가 있어도 끝나면 레벨이 오른다.
-/// 기지 씬의 표현(<see cref="BaseBuilder"/>)은 <see cref="OnBuildingChangedEvent"/>를 듣기만 한다.
+/// <b>공사 = 계획 → 드론.</b> 짓기·업그레이드·헐기 모두 계획(<see cref="Plan"/>)으로 줄을 서고, 빈 드론이 계획 순서대로 맡는다.
+/// 드론이 끝낸 <b>그 시각</b>에 다음 것을 시작한다(지금이 아니라) — 꺼져 있던 동안 여러 공사가 줄줄이 끝났어도 시각만으로 정확히 따라잡는다.
+/// 드론의 비행·빔은 표현(<see cref="ConstructionDrone"/>)이다. 시간은 여기가 잰다 — 기지 씬이 없어도(필드에 있어도) 공사는 끝난다.
 ///
 /// 지금은 프로세스에 하나(<see cref="Current"/>). 멀티에서는 호스트가 들고 손님은 받아 본다 — 플레이어별 상태가 아니라 정적이어도 된다(RULES).
 /// 저장은 M7 — 모양은 그대로 저장할 수 있게 둔다(값과 시각만).
 /// </summary>
 public sealed class BaseState
 {
-    /// <summary>건물이 바뀌었다 — 생김·레벨 오름·짓기 시작·헐림.</summary>
+    /// <summary>처음 드론 수. 늘리는 방법(건물·업그레이드)은 나중에 — 임시값.</summary>
+    public const int StartDroneCount = 2;
+
+    /// <summary>건물이 바뀌었다 — 계획됨·공사 시작·레벨 오름·계획 취소.</summary>
     public static event Action<BuildingRecord> OnBuildingChangedEvent;
 
-    /// <summary>건물이 헐렸다.</summary>
+    /// <summary>건물이 기록에서 사라졌다(헐기 완료·짓기 계획 취소).</summary>
     public static event Action<BuildingRecord> OnBuildingRemovedEvent;
 
     private static BaseState s_current;
@@ -41,6 +46,7 @@ public sealed class BaseState
 
     private readonly Dictionary<int, TimerHandle> _timers = new();
     private int _nextBuildingId = 1;
+    private long _nextOrder = 1;
 
     public BaseState(int seed)
     {
@@ -56,6 +62,8 @@ public sealed class BaseState
 
     public List<BuildingRecord> Buildings { get; } = new();
 
+    public int DroneCount { get; private set; } = StartDroneCount;
+
     public double LastSeenUtc { get; set; }
 
     public BuildingRecord Find(int id)
@@ -66,52 +74,151 @@ public sealed class BaseState
         return null;
     }
 
-    /// <summary>새 건물을 적는다(아직 짓기 전 — 레벨 0). 값 확인·지불은 부르는 쪽(<see cref="BaseBuilder"/>).</summary>
-    public BuildingRecord Add(int dataId, Vector2Int cell)
+    public int WorkingCount
+    {
+        get
+        {
+            int n = 0;
+            for (int i = 0; i < Buildings.Count; i++)
+                if (Buildings[i].IsWorking) n++;
+            return n;
+        }
+    }
+
+    public int WaitingCount
+    {
+        get
+        {
+            int n = 0;
+            for (int i = 0; i < Buildings.Count; i++)
+                if (Buildings[i].IsWaiting) n++;
+            return n;
+        }
+    }
+
+    #region 계획
+
+    /// <summary>새 건물의 짓기 계획. 값 확인·지불·격자는 부르는 쪽(<see cref="BaseBuilder"/>).</summary>
+    public BuildingRecord PlanBuild(int dataId, Vector2Int cell, double seconds)
     {
         BuildingRecord record = new() { id = _nextBuildingId++, dataId = dataId, cell = cell };
         Buildings.Add(record);
+
+        Plan(record, BuildJobType.Build, seconds);
         return record;
     }
 
-    public void Remove(BuildingRecord record)
+    /// <summary>있는 건물에 공사를 건다(업그레이드·헐기). 이미 공사가 걸려 있으면 false.</summary>
+    public bool Plan(BuildingRecord record, BuildJobType job, double seconds)
     {
-        if (record == null || !Buildings.Remove(record)) return;
+        if (record == null || job == BuildJobType.None || record.HasJob) return false;
 
-        CancelTimer(record.id);
-        OnBuildingRemovedEvent?.Invoke(record);
+        record.job = job;
+        record.jobSeconds = Math.Max(0, seconds);
+        record.jobStartUtc = 0;
+        record.jobEndUtc = 0;
+        record.jobOrder = _nextOrder++;
+        record.jobPlannedUtc = WorldClock.Now;
+
+        OnBuildingChangedEvent?.Invoke(record);
+        Dispatch(WorldClock.Now);
+        return true;
     }
 
-    /// <summary>다음 레벨을 짓기 시작한다. 0초면 바로 끝난다.</summary>
-    public void BeginConstruction(BuildingRecord record, double seconds)
+    /// <summary>계획을 거둔다. 처음 짓기 계획이면 기록째 사라진다. 비용 되돌리기는 부르는 쪽.</summary>
+    public bool CancelPlan(BuildingRecord record)
     {
-        if (record == null || record.IsPending) return;
+        if (record == null || !record.HasJob) return false;
 
-        double now = WorldClock.Now;
-        record.pendingStartUtc = now;
-        record.pendingEndUtc = now + Math.Max(0, seconds);
+        BuildJobType job = record.job;
+        CancelTimer(record.id);
+        ClearJob(record);
 
-        if (seconds <= 0)
+        if (job == BuildJobType.Build && record.level == 0) RemoveRecord(record);
+        else OnBuildingChangedEvent?.Invoke(record);
+
+        // 드론 하나가 비었다.
+        Dispatch(WorldClock.Now);
+        return true;
+    }
+
+    #endregion
+
+    #region 드론
+
+    /// <summary>빈 드론에 기다리는 공사를 맡긴다. <paramref name="startUtc"/>는 드론이 빈 시각 — 끝난 공사의 끝 시각이 다음 공사의 시작이다.</summary>
+    private void Dispatch(double startUtc)
+    {
+        int free = DroneCount - WorkingCount;
+
+        while (free > 0)
         {
-            Complete(record);
-            return;
+            BuildingRecord next = NextWaiting();
+            if (next == null) return;
+
+            // 드론이 빈 시각과 계획한 시각 중 늦은 쪽 — 계획하기 전으로 거슬러 시작하지 않는다.
+            next.jobStartUtc = Math.Max(startUtc, next.jobPlannedUtc);
+            next.jobEndUtc = next.jobStartUtc + next.jobSeconds;
+            free--;
+
+            OnBuildingChangedEvent?.Invoke(next);
+            Arm(next);
+        }
+    }
+
+    private BuildingRecord NextWaiting()
+    {
+        BuildingRecord best = null;
+        for (int i = 0; i < Buildings.Count; i++)
+        {
+            BuildingRecord r = Buildings[i];
+            if (r.IsWaiting && (best == null || r.jobOrder < best.jobOrder)) best = r;
         }
 
-        Arm(record);
-        OnBuildingChangedEvent?.Invoke(record);
+        return best;
     }
 
-    /// <summary>불러온 뒤(M7) 짓는 중인 것들의 타이머를 다시 건다. 이미 지난 것은 다음 프레임에 끝난다.</summary>
+    /// <summary>불러온 뒤(M7) 공사 타이머를 다시 건다. 끝 시각이 지난 것은 다음 프레임에 끝나고, 그 시각부터 다음 공사가 이어진다.</summary>
     public void ResumeTimers()
     {
         for (int i = 0; i < Buildings.Count; i++)
-            if (Buildings[i].IsPending) Arm(Buildings[i]);
+            if (Buildings[i].IsWorking) Arm(Buildings[i]);
+
+        Dispatch(WorldClock.Now);
     }
 
-    /// <summary>[개발용] 짓는 중인 것을 바로 끝낸다.</summary>
+    /// <summary>[치트] 드론 수를 바꾼다.</summary>
+    public void SetDroneCount(int count)
+    {
+        DroneCount = Mathf.Max(0, count);
+        Dispatch(WorldClock.Now);
+    }
+
+    /// <summary>[치트] 하는 중인 공사를 지금 끝낸다.</summary>
     public void FinishNow(BuildingRecord record)
     {
-        if (record != null && record.IsPending) Complete(record);
+        if (record != null && record.IsWorking) Complete(record);
+    }
+
+    /// <summary>[치트] 하는 중·기다리는 공사를 전부 지금 끝낸다.</summary>
+    public void FinishAll()
+    {
+        for (int guard = 0; guard < 1000; guard++)
+        {
+            BuildingRecord working = null;
+            for (int i = 0; i < Buildings.Count && working == null; i++)
+                if (Buildings[i].IsWorking) working = Buildings[i];
+
+            if (working == null)
+            {
+                if (NextWaiting() == null || DroneCount <= 0) return;
+                Dispatch(WorldClock.Now);
+                continue;
+            }
+
+            working.jobEndUtc = Math.Min(working.jobEndUtc, WorldClock.Now);
+            Complete(working);
+        }
     }
 
     private void Arm(BuildingRecord record)
@@ -119,11 +226,11 @@ public sealed class BaseState
         CancelTimer(record.id);
 
         int id = record.id;
-        _timers[id] = WorldClock.Schedule(record.pendingEndUtc, () =>
+        _timers[id] = WorldClock.Schedule(record.jobEndUtc, () =>
         {
             _timers.Remove(id);
             BuildingRecord target = Find(id);
-            if (target != null && target.IsPending) Complete(target);
+            if (target != null && target.IsWorking) Complete(target);
         });
     }
 
@@ -131,11 +238,41 @@ public sealed class BaseState
     {
         CancelTimer(record.id);
 
-        record.level++;
-        record.pendingStartUtc = 0;
-        record.pendingEndUtc = 0;
+        double freedAt = record.jobEndUtc;
+        BuildJobType job = record.job;
+        ClearJob(record);
 
-        OnBuildingChangedEvent?.Invoke(record);
+        if (job == BuildJobType.Demolish)
+        {
+            RemoveRecord(record);
+        }
+        else
+        {
+            record.level++;
+            OnBuildingChangedEvent?.Invoke(record);
+        }
+
+        Dispatch(freedAt);
+    }
+
+    #endregion
+
+    private static void ClearJob(BuildingRecord record)
+    {
+        record.job = BuildJobType.None;
+        record.jobSeconds = 0;
+        record.jobStartUtc = 0;
+        record.jobEndUtc = 0;
+        record.jobOrder = 0;
+        record.jobPlannedUtc = 0;
+    }
+
+    private void RemoveRecord(BuildingRecord record)
+    {
+        if (!Buildings.Remove(record)) return;
+
+        CancelTimer(record.id);
+        OnBuildingRemovedEvent?.Invoke(record);
     }
 
     private void CancelTimer(int id)
