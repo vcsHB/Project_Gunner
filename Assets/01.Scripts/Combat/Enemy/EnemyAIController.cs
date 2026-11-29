@@ -297,6 +297,8 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
 
     public void Dispose()
     {
+        // 사라지는 중(씬 내리기 포함)이다 — 예고 중이던 한 발을 내보내면 이미 없는 풀을 찾는다. 먼저 끊는다.
+        CancelFiring();
         _current?.Exit();
         _current = null;
         _target = null;

@@ -51,7 +51,8 @@ public class ItemDatabaseSO : ScriptableObject
 
         // 아직 타입이 없는 예약 대역. 클래스를 만들면 typeName만 채우면 된다.
         new(string.Empty, "(폐기) 소모품", 4000, 4999),
-        new(string.Empty, "도구", 5000, 5999),
+        // 드릴 등 팔에 다는 도구(2026-11-29). 예약해 둔 대역을 쓴다.
+        new(nameof(ToolDataSO), "도구", 5000, 5999),
         new(string.Empty, "블럭", 8000, 8999),
         new(string.Empty, "유닛", 9000, 9999),
     };

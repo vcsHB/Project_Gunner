@@ -38,7 +38,7 @@ MonoBehaviour:
     start: 4000
     end: 4999
     nextId: 4000
-  - typeName: 
+  - typeName: ToolDataSO
     label: "\uB3C4\uAD6C"
     start: 5000
     end: 5999
@@ -52,7 +52,7 @@ MonoBehaviour:
     label: "\uC7AC\uB8CC"
     start: 7000
     end: 7999
-    nextId: 7005
+    nextId: 7011
   - typeName: 
     label: "\uBE14\uB7ED"
     start: 8000
@@ -89,6 +89,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e33b253691234ca4db3188b78704e6ab, type: 2}
   - {fileID: 11400000, guid: d4f7ba2197332384ab8fcc99519bff48, type: 2}
   - {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+  - {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
+  - {fileID: 11400000, guid: 11d4c9ac1a49fc24cb86b497c81a63a7, type: 2}
+  - {fileID: 11400000, guid: 49db8533c24518a42a91c1a950097705, type: 2}
+  - {fileID: 11400000, guid: c932fd583d6a31945b3cc76a92005a64, type: 2}
+  - {fileID: 11400000, guid: ec2ab48fc9c0f9640a03ed765b2b0e9d, type: 2}
+  - {fileID: 11400000, guid: a8b3f246de625484ca8643f4288e14b0, type: 2}
   - {fileID: 11400000, guid: f3268ea4ac4d9ac43a456b3763141702, type: 2}
   - {fileID: 11400000, guid: e01e0ee6d8bbc164e80707843766550e, type: 2}
   - {fileID: 11400000, guid: d48b0359aa2fdff4ea6f81263b9557db, type: 2}

@@ -25,6 +25,12 @@ public class PlayerProfile
     /// <summary>씬을 건너는 중인 탄 기체. 없으면 null.</summary>
     public MechaRecord Sortie { get; set; }
 
+    /// <summary>주둔지 자원 블록 배치의 시드. 프로필이 생길 때 한 번 정한다 — 주둔지는 늘 같은 배치다(<see cref="ResourceFieldGenerator"/>).</summary>
+    public int GarrisonSeed { get; } = System.Environment.TickCount;
+
+    /// <summary>주둔지 블록(생성 순번) → 남은 개수. 캔 블록만 적힌다. 다 캔 것은 0 — 잔해로 다시 선다.</summary>
+    public Dictionary<int, int> GarrisonNodes { get; } = new();
+
     /// <summary>지난 판의 결과. 주둔지 결과 화면이 한 번 보여 주고 비운다.</summary>
     public RunResult LastResult { get; set; }
 

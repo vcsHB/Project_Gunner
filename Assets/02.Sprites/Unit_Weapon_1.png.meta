@@ -72,7 +72,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 32
+    maxTextureSize: 64
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 0
@@ -103,10 +103,10 @@ TextureImporter:
       name: Unit_Weapon_1_0
       rect:
         serializedVersion: 2
-        x: 2
-        y: 1
-        width: 10
-        height: 21
+        x: 5
+        y: 7
+        width: 20
+        height: 33
       alignment: 9
       pivot: {x: 0.9, y: 0.4}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -125,13 +125,13 @@ TextureImporter:
       name: Unit_Weapon_1_1
       rect:
         serializedVersion: 2
-        x: 6
-        y: 23
-        width: 4
-        height: 9
+        x: 13
+        y: 40
+        width: 7
+        height: 18
       alignment: 9
       pivot: {x: 0.5, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
+      border: {x: 0, y: 0, z: 0, w: 7}
       customData: 
       outline: []
       physicsShape: []
