@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 5641154541692785005}
   - component: {fileID: 7297063779413354023}
   - component: {fileID: 5621478399078608791}
+  - component: {fileID: 7312639909472461195}
   m_Layer: 9
   m_Name: Visual
   m_TagString: Untagged
@@ -153,6 +154,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HitBox
   _target: {fileID: 0}
   _damageMultiplier: 1
+--- !u!114 &7312639909472461195
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 433920780785460659}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d8d04c443d93a441a611be4bb0513e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpriteExtrusion
+  _thicknessOverride: -1
 --- !u!1 &1641027791929652687
 GameObject:
   m_ObjectHideFlags: 0
@@ -275,6 +289,7 @@ GameObject:
   - component: {fileID: 4206447995045086578}
   - component: {fileID: 5809691932252165128}
   - component: {fileID: 4395191861537579982}
+  - component: {fileID: 7880263975061930878}
   m_Layer: 9
   m_Name: Muzzle
   m_TagString: Untagged
@@ -374,3 +389,16 @@ MonoBehaviour:
   _distancePerShot: 0.45
   _maxDistance: 0.6
   _returnSpeed: 0.3
+--- !u!114 &7880263975061930878
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4852552748285913557}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d8d04c443d93a441a611be4bb0513e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpriteExtrusion
+  _thicknessOverride: -1

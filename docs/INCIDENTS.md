@@ -307,3 +307,19 @@ assets.Sort((a, b) => {
 ## 씬을 내릴 때 적이 마지막 한 발을 쏘려 한다 (2026-11-29)
 
 씬 전환으로 적이 파괴되면 `EnemyAIController.Dispose` → 공격 상태 `Exit` → `StopFiring`이 정밀 사격의 "고정까지 갔으면 그 한 발은 나간다"를 실행해, 이미 내려간 풀을 찾았습니다(`[ObjectPool] 씬에 PoolManager가 없습니다`). `Dispose`가 먼저 `CancelFiring`(예고 중인 것도 안 쏨)을 부릅니다. 같은 시기에 `CasterBase.ApplyEffectors`의 NRE(투사체)도 한 번 보였는데 재현하지 못했습니다 — 다시 보이면 씬 전환 중 투사체부터 의심하세요.
+
+---
+
+## 스프라이트 셰이더에 `_MainTex_TexelSize`를 두면 2D SRP Batcher가 꺼진다
+
+**증상** — 콘솔에 "Material ‘…’ has _TexelSize / _ST texture properties which are not supported by 2D SRP Batcher. SRP batching will be disabled". 화면은 멀쩡해서 지나치기 쉽다.
+
+**원인** — 2D 렌더러의 SRP Batcher는 머티리얼 상수(`UnityPerMaterial`)에 텍스처별 값이 있으면 그 머티리얼을 묶지 않는다. 스프라이트마다 텍스처가 달라 머티리얼 상수로 둘 수 없는 값이다.
+
+**대응** — 텍스처 크기가 필요하면 셰이더에서 `_MainTex.GetDimensions(w, h)`로 읽는다(`Include/SpriteExtrude.hlsl`). 스프라이트별 값(UV 영역)은 MaterialPropertyBlock으로 — 그 렌더러만 배칭에서 빠진다.
+
+---
+
+## MCP 스크린샷은 `Assets/Screenshots`에 에셋으로 떨어진다
+
+`manage_camera screenshot`의 기본 저장 위치가 프로젝트 안이라 확인용 캡처가 에셋으로 임포트된다. 확인이 끝나면 `manage_asset delete`로 지운다. 카메라 매니저가 줌을 덮어쓰므로 가까이 보려면 임시 카메라를 만들어 `camera=` 로 지정한다.

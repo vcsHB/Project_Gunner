@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 5641154541692785005}
   - component: {fileID: 7297063779413354023}
   - component: {fileID: 5621478399078608791}
+  - component: {fileID: 8952161612600704671}
   m_Layer: 9
   m_Name: Visual
   m_TagString: Untagged
@@ -153,6 +154,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HitBox
   _target: {fileID: 0}
   _damageMultiplier: 1
+--- !u!114 &8952161612600704671
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 433920780785460659}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d8d04c443d93a441a611be4bb0513e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpriteExtrusion
+  _thicknessOverride: -1
 --- !u!1 &1641027791929652687
 GameObject:
   m_ObjectHideFlags: 0

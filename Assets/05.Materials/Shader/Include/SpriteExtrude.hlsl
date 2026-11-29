@@ -1,0 +1,108 @@
+#ifndef GUNNER_SPRITE_EXTRUDE
+#define GUNNER_SPRITE_EXTRUDE
+
+// 스프라이트 두께 — 탑뷰 그림을 탑다운처럼 보이게, 화면 아래(월드 -Y)로 실루엣을 밀어 옆면을 만든다(2026-11-30).
+//
+// 정점: 사각형의 "아래쪽" 꼭짓점을 두께만큼 아래로 늘린다. UV는 같은 비율(PPU / 텍스처 크기)로 늘려 그림이 일그러지지 않는다.
+//       기체처럼 도는 물체도 두께는 늘 화면 아래로 나온다 — 방향을 월드에서 정해 오브젝트 공간으로 돌린다.
+// 조각: 윗면이 비었으면 위로 거슬러 올라가며(_Steps번) 처음 걸리는 불투명 픽셀이 옆면이다. 깊을수록 어둡다.
+//
+// _SpriteRect — 스프라이트의 UV 영역. 시트에서 잘라 쓴 스프라이트는 영역 밖이 이웃 그림이라 꼭 막아야 한다.
+//               기본 (0,0,1,1) = 텍스처 하나가 스프라이트 하나. 시트 스프라이트는 SpriteExtrusion 컴포넌트가 넣는다.
+// 메시는 Full Rect를 전제한다 — Tight 메시는 실루엣에 붙어 있어 늘릴 꼭짓점이 엉뚱할 수 있다.
+
+TEXTURE2D(_MainTex);
+SAMPLER(sampler_MainTex);
+
+CBUFFER_START(UnityPerMaterial)
+    half4  _Color;
+    half4  _HitBlinkColor;
+    half   _HitBlinkLevel;
+    float  _Thickness;
+    float  _Steps;
+    half4  _SideColor;
+    half   _SideShadeTop;
+    half   _SideShadeBottom;
+    float  _PixelsPerUnit;
+    float4 _SpriteRect;
+CBUFFER_END
+
+// 오브젝트 1유닛당 uv. 뒤집힘(flip)은 위치만 뒤집으니 부호를 같이 뒤집는다.
+// 텍스처 크기는 GetDimensions로 — _MainTex_TexelSize를 머티리얼에 두면 2D SRP Batcher가 꺼진다.
+float2 ExtrudeSlope(float2 flip)
+{
+    float w, h;
+    _MainTex.GetDimensions(w, h);
+    return _PixelsPerUnit / float2(w, h) * flip;
+}
+
+// 정점을 늘린다. stepUV = 두께 끝까지의 uv 차이(조각에서 거슬러 올라갈 양). downOS = 오브젝트 공간의 아래 방향(두께 길이).
+void ExtrudeVertex(inout float3 positionOS, inout float2 uv, float2 flip, out float2 stepUV, out float2 downOS)
+{
+    float2 slope = ExtrudeSlope(flip);
+    // 크기·회전이 섞인 역행렬 그대로 — 두께는 월드 유닛이라 크기도 되돌려야 한다.
+    downOS = mul((float3x3)GetWorldToObjectMatrix(), float3(0.0, -_Thickness, 0.0)).xy;
+    stepUV = downOS * slope;
+
+    float2 rectCenter = (_SpriteRect.xy + _SpriteRect.zw) * 0.5;
+    float2 centerOS = positionOS.xy + (rectCenter - uv) / slope;
+
+    // 가운데에서 아래쪽을 향한 꼭짓점만 민다 — 위쪽은 그대로 두어 윗면 자리를 지킨다.
+    if (_Thickness > 0.0 && dot(positionOS.xy - centerOS, downOS) > 0.0)
+    {
+        positionOS.xy += downOS;
+        uv += stepUV;
+    }
+}
+
+half4 SampleSpriteMasked(float2 uv)
+{
+    bool inside = all(uv >= _SpriteRect.xy) && all(uv <= _SpriteRect.zw);
+    return inside ? SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv, 0) : half4(0, 0, 0, 0);
+}
+
+// 피격 깜빡임 — 셰이더 그래프의 Blend(Negation)를 그대로 옮겼다.
+half3 ApplyHitBlink(half3 rgb)
+{
+    half3 negation = 1.0 - abs(1.0 - _HitBlinkColor.rgb - rgb);
+    return lerp(rgb, negation, _HitBlinkLevel);
+}
+
+// 이 픽셀의 색. isSide = 옆면인가. hitUV = 색을 가져온 uv(마스크·노멀맵을 같은 자리에서 읽게).
+half4 ExtrudedColor(float2 uv, float2 stepUV, out half isSide, out float2 hitUV)
+{
+    half4 top = SampleSpriteMasked(uv);
+    isSide = 0;
+    hitUV = uv;
+
+    if (top.a >= 0.99 || _Thickness <= 0.0) return top;
+
+    half4 side = half4(0, 0, 0, 0);
+    float2 sideUV = uv;
+    int steps = clamp((int)_Steps, 1, 16);
+
+    [loop]
+    for (int i = 1; i <= steps; i++)
+    {
+        float t = (float)i / steps;
+        float2 suv = uv - stepUV * t;
+        half4 s = SampleSpriteMasked(suv);
+
+        if (s.a > 0.5)
+        {
+            half shade = lerp(_SideShadeTop, _SideShadeBottom, t);
+            side = half4(s.rgb * _SideColor.rgb * shade, 1.0);
+            sideUV = suv;
+            break;
+        }
+    }
+
+    // 반투명 윗면(가장자리)은 옆면 위에 얹는다.
+    if (side.a <= 0.0) return top;
+
+    isSide = 1.0 - top.a;
+    hitUV = top.a > 0.5 ? uv : sideUV;
+    return half4(lerp(side.rgb, top.rgb, top.a), max(top.a, side.a));
+}
+
+#endif
