@@ -32,6 +32,9 @@ public class PlayerInput : ScriptableObject, Controls.IPlayerActions
 
     public event Action OnInventoryToggleEvent;
 
+    /// <summary>B. 건설 모드 켜고 끄기(<see cref="BuildPlacementController"/>). 누른 순간 한 번. 주둔지에서만 듣는 쪽이 있다.</summary>
+    public event Action OnBuildToggleEvent;
+
     /// <summary>
     /// ESC(패드 Start). 일시정지 — 또는 떠 있는 창을 닫는다(<see cref="UIPanelBase.TryCloseTop"/>). 누른 순간 한 번.
     /// 게임플레이 입력이 막혀 있어도 온다 — 막힌 걸 풀어야 하는 키라서.
@@ -148,6 +151,12 @@ public class PlayerInput : ScriptableObject, Controls.IPlayerActions
     {
         if (context.performed)
             OnInventoryToggleEvent?.Invoke();
+    }
+
+    public void OnBuild(InputAction.CallbackContext context)
+    {
+        if (context.performed)
+            OnBuildToggleEvent?.Invoke();
     }
 
     public void OnPause(InputAction.CallbackContext context)

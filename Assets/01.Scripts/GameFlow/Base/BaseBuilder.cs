@@ -187,6 +187,9 @@ public class BaseBuilder : MonoBehaviour
 
         if (data == null || record.HasJob) { reason = Localization.Get("ui.base.busy", "공사 중입니다"); return false; }
 
+        FabricatorState fab = State.FindFabricator(record.id);
+        if (fab != null && !fab.IsEmpty) { reason = Localization.Get("ui.base.fabNotEmpty", "제작 중이거나 받지 않은 물건이 있습니다"); return false; }
+
         return State.Plan(record, BuildJobType.Demolish, data.DemolishSeconds);
     }
 

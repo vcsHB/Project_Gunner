@@ -32,6 +32,9 @@ public sealed class BaseState
     /// <summary>건물이 기록에서 사라졌다(헐기 완료·짓기 계획 취소).</summary>
     public static event Action<BuildingRecord> OnBuildingRemovedEvent;
 
+    /// <summary>제작소의 대기열·출고함이 바뀌었다(건물 번호).</summary>
+    public static event Action<int> OnFabricationChangedEvent;
+
     private static BaseState s_current;
 
     public static BaseState Current => s_current ??= new BaseState(Environment.TickCount);
@@ -42,6 +45,7 @@ public sealed class BaseState
         s_current = null;
         OnBuildingChangedEvent = null;
         OnBuildingRemovedEvent = null;
+        OnFabricationChangedEvent = null;
     }
 
     private readonly Dictionary<int, TimerHandle> _timers = new();
@@ -65,6 +69,36 @@ public sealed class BaseState
     public int DroneCount { get; private set; } = StartDroneCount;
 
     public double LastSeenUtc { get; set; }
+
+    /// <summary>제작소 상태(건물 번호 → 대기열·출고함). 제작소가 처음 쓰일 때 생긴다.</summary>
+    public Dictionary<int, FabricatorState> Fabricators { get; } = new();
+
+    /// <summary>그 건물의 제작소 상태. 없으면 만든다 — 동시 제작 수는 건물 레벨.</summary>
+    public FabricatorState GetFabricator(int buildingId)
+    {
+        if (Fabricators.TryGetValue(buildingId, out FabricatorState fab)) return fab;
+
+        BuildingRecord record = Find(buildingId);
+        fab = new FabricatorState(buildingId, () => OnFabricationChangedEvent?.Invoke(buildingId))
+        {
+            Slots = record != null ? record.level : 0,
+        };
+
+        Fabricators[buildingId] = fab;
+        return fab;
+    }
+
+    /// <summary>출고함을 밖에서 바꿨다(받기) — 창을 다시 그리게.</summary>
+    internal static void NotifyFabricationChanged(int buildingId) => OnFabricationChangedEvent?.Invoke(buildingId);
+
+    public FabricatorState FindFabricator(int buildingId) => Fabricators.TryGetValue(buildingId, out FabricatorState fab) ? fab : null;
+
+    /// <summary>기지가 붙잡고 있는 아이템 인스턴스(출고함). 새 판에 레지스트리를 비울 때 남긴다.</summary>
+    public void CollectInstanceIds(ICollection<uint> into)
+    {
+        foreach (FabricatorState fab in Fabricators.Values)
+            fab.CollectInstanceIds(into);
+    }
 
     public BuildingRecord Find(int id)
     {
@@ -185,6 +219,9 @@ public sealed class BaseState
             if (Buildings[i].IsWorking) Arm(Buildings[i]);
 
         Dispatch(WorldClock.Now);
+
+        foreach (FabricatorState fab in Fabricators.Values)
+            fab.ResumeTimers();
     }
 
     /// <summary>[치트] 드론 수를 바꾼다.</summary>
@@ -249,6 +286,15 @@ public sealed class BaseState
         else
         {
             record.level++;
+
+            // 제작소가 올랐다 — 자리가 늘었으니 기다리던 제작을 그 시각부터 넣는다.
+            if (Fabricators.TryGetValue(record.id, out FabricatorState fab))
+            {
+                fab.Slots = record.level;
+                fab.Dispatch(freedAt);
+                OnFabricationChangedEvent?.Invoke(record.id);
+            }
+
             OnBuildingChangedEvent?.Invoke(record);
         }
 
@@ -272,6 +318,14 @@ public sealed class BaseState
         if (!Buildings.Remove(record)) return;
 
         CancelTimer(record.id);
+
+        // 헐기 계획은 제작소가 비어 있어야 걸린다(BaseBuilder). 짓기 계획 취소는 레벨 0이라 제작이 없다 — 여기서는 타이머만 거둔다.
+        if (Fabricators.TryGetValue(record.id, out FabricatorState fab))
+        {
+            fab.CancelAllTimers();
+            Fabricators.Remove(record.id);
+        }
+
         OnBuildingRemovedEvent?.Invoke(record);
     }
 

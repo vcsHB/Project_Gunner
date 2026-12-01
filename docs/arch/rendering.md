@@ -3,7 +3,7 @@
 ## 두께 셰이더 — `Gunner/CommonUnit` (2026-11-30)
 
 탑뷰 그림을 탑다운처럼 보이게, **스프라이트 하나로** 옆면을 만든다. SpriteRenderer를 겹쳐 쌓지 않는다.
-셰이더 그래프 `CommonUnitShader`를 HLSL(`05.Materials/Shader/CommonUnit.shader` + `Include/SpriteExtrude.hlsl`)로 옮겼다. 피격 깜빡임(`_HitBlinkColor`·`_HitBlinkLevel`, Negation 블렌드)은 그대로. 옛 그래프 파일은 지우지 않고 남겨 뒀다(아무 머티리얼도 안 씀).
+셰이더 그래프 `CommonUnitShader`를 HLSL(`05.Materials/Shader/CommonUnit.shader` + `Include/SpriteExtrude.hlsl`)로 옮겼다. 피격 깜빡임(`_HitBlinkColor`·`_HitBlinkLevel`, Negation 블렌드)은 그대로. 옛 그래프 파일은 지웠다(2026-12-01).
 
 - **정점** — 사각형에서 가운데보다 화면 아래쪽에 있는 꼭짓점을 두께만큼 월드 -Y로 늘린다. UV도 같은 비율(PPU / 텍스처 크기)로 늘려 그림이 일그러지지 않는다. 방향을 월드에서 정하므로 **도는 기체도 두께는 늘 화면 아래**
 - **조각** — 윗면이 비었으면 위로 거슬러 올라가며(`_Steps`번) 처음 걸리는 불투명 픽셀이 옆면. 깊을수록 어둡다(`_SideShadeTop→Bottom`, `_SideColor`). 반투명 가장자리는 옆면 위에 얹는다

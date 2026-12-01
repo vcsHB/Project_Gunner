@@ -17,6 +17,9 @@ internal static class BaseCheats
           .Append("   기다리는 공사 ").Append(state.WaitingCount)
           .Append("   건물 ").Append(state.Buildings.Count);
 
+        foreach (FabricatorState fab in state.Fabricators.Values)
+            sb.Append("\n제작소#").Append(fab.BuildingId).Append(" 대기열 ").Append(fab.Queue.Count).Append(" (하는 중 ").Append(fab.WorkingCount).Append('/').Append(fab.Slots).Append(")  출고함 ").Append(fab.Output.Count);
+
         BaseBuilder builder = BaseBuilder.Current;
         foreach (BuildingRecord r in state.Buildings)
         {
@@ -34,6 +37,13 @@ internal static class BaseCheats
 
     [Cheat(Category, "공사 전부 끝내기", Order = 0)]
     private static void FinishAll() => BaseState.Current.FinishAll();
+
+    [Cheat(Category, "제작 전부 끝내기", Order = 2, Tooltip = "모든 제작소의 대기열을 지금 끝내 출고함으로")]
+    private static void FinishFabrication()
+    {
+        foreach (FabricatorState fab in BaseState.Current.Fabricators.Values)
+            fab.FinishAll();
+    }
 
     [Cheat(Category, "드론 수", Order = 1)]
     private static void SetDrones(int count = 2) => BaseState.Current.SetDroneCount(count);

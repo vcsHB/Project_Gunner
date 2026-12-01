@@ -77,6 +77,9 @@ public class PlayerPilot : MonoBehaviour
     {
         for (int i = 0; i < s_all.Count; i++)
             s_all[i].Profile.CollectInstanceIds(into);
+
+        // 기지 출고함의 완성 파츠 — 플레이어 것이 아니지만 판이 바뀌어도 남는다.
+        BaseState.Current.CollectInstanceIds(into);
     }
 
     // 기체의 컴포넌트 초기화(Agent.Awake)보다 먼저일 수도, 나중일 수도 있다. 기체 쪽은 둘 다 받는다 —
