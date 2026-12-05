@@ -11,7 +11,6 @@ using UnityEngine.UI;
 public class PartEquipmentStatus : WeaponPartBase
 {
     [Header("무기")]
-    [SerializeField] private Image _weaponPreview;
     [SerializeField] private TextMeshProUGUI _textCurrentAmmo;
     [SerializeField] private TextMeshProUGUI _textAmmoType;
 
@@ -20,10 +19,7 @@ public class PartEquipmentStatus : WeaponPartBase
 
     [Header("과열")]
     [Tooltip("열 게이지. 과열로 잠기면 남은 시간이 줄어드는 것으로 바뀐다.")]
-    [SerializeField] private SimpleGauge _heatGauge;
-
-    [Tooltip("열이 오를수록 게이지가 이 색으로 간다.")]
-    [SerializeField] private Image _heatFill;
+    [SerializeField] private Image _heatGaugeImage;
 
     [SerializeField] private Color _heatCoolColor = new(0.45f, 0.7f, 1f);
     [SerializeField] private Color _heatHotColor = new(1f, 0.45f, 0.2f);
@@ -48,7 +44,6 @@ public class PartEquipmentStatus : WeaponPartBase
             weapon.Heat.OnOverheatChangedEvent += HandleOverheatChanged;
         }
 
-        SetPreview(weapon.Data);
         RefreshAmmoText();
         RefreshHeat(weapon);
 
@@ -70,22 +65,11 @@ public class PartEquipmentStatus : WeaponPartBase
 
     protected override void OnWeaponCleared()
     {
-        SetPreview(null);
         SetOverheat(false);
         Hide();
     }
 
     #region 무기·탄약
-
-    private void SetPreview(PlayerWeaponDataSO data)
-    {
-        if (_weaponPreview == null) return;
-
-        _weaponPreview.sprite = data != null ? data.IconSprite : null;
-
-        // 스프라이트가 없는데 Image를 켜두면 흰 사각형이 남는다.
-        _weaponPreview.enabled = _weaponPreview.sprite != null;
-    }
 
     private void HandleAmmoChanged(AmmoDataSO ammo, int count) => RefreshAmmoText();
 
@@ -173,11 +157,12 @@ public class PartEquipmentStatus : WeaponPartBase
 
     private void SetGauge(float ratio, Color color)
     {
-        if (_heatGauge != null)
-            _heatGauge.UpdateProgress(ratio);
+        if (_heatGaugeImage != null)
+        {
+            _heatGaugeImage.fillAmount = ratio;
+            _heatGaugeImage.color = color;
+        }
 
-        if (_heatFill != null)
-            _heatFill.color = color;
     }
 
     #endregion
