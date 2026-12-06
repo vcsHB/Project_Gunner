@@ -169,8 +169,9 @@ public class GlideFeedback : MonoBehaviour
             Transform target = _liftTargets[i];
             if (target == null) continue;
 
-            // 부모 공간의 "화면 위". 부모가 돌지 않으면 그냥 +Y다.
-            Vector3 up = target.parent != null ? target.parent.InverseTransformDirection(Vector3.up) : Vector3.up;
+            // 부모 공간의 "화면 위". 카메라가 돌 수 있어 월드 +Y가 아니라 화면 위(ViewAxis)다.
+            Vector3 viewUp = ViewAxis.Up;
+            Vector3 up = target.parent != null ? target.parent.InverseTransformDirection(viewUp) : viewUp;
             target.localPosition = _baseLocal[i] + up * height;
         }
 

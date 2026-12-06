@@ -68,7 +68,7 @@
 | 조종권 / 기체 분리 | 🟡 | `PlayerPilot`(Managers 아래)이 입력을 들고 기체(`Player`)에 탄다. `Board`/`Disembark`, 표시 쪽은 `LocalMecha`·`OnLocalMechaChangedEvent`. 인벤토리 화면은 아직 갈아타기를 안 따라간다 ([input](arch/input.md#조종권--playerpilot--기체--player-2026-11-27)) |
 | 이동 | ✅ | Rigidbody2D, 질주는 Percent modifier, 기절 시 정지. **착륙 / 활공 두 모드** |
 | 활공 / 착륙 (Space) | 🟡 | `PlayerMoveController`. 활공 = `TargetType.Air` + 속도↑ + 연료 상시 소모 + **몸체가 0.6 뜬다**(`Altitude`, `GlideFeedback`, 카메라 줌아웃). 고속 착륙 미끄러짐 + `SkidCameraShake`, 착륙 후 1초 잠금. **수치 미조정** |
-| 조준 | ✅ | 마우스 절대 조준 + `AimRange` 제한 + 반동 오프셋 |
+| 조준 | 🟡 | **마우스 시점**(2026-12-06): 좌우 이동량 = 회전(부드럽게 따라감), 조준점 대신 보조선 + 정면 목표 타게팅 마크(`AimGuide`), 커서 잠금(`CursorMode`), 카메라가 정면을 화면 위로 회전, WASD 화면 기준. 예전 커서 조준은 `_mouseLook` 끄면. 반동 오프셋. **코드만 — 플레이 확인 전** ([input](arch/input.md#마우스-시점-2026-12-06)) |
 | 주/보조 입력 | ✅ | 좌=Primary, 우=Secondary. **좌=좌무기 / 우=우무기로 고정 배분됨** |
 | 정조준(총 + 우클릭) | ❌ | 기능 폐기. `SetAiming`과 카메라 줌 기계장치는 남김 |
 | 소모품 사용(우클릭) | ❌ | 폐기. 수리는 R(필드 수리)로 |

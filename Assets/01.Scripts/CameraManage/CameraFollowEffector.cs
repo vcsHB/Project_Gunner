@@ -7,8 +7,12 @@ using UnityEngine;
 /// 치우치는 정도에 상한을 둔다. 조준점을 화면 밖까지 끌고 가면
 /// 플레이어가 화면에서 밀려나 자기 위치를 놓친다.
 ///
-/// 흔들림(CameraShakeEffector)과 겹치지 않도록 이 컴포넌트는 <b>리그의 위치만</b> 옮긴다.
+/// 흔들림(CameraShakeEffector)과 겹치지 않도록 이 컴포넌트는 <b>리그의 위치·회전만</b> 옮긴다.
 /// 흔들림은 그 아래 카메라의 로컬 좌표를 건드린다.
+///
+/// <b>회전</b>(2026-12-06) — 마우스 시점이면 기체의 시점 방향(<see cref="PlayerAimController.ViewYaw"/>)이 화면 위로 오게 리그를 돌린다.
+/// 카메라는 읽어서 돌기만 한다 — 시점은 기체의 것(판정)이다. 조립기 등을 보는 동안(<see cref="Focus"/>)은 지금 각도를 유지한다.
+/// 치우침 상한은 화면 축 기준이라 돌린 좌표계에서 자른다.
 /// </summary>
 [DefaultExecutionOrder(AimExecutionOrder.CameraFollow)]
 public class CameraFollowEffector : MonoBehaviour, ICameraEffector
@@ -29,6 +33,21 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
     [Tooltip("따라붙는 부드러움. 작을수록 즉각적이다.")]
     [SerializeField] private float _smoothTime = 0.12f;
 
+    [Header("회전")]
+    [Tooltip("마우스 시점일 때 시점 방향이 화면 위로 오게 돈다.")]
+    [SerializeField] private bool _rotateWithView = true;
+
+    [Tooltip("회전 부드러움(초). 0이면 시점에 바로 붙는다 — 시점 자체가 이미 부드럽게 따라가므로(PlayerAimController) 여기서 또 늦추면 멀미가 난다.")]
+    [SerializeField, Min(0f)] private float _rotationSmoothTime = 0f;
+
+    [Header("마우스 시점 따라가기")]
+    [Tooltip("기체를 화면 가운데에서 이만큼 아래에 둔다(반높이 비율) — 앞을 더 보여 준다. 0이면 정가운데.")]
+    [SerializeField, Range(0f, 0.6f)] private float _lookAheadRatio = 0.2f;
+
+    [Header("화면 크기")]
+    [Tooltip("씬 카메라의 orthographicSize에 곱한다. 1보다 크면 넓게 보인다(2026-12-06).")]
+    [SerializeField, Min(0.1f)] private float _viewSizeScale = 1.35f;
+
     [Header("정조준 줌")]
     [Tooltip("정조준 중일 때 orthographicSize에 곱하는 값. 1보다 작으면 확대된다.")]
     [SerializeField, Range(0.3f, 1f)] private float _aimZoomScale = 0.85f;
@@ -37,8 +56,9 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
     [SerializeField] private float _zoomSpeed = 6f;
 
     [Header("활공 줌")]
-    [Tooltip("완전히 떴을 때 orthographicSize에 곱하는 값. 1보다 크면 멀리 보인다. 빨라진 만큼 앞을 더 보여준다.")]
-    [SerializeField, Range(1f, 1.6f)] private float _glideZoomScale = 1.15f;
+    [Tooltip("완전히 떴을 때 orthographicSize에 곱하는 값. 1보다 크면 멀리 보인다. 빨라진 만큼 앞을 더 보여준다. " +
+             "(2026-12-06 이름을 바꿔 새 기본값 1.35가 들어가게 했다 — 예전 _glideZoomScale 1.15)")]
+    [SerializeField, Range(1f, 2f)] private float _glideViewScale = 1.35f;
 
     [Header("사망 줌")]
     [Tooltip("죽어 있는 동안 orthographicSize에 곱하는 값. 카메라가 뒤로 빠진다.")]
@@ -56,6 +76,13 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
     private bool _focusing;
 
     private Vector3 _velocity;
+    private float _angleVelocity;
+
+    // 마우스 시점 — 기체 자리만 부드럽게 따라가고, 앞보기 오프셋은 회전과 함께 바로 붙인다.
+    // 오프셋까지 SmoothDamp에 넣으면 돌 때마다 오프셋이 기체 둘레를 휘돌며 늦게 따라와서 기체를 놓친 것처럼 보인다.
+    private Vector3 _followPosition;
+    private float _sourceSize = -1f;
+    private bool _wasLookFollow;
     private float _baseSize;
     private bool _isAiming;
 
@@ -67,7 +94,12 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
         _camera = CameraManager.HasInstance ? CameraManager.Instance.MainCamera : Camera.main;
 
         if (_camera != null)
-            _baseSize = _camera.orthographicSize;
+        {
+            // 두 번 불려도 곱이 쌓이지 않게 원래 크기를 기억한다.
+            if (_sourceSize < 0f) _sourceSize = _camera.orthographicSize;
+            _baseSize = _sourceSize * _viewSizeScale;
+            _camera.orthographicSize = _baseSize;
+        }
 
         // 흔들림은 localPosition을, 따라가기는 position을 쓴다.
         // 같은 오브젝트에 있으면 매 프레임 서로를 덮어써서 흔들림이 아예 안 보인다.
@@ -148,9 +180,30 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
     {
         if (_target == null) return;
 
-        Vector3 desired = GetDesiredPosition();
+        // 돌린 뒤에 자리를 잡는다 — 치우침 상한이 화면 축 기준이라.
+        UpdateRotation(snap: false);
 
-        _rig.position = Vector3.SmoothDamp(_rig.position, desired, ref _velocity, _smoothTime);
+        bool lookFollow = IsLookFollow;
+
+        // 예전 방식에서 넘어왔다(조립기를 보다가 등) — 지금 카메라 자리에서 이어 간다. 안 그러면 묵은 자리에서 날아온다.
+        if (lookFollow && !_wasLookFollow)
+        {
+            float halfHeight = _camera != null ? _camera.orthographicSize : 5f;
+            _followPosition = _rig.position - _rig.up * (halfHeight * _lookAheadRatio);
+        }
+
+        _wasLookFollow = lookFollow;
+
+        if (lookFollow)
+        {
+            _followPosition = Vector3.SmoothDamp(_followPosition, _target.position, ref _velocity, _smoothTime);
+            _rig.position = LookFollowPosition(_followPosition);
+        }
+        else
+        {
+            Vector3 desired = GetDesiredPosition();
+            _rig.position = Vector3.SmoothDamp(_rig.position, desired, ref _velocity, _smoothTime);
+        }
 
         UpdateZoom(Time.deltaTime);
     }
@@ -164,16 +217,44 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
 
         // 치우침도 축별로 자른다. 거리 하나로 자르면 세로가 짧은 화면에서
         // 플레이어가 위아래 화면 밖으로 밀려난다.
-        Vector2 offset = (focus - player) * _aimWeight;
+        // 화면 축으로 옮겨 자르고 되돌린다 — 화면이 돌아 있으면 월드 축과 다르다.
+        Quaternion toScreen = Quaternion.Inverse(_rig.rotation);
+        Vector2 offset = toScreen * ((focus - player) * _aimWeight);
         Vector2 max = Vector2.Scale(GetHalfExtents(), ClampRatio(_maxAimOffsetRatio));
 
         offset.x = Mathf.Clamp(offset.x, -max.x, max.x);
         offset.y = Mathf.Clamp(offset.y, -max.y, max.y);
 
-        Vector2 target = player + offset;
+        Vector2 target = player + (Vector2)(_rig.rotation * offset);
 
         // z는 카메라가 원래 있던 깊이를 유지한다. 2D에서 z를 건드리면 컬링이 어긋난다.
         return new Vector3(target.x, target.y, _rig.position.z);
+    }
+
+    // 마우스 시점으로 기체를 따라가는 중인가. 조립기 등을 보는 동안(Focus)은 예전 방식.
+    private bool IsLookFollow => _aim != null && _aim.MouseLook && !_focusing;
+
+    // 기체 자리 + 화면 위(정면)로 앞보기. 조준점과 무관하다 — 조준 거리(코어)가 길어도 카메라가 기체를 놓치지 않는다.
+    private Vector3 LookFollowPosition(Vector3 follow)
+    {
+        float halfHeight = _camera != null ? _camera.orthographicSize : 5f;
+        Vector3 ahead = _rig.up * (halfHeight * _lookAheadRatio);
+        return new Vector3(follow.x + ahead.x, follow.y + ahead.y, _rig.position.z);
+    }
+
+    private void UpdateRotation(bool snap)
+    {
+        if (!_rotateWithView || _focusing || _aim == null || !_aim.MouseLook) return;
+
+        // 시점 방향(도)이 화면 위(+Y, 90도)로 오게.
+        float desired = _aim.ViewYaw - 90f;
+        float current = _rig.eulerAngles.z;
+
+        float angle = snap || _rotationSmoothTime <= 0f
+            ? desired
+            : Mathf.SmoothDampAngle(current, desired, ref _angleVelocity, _rotationSmoothTime);
+
+        _rig.rotation = Quaternion.Euler(0f, 0f, angle);
     }
 
     /// <summary>지금 카메라가 보여주는 반너비·반높이. 줌이 바뀌면 같이 바뀐다.</summary>
@@ -197,7 +278,7 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
 
         // 고도는 이동이 가진 값을 읽기만 한다. 이동이 카메라를 부르지 않는다.
         if (_move != null)
-            target *= Mathf.Lerp(1f, _glideZoomScale, _move.Altitude01);
+            target *= Mathf.Lerp(1f, _glideViewScale, _move.Altitude01);
 
         // 사망은 상태를 읽기만 한다. 죽음이 카메라를 부르지 않는다.
         // 줌아웃은 부서진 뒤부터 — 추락하는 동안은 따라간다.
@@ -215,6 +296,11 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
         if (_target == null) return;
 
         _velocity = Vector3.zero;
-        _rig.position = GetDesiredPosition();
+        _angleVelocity = 0f;
+        UpdateRotation(snap: true);
+
+        _followPosition = _target.position;
+        _wasLookFollow = IsLookFollow;
+        _rig.position = IsLookFollow ? LookFollowPosition(_followPosition) : GetDesiredPosition();
     }
 }

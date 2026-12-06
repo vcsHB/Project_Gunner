@@ -49,6 +49,21 @@ public class TargetBase : MonoBehaviour, IAgentComponent
 
     private bool _initialized;
 
+    private static readonly System.Collections.Generic.List<TargetBase> s_active = new();
+
+    /// <summary>켜져 있는 대상 전부. 표시(타게팅 마크)가 훑는다 — 판정은 물리 질의(캐스터)로 한다.</summary>
+    public static System.Collections.Generic.IReadOnlyList<TargetBase> Active => s_active;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() => s_active.Clear();
+
+    private void OnEnable()
+    {
+        if (!s_active.Contains(this)) s_active.Add(this);
+    }
+
+    private void OnDisable() => s_active.Remove(this);
+
     private void Awake()
     {
         Owner = GetComponentInParent<Agent>();

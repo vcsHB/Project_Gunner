@@ -104,6 +104,10 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     private MechaPartHealth _parts;
 
     private Vector2 _moveInput;
+    private PlayerAimController _aim;
+
+    // WASD는 화면 기준이다(2026-12-06) — 마우스 시점에서 화면이 돌면 W도 같이 돈다. 판정용 회전은 기체의 시점(ViewYaw)이지 카메라가 아니다.
+    private Vector2 MoveWorld => _aim != null ? _aim.ViewToWorld(_moveInput) : _moveInput;
 
     // 누르고 있는지(_sprintHeld)와 실제로 질주 중인지(_sprintActive)는 다르다.
     // 연료가 바닥나면 누르고 있어도 부스터가 안 켜진다.
@@ -182,6 +186,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         _vitals = _player.GetCompo<VitalStatus>();
         _target = _player.GetCompo<TargetBase>();
         _parts = _player.GetCompo<MechaPartHealth>();
+        _aim = _player.GetCompo<PlayerAimController>();
 
         if (_parts != null)
         {
@@ -276,7 +281,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
             return;
         }
 
-        Vector2 target = CanMove ? _moveInput.normalized * CurrentSpeed : Vector2.zero;
+        Vector2 target = CanMove ? MoveWorld.normalized * CurrentSpeed : Vector2.zero;
 
         Vector2 velocity = Vector2.MoveTowards(_rigidbody.linearVelocity, target, _acceleration * deltaTime);
 
@@ -563,7 +568,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         if (CanMove && _moveInput.sqrMagnitude > 0.01f)
         {
             direction = Vector3.RotateTowards(
-                direction, _moveInput.normalized, _skidTurnRate * Mathf.Deg2Rad * deltaTime, 0f);
+                direction, MoveWorld.normalized, _skidTurnRate * Mathf.Deg2Rad * deltaTime, 0f);
         }
 
         _rigidbody.linearVelocity = direction * speed;

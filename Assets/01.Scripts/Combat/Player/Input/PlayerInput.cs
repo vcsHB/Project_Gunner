@@ -63,6 +63,10 @@ public class PlayerInput : ScriptableObject, Controls.IPlayerActions
 
     public bool HasPointer => Pointer.current != null;
 
+    /// <summary>이번 프레임의 마우스 이동량(픽셀). 마우스 시점(<see cref="PlayerAimController"/>)이 회전·조준 거리에 쓴다. 커서가 잠겨 있어야 끝없이 나온다.</summary>
+    public Vector2 PointerDelta
+        => Mouse.current != null ? Mouse.current.delta.ReadValue() : Vector2.zero;
+
     #endregion
 
     private void OnEnable()

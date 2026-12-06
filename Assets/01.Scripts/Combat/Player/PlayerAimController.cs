@@ -2,11 +2,16 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// 마우스 위치를 월드 조준점으로 바꾼다. 무기 회전과 카메라가 이 값을 따라간다.
+/// 마우스를 월드 조준점으로 바꾼다. 무기 회전과 카메라가 이 값을 따라간다. 두 방식(<see cref="_mouseLook"/>):
 ///
-/// <b>마우스는 조준점의 절대 위치다.</b> FPS처럼 마우스 이동량으로 조준점을 밀지 않는다.
-/// 인벤토리가 커서를 그대로 쓰기 때문에, 커서를 잠그는 방식으로 가면 UI를 열 때마다
-/// 입력 모드를 갈아타야 하고 그 경계에서 버그가 생긴다.
+/// | 방식 | 조준 | 카메라 |
+/// |---|---|---|
+/// | <b>마우스 시점</b>(기본, 2026-12-06) | 마우스 <b>좌우 이동량 = 회전</b>(<see cref="ViewYaw"/>, 부드럽게 따라간다). 조준은 늘 정면, 거리 = 코어 조준 거리. 조준점 대신 보조선·타게팅 마크(<see cref="PlayerAimPoint"/>) | 조준 방향이 화면 위로 오게 돈다 |
+/// | 커서 | 커서 위치가 곧 조준점 | 돌지 않는다 |
+///
+/// 마우스 시점은 커서를 잠근다(<see cref="CursorMode"/>). 커서 위치로 조준하면서 카메라를 조준에 맞춰 돌리면
+/// 커서가 옆에 있는 한 화면이 끝없이 돈다 — 그래서 이동량으로 바꿨다. 창이 열리면 잠금이 풀리고 회전도 멈춘다.
+/// 이동(WASD)도 <see cref="ViewYaw"/> 기준이다(<see cref="PlayerMoveController"/>) — W = 화면 위.
 ///
 /// 그래서 반동은 조준점에 <b>덧붙는 오프셋</b>으로 준다. AimPosition에 직접 써넣으면
 /// 다음 프레임에 마우스 값으로 덮여 사라진다.
@@ -25,6 +30,16 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
              "비율이 아니라 거리다 - 비율로 두면 화면이 클수록 여백이 같이 커져서 " +
              "커서가 가장자리 근처에 있을 때 조준점이 멈춰 떨어져 나간다.")]
     [SerializeField] private Vector2 _viewPadding = new(0.3f, 0.3f);
+
+    [Header("마우스 시점")]
+    [Tooltip("켜면 마우스 좌우 이동으로 돌고 카메라가 따라 돈다. 끄면 커서 위치가 조준점(예전 방식).")]
+    [SerializeField] private bool _mouseLook = true;
+
+    [Tooltip("마우스 1픽셀당 회전(도).")]
+    [SerializeField, Min(0.001f)] private float _yawSensitivity = 0.12f;
+
+    [Tooltip("시점이 마우스를 따라가는 부드러움(초). 0이면 바로 붙는다.")]
+    [SerializeField, Min(0f)] private float _yawSmoothTime = 0.08f;
 
     [Header("반동")]
     [Tooltip("반동 1당 조준점이 발사 방향으로 밀리는 거리.")]
@@ -46,6 +61,8 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
     private PlayerMoveController _move;
 
     private Vector2 _recoilOffset;
+    private float _targetYaw = 90f;
+    private float _yawVelocity;
 
     /// <summary>커서가 가리키는 월드 좌표. 거리 제한과 반동을 적용하기 전 값이다.</summary>
     public Vector2 PointerPosition { get; private set; }
@@ -55,6 +72,28 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
 
     /// <summary>캐릭터에서 조준점으로 향하는 방향. 항상 정규화되어 있다.</summary>
     public Vector2 AimDirection { get; private set; } = Vector2.right;
+
+    /// <summary>마우스 시점인가(<see cref="_mouseLook"/>).</summary>
+    public bool MouseLook => _mouseLook;
+
+    /// <summary>
+    /// 시점 방향(도, 월드). 화면 위가 가리키는 쪽 — 90 = 월드 +Y. 마우스 시점에서 조준·이동·카메라 회전의 기준.
+    /// 기체의 것(판정)이다 — 카메라는 이걸 읽어 돌기만 한다.
+    /// </summary>
+    public float ViewYaw { get; private set; } = 90f;
+
+    /// <summary>시점 정면(월드, 정규화).</summary>
+    public Vector2 ViewForward => new(Mathf.Cos(ViewYaw * Mathf.Deg2Rad), Mathf.Sin(ViewYaw * Mathf.Deg2Rad));
+
+    /// <summary>입력(화면 기준)을 월드 방향으로. 마우스 시점이 아니면 그대로.</summary>
+    public Vector2 ViewToWorld(Vector2 input)
+    {
+        if (!_mouseLook) return input;
+
+        Vector2 forward = ViewForward;
+        Vector2 right = new(forward.y, -forward.x);
+        return right * input.x + forward * input.y;
+    }
 
     /// <summary>우클릭 정조준 중인지.</summary>
     public bool IsAiming { get; private set; }
@@ -114,6 +153,34 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
         UIInputBlocker.OnBlockedChangedEvent -= HandleInputBlocked;
     }
 
+    // 시점 회전은 카메라(LateUpdate)보다 먼저 — 같은 프레임에 돌린다.
+    // 마우스는 목표 각도를 밀고, 시점은 그쪽으로 부드럽게 따라간다(2026-12-06).
+    private void Update()
+    {
+        if (!_mouseLook || _player == null || _player.Input == null) return;
+
+        if (CursorMode.IsLooking)
+        {
+            // 오른쪽으로 밀면 오른쪽(시계 방향)으로 돈다.
+            _targetYaw -= _player.Input.PointerDelta.x * _yawSensitivity;
+        }
+
+        float yaw = _yawSmoothTime > 0f
+            ? Mathf.SmoothDampAngle(ViewYaw, _targetYaw, ref _yawVelocity, _yawSmoothTime)
+            : _targetYaw;
+
+        ViewYaw = Mathf.Repeat(yaw, 360f);
+        _targetYaw = ViewYaw + Mathf.DeltaAngle(ViewYaw, _targetYaw); // 각도가 끝없이 커지지 않게
+    }
+
+    /// <summary>시점을 이 방향으로 맞춘다(탈 때 기체가 보던 쪽 등). 부드럽게 따라가지 않고 바로.</summary>
+    public void SetViewYaw(float yaw)
+    {
+        ViewYaw = Mathf.Repeat(yaw, 360f);
+        _targetYaw = ViewYaw;
+        _yawVelocity = 0f;
+    }
+
     // 카메라가 옮겨간 뒤에 조준점을 계산해야 커서와 어긋나지 않는다.
     // Update에서 계산하면 그 뒤 LateUpdate에서 카메라가 움직인 만큼 조준점이 커서에서 밀린다.
     private void LateUpdate()
@@ -126,6 +193,12 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
 
     private void UpdateAim(PlayerInput input)
     {
+        if (_mouseLook)
+        {
+            UpdateLookAim();
+            return;
+        }
+
         if (_camera != null && input.HasPointer)
         {
             Vector2 pointer = input.PointerPosition;
@@ -135,8 +208,7 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
             PointerPosition = _camera.ScreenToWorldPoint(screen);
         }
 
-        // 활공 중에는 몸체(총구)가 떠 있다. 그림자 자리에서 재면 탄이 커서보다 고도만큼 위로 지나간다.
-        Vector2 origin = (Vector2)transform.position + Vector2.up * (_move != null ? _move.Altitude : 0f);
+        Vector2 origin = AimOrigin;
 
         // 무기 사거리로는 자르지 않는다. 사거리 밖이라고 조준점을 안쪽에 붙들면
         // 커서와 조준점이 갈라져서 조작이 어긋난 것처럼 보인다.
@@ -151,6 +223,25 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
         if (delta.sqrMagnitude > 0.0001f)
             AimDirection = delta.normalized;
     }
+
+    // 활공 중에는 몸체(총구)가 떠 있다. 그림자 자리에서 재면 탄이 조준점보다 고도만큼 위로 지나간다.
+    // 몸은 화면 위로 떠 보이므로(ViewAxis) 같은 쪽으로 올린다.
+    private Vector2 AimOrigin => (Vector2)transform.position + ViewAxis.Up * (_move != null ? _move.Altitude : 0f);
+
+    // 마우스 시점 — 조준점은 정면으로 조준 거리(코어)만큼. 보이는 조준점은 없다 — 보조선이 이 선을 그린다.
+    private void UpdateLookAim()
+    {
+        Vector2 origin = AimOrigin;
+        PointerPosition = origin + ViewForward * AimRange;
+        AimPosition = PointerPosition + _recoilOffset;
+
+        Vector2 delta = AimPosition - origin;
+        if (delta.sqrMagnitude > 0.0001f)
+            AimDirection = delta.normalized;
+    }
+
+    /// <summary>조준선의 시작점 — 활공 고도만큼 화면 위로 올린 몸체 자리.</summary>
+    public Vector2 Origin => AimOrigin;
 
     /// <summary>
     /// 조준점을 화면 안으로 잡아둔다.

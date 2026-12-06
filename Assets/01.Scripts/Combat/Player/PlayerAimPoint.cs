@@ -26,6 +26,9 @@ public enum PlayerAimPointStateType
 /// <summary>
 /// 월드에 그려지는 조준점. 커서를 따라가고, 든 무기에 맞는 모양으로 바뀐다.
 ///
+/// 마우스 시점(<see cref="PlayerAimController.MouseLook"/>, 2026-12-06)에서는 조준점을 숨기고
+/// <b>조준 보조선 + 정면 목표의 타게팅 마크</b>(<see cref="AimGuide"/>)를 그린다 — 조준이 늘 화면 위 정면이라 점은 정보가 없다.
+///
 /// 조준 로직은 갖지 않는다. <see cref="PlayerAimController"/>가 계산해 둔 값을 읽어 오기만 한다.
 /// 표현이 시뮬레이션을 끌고 가면 나중에 서버 권한 구조로 옮길 수 없다.
 /// </summary>
@@ -70,6 +73,14 @@ public class PlayerAimPoint : MonoBehaviour
     [SerializeField] private PlayerAimPointStateType _currentState;
     private bool _isVisualEnable = true;
 
+    [Header("마우스 시점 — 보조선·타게팅 마크")]
+    [SerializeField] private Color _guideColor = new(1f, 1f, 1f, 0.35f);
+    [SerializeField] private Color _markColor = new(1f, 0.35f, 0.3f, 0.9f);
+    [SerializeField] private string _guideSortingLayer = "Effect_Front";
+
+    private AimGuide _guide;
+    private Player _player;
+
     private PlayerAimController _aimController;
     private EquipmentController _equipment;
     private Health _health;
@@ -105,6 +116,7 @@ public class PlayerAimPoint : MonoBehaviour
             return;
         }
 
+        _player = player;
         _aimController = player.GetCompo<PlayerAimController>();
         _equipment = player.GetCompo<EquipmentController>();
 
@@ -142,6 +154,8 @@ public class PlayerAimPoint : MonoBehaviour
 
         UIInputBlocker.OnBlockedChangedEvent -= HandleInputBlocked;
         _aimController = null;
+        _player = null;
+        _guide?.SetVisible(false);
     }
 
     // 인벤토리를 열면 조준선을 숨긴다. 마우스로 UI를 다루는 중에 조준선이 따라다니면 방해가 된다.
@@ -155,14 +169,34 @@ public class PlayerAimPoint : MonoBehaviour
     {
         PlayerPilot.OnLocalMechaChangedEvent -= Bind;
         Unbind();
+        _guide?.Destroy();
     }
 
     // 조준 계산이 Update에서 끝난 뒤에 따라가야 한 프레임 밀리지 않는다.
     private void LateUpdate()
     {
+        bool look = _aimController != null && _aimController.MouseLook;
+
+        if (_aimPointVisualGroup != null) _aimPointVisualGroup.SetActive(_isVisualEnable && !look);
+        UpdateGuide(look && _isVisualEnable);
+
         if (_aimController == null || !_isVisualEnable) return;
 
         SetAimPointPosition(_aimController.AimPosition);
+    }
+
+    private void UpdateGuide(bool visible)
+    {
+        if (!visible)
+        {
+            _guide?.SetVisible(false);
+            return;
+        }
+
+        _guide ??= new AimGuide(_guideSortingLayer);
+        _guide.SetColors(_guideColor, _markColor);
+        _guide.SetVisible(true);
+        _guide.Update(_aimController.Origin, _aimController.AimDirection, _aimController.AimRange, _player);
     }
 
     private void HandleEquipChanged(EquipSlotType slot, ItemStack stack)

@@ -51,11 +51,16 @@ public class UnitHoverFeedback : MonoBehaviour
         float altitude01 = Mathf.Clamp01(altitude / _maxAltitude);
         float bob = Mathf.Sin(Time.time * _bobFrequency * Mathf.PI * 2f + _phase) * _bobAmplitude * altitude01;
 
+        // 화면 위로 띄운다 — 카메라가 돌 수 있다(ViewAxis).
+        Vector3 viewUp = ViewAxis.Up;
+
         for (int i = 0; i < _liftTargets.Length; i++)
         {
-            if (_liftTargets[i] == null) continue;
+            Transform target = _liftTargets[i];
+            if (target == null) continue;
 
-            _liftTargets[i].localPosition = _base[i] + Vector3.up * (altitude + bob);
+            Vector3 up = target.parent != null ? target.parent.InverseTransformDirection(viewUp) : viewUp;
+            target.localPosition = _base[i] + up * (altitude + bob);
         }
 
         if (_shadow != null)

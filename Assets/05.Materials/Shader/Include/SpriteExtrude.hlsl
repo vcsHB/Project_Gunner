@@ -1,10 +1,10 @@
 #ifndef GUNNER_SPRITE_EXTRUDE
 #define GUNNER_SPRITE_EXTRUDE
 
-// 스프라이트 두께 — 탑뷰 그림을 탑다운처럼 보이게, 화면 아래(월드 -Y)로 실루엣을 밀어 옆면을 만든다(2026-11-30).
+// 스프라이트 두께 — 탑뷰 그림을 탑다운처럼 보이게, 화면 아래(카메라 아래)로 실루엣을 밀어 옆면을 만든다(2026-11-30).
 //
 // 정점: 사각형의 "아래쪽" 꼭짓점을 두께만큼 아래로 늘린다. UV는 같은 비율(PPU / 텍스처 크기)로 늘려 그림이 일그러지지 않는다.
-//       기체처럼 도는 물체도 두께는 늘 화면 아래로 나온다 — 방향을 월드에서 정해 오브젝트 공간으로 돌린다.
+//       기체처럼 도는 물체도, 카메라가 돌아도 두께는 늘 화면 아래로 나온다 — 방향을 카메라에서 정해 오브젝트 공간으로 돌린다.
 // 조각: 윗면이 비었으면 위로 거슬러 올라가며(_Steps번) 처음 걸리는 불투명 픽셀이 옆면이다. 깊을수록 어둡다.
 //
 // _SpriteRect — 스프라이트의 UV 영역. 시트에서 잘라 쓴 스프라이트는 영역 밖이 이웃 그림이라 꼭 막아야 한다.
@@ -41,7 +41,11 @@ void ExtrudeVertex(inout float3 positionOS, inout float2 uv, float2 flip, out fl
 {
     float2 slope = ExtrudeSlope(flip);
     // 크기·회전이 섞인 역행렬 그대로 — 두께는 월드 유닛이라 크기도 되돌려야 한다.
-    downOS = mul((float3x3)GetWorldToObjectMatrix(), float3(0.0, -_Thickness, 0.0)).xy;
+    // 화면 아래 = 카메라의 아래(뷰 역행렬의 둘째 열). 카메라가 조준을 따라 돌아도 두께는 늘 화면 아래로(2026-12-06).
+    float3 viewUpWS = float3(UNITY_MATRIX_I_V._m01, UNITY_MATRIX_I_V._m11, UNITY_MATRIX_I_V._m21);
+    viewUpWS.z = 0.0;
+    viewUpWS = dot(viewUpWS, viewUpWS) > 1e-6 ? normalize(viewUpWS) : float3(0.0, 1.0, 0.0);
+    downOS = mul((float3x3)GetWorldToObjectMatrix(), -viewUpWS * _Thickness).xy;
     stepUV = downOS * slope;
 
     float2 rectCenter = (_SpriteRect.xy + _SpriteRect.zw) * 0.5;
