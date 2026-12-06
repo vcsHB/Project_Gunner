@@ -31,6 +31,7 @@ public class PartInteractPrompt : MonoBehaviour
     private Canvas _canvas;
     private Camera _worldCamera;
     private IInteractable _shown;
+    private string _shownLabel;
 
     private void Start()
     {
@@ -51,8 +52,12 @@ public class PartInteractPrompt : MonoBehaviour
         SetVisible(show);
         if (!show) return;
 
-        if (!ReferenceEquals(target, _shown) && _text != null)
-            _text.text = Localization.Format("ui.interact.prompt", "[{0}] {1}", _keyLabel, target.InteractLabel);
+        // 글이 바뀌는 대상도 있다(수리 시설 — 비용·남은 시간).
+        string label = target.InteractLabel;
+        if ((!ReferenceEquals(target, _shown) || label != _shownLabel) && _text != null)
+            _text.text = Localization.Format("ui.interact.prompt", "[{0}] {1}", _keyLabel, label);
+
+        _shownLabel = label;
 
         _shown = target;
         Follow(target.InteractPosition + _worldOffset);
@@ -78,6 +83,6 @@ public class PartInteractPrompt : MonoBehaviour
         if (_root != null && _root.gameObject.activeSelf != visible)
             _root.gameObject.SetActive(visible);
 
-        if (!visible) _shown = null;
+        if (!visible) { _shown = null; _shownLabel = null; }
     }
 }

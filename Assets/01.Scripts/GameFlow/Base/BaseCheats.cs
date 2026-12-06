@@ -20,6 +20,9 @@ internal static class BaseCheats
         foreach (FabricatorState fab in state.Fabricators.Values)
             sb.Append("\n제작소#").Append(fab.BuildingId).Append(" 대기열 ").Append(fab.Queue.Count).Append(" (하는 중 ").Append(fab.WorkingCount).Append('/').Append(fab.Slots).Append(")  출고함 ").Append(fab.Output.Count);
 
+        foreach (RepairJob job in state.Repairs.Values)
+            sb.Append($"\n수리#{job.buildingId} 코어 {job.coreInstanceId} 파츠 {job.instanceIds.Count} — {job.Progress * 100f:0}% · {TimeCheats.Format(WorldClock.RemainingSeconds(job.endMs))} 남음");
+
         BaseBuilder builder = BaseBuilder.Current;
         foreach (BuildingRecord r in state.Buildings)
         {
@@ -44,6 +47,9 @@ internal static class BaseCheats
         foreach (FabricatorState fab in BaseState.Current.Fabricators.Values)
             fab.FinishAll();
     }
+
+    [Cheat(Category, "수리 전부 끝내기", Order = 3)]
+    private static void FinishRepairs() => BaseState.Current.FinishRepairsNow();
 
     [Cheat(Category, "드론 수", Order = 1)]
     private static void SetDrones(int count = 2) => BaseState.Current.SetDroneCount(count);

@@ -213,6 +213,18 @@ public class MechaPartHealth : MonoBehaviour, IAgentComponent
         }
     }
 
+    /// <summary>
+    /// 개체 내구도를 밖에서 바꿨다(수리 시설 — <see cref="BaseState.OnRepairFinishedEvent"/>) — 부위 체력과 코어 체력을 다시 읽는다.
+    /// </summary>
+    public void ReloadDurability()
+    {
+        for (int i = 0; i < Parts.Length; i++)
+            ResetPart(i, _equipment != null ? _equipment.GetStack(Parts[i]) : default, keepWear: true);
+
+        if (_coreInstance != null && _health != null)
+            _health.RestoreRatio(_coreInstance.DurabilityNormalized);
+    }
+
     /// <summary>새 판·리스폰. 붙어 있는 파츠를 전부 가득 채운다 — 기록도 가득으로.</summary>
     public void ResetAll()
     {

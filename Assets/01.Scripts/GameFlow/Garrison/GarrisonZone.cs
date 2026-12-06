@@ -56,18 +56,25 @@ public class GarrisonZone : MonoBehaviour
     {
         if (mecha != null)
         {
-            EquipmentController equipment = mecha.GetCompo<EquipmentController>();
-            if (equipment != null)
-            {
-                equipment.SetLocked(false);
-                equipment.SetSlotLocked(EquipSlotType.Core, true);
-            }
-
+            ApplyEquipmentRules(mecha);
             return;
         }
 
         // 기체 없음 — 조립기로.
         AssemblyStation station = AssemblyStation.Nearest(Vector2.zero);
         if (station != null) station.Open();
+    }
+
+    /// <summary>
+    /// 주둔지 기체의 장비 잠금 — 팔·추진체는 풀고 코어만 잠근다. <b>수리 중인 기체는 전부 잠근다</b>(수리비를 낸 파츠를 빼 가지 못하게).
+    /// 탈 때와 수리 시설이 묶고 풀 때 부른다.
+    /// </summary>
+    public static void ApplyEquipmentRules(Player mecha)
+    {
+        EquipmentController equipment = mecha != null ? mecha.GetCompo<EquipmentController>() : null;
+        if (equipment == null) return;
+
+        equipment.SetLocked(RepairBay.IsUnderRepair(mecha));
+        equipment.SetSlotLocked(EquipSlotType.Core, true);
     }
 }

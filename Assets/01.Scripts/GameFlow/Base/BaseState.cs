@@ -13,6 +13,8 @@ using UnityEngine;
 /// | <see cref="Buildings"/> | 건물 — 자리·레벨·걸린 공사 |
 /// | <see cref="DroneCount"/> | 건설 드론 수 = 한 번에 할 수 있는 공사 수 |
 /// | <see cref="LastSeenMs"/> | 마지막으로 본 시각. 다시 들어올 때 꺼진 동안을 잰다(<see cref="WorldClock"/>) |
+/// | <see cref="Fabricators"/> | 제작소의 대기열·출고함 |
+/// | <see cref="Repairs"/> | 수리 시설에 걸린 수리(시설마다 한 대) |
 ///
 /// <b>공사 = 계획 → 드론.</b> 짓기·업그레이드·헐기 모두 계획(<see cref="Plan"/>)으로 줄을 서고, 빈 드론이 계획 순서대로 맡는다.
 /// 드론이 끝낸 <b>그 시각</b>에 다음 것을 시작한다(지금이 아니라) — 꺼져 있던 동안 여러 공사가 줄줄이 끝났어도 시각만으로 정확히 따라잡는다.
@@ -35,6 +37,12 @@ public sealed class BaseState
     /// <summary>제작소의 대기열·출고함이 바뀌었다(건물 번호).</summary>
     public static event Action<int> OnFabricationChangedEvent;
 
+    /// <summary>수리가 걸렸다.</summary>
+    public static event Action<RepairJob> OnRepairStartedEvent;
+
+    /// <summary>수리가 끝났다 — 개체 내구도는 이미 가득. 씬에 그 기체가 있으면 다시 읽게 한다.</summary>
+    public static event Action<RepairJob> OnRepairFinishedEvent;
+
     private static BaseState s_current;
 
     public static BaseState Current => s_current ??= new BaseState(Environment.TickCount);
@@ -46,9 +54,12 @@ public sealed class BaseState
         OnBuildingChangedEvent = null;
         OnBuildingRemovedEvent = null;
         OnFabricationChangedEvent = null;
+        OnRepairStartedEvent = null;
+        OnRepairFinishedEvent = null;
     }
 
     private readonly Dictionary<int, TimerHandle> _timers = new();
+    private readonly Dictionary<int, TimerHandle> _repairTimers = new();
     private int _nextBuildingId = 1;
     private long _nextOrder = 1;
 
@@ -92,6 +103,83 @@ public sealed class BaseState
     internal static void NotifyFabricationChanged(int buildingId) => OnFabricationChangedEvent?.Invoke(buildingId);
 
     public FabricatorState FindFabricator(int buildingId) => Fabricators.TryGetValue(buildingId, out FabricatorState fab) ? fab : null;
+
+    #region 수리
+
+    /// <summary>수리 시설에 걸린 수리(건물 번호 →). 시설 하나에 한 대.</summary>
+    public Dictionary<int, RepairJob> Repairs { get; } = new();
+
+    public RepairJob FindRepair(int buildingId) => Repairs.TryGetValue(buildingId, out RepairJob job) ? job : null;
+
+    /// <summary>그 기체(코어 개체)가 수리 중이면 그 수리.</summary>
+    public RepairJob FindRepairOf(uint coreInstanceId)
+    {
+        if (coreInstanceId == 0) return null;
+
+        foreach (RepairJob job in Repairs.Values)
+            if (job.coreInstanceId == coreInstanceId) return job;
+
+        return null;
+    }
+
+    /// <summary>
+    /// 수리를 건다 — 지금부터 <see cref="RepairJob.durationMs"/>. 시설이 비어 있고 그 기체가 다른 곳에서 수리 중이 아니어야 한다.
+    /// 값 확인·지불은 부르는 쪽(<see cref="RepairBay"/>).
+    /// </summary>
+    public bool StartRepair(RepairJob job)
+    {
+        if (job == null || Repairs.ContainsKey(job.buildingId) || FindRepairOf(job.coreInstanceId) != null) return false;
+
+        job.startMs = WorldClock.NowMs;
+        job.endMs = job.startMs + Math.Max(0L, job.durationMs);
+        Repairs[job.buildingId] = job;
+
+        ArmRepair(job);
+        OnRepairStartedEvent?.Invoke(job);
+        return true;
+    }
+
+    /// <summary>[치트] 걸린 수리를 전부 지금 끝낸다.</summary>
+    public void FinishRepairsNow()
+    {
+        List<RepairJob> all = new(Repairs.Values);
+        for (int i = 0; i < all.Count; i++)
+        {
+            all[i].endMs = Math.Min(all[i].endMs, WorldClock.NowMs);
+            CompleteRepair(all[i]);
+        }
+    }
+
+    private void ArmRepair(RepairJob job)
+    {
+        CancelRepairTimer(job.buildingId);
+
+        int id = job.buildingId;
+        _repairTimers[id] = WorldClock.Schedule(job.endMs, () =>
+        {
+            _repairTimers.Remove(id);
+            if (Repairs.TryGetValue(id, out RepairJob current) && current == job) CompleteRepair(job);
+        });
+    }
+
+    // 개체가 레지스트리에 없으면(그 사이에 사라진 파츠) 건너뛴다.
+    private void CompleteRepair(RepairJob job)
+    {
+        CancelRepairTimer(job.buildingId);
+        if (!Repairs.Remove(job.buildingId)) return;
+
+        for (int i = 0; i < job.instanceIds.Count; i++)
+            if (ItemInstanceRegistry.TryGet(job.instanceIds[i], out ItemInstance instance)) instance.RepairFull();
+
+        OnRepairFinishedEvent?.Invoke(job);
+    }
+
+    private void CancelRepairTimer(int buildingId)
+    {
+        if (_repairTimers.Remove(buildingId, out TimerHandle handle)) WorldClock.Cancel(handle);
+    }
+
+    #endregion
 
     /// <summary>기지가 붙잡고 있는 아이템 인스턴스(출고함). 새 판에 레지스트리를 비울 때 남긴다.</summary>
     public void CollectInstanceIds(ICollection<uint> into)
@@ -246,6 +334,9 @@ public sealed class BaseState
 
         foreach (FabricatorState fab in Fabricators.Values)
             fab.ResumeTimers();
+
+        foreach (RepairJob job in Repairs.Values)
+            ArmRepair(job);
     }
 
     /// <summary>[치트] 드론 수를 바꾼다.</summary>
@@ -349,6 +440,9 @@ public sealed class BaseState
             fab.CancelAllTimers();
             Fabricators.Remove(record.id);
         }
+
+        // 수리 중이면 헐기 계획이 안 걸린다(BaseBuilder). 그래도 남았으면 기체를 묶어 두지 않게 지금 끝낸다.
+        if (Repairs.TryGetValue(record.id, out RepairJob repair)) CompleteRepair(repair);
 
         OnBuildingRemovedEvent?.Invoke(record);
     }

@@ -1,0 +1,123 @@
+using System;
+using System.Collections.Generic;
+
+/// <summary>
+/// 수리 시설에 걸린 수리 하나 — 값과 시각만(저장 단위). 기지 상태(<see cref="BaseState.Repairs"/>)가 건물 번호로 든다. 시설 하나에 한 대.
+///
+/// 기체는 <b>코어 개체 번호</b>로 가리킨다 — 기체 오브젝트는 씬과 함께 사라지고(격납 기록으로 남는다) 코어는 기체마다 하나다.
+/// 끝나면 적어 둔 개체들(<see cref="instanceIds"/>)의 내구도를 가득 채운다 — 씬이 없어도(다른 기체로 나가 있어도) 끝난다.
+/// </summary>
+[Serializable]
+public sealed class RepairJob
+{
+    public int buildingId;
+
+    /// <summary>수리 중인 기체(의 코어 개체). 이 기체는 끝날 때까지 시설에 묶인다.</summary>
+    public uint coreInstanceId;
+
+    /// <summary>고칠 파츠 개체(코어 포함) — 걸 때 깎여 있던 것.</summary>
+    public List<uint> instanceIds = new();
+
+    /// <summary>시각은 전부 UTC 밀리초(<see cref="WorldClock"/>).</summary>
+    public long durationMs;
+    public long startMs;
+    public long endMs;
+
+    /// <summary>걸 때 낸 재료.</summary>
+    public List<ItemStack> paid = new();
+
+    public float Progress => WorldClock.Progress(startMs, endMs);
+}
+
+/// <summary>
+/// 기체 한 대의 수리 견적 — 무엇을 고치고 얼마가 드나. <b>정수로 계산한다</b>(RULES).
+///
+/// 비용 = 파츠마다, 재료 구성(<see cref="ItemDataSO.Composition"/>)의 재료마다 <c>올림(수량 × 잃은 내구도 ÷ 10000)</c> — 조금 깎여도 재료마다 1개는 든다(2026-12-06).
+/// 대상 = 장착된 코어·팔·추진체 중 깎인 것. 부서진 파츠는 이미 슬롯에 없다.
+/// 코어에 개체가 없으면(옛 스택) 기체를 가리킬 수 없어 견적이 비어 있다.
+/// </summary>
+public sealed class RepairQuote
+{
+    public uint CoreInstanceId { get; private set; }
+
+    public List<uint> InstanceIds { get; } = new();
+
+    /// <summary>재료별로 합친 비용.</summary>
+    public List<ItemStack> Cost { get; } = new();
+
+    /// <summary>잃은 내구도의 합(만분율, 파츠 수만큼 더한 것). 수리 시간이 이걸 따른다.</summary>
+    public int LostTotal { get; private set; }
+
+    public bool IsNeeded => InstanceIds.Count > 0;
+
+    public void Clear()
+    {
+        CoreInstanceId = 0;
+        InstanceIds.Clear();
+        Cost.Clear();
+        LostTotal = 0;
+    }
+
+    /// <summary>이 기체의 견적을 새로 낸다.</summary>
+    public void Build(EquipmentController equipment)
+    {
+        Clear();
+        if (equipment == null) return;
+
+        CoreInstanceId = equipment.GetStack(EquipSlotType.Core).instanceId;
+        if (CoreInstanceId == 0) return;
+
+        for (int s = 0; s < MechaRecord.Slots.Length; s++)
+        {
+            ItemStack stack = equipment.GetStack(MechaRecord.Slots[s]);
+            if (stack.IsEmpty || stack.instanceId == 0) continue;
+            if (!ItemInstanceRegistry.TryGet(stack.instanceId, out ItemInstance instance) || !instance.HasDurability) continue;
+
+            int lost = instance.MaxDurability - instance.Durability;
+            if (lost <= 0) continue;
+
+            InstanceIds.Add(stack.instanceId);
+            LostTotal += lost;
+
+            IReadOnlyList<ItemAmount> composition = instance.Data.Composition;
+            for (int i = 0; i < composition.Count; i++)
+            {
+                ItemAmount entry = composition[i];
+                if (!entry.IsValid || !entry.item.IsRegistered) continue;
+
+                // 올림 — 정수만.
+                int count = (int)(((long)entry.count * lost + ItemInstance.DurabilityMax - 1) / ItemInstance.DurabilityMax);
+                if (count > 0) AddCost(entry.item.Id, count);
+            }
+        }
+    }
+
+    public bool CanPay(Inventory payer)
+    {
+        for (int i = 0; i < Cost.Count; i++)
+            if (payer == null || !payer.Has(Cost[i].itemId, Cost[i].count)) return false;
+
+        return true;
+    }
+
+    /// <summary>수리 시간(밀리초). 잃은 만큼 — 파츠 하나를 통째로 고치는 데 <paramref name="perPartMs"/>. 레벨이 오르면 나눠진다.</summary>
+    public long DurationMs(long perPartMs, long minMs, int level)
+    {
+        long ms = (long)LostTotal * perPartMs / ItemInstance.DurabilityMax;
+        ms = Math.Max(minMs, ms) / Math.Max(1, level);
+        return Math.Max(1L, ms);
+    }
+
+    private void AddCost(uint itemId, int count)
+    {
+        for (int i = 0; i < Cost.Count; i++)
+        {
+            if (Cost[i].itemId != itemId) continue;
+
+            Cost[i] = new ItemStack(itemId, Cost[i].count + count);
+            return;
+        }
+
+        Cost.Add(new ItemStack(itemId, count));
+    }
+}

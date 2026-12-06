@@ -108,8 +108,11 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     private PlayerAimController _aim;
 
     // WASD는 화면 기준이다(2026-12-06) — 마우스 시점에서 화면이 돌면 W도 같이 돈다. 판정용 회전은 기체의 시점(ViewYaw)이지 카메라가 아니다.
-    // 건설 모드에서는 WASD가 카메라를 옮긴다 — 기체는 선다(UIInputBlocker.IsMoveBlocked).
-    private Vector2 MoveWorld => UIInputBlocker.IsMoveBlocked ? Vector2.zero : _aim != null ? _aim.ViewToWorld(_moveInput) : _moveInput;
+    // 건설 모드에서는 WASD가 카메라를 옮긴다 — 기체는 선다(UIInputBlocker.IsMoveBlocked). 붙잡힌 기체(수리 중)도 선다(IsHeld).
+    private Vector2 MoveWorld => UIInputBlocker.IsMoveBlocked || IsHeld ? Vector2.zero : _aim != null ? _aim.ViewToWorld(_moveInput) : _moveInput;
+
+    // 이 기체를 붙잡은 쪽(수리 시설). 이동·활공·부스터가 멈춘다 — 조준·상호작용은 된다. origin은 참조 동일성.
+    private readonly System.Collections.Generic.HashSet<object> _holds = new();
 
     // 누르고 있는지(_sprintHeld)와 실제로 질주 중인지(_sprintActive)는 다르다.
     // 연료가 바닥나면 누르고 있어도 부스터가 안 켜진다.
@@ -136,7 +139,24 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     public bool IsCrashing => _crashing;
 
     /// <summary>지금 Space를 누르면 뜰 수 있는지. UI가 잠금을 보여줄 때 쓴다.</summary>
-    public bool CanStartGlide => !IsGliding && _glideLockTimer <= 0f && CanMove && HasFuel && !IsBoosterBroken;
+    public bool CanStartGlide => !IsGliding && _glideLockTimer <= 0f && CanMove && HasFuel && !IsBoosterBroken && !IsHeld;
+
+    /// <summary>붙잡혀 있다(수리 시설에 묶임 등) — 움직이지 못한다. 상호작용은 된다(<see cref="CanMove"/>와 따로).</summary>
+    public bool IsHeld => _holds.Count > 0;
+
+    /// <summary>붙잡는다. 떠 있으면 내려앉고 부스터가 꺼진다. 같은 origin으로 <see cref="ReleaseHold"/>.</summary>
+    public void Hold(object origin)
+    {
+        if (origin == null || !_holds.Add(origin)) return;
+
+        if (IsGliding && !_crashing) ForceLand();
+        SetSprintActive(false);
+    }
+
+    public void ReleaseHold(object origin)
+    {
+        if (origin != null) _holds.Remove(origin);
+    }
 
     /// <summary>착륙 직후 다시 뜰 수 없는 남은 시간(초). HUD가 잠금을 보여줄 때 쓴다.</summary>
     public float GlideLockRemaining => Mathf.Max(0f, _glideLockTimer);
