@@ -51,6 +51,9 @@ public class BuildingDataSO : ScriptableObject
     [Tooltip("기지에 하나만.")]
     [SerializeField] private bool _unique;
 
+    [Tooltip("플레이어마다 하나(출격 코어). 기록에 주인이 적힌다. 1인 플레이에서는 처음부터 서 있다(BaseBuilder 미리 세울 건물).")]
+    [SerializeField] private bool _perPlayer;
+
     public int Id => _id;
     public int Size => _size;
     public Building Prefab => _prefab;
@@ -60,6 +63,7 @@ public class BuildingDataSO : ScriptableObject
     public BuildingDataSO Requires => _requires;
     public int RequiresLevel => _requiresLevel;
     public bool Unique => _unique;
+    public bool PerPlayer => _perPlayer;
 
     public string NameKey => $"building.{_id}.name";
     public string DisplayName => Localization.Get(NameKey, string.IsNullOrEmpty(_displayName) ? name : _displayName);

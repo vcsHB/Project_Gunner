@@ -171,9 +171,16 @@ public class PopupBuildingInfo : UIPanelBase
         if (fab != null)
         {
             _sb.Append("\n\n").Append(Localization.Get("ui.fab.queue", "대기열")).Append(' ').Append(fab.Queue.Count)
-               .Append(" (").Append(Localization.Get("ui.fab.slots", "동시 제작")).Append(' ').Append(fab.WorkingCount).Append('/').Append(fab.Slots).Append(")  ·  ")
-               .Append(Localization.Get("ui.fab.output", "출고함")).Append(' ').Append(fab.Output.Count);
+               .Append(" (").Append(Localization.Get("ui.fab.slots", "동시 제작")).Append(' ').Append(fab.WorkingCount).Append('/').Append(fab.Slots).Append(')');
         }
+
+        // 출고함은 건물 공통(제작소·출격 코어·채굴기).
+        OutputBin output = BaseState.Current.FindOutput(_record.id);
+        if (output != null && !output.IsEmpty)
+            _sb.Append(fab != null ? "  ·  " : "\n\n").Append(Localization.Get("ui.fab.output", "출고함")).Append(' ').Append(output.Count);
+
+        if (_record.ownerId != 0 && PlayerPilot.Local != null && PlayerPilot.Local.Profile.Id != _record.ownerId)
+            _sb.Append('\n').Append(Localization.Get("ui.base.otherOwner", "다른 플레이어의 건물"));
     }
 
     private void RenderNext(BuildingDataSO.Level next)

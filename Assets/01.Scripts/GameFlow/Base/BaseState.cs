@@ -13,7 +13,8 @@ using UnityEngine;
 /// | <see cref="Buildings"/> | 건물 — 자리·레벨·걸린 공사 |
 /// | <see cref="DroneCount"/> | 건설 드론 수 = 한 번에 할 수 있는 공사 수 |
 /// | <see cref="LastSeenMs"/> | 마지막으로 본 시각. 다시 들어올 때 꺼진 동안을 잰다(<see cref="WorldClock"/>) |
-/// | <see cref="Fabricators"/> | 제작소의 대기열·출고함 |
+/// | <see cref="Fabricators"/> | 제작소의 대기열 |
+/// | <see cref="Outputs"/> | 출고함(건물 번호 →) — 제작소·출격 코어·채굴기가 같이 쓴다 |
 /// | <see cref="Repairs"/> | 수리 시설에 걸린 수리(시설마다 한 대) |
 ///
 /// <b>공사 = 계획 → 드론.</b> 짓기·업그레이드·헐기 모두 계획(<see cref="Plan"/>)으로 줄을 서고, 빈 드론이 계획 순서대로 맡는다.
@@ -34,8 +35,11 @@ public sealed class BaseState
     /// <summary>건물이 기록에서 사라졌다(헐기 완료·짓기 계획 취소).</summary>
     public static event Action<BuildingRecord> OnBuildingRemovedEvent;
 
-    /// <summary>제작소의 대기열·출고함이 바뀌었다(건물 번호).</summary>
+    /// <summary>제작소의 대기열이 바뀌었다(건물 번호). 출고함은 <see cref="OnOutputChangedEvent"/>.</summary>
     public static event Action<int> OnFabricationChangedEvent;
+
+    /// <summary>출고함이 바뀌었다 — 들어옴·받음(건물 번호).</summary>
+    public static event Action<int> OnOutputChangedEvent;
 
     /// <summary>수리가 걸렸다.</summary>
     public static event Action<RepairJob> OnRepairStartedEvent;
@@ -54,6 +58,7 @@ public sealed class BaseState
         OnBuildingChangedEvent = null;
         OnBuildingRemovedEvent = null;
         OnFabricationChangedEvent = null;
+        OnOutputChangedEvent = null;
         OnRepairStartedEvent = null;
         OnRepairEndedEvent = null;
     }
@@ -81,7 +86,7 @@ public sealed class BaseState
 
     public long LastSeenMs { get; set; }
 
-    /// <summary>제작소 상태(건물 번호 → 대기열·출고함). 제작소가 처음 쓰일 때 생긴다.</summary>
+    /// <summary>제작소 상태(건물 번호 → 대기열). 제작소가 처음 쓰일 때 생긴다. 출고함은 <see cref="Outputs"/>에.</summary>
     public Dictionary<int, FabricatorState> Fabricators { get; } = new();
 
     /// <summary>그 건물의 제작소 상태. 없으면 만든다 — 동시 제작 수는 건물 레벨.</summary>
@@ -90,7 +95,7 @@ public sealed class BaseState
         if (Fabricators.TryGetValue(buildingId, out FabricatorState fab)) return fab;
 
         BuildingRecord record = Find(buildingId);
-        fab = new FabricatorState(buildingId, () => OnFabricationChangedEvent?.Invoke(buildingId))
+        fab = new FabricatorState(buildingId, GetOutput(buildingId), () => OnFabricationChangedEvent?.Invoke(buildingId))
         {
             Slots = record != null ? record.level : 0,
         };
@@ -99,10 +104,76 @@ public sealed class BaseState
         return fab;
     }
 
-    /// <summary>출고함을 밖에서 바꿨다(받기) — 창을 다시 그리게.</summary>
-    internal static void NotifyFabricationChanged(int buildingId) => OnFabricationChangedEvent?.Invoke(buildingId);
-
     public FabricatorState FindFabricator(int buildingId) => Fabricators.TryGetValue(buildingId, out FabricatorState fab) ? fab : null;
+
+    #region 출고함
+
+    /// <summary>출고함(건물 번호 →). 처음 쓰일 때 생기고, 건물이 기록에서 사라질 때 같이 사라진다.</summary>
+    public Dictionary<int, OutputBin> Outputs { get; } = new();
+
+    /// <summary>그 건물의 출고함. 없으면 만든다.</summary>
+    public OutputBin GetOutput(int buildingId)
+    {
+        if (Outputs.TryGetValue(buildingId, out OutputBin bin)) return bin;
+
+        bin = new OutputBin(buildingId, () => OnOutputChangedEvent?.Invoke(buildingId));
+        Outputs[buildingId] = bin;
+        return bin;
+    }
+
+    public OutputBin FindOutput(int buildingId) => Outputs.TryGetValue(buildingId, out OutputBin bin) ? bin : null;
+
+    /// <summary>받지 않은 것이 남았나(헐기 막기).</summary>
+    public bool HasOutput(int buildingId) => Outputs.TryGetValue(buildingId, out OutputBin bin) && !bin.IsEmpty;
+
+    #endregion
+
+    #region 출격 코어
+
+    /// <summary>그 플레이어의 그 종류 건물(출격 코어). 없으면 null.</summary>
+    public BuildingRecord FindOwned(int dataId, int ownerId)
+    {
+        for (int i = 0; i < Buildings.Count; i++)
+            if (Buildings[i].dataId == dataId && Buildings[i].ownerId == ownerId) return Buildings[i];
+
+        return null;
+    }
+
+    /// <summary>
+    /// 출격 코어에 넣는다 — <b>주인의 창고로</b>. 창고가 차거나 주인이 없으면(접속 안 함) 남은 것은 코어의 출고함에 쌓인다(2026-12-06).
+    /// 벨트가 코어에 닿으면 이 길로 들어온다. 출격 코어가 아니어도(주인 0) 출고함에는 쌓인다.
+    /// </summary>
+    public void Deposit(BuildingRecord core, ItemStack stack)
+    {
+        if (core == null || stack.IsEmpty) return;
+
+        PlayerProfile owner = PlayerDirectory.Find(core.ownerId);
+        Inventory storage = owner != null ? owner.Storage : null;
+
+        if (storage != null)
+        {
+            if (stack.HasInstance)
+            {
+                if (storage.AddStack(stack))
+                {
+                    Highlight.Mark(HighlightType.NewItem, HighlightKey.ForItem(stack));
+                    return;
+                }
+            }
+            else
+            {
+                int left = storage.Add(stack.itemId, stack.count);
+                if (left < stack.count) Highlight.Mark(HighlightType.NewItem, HighlightKey.ForItem(stack));
+                if (left <= 0) return;
+
+                stack = new ItemStack(stack.itemId, left);
+            }
+        }
+
+        GetOutput(core.id).Add(stack);
+    }
+
+    #endregion
 
     #region 수리
 
@@ -223,8 +294,8 @@ public sealed class BaseState
     /// <summary>기지가 붙잡고 있는 아이템 인스턴스(출고함). 새 판에 레지스트리를 비울 때 남긴다.</summary>
     public void CollectInstanceIds(ICollection<uint> into)
     {
-        foreach (FabricatorState fab in Fabricators.Values)
-            fab.CollectInstanceIds(into);
+        foreach (OutputBin bin in Outputs.Values)
+            bin.CollectInstanceIds(into);
     }
 
     public BuildingRecord Find(int id)
@@ -259,10 +330,10 @@ public sealed class BaseState
 
     #region 계획
 
-    /// <summary>처음부터 서 있는 건물(조립기 등)을 다 지은 채로 적는다. 공사 없음. 내구도는 가득.</summary>
-    public BuildingRecord AddBuilt(int dataId, Vector2Int cell, int level, int maxHealth)
+    /// <summary>처음부터 서 있는 건물(조립기·출격 코어 등)을 다 지은 채로 적는다. 공사 없음. 내구도는 가득. <paramref name="ownerId"/> = 주인(0 = 기지 것).</summary>
+    public BuildingRecord AddBuilt(int dataId, Vector2Int cell, int level, int maxHealth, int ownerId = 0)
     {
-        BuildingRecord record = new() { id = _nextBuildingId++, dataId = dataId, cell = cell, level = Mathf.Max(1, level), maxHealth = maxHealth, health = maxHealth };
+        BuildingRecord record = new() { id = _nextBuildingId++, dataId = dataId, ownerId = ownerId, cell = cell, level = Mathf.Max(1, level), maxHealth = maxHealth, health = maxHealth };
         Buildings.Add(record);
         return record;
     }
@@ -491,6 +562,9 @@ public sealed class BaseState
             fab.CancelAllTimers();
             Fabricators.Remove(record.id);
         }
+
+        // 받지 않은 것이 있으면 헐기 계획이 안 걸린다(BaseBuilder).
+        Outputs.Remove(record.id);
 
         // 수리 중이면 헐기 계획이 안 걸린다(BaseBuilder). 그래도 남았으면 기체를 묶어 두지 않게 지금 끝낸다.
         if (Repairs.TryGetValue(record.id, out RepairJob repair)) CompleteRepair(repair);

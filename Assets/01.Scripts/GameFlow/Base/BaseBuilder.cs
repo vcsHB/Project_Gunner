@@ -37,7 +37,7 @@ public class BaseBuilder : MonoBehaviour
         public Transform at;
     }
 
-    [Tooltip("기지가 처음 생길 때부터 서 있는 건물(조립기). 다 지은 레벨 1로 적는다. 기록에 이미 있으면 다시 만들지 않는다.")]
+    [Tooltip("기지가 처음 생길 때부터 서 있는 건물(조립기·출격 코어). 다 지은 레벨 1로 적는다. 기록에 이미 있으면 다시 만들지 않는다. 플레이어마다 하나인 것(출격 코어)은 이 플레이어 것으로.")]
     [SerializeField] private List<Preplaced> _preplaced = new();
 
     [Header("건설 드론")]
@@ -73,11 +73,14 @@ public class BaseBuilder : MonoBehaviour
             Preplaced entry = _preplaced[i];
             if (entry == null || entry.data == null || entry.at == null || Grid == null) continue;
 
+            // 플레이어마다 하나인 것은 이 플레이어 것을 찾는다. 자리 정하기(여럿일 때)는 멀티(M8) — 지금은 놓인 자리 하나.
+            int owner = entry.data.PerPlayer ? LocalOwnerId : 0;
+
             BuildingRecord record = null;
             for (int r = 0; r < State.Buildings.Count && record == null; r++)
-                if (State.Buildings[r].dataId == entry.data.Id) record = State.Buildings[r];
+                if (State.Buildings[r].dataId == entry.data.Id && State.Buildings[r].ownerId == owner) record = State.Buildings[r];
 
-            record ??= State.AddBuilt(entry.data.Id, Grid.FootprintAt(entry.at.position, entry.data.Size), 1, MaxHealthOf(entry.data, 1));
+            record ??= State.AddBuilt(entry.data.Id, Grid.FootprintAt(entry.at.position, entry.data.Size), 1, MaxHealthOf(entry.data, 1), owner);
             Spawn(record);
         }
     }
@@ -106,6 +109,9 @@ public class BaseBuilder : MonoBehaviour
     {
         if (_dronePrefab != null && _drones.Count != State.DroneCount) SyncDrones(snap: false);
     }
+
+    /// <summary>이 기기 플레이어의 번호. 조종권이 아직 없으면(씬의 Awake 순서) 1인 플레이 번호.</summary>
+    public static int LocalOwnerId => PlayerPilot.Local != null ? PlayerPilot.Local.Profile.Id : PlayerProfile.LocalId;
 
     /// <summary>그 레벨의 최대 내구도. 레벨 값이 없으면 1.</summary>
     public static int MaxHealthOf(BuildingDataSO data, int level)
@@ -145,7 +151,7 @@ public class BaseBuilder : MonoBehaviour
     }
 
     /// <summary>
-    /// [시작 구성] 다 지은 건물을 바로 세운다 — 비용·드론·조건 없이. 하나만인 건물(조립기)이 이미 있으면 레벨만 올린다.
+    /// [시작 구성] 다 지은 건물을 바로 세운다 — 비용·드론·조건 없이. 하나만인 건물(조립기·내 출격 코어)이 이미 있으면 레벨만 올린다.
     /// 자리가 막혀 있으면 둘레로 비켜 찾는다. <see cref="GarrisonBootstrap"/>이 쓴다.
     /// </summary>
     public bool AddBuilt(BuildingDataSO data, Vector2 position, int level, out string reason)
@@ -155,12 +161,14 @@ public class BaseBuilder : MonoBehaviour
 
         level = Mathf.Clamp(level, 1, Mathf.Max(1, data.MaxLevel));
 
-        if (data.Unique)
+        int owner = data.PerPlayer ? LocalOwnerId : 0;
+
+        if (data.Unique || data.PerPlayer)
         {
             for (int i = 0; i < State.Buildings.Count; i++)
             {
                 BuildingRecord existing = State.Buildings[i];
-                if (existing.dataId != data.Id) continue;
+                if (existing.dataId != data.Id || existing.ownerId != owner) continue;
 
                 existing.level = Mathf.Max(existing.level, level);
                 existing.maxHealth = MaxHealthOf(data, existing.level);
@@ -180,7 +188,7 @@ public class BaseBuilder : MonoBehaviour
             Vector2Int cell = origin + new Vector2Int(dx, dy);
             if (!Grid.CanPlace(cell, data.Size)) continue;
 
-            BuildingRecord record = State.AddBuilt(data.Id, cell, level, MaxHealthOf(data, level));
+            BuildingRecord record = State.AddBuilt(data.Id, cell, level, MaxHealthOf(data, level), owner);
             Spawn(record);
             return true;
         }
@@ -196,6 +204,9 @@ public class BaseBuilder : MonoBehaviour
         if (data == null) return false;
 
         if (data.Unique && State.Has(data.Id)) { reason = Localization.Get("ui.base.unique", "이미 있습니다"); return false; }
+
+        // 출격 코어 — 처음부터 하나 서 있다. 다시 짓기·옮기기는 멀티(M8)에서 자리 정하기와 같이.
+        if (data.PerPlayer) { reason = Localization.Get("ui.base.perPlayer", "플레이어마다 하나 — 이미 있습니다"); return false; }
 
         if (data.Requires != null && State.HighestLevel(data.Requires.Id) < data.RequiresLevel)
         {
@@ -291,7 +302,7 @@ public class BaseBuilder : MonoBehaviour
         if (!data.Removable) { reason = Localization.Get("ui.base.notRemovable", "철거할 수 없는 건물입니다"); return false; }
 
         FabricatorState fab = State.FindFabricator(record.id);
-        if (fab != null && !fab.IsEmpty) { reason = Localization.Get("ui.base.fabNotEmpty", "제작 중이거나 받지 않은 물건이 있습니다"); return false; }
+        if ((fab != null && !fab.IsEmpty) || State.HasOutput(record.id)) { reason = Localization.Get("ui.base.fabNotEmpty", "제작 중이거나 받지 않은 물건이 있습니다"); return false; }
         if (State.FindRepair(record.id) != null) { reason = Localization.Get("ui.base.repairing", "수리 중입니다"); return false; }
 
         return State.Plan(record, BuildJobType.Demolish, WorldClock.SecondsToMs(data.DemolishSeconds));

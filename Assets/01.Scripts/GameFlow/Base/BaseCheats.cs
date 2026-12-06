@@ -51,6 +51,20 @@ internal static class BaseCheats
     [Cheat(Category, "수리 전부 끝내기", Order = 3)]
     private static void FinishRepairs() => BaseState.Current.FinishRepairsNow();
 
+    [Cheat(Category, "출격 코어에 넣기", Order = 4, Tooltip = "등록된 재료 전부를 내 출격 코어에 count개씩 — 벨트 대신. 창고가 차면 코어 출고함에 쌓인다")]
+    private static void DepositToCore(int count = 50)
+    {
+        BaseState state = BaseState.Current;
+        BuildingRecord core = null;
+        foreach (BuildingRecord r in state.Buildings)
+            if (r.ownerId != 0 && r.ownerId == BaseBuilder.LocalOwnerId) { core = r; break; }
+
+        if (core == null) { Debug.LogWarning("[Cheat] 내 출격 코어가 없다."); return; }
+
+        foreach (ItemDataSO item in ItemDatabaseSO.Instance.All)
+            if (item is MaterialDataSO) state.Deposit(core, new ItemStack(item.Id, count));
+    }
+
     [Cheat(Category, "드론 수", Order = 1)]
     private static void SetDrones(int count = 2) => BaseState.Current.SetDroneCount(count);
 

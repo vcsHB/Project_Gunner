@@ -58,11 +58,13 @@ public class PanelFabricator : UIPanelBase
         if (_buttonCollectAll != null) _buttonCollectAll.onClick.AddListener(CollectAll);
 
         BaseState.OnFabricationChangedEvent += HandleChanged;
+        BaseState.OnOutputChangedEvent += HandleChanged;
     }
 
     private void OnDestroy()
     {
         BaseState.OnFabricationChangedEvent -= HandleChanged;
+        BaseState.OnOutputChangedEvent -= HandleChanged;
     }
 
     /// <summary>이 제작소로 연다. 여는 쪽은 <see cref="GarrisonUILoader"/>(제작소의 E → 처음이면 창을 만든다).</summary>
@@ -176,7 +178,7 @@ public class PanelFabricator : UIPanelBase
 
     private void RenderOutput()
     {
-        List<ItemStack> output = _fabricator.State.Output;
+        List<ItemStack> output = _fabricator.State.Output.Items;
         EnsureRows(_outputRows, _outputRoot, output.Count);
 
         for (int i = 0; i < _outputRows.Count; i++)

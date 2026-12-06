@@ -30,7 +30,7 @@ public sealed class FabricationJob
 ///
 /// 시간 규칙은 건설과 같다(<see cref="BaseState"/>): 끝 시각을 적고, <b>한 줄이 끝난 그 시각에 다음 것을 시작</b>한다.
 /// 꺼져 있던 동안 여러 개가 줄줄이 끝나도 시각만으로 맞다. 동시에 만드는 수 = 제작소 레벨.
-/// 완성품은 <b>출고함</b>에 쌓인다 — 플레이어가 와서 받는다(2026-12-01). 나중에 컨베이어·도관이 출고함에서 꺼내 기지 코어로 옮긴다.
+/// 완성품은 <b>출고함</b>(<see cref="OutputBin"/>, 기지 상태가 건물 번호로 드는 공통 출고함)에 쌓인다 — 플레이어가 와서 받는다. 나중에 벨트가 꺼내 출격 코어로 옮긴다.
 /// </summary>
 public sealed class FabricatorState
 {
@@ -40,9 +40,10 @@ public sealed class FabricatorState
     private readonly Action _changed;
     private long _nextOrder = 1;
 
-    internal FabricatorState(int buildingId, Action changed)
+    internal FabricatorState(int buildingId, OutputBin output, Action changed)
     {
         BuildingId = buildingId;
+        Output = output;
         _changed = changed;
     }
 
@@ -50,13 +51,13 @@ public sealed class FabricatorState
 
     public List<FabricationJob> Queue { get; } = new();
 
-    /// <summary>다 만든 것. 개체 상태가 있는 것(파츠)은 하나씩 따로 든다.</summary>
-    public List<ItemStack> Output { get; } = new();
+    /// <summary>다 만든 것이 쌓이는 출고함(공통). 개체 상태가 있는 것(파츠)은 하나씩 따로 든다.</summary>
+    public OutputBin Output { get; }
 
     /// <summary>동시에 만드는 수. 제작소 레벨(짓는 중이면 0).</summary>
     public int Slots { get; internal set; }
 
-    public bool IsEmpty => Queue.Count == 0 && Output.Count == 0;
+    public bool IsEmpty => Queue.Count == 0 && Output.IsEmpty;
 
     public int WorkingCount
     {
@@ -171,11 +172,5 @@ public sealed class FabricatorState
     {
         foreach (TimerHandle handle in _timers.Values) WorldClock.Cancel(handle);
         _timers.Clear();
-    }
-
-    public void CollectInstanceIds(ICollection<uint> into)
-    {
-        for (int i = 0; i < Output.Count; i++)
-            if (!Output[i].IsEmpty && Output[i].instanceId != 0) into.Add(Output[i].instanceId);
     }
 }

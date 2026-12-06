@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c052dc6671da9984fbd031026d3a864a, type: 3}
+  m_Name: Building_SortieCore
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingDataSO
+  _id: 5
+  _displayName: "\uCD9C\uACA9 \uCF54\uC5B4"
+  _size: 2
+  _prefab: {fileID: 272394764919311018, guid: 5f25eb1fc2d8ea64bb3e2f14a6ea74f6, type: 3}
+  _levels:
+  - cost: []
+    buildSeconds: 0
+    maxHealth: 1000
+  _demolishSeconds: 5
+  _removable: 0
+  _requires: {fileID: 0}
+  _requiresLevel: 1
+  _unique: 0
+  _perPlayer: 1

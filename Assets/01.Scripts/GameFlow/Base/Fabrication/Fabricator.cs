@@ -9,7 +9,7 @@ using UnityEngine;
 /// |---|---|
 /// | 제작 걸기(<see cref="Enqueue"/>) | 재료를 창고에서 바로 낸다. 대기열은 <see cref="FabricatorState.QueueCapacity"/>까지 |
 /// | 제작 취소(<see cref="Cancel"/>) | 낸 재료를 돌려준다 — 하는 중이던 것도 |
-/// | 받기(<see cref="Collect"/>) | 출고함 → 창고. 창고가 차면 남은 것은 출고함에 그대로 |
+/// | 받기(<see cref="Collect"/>) | 출고함(<see cref="OutputBin"/>) → 창고. 창고가 차면 남은 것은 출고함에 그대로 |
 ///
 /// 상태(대기열·출고함·시각)는 기지 상태(<see cref="BaseState.GetFabricator"/>)에 있다 — 씬이 없어도 제작은 끝난다. 이건 창구다.
 /// 짓는 중(레벨 0)에는 열리지 않는다. 동시 제작 수 = 레벨.
@@ -120,40 +120,6 @@ public class Fabricator : MonoBehaviour, IInteractable
     public bool Collect(int index, Inventory into)
     {
         FabricatorState state = State;
-        if (state == null || into == null) return false;
-
-        bool all = true;
-        for (int i = state.Output.Count - 1; i >= 0; i--)
-        {
-            if (index >= 0 && i != index) continue;
-
-            ItemStack stack = state.Output[i];
-
-            // 파츠(개체 상태)는 칸 하나를 통째로 — 개수를 나눌 수 없다.
-            if (stack.HasInstance)
-            {
-                if (into.AddStack(stack)) { state.Output.RemoveAt(i); Highlight.Mark(HighlightType.NewItem, HighlightKey.ForItem(stack)); }
-                else all = false;
-                continue;
-            }
-
-            int left = into.Add(stack.itemId, stack.count);
-            if (left <= 0) state.Output.RemoveAt(i);
-            else
-            {
-                state.Output[i] = new ItemStack(stack.itemId, left);
-                all = false;
-            }
-
-            if (left < stack.count) Highlight.Mark(HighlightType.NewItem, HighlightKey.ForItem(stack));
-        }
-
-        BaseStateNotify();
-        return all;
-    }
-
-    private void BaseStateNotify()
-    {
-        if (_building != null && _building.Record != null) BaseState.NotifyFabricationChanged(_building.Record.id);
+        return state != null && state.Output.TakeInto(into, index);
     }
 }

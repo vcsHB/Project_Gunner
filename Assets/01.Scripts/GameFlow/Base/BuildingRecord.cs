@@ -25,6 +25,11 @@ public sealed class BuildingRecord
     /// <summary><see cref="BuildingDataSO.Id"/>.</summary>
     public int dataId;
 
+    /// <summary>
+    /// 주인(<see cref="PlayerProfile.Id"/>). 0 = 기지 것(함께 쓴다). 출격 코어처럼 플레이어마다 하나인 건물만 주인이 있다(2026-12-06).
+    /// </summary>
+    public int ownerId;
+
     /// <summary>차지한 영역의 왼쪽 아래 칸.</summary>
     public Vector2Int cell;
 
