@@ -12,7 +12,13 @@ public abstract class ItemInstance
     /// <summary>(현재, 최대). 내구도가 바뀌면 슬롯 표시가 따라가야 한다.</summary>
     public event Action<int, int> OnDurabilityChangedEvent;
 
-    private int _durability = -1;
+    /// <summary>
+    /// 내구도의 최대값. <b>만분율</b>이다 — 실제 체력이 아니라 비율을 정수로 적는다(RULES — 동기화·저장 상태는 정수).
+    /// 비율로 두는 이유는 밸런스로 부위 체력·코어 체력의 최대치가 바뀌어도 어긋나지 않게.
+    /// </summary>
+    public const int DurabilityMax = 10000;
+
+    private int _durability = DurabilityMax;
 
     public uint InstanceId { get; internal set; }
     public uint ItemId { get; internal set; }
@@ -22,78 +28,48 @@ public abstract class ItemInstance
             ? data
             : null;
 
-    public int MaxDurability
-    {
-        get
-        {
-            ItemDataSO data = Data;
-            return data != null ? data.MaxDurability : 0;
-        }
-    }
-
     /// <summary>
-    /// 남은 내구도. 내구도가 없는 아이템은 항상 0이다.
-    ///
-    /// -1로 시작해서 처음 읽을 때 최대값으로 채운다. 생성 시점에는 아직 ItemId가
-    /// 붙기 전이라 최대값을 알 수 없다(레지스트리가 나중에 넣어준다).
+    /// <b>내구도 = 부위 체력</b> (2026-12-06). 팔·추진체는 부위 체력, 코어는 기체 체력이 곧 이 값이다.
+    /// 장착 중에는 <see cref="MechaPartHealth"/>가 계속 써 넣는다 — 깎인 팔을 떼었다 다른 기체에 끼워도 깎인 채고, 탈출하면 그대로 다음 판에 간다.
+    /// 0이 되면 그 파츠는 부서져 <b>사라진다</b>(되살아나지 않는다). 세이브 복원에도 이걸 쓴다.
     /// </summary>
-    public int Durability
-    {
-        get
-        {
-            if (_durability < 0)
-                _durability = MaxDurability;
+    public bool HasDurability => Data is EquipableItemDataSO;
 
-            return _durability;
-        }
-    }
+    public int MaxDurability => DurabilityMax;
 
-    public bool HasDurability => MaxDurability > 0;
-
-    /// <summary>
-    /// 기체에 붙었을 때의 체력 비율(0~1). 팔·추진체는 부위 체력, 코어는 기체 체력이다. 내구도와는 별개다.
-    /// <b>손상은 파츠를 따라다닌다</b> — 깎인 팔을 떼었다 다른 기체에 끼워도 깎인 채다. 탈출하면 그대로 다음 판에 간다.
-    /// 장착 중에는 <see cref="MechaPartHealth"/>가 계속 써 넣는다. 비율로 두는 이유는 밸런스로 최대치가 바뀌어도 어긋나지 않게.
-    /// 세이브 복원에도 이걸 쓴다.
-    /// </summary>
-    public float HealthRatio { get; set; } = 1f;
+    /// <summary>남은 내구도(0 ~ <see cref="DurabilityMax"/>).</summary>
+    public int Durability => _durability;
 
     /// <summary>내구도가 있는 아이템인데 다 닳았는지.</summary>
-    public bool IsBroken => HasDurability && Durability <= 0;
+    public bool IsBroken => HasDurability && _durability <= 0;
 
-    public float DurabilityNormalized
-    {
-        get
-        {
-            int max = MaxDurability;
-            return max <= 0 ? 1f : Mathf.Clamp01((float)Durability / max);
-        }
-    }
+    /// <summary>표시·전투 계산용 비율(0~1). 저장되는 값은 <see cref="Durability"/>(정수)다.</summary>
+    public float DurabilityNormalized => (float)_durability / DurabilityMax;
+
+    public void RepairFull() => SetDurability(DurabilityMax);
 
     /// <summary>
-    /// 내구도를 깎는다. 실제로 깎였으면 true.
-    /// 내구도가 없는 아이템은 아무 일도 하지 않고 true를 돌려준다 — 닳지 않는 것이지 실패가 아니다.
+    /// 전투 쪽 실수 체력(현재/최대)을 내구도로 적는다. <b>살아 있으면 0으로 내리지 않는다</b> —
+    /// 반올림으로 0이 되면 남은 체력이 있는데 부서진 것으로 읽힌다.
     /// </summary>
-    public bool ConsumeDurability(int amount = 1)
+    public void SetDurabilityFrom(float current, float max)
     {
-        if (!HasDurability || amount <= 0) return true;
-        if (Durability <= 0) return false;
+        if (max <= 0f) return;
 
-        SetDurability(Durability - amount);
-        return true;
+        float ratio = Mathf.Clamp01(current / max);
+        int value = Mathf.RoundToInt(ratio * DurabilityMax);
+        if (value <= 0 && current > 0f) value = 1;
+
+        SetDurability(value);
     }
-
-    public void RepairFull() => SetDurability(MaxDurability);
 
     /// <summary>세이브 복원에도 이걸 쓴다.</summary>
     public void SetDurability(int value)
     {
-        int max = MaxDurability;
-        int clamped = Mathf.Clamp(value, 0, max);
-
+        int clamped = Mathf.Clamp(value, 0, DurabilityMax);
         if (_durability == clamped) return;
 
         _durability = clamped;
-        OnDurabilityChangedEvent?.Invoke(clamped, max);
+        OnDurabilityChangedEvent?.Invoke(clamped, DurabilityMax);
     }
 }

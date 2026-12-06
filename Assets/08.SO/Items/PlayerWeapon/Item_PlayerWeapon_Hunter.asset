@@ -18,11 +18,16 @@ MonoBehaviour:
   <IconSprite>k__BackingField: {fileID: 21300000, guid: 013131efd4f953f478bfcb9381384477, type: 3}
   _worldSprite: {fileID: -1341253846095002585, guid: 6b20b914aa1e8cc4589280e68ee7e8a1, type: 3}
   _maxStackCount: 1
-  _maxDurability: 1500
   _editorName: Hunter
   _displayName: Hunter
   _description: "\uB2E8\uBC1C\uD615 \uC790\uB3D9 \uAD8C\uCD1D"
   _localizationKey: Item_Weapon_Burster
+  _composition:
+  - item: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
+    count: 8
+  - item: {fileID: 11400000, guid: ec2ab48fc9c0f9640a03ed765b2b0e9d, type: 2}
+    count: 3
+  _disassemblable: 0
   _allowedSlots: 0100000002000000
   _partHealth: 150
   playerWeaponPrefab: {fileID: 1014361397215951198, guid: 835e3b106ccc51643881cb33d0c8da5d, type: 3}

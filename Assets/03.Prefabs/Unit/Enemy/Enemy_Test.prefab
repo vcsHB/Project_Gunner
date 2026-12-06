@@ -216,6 +216,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6772078797291221747, guid: 22e660d3a1509be4182ab647d7b0d8df, type: 3}
       insertIndex: -1
       addedObject: {fileID: 8721067245849954131}
+    - targetCorrespondingSourceObject: {fileID: 6772078797291221747, guid: 22e660d3a1509be4182ab647d7b0d8df, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3948970873660441545}
   m_SourcePrefab: {fileID: 100100000, guid: 22e660d3a1509be4182ab647d7b0d8df, type: 3}
 --- !u!4 &690746450218609567 stripped
 Transform:
@@ -424,7 +427,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17f645cb87f2f964e9253e3da212575c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MechaPartHealth
-  _restoreRatio: 0.3
 --- !u!114 &454364184263940061
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -486,6 +488,19 @@ MonoBehaviour:
   _compositionShare: {x: 0.25, y: 0.6}
   _scrap: {fileID: 11400000, guid: d4f7ba2197332384ab8fcc99519bff48, type: 2}
   _scrapCount: {x: 1, y: 3}
+--- !u!114 &3948970873660441545
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9219351393936960037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37471a5efd61b2348afa5fdc10d1d03c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PartWreckLoot
+  _compositionShare: {x: 0.25, y: 0.5}
 --- !u!1001 &4705430795961994299
 PrefabInstance:
   m_ObjectHideFlags: 0

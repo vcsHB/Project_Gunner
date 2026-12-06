@@ -130,6 +130,7 @@ GameObject:
   - component: {fileID: 8090522267994489559}
   - component: {fileID: 8756644292111339359}
   - component: {fileID: 958139569592688664}
+  - component: {fileID: 2945607322650577287}
   m_Layer: 9
   m_Name: PlayerMecha
   m_TagString: Untagged
@@ -367,6 +368,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAimController
   _defaultAimRange: 15
   _viewPadding: {x: 0.3, y: 0.3}
+  _mouseLook: 1
+  _yawSensitivity: 0.12
+  _yawSmoothTime: 0.08
   _recoilKickPerLevel: 0.25
   _recoilRecoverSpeed: 6
   _maxRecoilOffset: 1.5
@@ -493,7 +497,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17f645cb87f2f964e9253e3da212575c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MechaPartHealth
-  _restoreRatio: 0.3
 --- !u!114 &7767426781566961304
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -606,6 +609,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 447771057091b0c4d9f6e04bb940ad1e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MechaBoardable
+--- !u!114 &2945607322650577287
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7643926397799580967}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37471a5efd61b2348afa5fdc10d1d03c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PartWreckLoot
+  _compositionShare: {x: 0.25, y: 0.5}
 --- !u!1001 &957217901641185565
 PrefabInstance:
   m_ObjectHideFlags: 0

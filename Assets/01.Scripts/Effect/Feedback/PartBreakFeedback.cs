@@ -1,12 +1,11 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// 부위가 부서지면 <b>떨어져 나간다.</b> 유닛 루트(<see cref="MechaPartHealth"/>와 같은 오브젝트)에 붙인다. 적·플레이어 공통.
 ///
 /// 부서진 부위의 스프라이트를 어둡게 칠한 <b>복제본</b>(<see cref="PartDebris"/>)으로 날려 보내고, 원래 스프라이트는 숨긴다.
-/// 원본을 떼어내지 않는 이유 — 팔 오브젝트에는 무기 로직·히트박스가 붙어 있고, 수리로 되살아나면 그 자리에 다시 보여야 한다.
-/// 되살아나면(<see cref="MechaPartHealth.OnPartRestoredEvent"/>) 숨긴 스프라이트를 다시 켠다.
+/// 원본은 곧 사라진다 — 부서진 파츠는 슬롯에서 빠지고(2026-12-06) 조립이 그 부위를 지운다. 숨기는 것은 그 사이 한 프레임 겹쳐 보이지 않게.
+/// 떨어진 조각은 <b>잔해</b>다 — <see cref="OnPartWreckSpawnedEvent"/>를 듣는 쪽(<see cref="PartWreckLoot"/>)이 재료 일부를 얹으면 비울 때까지 남는다.
 ///
 /// 화면 흔들림은 여기가 아니다 — 내 화면만 흔들려야 하므로 카메라 쪽(<see cref="PartBreakCameraShake"/>)이 듣는다.
 /// </summary>
@@ -14,6 +13,9 @@ public class PartBreakFeedback : MonoBehaviour
 {
     /// <summary>잔해 오브젝트를 만들었다. 잔해에 적재함을 얹는 쪽(<see cref="WreckLoot"/>)이 듣는다.</summary>
     public event System.Action<GameObject> OnWreckSpawnedEvent;
+
+    /// <summary>부위 조각을 만들었다(부위, 조각). 아직 파츠가 슬롯에 있을 때 온다 — 듣는 쪽이 파츠를 읽을 수 있다.</summary>
+    public event System.Action<EquipSlotType, GameObject> OnPartWreckSpawnedEvent;
 
     [Header("Debris")]
     [Tooltip("떨어져 나간 조각에 곱하는 색. 어둡게.")]
@@ -43,8 +45,6 @@ public class PartBreakFeedback : MonoBehaviour
     private MechaAssembler _assembler;
     private Health _health;
 
-    private readonly Dictionary<EquipSlotType, List<SpriteRenderer>> _hidden = new();
-
     private void Start()
     {
         Agent owner = GetComponentInParent<Agent>();
@@ -60,7 +60,6 @@ public class PartBreakFeedback : MonoBehaviour
         if (_parts == null) return;
 
         _parts.OnPartDestroyedEvent += HandleDestroyed;
-        _parts.OnPartRestoredEvent += HandleRestored;
     }
 
     private void OnDestroy()
@@ -71,7 +70,6 @@ public class PartBreakFeedback : MonoBehaviour
         if (_parts == null) return;
 
         _parts.OnPartDestroyedEvent -= HandleDestroyed;
-        _parts.OnPartRestoredEvent -= HandleRestored;
     }
 
     private void HandleDestroyed(EquipSlotType slot)
@@ -87,14 +85,6 @@ public class PartBreakFeedback : MonoBehaviour
         if (outward.sqrMagnitude < 0.0001f) outward = Random.insideUnitCircle;
         outward.Normalize();
 
-        if (!_hidden.TryGetValue(slot, out List<SpriteRenderer> hidden))
-        {
-            hidden = new List<SpriteRenderer>();
-            _hidden.Add(slot, hidden);
-        }
-
-        hidden.Clear();
-
         // 한 부위의 조각은 같은 방향·회전으로 날아가야 한 덩어리로 보인다.
         Vector2 velocity = Rotate(outward, Random.Range(-30f, 30f)) * Random.Range(_speedRange.x, _speedRange.y);
         float spin = Random.Range(_spinRange.x, _spinRange.y) * (Random.value < 0.5f ? -1f : 1f);
@@ -109,13 +99,14 @@ public class PartBreakFeedback : MonoBehaviour
             CopyInto(debris.transform, source, _debrisTint);
 
             source.enabled = false;
-            hidden.Add(source);
         }
 
         debris.AddComponent<PartDebris>().Launch(velocity, spin, _lifetime);
 
         EffectPlayer.Play(_breakEffect, partCenter, outward);
         SoundManager.Play(_breakSound, partCenter);
+
+        OnPartWreckSpawnedEvent?.Invoke(slot, debris);
     }
 
     /// <summary>
@@ -153,19 +144,6 @@ public class PartBreakFeedback : MonoBehaviour
         SoundManager.Play(_wreckSound, root.position);
 
         OnWreckSpawnedEvent?.Invoke(wreck);
-    }
-
-    private void HandleRestored(EquipSlotType slot)
-    {
-        if (!_hidden.TryGetValue(slot, out List<SpriteRenderer> hidden)) return;
-
-        for (int i = 0; i < hidden.Count; i++)
-        {
-            if (hidden[i] != null)
-                hidden[i].enabled = true;
-        }
-
-        hidden.Clear();
     }
 
     private static void CopyInto(Transform parent, SpriteRenderer source, Color tint)

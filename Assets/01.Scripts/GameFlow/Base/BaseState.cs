@@ -12,7 +12,7 @@ using UnityEngine;
 /// | <see cref="Nodes"/> | 캔 자원 블록(생성 순번 → 남은 개수) |
 /// | <see cref="Buildings"/> | 건물 — 자리·레벨·걸린 공사 |
 /// | <see cref="DroneCount"/> | 건설 드론 수 = 한 번에 할 수 있는 공사 수 |
-/// | <see cref="LastSeenUtc"/> | 마지막으로 본 시각. 다시 들어올 때 꺼진 동안을 잰다(<see cref="WorldClock"/>) |
+/// | <see cref="LastSeenMs"/> | 마지막으로 본 시각. 다시 들어올 때 꺼진 동안을 잰다(<see cref="WorldClock"/>) |
 ///
 /// <b>공사 = 계획 → 드론.</b> 짓기·업그레이드·헐기 모두 계획(<see cref="Plan"/>)으로 줄을 서고, 빈 드론이 계획 순서대로 맡는다.
 /// 드론이 끝낸 <b>그 시각</b>에 다음 것을 시작한다(지금이 아니라) — 꺼져 있던 동안 여러 공사가 줄줄이 끝났어도 시각만으로 정확히 따라잡는다.
@@ -55,8 +55,8 @@ public sealed class BaseState
     public BaseState(int seed)
     {
         Seed = seed;
-        LastSeenUtc = WorldClock.Now;
-        WorldClock.OnSuspendingEvent += () => LastSeenUtc = WorldClock.Now;
+        LastSeenMs = WorldClock.NowMs;
+        WorldClock.OnSuspendingEvent += () => LastSeenMs = WorldClock.NowMs;
     }
 
     public int Seed { get; }
@@ -68,7 +68,7 @@ public sealed class BaseState
 
     public int DroneCount { get; private set; } = StartDroneCount;
 
-    public double LastSeenUtc { get; set; }
+    public long LastSeenMs { get; set; }
 
     /// <summary>제작소 상태(건물 번호 → 대기열·출고함). 제작소가 처음 쓰일 때 생긴다.</summary>
     public Dictionary<int, FabricatorState> Fabricators { get; } = new();
@@ -157,29 +157,29 @@ public sealed class BaseState
     }
 
     /// <summary>새 건물의 짓기 계획. 값 확인·지불·격자는 부르는 쪽(<see cref="BaseBuilder"/>).</summary>
-    public BuildingRecord PlanBuild(int dataId, Vector2Int cell, double seconds)
+    public BuildingRecord PlanBuild(int dataId, Vector2Int cell, long durationMs)
     {
         BuildingRecord record = new() { id = _nextBuildingId++, dataId = dataId, cell = cell };
         Buildings.Add(record);
 
-        Plan(record, BuildJobType.Build, seconds);
+        Plan(record, BuildJobType.Build, durationMs);
         return record;
     }
 
     /// <summary>있는 건물에 공사를 건다(업그레이드·헐기). 이미 공사가 걸려 있으면 false.</summary>
-    public bool Plan(BuildingRecord record, BuildJobType job, double seconds)
+    public bool Plan(BuildingRecord record, BuildJobType job, long durationMs)
     {
         if (record == null || job == BuildJobType.None || record.HasJob) return false;
 
         record.job = job;
-        record.jobSeconds = Math.Max(0, seconds);
-        record.jobStartUtc = 0;
-        record.jobEndUtc = 0;
+        record.jobMs = Math.Max(0L, durationMs);
+        record.jobStartMs = 0;
+        record.jobEndMs = 0;
         record.jobOrder = _nextOrder++;
-        record.jobPlannedUtc = WorldClock.Now;
+        record.jobPlannedMs = WorldClock.NowMs;
 
         OnBuildingChangedEvent?.Invoke(record);
-        Dispatch(WorldClock.Now);
+        Dispatch(WorldClock.NowMs);
         return true;
     }
 
@@ -196,7 +196,7 @@ public sealed class BaseState
         else OnBuildingChangedEvent?.Invoke(record);
 
         // 드론 하나가 비었다.
-        Dispatch(WorldClock.Now);
+        Dispatch(WorldClock.NowMs);
         return true;
     }
 
@@ -204,8 +204,8 @@ public sealed class BaseState
 
     #region 드론
 
-    /// <summary>빈 드론에 기다리는 공사를 맡긴다. <paramref name="startUtc"/>는 드론이 빈 시각 — 끝난 공사의 끝 시각이 다음 공사의 시작이다.</summary>
-    private void Dispatch(double startUtc)
+    /// <summary>빈 드론에 기다리는 공사를 맡긴다. <paramref name="startMs"/>는 드론이 빈 시각 — 끝난 공사의 끝 시각이 다음 공사의 시작이다.</summary>
+    private void Dispatch(long startMs)
     {
         int free = DroneCount - WorkingCount;
 
@@ -215,8 +215,8 @@ public sealed class BaseState
             if (next == null) return;
 
             // 드론이 빈 시각과 계획한 시각 중 늦은 쪽 — 계획하기 전으로 거슬러 시작하지 않는다.
-            next.jobStartUtc = Math.Max(startUtc, next.jobPlannedUtc);
-            next.jobEndUtc = next.jobStartUtc + next.jobSeconds;
+            next.jobStartMs = Math.Max(startMs, next.jobPlannedMs);
+            next.jobEndMs = next.jobStartMs + next.jobMs;
             free--;
 
             OnBuildingChangedEvent?.Invoke(next);
@@ -242,7 +242,7 @@ public sealed class BaseState
         for (int i = 0; i < Buildings.Count; i++)
             if (Buildings[i].IsWorking) Arm(Buildings[i]);
 
-        Dispatch(WorldClock.Now);
+        Dispatch(WorldClock.NowMs);
 
         foreach (FabricatorState fab in Fabricators.Values)
             fab.ResumeTimers();
@@ -252,7 +252,7 @@ public sealed class BaseState
     public void SetDroneCount(int count)
     {
         DroneCount = Mathf.Max(0, count);
-        Dispatch(WorldClock.Now);
+        Dispatch(WorldClock.NowMs);
     }
 
     /// <summary>[치트] 하는 중인 공사를 지금 끝낸다.</summary>
@@ -273,11 +273,11 @@ public sealed class BaseState
             if (working == null)
             {
                 if (NextWaiting() == null || DroneCount <= 0) return;
-                Dispatch(WorldClock.Now);
+                Dispatch(WorldClock.NowMs);
                 continue;
             }
 
-            working.jobEndUtc = Math.Min(working.jobEndUtc, WorldClock.Now);
+            working.jobEndMs = Math.Min(working.jobEndMs, WorldClock.NowMs);
             Complete(working);
         }
     }
@@ -287,7 +287,7 @@ public sealed class BaseState
         CancelTimer(record.id);
 
         int id = record.id;
-        _timers[id] = WorldClock.Schedule(record.jobEndUtc, () =>
+        _timers[id] = WorldClock.Schedule(record.jobEndMs, () =>
         {
             _timers.Remove(id);
             BuildingRecord target = Find(id);
@@ -299,7 +299,7 @@ public sealed class BaseState
     {
         CancelTimer(record.id);
 
-        double freedAt = record.jobEndUtc;
+        long freedAt = record.jobEndMs;
         BuildJobType job = record.job;
         ClearJob(record);
 
@@ -330,11 +330,11 @@ public sealed class BaseState
     private static void ClearJob(BuildingRecord record)
     {
         record.job = BuildJobType.None;
-        record.jobSeconds = 0;
-        record.jobStartUtc = 0;
-        record.jobEndUtc = 0;
+        record.jobMs = 0;
+        record.jobStartMs = 0;
+        record.jobEndMs = 0;
         record.jobOrder = 0;
-        record.jobPlannedUtc = 0;
+        record.jobPlannedMs = 0;
     }
 
     private void RemoveRecord(BuildingRecord record)

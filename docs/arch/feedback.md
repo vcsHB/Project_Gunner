@@ -102,7 +102,7 @@ SoundManager.Play(SoundDataSO, position, follow)                   → SoundHand
 | `UnitWeaponFeedback` | 단일 기체 무기의 소켓(`LineRenderer`와 같이) | `UnitWeapon.OnPhaseChangedEvent` / `OnFiredEvent` | 정밀 사격 조준선 — 노림: 가늘게 점점 진하게, 포탑 따라 돎 / 고정: 굵게 깜빡임. 총구 이펙트·발사음. 노림·고정 소리 칸 비어 있음 |
 | `UnitRangeIndicator` | 단일 기체 `Root/RangeIndicator` | `EnemyAIController.CurrentState`(공격이면 진하게), `Health.OnDeadEvent` | 공격 범위. 지상 실선+채움 / 공중 띄운 점선. [enemy](enemy.md#단일-기체) |
 | `ShieldFeedback` | 실드 프리팹(`UnitShield`, `ShieldHitArea`와 같은 오브젝트) | `OnShieldBrokenEvent` / `OnShieldChangedEvent`(0 → 0 초과) | 깨질 때 — 그림은 `ShieldHitArea`가 즉시 끄므로 **복제본**(재사용)을 번쩍이며 키우고 흩어지게. 돌아올 때 — 원본을 작게 시작해 넘쳤다 돌아오게. 죽어서 0이 된 건 깨짐이 아니다(이벤트 없음). 화면 흔들림은 `ShieldBreakCameraShake`(플레이어만, 부위파괴보다 약하게). 이펙트·소리 칸은 비어 있음 |
-| `PartBreakFeedback` | 유닛 루트(`MechaPartHealth`와 같은 오브젝트) | `OnPartDestroyedEvent` / `OnPartRestoredEvent` | 부서진 부위의 스프라이트를 어둡게 복제해 날려 보내고(`PartDebris`, 풀링 안 함) 원본은 숨긴다. 복구되면 다시 켠다. 화면 흔들림은 카메라 쪽 `PartBreakCameraShake`(플레이어만) |
+| `PartBreakFeedback` | 유닛 루트(`MechaPartHealth`와 같은 오브젝트) | `OnPartDestroyedEvent` | 부서진 부위의 스프라이트를 어둡게 복제해 날려 보내고(`PartDebris`, 풀링 안 함) 원본은 숨긴다(파츠는 슬롯에서 빠진다). 조각을 `OnPartWreckSpawnedEvent`로 알린다 → `PartWreckLoot`가 재료를 얹는다. 화면 흔들림은 카메라 쪽 `PartBreakCameraShake`(플레이어만) |
 
 **피격은 맞는 쪽에서 냅니다.** 투사체 쪽(`ProjectileFeedback`)이 아닌 이유 — 실드에 맞았는지 몸체에 맞았는지는 맞는 쪽만 압니다. 근접·폭발도 같은 이벤트로 옵니다. 투사체 자체의 연출(사거리 끝 소멸, 폭발)은 나중에 `ProjectileFeedback`으로.
 

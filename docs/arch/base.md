@@ -4,15 +4,16 @@
 
 ## 절대 시각 — `WorldClock` (`Core/Time/`)
 
-`GameTime`(timeScale·멈춤)과 별개. **실제 UTC 초**이고 멈추지 않는다.
+`GameTime`(timeScale·멈춤)과 별개. **실제 UTC 밀리초(`long`, 정수)** 이고 멈추지 않는다(2026-12-06 — 그 전에는 `double` 초).
 
-- **규칙: 절대 시각은 `WorldClock.Now`로만.** `DateTime.Now/UtcNow` 직접 금지 — 멀티에서 기준이 호스트·서버 시각으로 바뀔 때 `SetSource` 한 줄로 끝나게
+- **규칙: 절대 시각은 `WorldClock.NowMs`로만.** `DateTime.Now/UtcNow` 직접 금지 — 멀티에서 기준이 호스트·서버 시각으로 바뀔 때 `SetSource` 한 줄로 끝나게
+- **정수다** — 같은 기록이면 모든 클라이언트가 같은 끝 시각을 계산해야 한다(RULES). SO의 실수 초(짓는 시간·제작 시간)는 들어오는 경계에서 `SecondsToMs`로 한 번만 바꾸고 기록에는 정수만. 진행률·남은 초(`Progress`·`RemainingSeconds`)는 표시용
 - **끝 시각을 데이터에 적는다.** 타이머 객체를 저장하지 않는다. 저장·불러오기·꺼진 시간 모두 "끝 시각 ≤ 지금"이면 끝난 것
-- `Schedule(endUtc, cb)` — 깨우기만. 힙 하나, 프레임마다 맨 앞만 본다(끝난 것만큼만 비용). 거두기는 지연 삭제(O(1)). 이미 지난 시각이면 다음 프레임에 — **따라잡기 코드가 따로 없다**
+- `Schedule(endMs, cb)` — 깨우기만. 힙 하나, 프레임마다 맨 앞만 본다(끝난 것만큼만 비용). 거두기는 지연 삭제(O(1)). 이미 지난 시각이면 다음 프레임에 — **따라잡기 코드가 따로 없다**
 - **쌓이는 생산은 타이머를 쓰지 않는다** — "마지막으로 거둔 시각"만 적고 거둘 때 (지금 − 그때) × 속도. 꺼진 동안도 같은 식
-- 꺼진 시간 = `BaseState.LastSeenUtc`(끌 때·내려갈 때 `OnSuspendingEvent`로 찍음) vs 다시 켠 시각. 끄고 켜는 경우는 저장(M7)이 이 값을 넘겨줘야 한다
+- 꺼진 시간 = `BaseState.LastSeenMs`(끌 때·내려갈 때 `OnSuspendingEvent`로 찍음) vs 다시 켠 시각. 끄고 켜는 경우는 저장(M7)이 이 값을 넘겨줘야 한다
 - 한 실행 안에서는 단조(뒤로 안 감). 실행 사이 시계 조작은 못 막는다 → 서버 시각(M8)
-- `Skip(초)` — 개발용 감기
+- `Skip(밀리초)` — 개발용 감기
 - 드라이버(`WorldClockDriver`)는 씬에 두지 않는다. 플레이 시작 시 숨은 DDOL 오브젝트로 자동 생성
 
 ## 기지 상태 — `BaseState` (`GameFlow/Base/`)
@@ -23,9 +24,9 @@
 |---|---|
 | `Seed` | 기지 맵 시드 — 자원 블록, 나중에 적 전초기지 자리 |
 | `Nodes` | 캔 블록(순번 → 남은 개수) |
-| `Buildings` | `BuildingRecord` 목록 — `id`·`dataId`·`cell`(왼쪽 아래)·`level`·공사(`job`·`jobSeconds`·`jobPlanned/Start/EndUtc`·`jobOrder`) |
+| `Buildings` | `BuildingRecord` 목록 — `id`·`dataId`·`cell`(왼쪽 아래)·`level`·공사(`job`·`jobMs`·`jobPlanned/Start/EndMs`·`jobOrder`) — 시각은 전부 UTC 밀리초 |
 | `DroneCount` | 건설 드론 수 = 동시에 할 수 있는 공사 수(처음 2, 임시) |
-| `LastSeenUtc` | 마지막으로 본 시각 |
+| `LastSeenMs` | 마지막으로 본 시각 |
 
 - 지금은 `BaseState.Current` 하나(정적 — 플레이어별 상태가 아니라 RULES 위반 아님). 멀티에서는 호스트가 든다
 - 불러온 뒤(M7)에는 `ResumeTimers()` 한 번
@@ -35,7 +36,7 @@
 짓기·업그레이드·헐기 **모두 계획**으로 줄을 서고, 빈 드론이 계획 순서(`jobOrder`)대로 맡는다.
 
 - 시간은 **상태가 잰다**(`WorldClock.Schedule`). 기지 씬이 없어도(필드에 있어도) 끝난다. 씬 쪽은 `OnBuildingChangedEvent`/`OnBuildingRemovedEvent`만 듣는다
-- **드론이 빈 그 시각에 다음 공사를 시작한다**(지금이 아니라, `Dispatch(끝난 공사의 끝 시각)`). 꺼져 있던 동안 여러 공사가 줄줄이 끝나도 시각만으로 정확히 따라잡는다. 다만 계획한 시각보다 먼저 시작하지는 않는다(`jobPlannedUtc`)
+- **드론이 빈 그 시각에 다음 공사를 시작한다**(지금이 아니라, `Dispatch(끝난 공사의 끝 시각)`). 꺼져 있던 동안 여러 공사가 줄줄이 끝나도 시각만으로 정확히 따라잡는다. 다만 계획한 시각보다 먼저 시작하지는 않는다(`jobPlannedMs`)
 - `ConstructionDrone`은 **표현** — 정박지에서 떠돌다 맡은 건물 위를 돌며 빔(LineRenderer). 날아가는 시간이 공사 시간을 늘리지 않는다(꺼진 동안과 같은 규칙이어야 해서). 씬을 다시 열면 하는 중인 공사 자리에 바로 선다
 - 헐기는 끝나면 기록째 사라지고 칸이 빈다
 

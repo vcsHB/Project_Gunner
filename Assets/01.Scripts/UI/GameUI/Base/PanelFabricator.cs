@@ -164,7 +164,7 @@ public class PanelFabricator : UIPanelBase
             _sb.Append(name);
             if (job.IsWorking)
                 _sb.Append("  ").Append((job.Progress * 100f).ToString("0")).Append("%  ")
-                   .Append(PanelBuild.FormatSeconds(WorldClock.Remaining(job.endUtc)));
+                   .Append(PanelBuild.FormatSeconds(WorldClock.RemainingSeconds(job.endMs)));
             else
                 _sb.Append("  ").Append(Localization.Get("ui.fab.waiting", "대기"));
             _sb.Append("   <size=80%>").Append(Localization.Get("ui.fab.clickCancel", "눌러서 취소")).Append("</size>");

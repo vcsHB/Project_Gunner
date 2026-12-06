@@ -6,6 +6,7 @@
 
 | 문서 | 내용 | 언제 읽나 |
 |---|---|---|
+| [docs/PLAN.md](docs/PLAN.md) | **다음 계획** — M5 이후를 큰 단계 6개로(완료 장면·정해야 하는 것) | 다음 할 일을 고를 때 **먼저** |
 | [docs/MILESTONE.md](docs/MILESTONE.md) | 무엇을 언제 만들지 | 다음 할 일을 고를 때 |
 | [docs/STATUS.md](docs/STATUS.md) | 시스템별 개발 현황 | 작업 시작 전 — **건드릴 시스템의 표만** (`## ` 제목으로 찾기) |
 | [docs/BACKLOG.md](docs/BACKLOG.md) | 미뤄둔 작업과 그 이유 | 뭘 할지 고를 때 |
@@ -23,7 +24,7 @@
 
 - **식별자** — Id·enum 값은 재사용 금지. 아이템 Id는 SO 타입별 대역에서. `WeaponStatType`·`VitalType`은 0부터 빈틈없이, 뒤에만 추가. `HighlightType`은 비트 플래그. `PoolType.cs`는 자동 생성이라 직접 편집 금지.
 - **상태 되돌리기** — 풀링 대상은 `OnDespawn`에서 런타임 상태 전부 리셋. 건 modifier는 `Dispose`에서 `RemoveModifier(this)`.
-- **멀티플레이** — `Random.value` 직접 호출 금지(시드 기반). 절대 시각은 `WorldClock`만(`DateTime.Now` 금지). 싱글턴에 플레이어별 상태 금지. 이펙트·사운드·카메라는 이벤트 구독으로.
+- **멀티플레이** — `Random.value` 직접 호출 금지(시드 기반). 절대 시각은 `WorldClock`만(`DateTime.Now` 금지). 동기화·저장 상태와 기지·공장 계산은 정수(전투 물리·연출만 float). 싱글턴에 플레이어별 상태 금지. 이펙트·사운드·카메라는 이벤트 구독으로.
 - **데이터** — `ItemCategoryType`으로 사용처 판정 금지(표시 전용). 개체 상태 있는 아이템은 `AddStack`. modifier origin에 박싱된 enum/struct 금지.
 - **조립** — 소켓은 프리팹 Transform으로. +X 보정은 `PartView` 루트에서 한 번. 스탯 적용 경로는 하나. 루트 Animator로 파츠 경로 애니메이트 금지.
 - **물리** — 캐스터에 LayerMask 직접 금지(`TargetType` + `TargetLayerTableSO`). 레이어 변경은 충돌 매트릭스에도 걸린다.

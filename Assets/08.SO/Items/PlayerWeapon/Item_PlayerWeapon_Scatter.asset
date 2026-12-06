@@ -18,11 +18,16 @@ MonoBehaviour:
   <IconSprite>k__BackingField: {fileID: 21300000, guid: bc423ff2823a2254998e6eb3347e6b09, type: 3}
   _worldSprite: {fileID: 21300000, guid: bc423ff2823a2254998e6eb3347e6b09, type: 3}
   _maxStackCount: 1
-  _maxDurability: 1500
   _editorName: Scatter
   _displayName: Scatter
   _description: "\uB2E8\uBC1C\uD615 "
   _localizationKey: Item_Weapon_Scatter
+  _composition:
+  - item: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
+    count: 6
+  - item: {fileID: 11400000, guid: c932fd583d6a31945b3cc76a92005a64, type: 2}
+    count: 4
+  _disassemblable: 0
   _allowedSlots: 0100000002000000
   _partHealth: 150
   playerWeaponPrefab: {fileID: 2678460667007415043, guid: be7a14945f27a2442b4dd4bb5a118bc0, type: 3}

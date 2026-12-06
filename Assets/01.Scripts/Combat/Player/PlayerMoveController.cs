@@ -102,6 +102,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     private VitalStatus _vitals;
     private TargetBase _target;
     private MechaPartHealth _parts;
+    private EquipmentController _equipment;
 
     private Vector2 _moveInput;
     private PlayerAimController _aim;
@@ -149,8 +150,13 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     /// <summary>지금 실제 위치(그림자)가 착지 불가 지역 위인가. 활공 중에만 의미가 있다.</summary>
     public bool IsOverNoLandingZone => NoLandingZone.Contains(transform.position);
 
-    /// <summary>추진체가 부서졌다. 활공·부스터가 막히고 느려진다.</summary>
-    public bool IsBoosterBroken => _parts != null && _parts.IsDestroyed(EquipSlotType.Booster);
+    /// <summary>
+    /// 추진체가 없다(부서지면 슬롯에서 빠진다 — 2026-12-06). 활공·부스터가 막히고 느려진다.
+    /// 부서지는 그 순간(아직 슬롯에 있을 때)도 포함한다.
+    /// </summary>
+    public bool IsBoosterBroken
+        => (_equipment != null && !_equipment.IsEquipped(EquipSlotType.Booster))
+           || (_parts != null && _parts.IsDestroyed(EquipSlotType.Booster));
 
     public Vector2 Velocity => _rigidbody.linearVelocity;
 
@@ -187,13 +193,16 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         _vitals = _player.GetCompo<VitalStatus>();
         _target = _player.GetCompo<TargetBase>();
         _parts = _player.GetCompo<MechaPartHealth>();
+        _equipment = _player.GetCompo<EquipmentController>();
         _aim = _player.GetCompo<PlayerAimController>();
 
         if (_parts != null)
-        {
             _parts.OnPartDestroyedEvent += HandlePartDestroyed;
-            _parts.OnPartRestoredEvent += HandlePartRestored;
-        }
+
+        if (_equipment != null)
+            _equipment.OnEquipChangedEvent += HandleEquipChanged;
+
+        RefreshBoosterState();
 
         _player.OnInputChangedEvent += HandleInputChanged;
         HandleInputChanged(null, _player.Input);
@@ -208,10 +217,10 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         }
 
         if (_parts != null)
-        {
             _parts.OnPartDestroyedEvent -= HandlePartDestroyed;
-            _parts.OnPartRestoredEvent -= HandlePartRestored;
-        }
+
+        if (_equipment != null)
+            _equipment.OnEquipChangedEvent -= HandleEquipChanged;
 
         // 부스터·활공·파괴 감속 modifier를 걸어둔 채로 사라지면 안 된다.
         if (_status != null)
@@ -225,23 +234,26 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     /// <summary>추진체가 부서지면 내려앉고 느려진다. 빠른 채였으면 그대로 미끄러진다.</summary>
     private void HandlePartDestroyed(EquipSlotType slot)
     {
-        if (slot != EquipSlotType.Booster) return;
+        if (slot == EquipSlotType.Booster) RefreshBoosterState();
+    }
+
+    private void HandleEquipChanged(EquipSlotType slot, ItemStack stack)
+    {
+        if (slot == EquipSlotType.Booster) RefreshBoosterState();
+    }
+
+    /// <summary>추진체가 없으면(부서져 빠졌거나 처음부터 없거나) 내려앉고 느려진다. 다시 끼우면 풀린다.</summary>
+    private void RefreshBoosterState()
+    {
+        if (_status == null) return;
+
+        _status.MoveSpeed.RemoveModifier(_brokenBoosterOrigin);
+
+        if (!IsBoosterBroken) return;
 
         if (IsGliding && !_crashing) ForceLand();
         SetSprintActive(false);
-
-        if (_status != null)
-        {
-            _status.MoveSpeed.RemoveModifier(_brokenBoosterOrigin);
-            _status.MoveSpeed.AddModifier(_brokenBoosterOrigin, _brokenBoosterSpeed, ModifierMode.Percent);
-        }
-    }
-
-    private void HandlePartRestored(EquipSlotType slot)
-    {
-        if (slot != EquipSlotType.Booster) return;
-
-        _status?.MoveSpeed.RemoveModifier(_brokenBoosterOrigin);
+        _status.MoveSpeed.AddModifier(_brokenBoosterOrigin, _brokenBoosterSpeed, ModifierMode.Percent);
     }
 
     // 고도는 보이는 값이라 렌더 프레임마다 움직인다. FixedUpdate에서 올리면 몸체가 계단처럼 뜬다.
@@ -532,6 +544,9 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
 
         SetMode(MechaMoveMode.Landed);
         _target?.ResetTargetType();
+
+        // 추진체가 없는 채로 되살아났으면 감속을 다시 건다.
+        RefreshBoosterState();
     }
 
     /// <summary>연료가 바닥나면 강제로 내려앉는다. 빠르면 그대로 미끄러진다.</summary>

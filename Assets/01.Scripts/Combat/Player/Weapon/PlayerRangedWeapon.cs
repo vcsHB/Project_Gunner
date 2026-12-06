@@ -279,9 +279,6 @@ public class PlayerRangedWeapon : PlayerWeaponBase
 
         if (!Ammo.TryConsumeForShot()) return false;
 
-        // 한 발이 실제로 나갔을 때만 닳는다. 빈 격발로 총이 망가지면 억울하다.
-        Instance?.ConsumeDurability();
-
         FireProjectiles(powerRatio);
 
         // 실제로 나간 뒤에만 달아오른다. 빈 격발로 과열되면 억울하다.

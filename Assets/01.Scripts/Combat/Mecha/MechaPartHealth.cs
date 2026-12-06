@@ -16,10 +16,12 @@ using UnityEngine;
 /// <item>추진체: <see cref="OnPartDestroyedEvent"/>를 이동이 듣는다(활공·부스터 불가 + 감속).</item>
 /// </list>
 ///
-/// <b>손상은 파츠 아이템에 남는다</b>(<see cref="ItemInstance.HealthRatio"/>, 2026-11-27). 바뀔 때마다 써 넣고, 끼울 때 읽는다 —
+/// <b>부위 체력 = 아이템 내구도</b>(<see cref="ItemInstance.Durability"/>, 2026-12-06). 바뀔 때마다 써 넣고, 끼울 때 읽는다 —
 /// 깎인 팔을 떼었다 다시 끼워도 깎인 채고, 탈출하면 그대로 다음 판에 간다. <b>코어</b>도 같다 — 기체 체력(<see cref="Health"/>)을 코어 아이템에 써 넣는다.
-/// 새 파츠(새 인스턴스)는 가득 찬 채다. 아이템 내구도와는 별개다.
-/// 수리(<see cref="Repair"/>)로 차오르고, <see cref="_restoreRatio"/>까지 차면 부서진 부위가 되살아난다.
+/// 새 파츠(새 인스턴스)는 가득 찬 채다.
+///
+/// <b>부서지면 그 파츠는 사라진다</b>(2026-12-06) — <see cref="OnPartDestroyedEvent"/>(아직 슬롯에 있다: 연출·잔해가 읽는다) 다음
+/// 슬롯에서 빼고 개체를 지운다. 수리로 되살아나지 않는다. 수리(<see cref="Repair"/>)는 부서지지 않은 부위만 채운다.
 /// </summary>
 [RequireAgentComponent(typeof(EquipmentController))]
 [RequireAgentComponent(typeof(MechaAssembler))]
@@ -28,11 +30,8 @@ public class MechaPartHealth : MonoBehaviour, IAgentComponent
 {
     /// <summary>(부위, 현재, 최대)</summary>
     public event Action<EquipSlotType, float, float> OnPartHealthChangedEvent;
+    /// <summary>부위가 부서졌다. <b>이 순간에는 아직 슬롯에 있다</b> — 듣는 쪽이 파츠를 읽을 수 있다. 끝나면 슬롯에서 빠진다.</summary>
     public event Action<EquipSlotType> OnPartDestroyedEvent;
-    public event Action<EquipSlotType> OnPartRestoredEvent;
-
-    [Tooltip("부서진 부위가 수리로 되살아나는 체력 비율. 1이면 가득 차야 돌아온다.")]
-    [SerializeField, Range(0.05f, 1f)] private float _restoreRatio = 0.3f;
 
     private static readonly EquipSlotType[] Parts =
     {
@@ -176,12 +175,29 @@ public class MechaPartHealth : MonoBehaviour, IAgentComponent
             state.destroyed = true;
             ApplyState(i);
             OnPartDestroyedEvent?.Invoke(slot);
+            LosePart(i);
         }
 
         return true;
     }
 
-    /// <summary>모든 부위를 같은 양만큼 채운다. 부서진 부위는 <see cref="_restoreRatio"/>까지 차면 돌아온다.</summary>
+    /// <summary>부서진 파츠를 슬롯에서 빼고 개체를 지운다. 잔해(재료 일부)는 연출 쪽(<see cref="PartWreckLoot"/>)이 남긴다.</summary>
+    private void LosePart(int index)
+    {
+        if (_equipment == null) return;
+
+        EquipSlotType slot = Parts[index];
+        ItemStack stack = _equipment.GetStack(slot);
+        if (stack.IsEmpty) return;
+
+        _instances[index] = null; // 다 닳은 기록(0)을 빈 슬롯 리셋이 덮어쓰지 않게 먼저 끊는다
+        _equipment.Unequip(slot);
+
+        if (stack.instanceId != 0)
+            ItemInstanceRegistry.Release(stack.instanceId);
+    }
+
+    /// <summary>모든 부위를 같은 양만큼 채운다. 부서진 부위는 없다 — 부서지면 슬롯에서 빠진다.</summary>
     public void Repair(float amount)
     {
         if (amount <= 0f) return;
@@ -189,22 +205,15 @@ public class MechaPartHealth : MonoBehaviour, IAgentComponent
         for (int i = 0; i < Parts.Length; i++)
         {
             ref PartState state = ref _states[i];
-            if (state.max <= 0f || state.current >= state.max) continue;
+            if (state.max <= 0f || state.destroyed || state.current >= state.max) continue;
 
             state.current = Mathf.Min(state.max, state.current + amount);
             RecordWear(i);
             OnPartHealthChangedEvent?.Invoke(Parts[i], state.current, state.max);
-
-            if (state.destroyed && state.current >= state.max * _restoreRatio)
-            {
-                state.destroyed = false;
-                ApplyState(i);
-                OnPartRestoredEvent?.Invoke(Parts[i]);
-            }
         }
     }
 
-    /// <summary>새 판·리스폰. 전부 가득 채우고 되살린다 — 붙어 있는 파츠의 기록도 가득으로.</summary>
+    /// <summary>새 판·리스폰. 붙어 있는 파츠를 전부 가득 채운다 — 기록도 가득으로.</summary>
     public void ResetAll()
     {
         for (int i = 0; i < Parts.Length; i++)
@@ -239,7 +248,7 @@ public class MechaPartHealth : MonoBehaviour, IAgentComponent
         ItemInstance instance = ResolveInstance(stack);
         _instances[index] = instance;
 
-        float ratio = keepWear && instance != null ? Mathf.Clamp01(instance.HealthRatio) : 1f;
+        float ratio = keepWear && instance != null ? instance.DurabilityNormalized : 1f;
         float current = max * ratio;
         bool destroyed = max > 0f && current <= 0f;
 
@@ -251,10 +260,10 @@ public class MechaPartHealth : MonoBehaviour, IAgentComponent
 
         OnPartHealthChangedEvent?.Invoke(Parts[index], current, max);
 
+        // 다 닳은 파츠를 끼운 경우(정상 흐름에서는 부서지는 즉시 사라져 없다) — 부서진 채로 붙어 있게만 한다.
+        // 장착 이벤트 안에서 다시 빼면 장착이 겹친다.
         if (destroyed && !wasDestroyed)
             OnPartDestroyedEvent?.Invoke(Parts[index]);
-        else if (!destroyed && wasDestroyed)
-            OnPartRestoredEvent?.Invoke(Parts[index]);
     }
 
     private static ItemInstance ResolveInstance(ItemStack stack)
@@ -266,7 +275,7 @@ public class MechaPartHealth : MonoBehaviour, IAgentComponent
         if (instance == null) return;
 
         PartState state = _states[index];
-        instance.HealthRatio = state.max > 0f ? state.current / state.max : 1f;
+        if (state.max > 0f) instance.SetDurabilityFrom(state.current, state.max);
     }
 
     // ── 코어 — 기체 체력을 코어 아이템에 남긴다 ──
@@ -280,14 +289,14 @@ public class MechaPartHealth : MonoBehaviour, IAgentComponent
         _coreInstance = ResolveInstance(stack);
 
         if (_coreInstance != null && _health != null)
-            _health.RestoreRatio(_coreInstance.HealthRatio);
+            _health.RestoreRatio(_coreInstance.DurabilityNormalized);
     }
 
     private void HandleCoreHealthChanged(float current, float max)
     {
         if (_coreInstance == null || max <= 0f) return;
 
-        _coreInstance.HealthRatio = Mathf.Clamp01(current / max);
+        _coreInstance.SetDurabilityFrom(current, max);
     }
 
     private void HandleHandChanged(EquipSlotType slot, HandActionBase hand)
@@ -302,7 +311,7 @@ public class MechaPartHealth : MonoBehaviour, IAgentComponent
             ApplyState(i);
     }
 
-    /// <summary>부서졌으면 그 부위의 히트박스를 끄고, 팔이면 무기를 막는다. 되살아나면 되돌린다.</summary>
+    /// <summary>부서졌으면 그 부위의 히트박스를 끄고, 팔이면 무기를 막는다. 새 파츠가 끼워지면 되돌린다.</summary>
     private void ApplyState(int index)
     {
         EquipSlotType slot = Parts[index];

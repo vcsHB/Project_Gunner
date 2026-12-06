@@ -4,7 +4,7 @@ using System.Collections.Generic;
 /// 기체 한 대를 <b>오브젝트 없이</b> 적어 둔 것. 씬이 바뀌어도(주둔지 ↔ 필드), 격납고에 세워 둬도 이걸로 다시 세운다.
 ///
 /// 적는 것은 아이템 스택뿐이다 — 장착(슬롯별)·적재함·안전 슬롯. 손상·개량·내구도는 스택이 가리키는
-/// 인스턴스(<see cref="ItemInstance"/>)에 이미 있다(<see cref="ItemInstance.HealthRatio"/>). 그래서 인스턴스를 레지스트리에서 지우면 안 된다 —
+/// 인스턴스(<see cref="ItemInstance"/>)에 이미 있다(<see cref="ItemInstance.Durability"/>). 그래서 인스턴스를 레지스트리에서 지우면 안 된다 —
 /// <see cref="CollectInstanceIds"/>가 지키는 목록에 넣는다.
 ///
 /// 실드·전력·연료·상태이상은 적지 않는다 — 판마다 차서 시작한다.

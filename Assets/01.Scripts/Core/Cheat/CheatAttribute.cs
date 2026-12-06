@@ -8,7 +8,7 @@ using System;
 ///
 /// <code>
 /// [Cheat("시간", "1시간 감기")]
-/// private static void SkipHour() => WorldClock.Skip(3600);
+/// private static void SkipHour() => WorldClock.Skip(3_600_000L);
 /// </code>
 ///
 /// 치트는 게임 상태를 바꾸는 <b>정식 경로</b>(공개 API)만 부른다 — 치트만 아는 뒷문을 만들면 치트로 본 결과가 실제와 달라진다.

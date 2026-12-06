@@ -106,7 +106,7 @@
 | 구글 시트 자동 동기화 | ⬜ | 지금은 TSV 복사/붙여넣기로 수동 왕복 |
 | Item Creator 창 | ✅ | `Tools > Item Creator`. 타입 스캔, 이름 규칙, 일괄 리네임 |
 | Item Database 메뉴 | ✅ | `Tools > Item Database > Rebuild`. 자동화에서 스캔을 부를 수 있다 |
-| 개체 상태 (`ItemInstance`) | ✅ | 무기 모듈·개량이 인벤토리에서도 유지됨. **장비는 전부 개체**이고 손상(`HealthRatio`)이 파츠를 따라다님 (2026-11-27) |
+| 개체 상태 (`ItemInstance`) | ✅ | 무기 모듈·개량이 인벤토리에서도 유지됨. **장비는 전부 개체**이고 손상이 파츠를 따라다님 (2026-11-27). **부위 체력 = 내구도**(`Durability`, 만분율 정수), 사격 마모 없음, 부서지면 슬롯에서 사라지고 재료 잔해(`PartWreckLoot`) (2026-12-06) |
 | 주둔지 ↔ 필드 (`SceneFlow`) | 🟡 | `GarrisonScene`(출격구) ↔ `IngameScene`. 탄 기체는 손상·적재함 그대로 건너간다 ([run](arch/run.md#씬-건너기--주둔지--필드-2026-11-27)) |
 | 채집 (드릴·자원 블록) | 🟡 | `Item_Tool_Drill`(팔, 누르고 있으면 캠). 자원 6종(구리·납·주석·티타늄·금·우라늄). 블록은 다 캐면 잔해. 주둔지 = 시드 고정 + 캔 상태 저장, 필드 = 판마다. **아이콘·연출·충돌 없음, 수치 임시** ([sandbox](arch/sandbox.md)) |
 | 조립기 / 격납 / 창고 | 🟡 | 주둔지에 씬 기체 없음 — 기록으로만 선다. 조립기: 무료 코어·창고 코어·제작(임시 레시피 = 재료 구성)·세워 둔 기체 탑승. 서 있는 기체는 떠날 때 격납고에 적고 돌아오면 다시 선다. 주둔지에서 코어만 잠금. 인벤토리 = 적재함 + 창고. **건물 아트·연출 없음** ([run](arch/run.md#주둔지--조립기--격납--창고-2026-11-29)) |
@@ -215,7 +215,7 @@ TextMeshPro와 UI 스프라이트 시트가 들어와 있습니다.
 | CameraFollowEffector | ✅ (플레이어↔조준점 중간, 정조준 줌) |
 | 발사 / 피격 / 착륙 화면 흔들림 | ✅ (`WeaponFireCameraShake`, `DamageCameraShake`, `SkidCameraShake`) |
 | CameraShakeEffector | ✅ (`CameraRig` 아래 `MainCamera`를 흔든다) |
-| 절대 시각 (`WorldClock`) | 🟡 (2026-11-30) UTC 초, 끝 시각을 데이터에, 힙 타이머, 꺼진 시간(`LastSeenUtc`). 저장(M7) 전이라 끄고 켜면 사라짐 ([base](arch/base.md)) |
+| 절대 시각 (`WorldClock`) | 🟡 (2026-11-30) UTC **밀리초 정수**(2026-12-06), 끝 시각을 데이터에, 힙 타이머, 꺼진 시간(`LastSeenMs`). 저장(M7) 전이라 끄고 켜면 사라짐 ([base](arch/base.md)) |
 | 기지 — 상태·격자·건물 | 🟡 (2026-11-30) `BaseState`(공유, 블록·건물) · `BuildGrid`(칸당 int, 정사각형 건물) · 공사 = 계획 → 건설 드론(짓기·업그레이드·헐기, 끝난 시각부터 다음 공사) · 주둔지 씬 연결·시험 건물. 플레이 확인(꺼진 동안 이어 짓기·취소 환불·필드 다녀오기). **계획 UI 없음 — 치트로만** ([base](arch/base.md)) |
 | 건설 계획 UI | 🟡 (2026-12-01) B → `PanelBuild` 고르기 → 미리보기·좌클릭 계획, 선 건물 클릭 → `PopupBuildingInfo`. 주둔지 연결 ✅(2026-12-06). **마우스 클릭 흐름은 손으로 확인 전** ([base](arch/base.md#건설-계획-ui-2026-12-01)) |
 | 주둔지 시작 구성(개발용) | ✅ (2026-12-06) `GarrisonLoadoutSO` + `GarrisonBootstrap` — 새 판 밖 상태에 한 번: 창고(자원·탄·파츠), 탄 기체, 건물(제작소), 드론 수 ([base](arch/base.md#주둔지-시작-구성--garrisonloadoutso--garrisonbootstrap-2026-12-06-개발용)) |

@@ -252,7 +252,7 @@ public class BaseBuilder : MonoBehaviour
         Pay(payer, first);
 
         // 칸은 계획 이벤트에서 Spawn이 채운다. 프리팹이 없어 Spawn이 건너뛰어도 자리는 잡히게 한 번 더.
-        BuildingRecord record = State.PlanBuild(data.Id, cell, first.buildSeconds);
+        BuildingRecord record = State.PlanBuild(data.Id, cell, WorldClock.SecondsToMs(first.buildSeconds));
         Grid.Fill(cell, data.Size, record.id);
 
         return record;
@@ -270,7 +270,7 @@ public class BaseBuilder : MonoBehaviour
         if (!CanAfford(payer, next)) { reason = Localization.Get("ui.base.cost", "재료가 모자랍니다"); return false; }
 
         Pay(payer, next);
-        return State.Plan(record, BuildJobType.Upgrade, next.buildSeconds);
+        return State.Plan(record, BuildJobType.Upgrade, WorldClock.SecondsToMs(next.buildSeconds));
     }
 
     public bool PlanDemolish(BuildingRecord record, out string reason)
@@ -284,7 +284,7 @@ public class BaseBuilder : MonoBehaviour
         FabricatorState fab = State.FindFabricator(record.id);
         if (fab != null && !fab.IsEmpty) { reason = Localization.Get("ui.base.fabNotEmpty", "제작 중이거나 받지 않은 물건이 있습니다"); return false; }
 
-        return State.Plan(record, BuildJobType.Demolish, data.DemolishSeconds);
+        return State.Plan(record, BuildJobType.Demolish, WorldClock.SecondsToMs(data.DemolishSeconds));
     }
 
     /// <summary>계획을 거둔다. 낸 비용은 돌려준다(헐기는 낸 게 없다).</summary>

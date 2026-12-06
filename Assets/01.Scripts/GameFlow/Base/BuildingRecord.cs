@@ -33,23 +33,23 @@ public sealed class BuildingRecord
 
     public BuildJobType job;
 
-    /// <summary>공사에 드는 실제 초. 계획할 때 정한다.</summary>
-    public double jobSeconds;
+    /// <summary>공사에 드는 실제 시간(밀리초). 계획할 때 정한다.</summary>
+    public long jobMs;
 
-    /// <summary>드론이 시작·끝낼 시각(UTC 초, <see cref="WorldClock"/>). 기다리는 중이면 0.</summary>
-    public double jobStartUtc;
-    public double jobEndUtc;
+    /// <summary>드론이 시작·끝낼 시각(UTC 밀리초, <see cref="WorldClock"/>). 기다리는 중이면 0.</summary>
+    public long jobStartMs;
+    public long jobEndMs;
 
-    /// <summary>계획한 시각. 드론은 이보다 먼저 시작하지 않는다.</summary>
-    public double jobPlannedUtc;
+    /// <summary>계획한 시각(UTC 밀리초). 드론은 이보다 먼저 시작하지 않는다.</summary>
+    public long jobPlannedMs;
 
     /// <summary>계획된 순서. 드론은 작은 것부터 맡는다.</summary>
     public long jobOrder;
 
     public bool HasJob => job != BuildJobType.None;
-    public bool IsWorking => HasJob && jobEndUtc > 0;
-    public bool IsWaiting => HasJob && jobEndUtc <= 0;
+    public bool IsWorking => HasJob && jobEndMs > 0;
+    public bool IsWaiting => HasJob && jobEndMs <= 0;
     public bool IsOperational => level > 0;
 
-    public float Progress => IsWorking ? WorldClock.Progress(jobStartUtc, jobEndUtc) : 0f;
+    public float Progress => IsWorking ? WorldClock.Progress(jobStartMs, jobEndMs) : 0f;
 }

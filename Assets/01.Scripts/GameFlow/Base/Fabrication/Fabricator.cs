@@ -84,7 +84,7 @@ public class Fabricator : MonoBehaviour, IInteractable
             recipeId = recipe.Id,
             outputItemId = recipe.Output.Id,
             outputCount = recipe.OutputCount,
-            seconds = recipe.Seconds,
+            durationMs = WorldClock.SecondsToMs(recipe.Seconds),
         };
 
         IReadOnlyList<ItemAmount> inputs = recipe.Inputs;

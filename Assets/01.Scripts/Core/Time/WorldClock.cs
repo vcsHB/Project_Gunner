@@ -3,19 +3,20 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// <b>절대 시각</b>(실제 세계의 UTC 초)과 그 위의 타이머. 건설·생산·쿨다운처럼 <b>게임을 꺼도 흐르는</b> 시간은 전부 이걸로 잰다(2026-11-30).
+/// <b>절대 시각</b>(실제 세계의 UTC <b>밀리초, 정수</b>)과 그 위의 타이머. 건설·생산·쿨다운처럼 <b>게임을 꺼도 흐르는</b> 시간은 전부 이걸로 잰다(2026-11-30).
 /// <see cref="GameTime"/>(timeScale·멈춤)과 다르다 — 이쪽은 멈추지 않고, 게임 프레임과 무관하다.
 ///
 /// <b>규칙: 절대 시각은 여기서만 읽는다.</b> <c>DateTime.Now</c>·<c>DateTime.UtcNow</c>를 직접 부르지 않는다.
 /// 멀티에서 기준 시각이 호스트·서버로 바뀌면(<see cref="SetSource"/>) 그 한 줄만 바꾸면 되게.
+/// <b>정수(밀리초 <c>long</c>)다</b>(2026-12-06, RULES) — 같은 기록이면 모든 클라이언트가 같은 끝 시각을 계산해야 한다. 데이터의 실수 초는 <see cref="SecondsToMs"/>로 들어올 때 한 번만 바꾼다.
 ///
 /// | 쓰는 법 | 무엇 |
 /// |---|---|
-/// | 끝나는 시각을 <b>데이터에 적는다</b> | 기록(예: <see cref="BuildingRecord.pendingEndUtc"/>)에 시작·끝 시각을 남긴다. 저장·불러오기·접속 끊김에도 그대로 맞다 |
+/// | 끝나는 시각을 <b>데이터에 적는다</b> | 기록(예: <see cref="BuildingRecord.jobEndMs"/>)에 시작·끝 시각을 남긴다. 저장·불러오기·접속 끊김에도 그대로 맞다 |
 /// | 끝날 때 알림이 필요하면 <see cref="Schedule"/> | 힙 하나에 모아 프레임마다 한 번만 맨 앞을 본다 — 타이머가 천 개여도 프레임당 비용은 끝난 것만큼 |
 /// | 쌓이는 생산(시간당 N개) | 타이머를 쓰지 않는다. "마지막으로 거둔 시각"만 적고, 거둘 때 (지금 − 그때) × 속도로 계산한다 — 꺼진 동안의 몫도 같은 식 |
 ///
-/// <b>꺼진 동안</b> — 접속을 끊은 시각(<see cref="BaseState.LastSeenUtc"/>)과 다시 들어온 시각을 비교한다.
+/// <b>꺼진 동안</b> — 접속을 끊은 시각(<see cref="BaseState.LastSeenMs"/>)과 다시 들어온 시각을 비교한다.
 /// 끝 시각이 지난 타이머는 다시 걸 때(<see cref="Schedule"/>) 바로 다음 프레임에 끝난다 — 따로 따라잡는 코드가 없다.
 /// 앱이 내려갔다 올라오면(<see cref="OnResumedEvent"/>) 쉰 초를 알린다. 끄고 켜는 경우는 저장(M7)이 마지막 시각을 넘겨준다.
 ///
@@ -24,40 +25,40 @@ using UnityEngine;
 /// </summary>
 public static class WorldClock
 {
-    /// <summary>앱이 내려갔다가 돌아왔다(쉰 초). 화면 갱신·알림용 — 계산은 시각 비교로 이미 맞다.</summary>
-    public static event Action<double> OnResumedEvent;
+    /// <summary>앱이 내려갔다가 돌아왔다(쉰 밀리초). 화면 갱신·알림용 — 계산은 시각 비교로 이미 맞다.</summary>
+    public static event Action<long> OnResumedEvent;
 
-    /// <summary>앱이 내려가거나 꺼지기 직전. 마지막 시각을 적을 기회(<see cref="BaseState.LastSeenUtc"/>).</summary>
+    /// <summary>앱이 내려가거나 꺼지기 직전. 마지막 시각을 적을 기회(<see cref="BaseState.LastSeenMs"/>).</summary>
     public static event Action OnSuspendingEvent;
 
     private struct Entry
     {
-        public double endUtc;
+        public long endMs;
         public int id;
     }
 
     private static readonly List<Entry> s_heap = new();
     private static readonly Dictionary<int, Action> s_pending = new();
 
-    private static Func<double> s_source = SystemUtc;
-    private static double s_offset;
-    private static double s_last;
-    private static double s_suspendedAt;
+    private static Func<long> s_source = SystemUtc;
+    private static long s_offset;
+    private static long s_last;
+    private static long s_suspendedAt;
     private static int s_nextId = 1;
 
-    /// <summary>지금(UTC 초, 유닉스 기준). 한 실행 안에서 줄지 않는다.</summary>
-    public static double Now
+    /// <summary>지금(UTC 밀리초, 유닉스 기준). 한 실행 안에서 줄지 않는다.</summary>
+    public static long NowMs
     {
         get
         {
-            double now = s_source() + s_offset;
+            long now = s_source() + s_offset;
             if (now > s_last) s_last = now;
             return s_last;
         }
     }
 
-    /// <summary>[개발용] 지금까지 감은 초(<see cref="Skip"/>).</summary>
-    public static double SkippedSeconds => s_offset;
+    /// <summary>[개발용] 지금까지 감은 밀리초(<see cref="Skip"/>).</summary>
+    public static long SkippedMs => s_offset;
 
     /// <summary>걸려 있는 타이머 수.</summary>
     public static int PendingCount => s_pending.Count;
@@ -84,42 +85,51 @@ public static class WorldClock
         go.AddComponent<WorldClockDriver>();
     }
 
-    private static double SystemUtc() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 0.001;
+    private static long SystemUtc() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
-    /// <summary>기준 시각을 바꾼다 — 멀티에서 호스트·서버 시각. null이면 이 PC의 시각.</summary>
-    public static void SetSource(Func<double> source) => s_source = source ?? SystemUtc;
+    /// <summary>기준 시각을 바꾼다 — 멀티에서 호스트·서버 시각(UTC 밀리초). null이면 이 PC의 시각.</summary>
+    public static void SetSource(Func<long> source) => s_source = source ?? SystemUtc;
 
-    /// <summary>[개발용] 시간을 앞으로 감는다. 끝난 타이머는 다음 프레임에 끝난다.</summary>
-    public static void Skip(double seconds)
+    /// <summary>
+    /// 데이터의 실수 초(SO의 짓는 시간·제작 시간)를 밀리초로. <b>들어오는 경계에서 한 번만</b> 부른다 — 기록에는 결과(정수)만 적는다.
+    /// 1ms 단위 반올림이라 같은 데이터면 어느 기기에서나 같은 값이다.
+    /// </summary>
+    public static long SecondsToMs(double seconds) => seconds <= 0 ? 0 : (long)Math.Round(seconds * 1000.0);
+
+    /// <summary>[개발용] 시간을 앞으로 감는다(밀리초). 끝난 타이머는 다음 프레임에 끝난다.</summary>
+    public static void Skip(long ms)
     {
-        if (seconds <= 0) return;
+        if (ms <= 0) return;
 
-        s_offset += seconds;
-        OnResumedEvent?.Invoke(seconds);
+        s_offset += ms;
+        OnResumedEvent?.Invoke(ms);
     }
 
-    /// <summary>[시작, 끝] 사이에서 지금의 진행률(0~1).</summary>
-    public static float Progress(double startUtc, double endUtc)
+    /// <summary>[시작, 끝] 사이에서 지금의 진행률(0~1). 표시용.</summary>
+    public static float Progress(long startMs, long endMs)
     {
-        if (endUtc <= startUtc) return 1f;
-        return Mathf.Clamp01((float)((Now - startUtc) / (endUtc - startUtc)));
+        if (endMs <= startMs) return 1f;
+        return Mathf.Clamp01((float)((double)(NowMs - startMs) / (endMs - startMs)));
     }
 
-    /// <summary>끝까지 남은 초(0 이상).</summary>
-    public static double Remaining(double endUtc) => Math.Max(0, endUtc - Now);
+    /// <summary>끝까지 남은 밀리초(0 이상).</summary>
+    public static long RemainingMs(long endMs) => Math.Max(0L, endMs - NowMs);
+
+    /// <summary>끝까지 남은 초(0 이상). <b>표시용</b> — 계산에는 <see cref="RemainingMs"/>.</summary>
+    public static double RemainingSeconds(long endMs) => RemainingMs(endMs) * 0.001;
 
     #region 타이머
 
-    /// <summary><paramref name="endUtc"/>가 되면 한 번 부른다. 이미 지났으면 다음 프레임에. 판정(완료 처리)은 데이터 쪽이 하고, 이건 깨우기만.</summary>
-    public static TimerHandle Schedule(double endUtc, Action onDone)
+    /// <summary><paramref name="endMs"/>(UTC 밀리초)가 되면 한 번 부른다. 이미 지났으면 다음 프레임에. 판정(완료 처리)은 데이터 쪽이 하고, 이건 깨우기만.</summary>
+    public static TimerHandle Schedule(long endMs, Action onDone)
     {
         if (onDone == null) return default;
 
         int id = s_nextId++;
         s_pending[id] = onDone;
-        Push(new Entry { endUtc = endUtc, id = id });
+        Push(new Entry { endMs = endMs, id = id });
 
-        return new TimerHandle(id, endUtc);
+        return new TimerHandle(id, endMs);
     }
 
     /// <summary>걸어 둔 것을 거둔다. 힙에서는 꺼낼 때 버린다(지연 삭제) — 거두기가 O(1).</summary>
@@ -135,9 +145,9 @@ public static class WorldClock
     {
         if (s_heap.Count == 0) return;
 
-        double now = Now;
+        long now = NowMs;
 
-        while (s_heap.Count > 0 && s_heap[0].endUtc <= now)
+        while (s_heap.Count > 0 && s_heap[0].endMs <= now)
         {
             Entry top = Pop();
             if (!s_pending.Remove(top.id, out Action onDone)) continue;
@@ -149,7 +159,7 @@ public static class WorldClock
 
     internal static void Suspend()
     {
-        s_suspendedAt = Now;
+        s_suspendedAt = NowMs;
         OnSuspendingEvent?.Invoke();
     }
 
@@ -157,7 +167,7 @@ public static class WorldClock
     {
         if (s_suspendedAt <= 0) return;
 
-        double away = Now - s_suspendedAt;
+        long away = NowMs - s_suspendedAt;
         s_suspendedAt = 0;
 
         if (away > 0) OnResumedEvent?.Invoke(away);
@@ -171,7 +181,7 @@ public static class WorldClock
         while (i > 0)
         {
             int parent = (i - 1) / 2;
-            if (s_heap[parent].endUtc <= s_heap[i].endUtc) break;
+            if (s_heap[parent].endMs <= s_heap[i].endMs) break;
 
             (s_heap[parent], s_heap[i]) = (s_heap[i], s_heap[parent]);
             i = parent;
@@ -194,8 +204,8 @@ public static class WorldClock
             if (left >= count) break;
 
             int right = left + 1;
-            int smallest = right < count && s_heap[right].endUtc < s_heap[left].endUtc ? right : left;
-            if (s_heap[i].endUtc <= s_heap[smallest].endUtc) break;
+            int smallest = right < count && s_heap[right].endMs < s_heap[left].endMs ? right : left;
+            if (s_heap[i].endMs <= s_heap[smallest].endMs) break;
 
             (s_heap[i], s_heap[smallest]) = (s_heap[smallest], s_heap[i]);
             i = smallest;
@@ -211,12 +221,12 @@ public static class WorldClock
 public readonly struct TimerHandle
 {
     public readonly int Id;
-    public readonly double EndUtc;
+    public readonly long EndMs;
 
-    public TimerHandle(int id, double endUtc)
+    public TimerHandle(int id, long endMs)
     {
         Id = id;
-        EndUtc = endUtc;
+        EndMs = endMs;
     }
 
     public bool IsValid => Id != 0;

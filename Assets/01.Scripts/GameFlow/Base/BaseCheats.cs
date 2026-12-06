@@ -27,7 +27,7 @@ internal static class BaseCheats
 
             BuildingDataSO data = builder != null ? builder.FindData(r.dataId) : null;
             string name = data != null ? data.DisplayName : $"#{r.dataId}";
-            string when = r.IsWorking ? $"{r.Progress * 100f:0}% · {TimeCheats.Format(WorldClock.Remaining(r.jobEndUtc))} 남음" : "기다림";
+            string when = r.IsWorking ? $"{r.Progress * 100f:0}% · {TimeCheats.Format(WorldClock.RemainingSeconds(r.jobEndMs))} 남음" : "기다림";
 
             sb.Append("\n· ").Append(name).Append(" Lv").Append(r.level).Append(' ').Append(r.job).Append(" — ").Append(when);
         }

@@ -85,7 +85,6 @@ public class PartMechaSilhouette : MonoBehaviour
         if (_hands != null) _hands.OnHandChangedEvent += HandleHandChanged;
         if (_parts != null) _parts.OnPartHealthChangedEvent += HandlePartChanged;
         if (_parts != null) _parts.OnPartDestroyedEvent += HandlePartStateChanged;
-        if (_parts != null) _parts.OnPartRestoredEvent += HandlePartStateChanged;
         if (_health != null) _health.OnHealthChangedEvent += HandleHealthChanged;
 
         MarkDirty();
@@ -97,7 +96,6 @@ public class PartMechaSilhouette : MonoBehaviour
         if (_hands != null) _hands.OnHandChangedEvent -= HandleHandChanged;
         if (_parts != null) _parts.OnPartHealthChangedEvent -= HandlePartChanged;
         if (_parts != null) _parts.OnPartDestroyedEvent -= HandlePartStateChanged;
-        if (_parts != null) _parts.OnPartRestoredEvent -= HandlePartStateChanged;
         if (_health != null) _health.OnHealthChangedEvent -= HandleHealthChanged;
 
         _assembler = null;
@@ -119,7 +117,7 @@ public class PartMechaSilhouette : MonoBehaviour
 
     private void HandlePartChanged(EquipSlotType slot, float current, float max) => RefreshColors();
 
-    // 체력 변화 이벤트는 파괴·복구 판정보다 먼저 온다. 파괴·복구 자체도 들어야 색이 맞는다.
+    // 체력 변화 이벤트는 파괴 판정보다 먼저 온다. 파괴 자체도 들어야 색이 맞는다.
     private void HandlePartStateChanged(EquipSlotType slot) => RefreshColors();
 
     private void HandleHealthChanged(float current, float max) => RefreshColors();

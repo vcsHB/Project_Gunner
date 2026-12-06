@@ -11,17 +11,18 @@ public sealed class FabricationJob
     public uint outputItemId;
     public int outputCount;
 
-    public double seconds;
-    public double plannedUtc;
-    public double startUtc;
-    public double endUtc;
+    /// <summary>만드는 데 드는 시간(밀리초). 시각은 전부 UTC 밀리초(<see cref="WorldClock"/>).</summary>
+    public long durationMs;
+    public long plannedMs;
+    public long startMs;
+    public long endMs;
     public long order;
 
     /// <summary>걸 때 낸 재료(취소하면 돌려준다).</summary>
     public List<ItemStack> paid = new();
 
-    public bool IsWorking => endUtc > 0;
-    public float Progress => IsWorking ? WorldClock.Progress(startUtc, endUtc) : 0f;
+    public bool IsWorking => endMs > 0;
+    public float Progress => IsWorking ? WorldClock.Progress(startMs, endMs) : 0f;
 }
 
 /// <summary>
@@ -71,12 +72,12 @@ public sealed class FabricatorState
     internal void Enqueue(FabricationJob job)
     {
         job.order = _nextOrder++;
-        job.plannedUtc = WorldClock.Now;
-        job.startUtc = 0;
-        job.endUtc = 0;
+        job.plannedMs = WorldClock.NowMs;
+        job.startMs = 0;
+        job.endMs = 0;
         Queue.Add(job);
 
-        Dispatch(WorldClock.Now);
+        Dispatch(WorldClock.NowMs);
         _changed?.Invoke();
     }
 
@@ -85,13 +86,13 @@ public sealed class FabricatorState
         if (!Queue.Remove(job)) return false;
 
         CancelTimer(job);
-        Dispatch(WorldClock.Now);
+        Dispatch(WorldClock.NowMs);
         _changed?.Invoke();
         return true;
     }
 
-    /// <summary>빈 자리에 기다리는 것을 넣는다. <paramref name="startUtc"/> = 자리가 빈 시각.</summary>
-    internal void Dispatch(double startUtc)
+    /// <summary>빈 자리에 기다리는 것을 넣는다. <paramref name="startMs"/> = 자리가 빈 시각.</summary>
+    internal void Dispatch(long startMs)
     {
         int free = Slots - WorkingCount;
 
@@ -103,8 +104,8 @@ public sealed class FabricatorState
 
             if (next == null) return;
 
-            next.startUtc = Math.Max(startUtc, next.plannedUtc);
-            next.endUtc = next.startUtc + next.seconds;
+            next.startMs = Math.Max(startMs, next.plannedMs);
+            next.endMs = next.startMs + next.durationMs;
             free--;
             Arm(next);
         }
@@ -116,7 +117,7 @@ public sealed class FabricatorState
         for (int i = 0; i < Queue.Count; i++)
             if (Queue[i].IsWorking) Arm(Queue[i]);
 
-        Dispatch(WorldClock.Now);
+        Dispatch(WorldClock.NowMs);
     }
 
     /// <summary>[치트] 하는 중·기다리는 것을 전부 지금 끝낸다(자리 수와 무관).</summary>
@@ -125,7 +126,7 @@ public sealed class FabricatorState
         while (Queue.Count > 0)
         {
             FabricationJob job = Queue[0];
-            job.endUtc = WorldClock.Now;
+            job.endMs = WorldClock.NowMs;
             Complete(job, dispatch: false);
         }
 
@@ -135,7 +136,7 @@ public sealed class FabricatorState
     private void Arm(FabricationJob job)
     {
         CancelTimer(job);
-        _timers[job] = WorldClock.Schedule(job.endUtc, () =>
+        _timers[job] = WorldClock.Schedule(job.endMs, () =>
         {
             _timers.Remove(job);
             if (Queue.Contains(job)) Complete(job, dispatch: true);
@@ -158,7 +159,7 @@ public sealed class FabricatorState
                 Output.Add(new ItemStack(data.Id, job.outputCount));
         }
 
-        if (dispatch) Dispatch(job.endUtc);
+        if (dispatch) Dispatch(job.endMs);
     }
 
     private void CancelTimer(FabricationJob job)
