@@ -64,3 +64,18 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 | `UIAnimationPlayer` 인스펙터 | 빈 칸 옆 "새로"(위 폴더에 `오브젝트_Show` 생성·연결), 레거시 아닌 클립 경고 + "Legacy로 바꾸기" |
 
 자동 변환을 폴더로 한정한 이유 — Animator용 클립이 레거시가 되면 Animator에서 안 돈다.
+
+## 화면 UI는 프리팹 하나 — `03.Prefabs/UI/MainCanvas` (2026-12-06)
+
+주둔지·필드가 **같은 프리팹**을 쓴다. 씬마다 따로 두었더니 한쪽만 고쳐져 어긋났다(필드에만 새 HUD `PartHud/CenterGroup`, 주둔지에만 조립·건설·제작 창).
+필드 캔버스를 바탕으로 주둔지 전용 창(`PanelAssembly`·`PanelRunResult`·`PanelBuild`·`PopupBuildingInfo`·`PanelFabricator`·창고 칸 `SectionStorageInventory`)을 합쳤다. 주둔지의 옛 `PartHud/ArmStatus_*`는 버렸다.
+
+- 씬 전용 창도 다 들어 있다 — 각 창은 자기 대상(조립기·건설 담당·탈출 지점)이 없으면 뜨지 않는다
+- **UI 고칠 때는 프리팹을 연다.** 씬에서 고치면 그 씬 인스턴스에만 덮어쓰기(override)로 남는다
+- 캔버스는 Screen Space - Camera이고 UI를 그리는 카메라는 **`UICamera`(UI 레이어만)**. 프리팹은 씬 카메라를 들 수 없으니 `MainCanvas.Awake`가 캔버스 레이어를 그리는 카메라를 찾아 붙인다
+
+## 한글 폰트 — 정적 (2026-12-06)
+
+`11.Fonts/MonaS10 SDF`를 **Static**으로 바꿨다. 한글 완성형 11172자 전부 + 자모 + ASCII + 자주 쓰는 기호(11416자), 30pt(원본 10px 도트의 3배), 4096 아틀라스 한 장(Alpha8).
+- 동적이었을 때 아틀라스(1024, 60pt)가 290자쯤에서 가득 차 "미" 같은 글자가 □로 나왔고, 에디터에서 글자가 늘 때마다 에셋이 git에 수정으로 떴다
+- 글자를 더 넣을 일이 생기면 아틀라스를 다시 만든다 — 런타임에 늘지 않는다

@@ -60,9 +60,13 @@ public class PartExtractionStatus : MonoBehaviour
         return best;
     }
 
+    // 글자만이 아니라 자식 전부(배경 그라데이션 포함) — 캔버스가 프리팹이 된 뒤 주둔지에서도 배경만 떠 있었다(2026-12-06).
     private void SetVisible(bool visible)
     {
-        if (_text != null && _text.gameObject.activeSelf != visible)
-            _text.gameObject.SetActive(visible);
+        for (int i = 0; i < transform.childCount; i++)
+        {
+            GameObject child = transform.GetChild(i).gameObject;
+            if (child.activeSelf != visible) child.SetActive(visible);
+        }
     }
 }

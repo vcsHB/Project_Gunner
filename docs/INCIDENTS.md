@@ -323,3 +323,16 @@ assets.Sort((a, b) => {
 ## MCP 스크린샷은 `Assets/Screenshots`에 에셋으로 떨어진다
 
 `manage_camera screenshot`의 기본 저장 위치가 프로젝트 안이라 확인용 캡처가 에셋으로 임포트된다. 확인이 끝나면 `manage_asset delete`로 지운다. 카메라 매니저가 줌을 덮어쓰므로 가까이 보려면 임시 카메라를 만들어 `camera=` 로 지정한다.
+
+---
+
+## 캔버스를 프리팹으로 만들면 UI가 사라진다 — 카메라 두 가지 함정
+
+1. **Screen Space - Camera 캔버스의 카메라가 비면 `renderMode`가 `ScreenSpaceOverlay`로 읽힌다.** "카메라 모드인 캔버스만 붙인다"는 거르기가 하나도 안 걸렸다. 모드로 거르지 말고 뿌리 캔버스에 붙인다.
+2. **UI는 `UICamera`(UI 레이어만 그림)가 그린다.** `Camera.main`·`CameraManager.MainCamera`(월드)에 붙이면 그 카메라가 UI 레이어를 안 그려서 화면에서 통째로 사라진다. 캔버스 레이어가 컬링 마스크에 든 카메라를 찾는다(`MainCanvas.FindCameraFor`).
+
+---
+
+## TMP 폰트의 포인트 크기를 코드로 바꾸면 줄 간격이 두 배가 된다
+
+`m_FaceInfo.m_PointSize`만 바꾸고 글자를 다시 넣으면 글리프는 새 크기로 만들어지지만 **줄 높이·어센트 등 얼굴 정보는 옛 크기 값 그대로**다(60→30에서 줄 간격이 두 배). `FontEngine.GetFaceInfo()`도 기대와 다른 크기로 돌려줬다. 얼굴 정보는 옛 값을 비율대로 직접 줄여 넣었다.
