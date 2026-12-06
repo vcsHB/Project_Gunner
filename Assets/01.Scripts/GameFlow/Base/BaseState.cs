@@ -132,6 +132,30 @@ public sealed class BaseState
 
     #region 계획
 
+    /// <summary>처음부터 서 있는 건물(조립기 등)을 다 지은 채로 적는다. 공사 없음.</summary>
+    public BuildingRecord AddBuilt(int dataId, Vector2Int cell, int level)
+    {
+        BuildingRecord record = new() { id = _nextBuildingId++, dataId = dataId, cell = cell, level = Mathf.Max(1, level) };
+        Buildings.Add(record);
+        return record;
+    }
+
+    /// <summary>그 종류의 건물 중 다 지은 가장 높은 레벨. 없으면 0.</summary>
+    public int HighestLevel(int dataId)
+    {
+        int best = 0;
+        for (int i = 0; i < Buildings.Count; i++)
+            if (Buildings[i].dataId == dataId && Buildings[i].level > best) best = Buildings[i].level;
+        return best;
+    }
+
+    public bool Has(int dataId)
+    {
+        for (int i = 0; i < Buildings.Count; i++)
+            if (Buildings[i].dataId == dataId) return true;
+        return false;
+    }
+
     /// <summary>새 건물의 짓기 계획. 값 확인·지불·격자는 부르는 쪽(<see cref="BaseBuilder"/>).</summary>
     public BuildingRecord PlanBuild(int dataId, Vector2Int cell, double seconds)
     {

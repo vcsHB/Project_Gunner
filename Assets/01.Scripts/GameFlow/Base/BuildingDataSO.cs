@@ -36,11 +36,27 @@ public class BuildingDataSO : ScriptableObject
     [Tooltip("헐기에 드는 실제 시간(초). 드론이 한다.")]
     [SerializeField, Min(0f)] private float _demolishSeconds = 5f;
 
+    [Tooltip("헐 수 있는가. 조립기처럼 없으면 갇히는 건물은 끈다.")]
+    [SerializeField] private bool _removable = true;
+
+    [Header("지을 조건")]
+    [Tooltip("이 건물이 있어야 지을 수 있다(예: 수리 시설 ← 조립기 Lv2). 비우면 조건 없음.")]
+    [SerializeField] private BuildingDataSO _requires;
+
+    [SerializeField, Min(1)] private int _requiresLevel = 1;
+
+    [Tooltip("기지에 하나만.")]
+    [SerializeField] private bool _unique;
+
     public int Id => _id;
     public int Size => _size;
     public Building Prefab => _prefab;
     public int MaxLevel => _levels.Count;
     public float DemolishSeconds => _demolishSeconds;
+    public bool Removable => _removable;
+    public BuildingDataSO Requires => _requires;
+    public int RequiresLevel => _requiresLevel;
+    public bool Unique => _unique;
 
     public string NameKey => $"building.{_id}.name";
     public string DisplayName => Localization.Get(NameKey, string.IsNullOrEmpty(_displayName) ? name : _displayName);

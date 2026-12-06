@@ -40,6 +40,11 @@ public class BuildPlacementController : MonoBehaviour
 
     [SerializeField] private string _sortingLayer = "Effect_Front";
 
+    [Tooltip("건설 시점에서 WASD로 옮기는 속도 — 화면 반높이의 몇 배/초.")]
+    [SerializeField, Min(0.1f)] private float _panSpeed = 1.6f;
+
+    private CameraFollowEffector _cameraFollow;
+
     private SpriteRenderer _ghost;
     private SpriteRenderer _selection;
     private PlayerInput _input;
@@ -118,10 +123,20 @@ public class BuildPlacementController : MonoBehaviour
 
         IsActive = active;
 
-        if (active) UIInputBlocker.Push();
+        if (_cameraFollow == null) _cameraFollow = FindAnyObjectByType<CameraFollowEffector>();
+
+        // 건설 시점 — 기체를 놓고 회전 없는 격자 시점으로, WASD는 카메라를 옮긴다(기체는 선다).
+        if (active)
+        {
+            UIInputBlocker.Push();
+            UIInputBlocker.PushMove();
+            if (_cameraFollow != null) _cameraFollow.EnterBuildView();
+        }
         else
         {
             UIInputBlocker.Pop();
+            UIInputBlocker.PopMove();
+            if (_cameraFollow != null) _cameraFollow.ExitBuildView();
             Select(null);
             SelectRecord(null);
         }
@@ -187,6 +202,17 @@ public class BuildPlacementController : MonoBehaviour
     }
 
     #region 미리보기
+
+    // 카메라 옮기기 — 카메라(LateUpdate)보다 먼저. 멈춤과 무관하게(건설은 시간을 멈추지 않지만 메뉴 위에서도 어색하지 않게).
+    private void Update()
+    {
+        if (!IsActive || _input == null || _cameraFollow == null) return;
+
+        Vector2 move = _input.MoveInput;
+        if (move.sqrMagnitude > 1f) move.Normalize();
+
+        _cameraFollow.PanBuildView(move * (_panSpeed * _cameraFollow.ViewHalfHeight * Time.unscaledDeltaTime));
+    }
 
     private void LateUpdate()
     {

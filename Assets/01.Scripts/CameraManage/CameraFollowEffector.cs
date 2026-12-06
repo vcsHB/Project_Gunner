@@ -44,6 +44,13 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
     [Tooltip("기체를 화면 가운데에서 이만큼 아래에 둔다(반높이 비율) — 앞을 더 보여 준다. 0이면 정가운데.")]
     [SerializeField, Range(0f, 0.6f)] private float _lookAheadRatio = 0.2f;
 
+    [Header("건설 시점")]
+    [Tooltip("건설 모드에서 orthographicSize에 곱한다. 넓게 본다.")]
+    [SerializeField, Min(0.1f)] private float _buildViewScale = 1.5f;
+
+    [Tooltip("건설 시점으로 돌고 옮겨 가는 부드러움(초).")]
+    [SerializeField, Min(0f)] private float _buildBlendTime = 0.25f;
+
     [Header("화면 크기")]
     [Tooltip("씬 카메라의 orthographicSize에 곱한다. 1보다 크면 넓게 보인다(2026-12-06).")]
     [SerializeField, Min(0.1f)] private float _viewSizeScale = 1.35f;
@@ -83,6 +90,42 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
     private Vector3 _followPosition;
     private float _sourceSize = -1f;
     private bool _wasLookFollow;
+
+    // 건설 시점 — 기체를 놓고, 회전 없이(격자에 맞게), WASD로 옮긴다(BuildPlacementController).
+    private bool _buildView;
+    private Vector3 _buildPosition;
+    private float _blendUntil;
+
+    public bool IsBuildView => _buildView;
+
+    /// <summary>건설 시점으로. 지금 보던 곳에서 시작한다.</summary>
+    public void EnterBuildView()
+    {
+        if (_buildView) return;
+
+        _buildView = true;
+        _buildPosition = _target != null ? _target.position : _rig.position;
+        _blendUntil = Time.unscaledTime + _buildBlendTime;
+    }
+
+    /// <summary>기체로 돌아간다. 지금 카메라 자리에서 미끄러져 간다.</summary>
+    public void ExitBuildView()
+    {
+        if (!_buildView) return;
+
+        _buildView = false;
+        _wasLookFollow = false;
+        _blendUntil = Time.unscaledTime + _buildBlendTime;
+    }
+
+    /// <summary>건설 시점을 옮긴다(월드 유닛).</summary>
+    public void PanBuildView(Vector2 delta)
+    {
+        if (_buildView) _buildPosition += (Vector3)delta;
+    }
+
+    /// <summary>지금 화면 반높이(월드). 옮기는 속도를 줌에 맞출 때.</summary>
+    public float ViewHalfHeight => _camera != null ? _camera.orthographicSize : 5f;
     private float _baseSize;
     private bool _isAiming;
 
@@ -180,6 +223,19 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
     {
         if (_target == null) return;
 
+        if (_buildView)
+        {
+            // 회전 없이 — 격자가 화면 축에 맞는다.
+            float angle = Mathf.SmoothDampAngle(_rig.eulerAngles.z, 0f, ref _angleVelocity, _buildBlendTime);
+            _rig.rotation = Quaternion.Euler(0f, 0f, angle);
+
+            Vector3 goal = new(_buildPosition.x, _buildPosition.y, _rig.position.z);
+            _rig.position = Vector3.SmoothDamp(_rig.position, goal, ref _velocity, _buildBlendTime * 0.5f);
+
+            UpdateZoom(Time.deltaTime);
+            return;
+        }
+
         // 돌린 뒤에 자리를 잡는다 — 치우침 상한이 화면 축 기준이라.
         UpdateRotation(snap: false);
 
@@ -250,9 +306,12 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
         float desired = _aim.ViewYaw - 90f;
         float current = _rig.eulerAngles.z;
 
-        float angle = snap || _rotationSmoothTime <= 0f
+        // 건설 시점에서 막 돌아왔다 — 그 동안은 부드럽게 돌아간다.
+        float smooth = Time.unscaledTime < _blendUntil ? Mathf.Max(_rotationSmoothTime, _buildBlendTime * 0.5f) : _rotationSmoothTime;
+
+        float angle = snap || smooth <= 0f
             ? desired
-            : Mathf.SmoothDampAngle(current, desired, ref _angleVelocity, _rotationSmoothTime);
+            : Mathf.SmoothDampAngle(current, desired, ref _angleVelocity, smooth);
 
         _rig.rotation = Quaternion.Euler(0f, 0f, angle);
     }
@@ -275,6 +334,7 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
         if (_camera == null || !_camera.orthographic) return;
 
         float target = _isAiming ? _baseSize * _aimZoomScale : _baseSize;
+        if (_buildView) target = _baseSize * _buildViewScale;
 
         // 고도는 이동이 가진 값을 읽기만 한다. 이동이 카메라를 부르지 않는다.
         if (_move != null)

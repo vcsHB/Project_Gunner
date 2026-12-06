@@ -18,7 +18,7 @@ MonoBehaviour:
   - slot: 1
     item: {fileID: 11400000, guid: 8769d5808fd97fe47a5db94bcebdfcb1, type: 2}
   - slot: 2
-    item: {fileID: 11400000, guid: 8769d5808fd97fe47a5db94bcebdfcb1, type: 2}
+    item: {fileID: 11400000, guid: 466f47095e03e084ead4214e7964966b, type: 2}
   - slot: 12
     item: {fileID: 11400000, guid: fc3c327f3a6bc564f93bae6004cb9804, type: 2}
   _cargo:

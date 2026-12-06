@@ -107,7 +107,8 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     private PlayerAimController _aim;
 
     // WASD는 화면 기준이다(2026-12-06) — 마우스 시점에서 화면이 돌면 W도 같이 돈다. 판정용 회전은 기체의 시점(ViewYaw)이지 카메라가 아니다.
-    private Vector2 MoveWorld => _aim != null ? _aim.ViewToWorld(_moveInput) : _moveInput;
+    // 건설 모드에서는 WASD가 카메라를 옮긴다 — 기체는 선다(UIInputBlocker.IsMoveBlocked).
+    private Vector2 MoveWorld => UIInputBlocker.IsMoveBlocked ? Vector2.zero : _aim != null ? _aim.ViewToWorld(_moveInput) : _moveInput;
 
     // 누르고 있는지(_sprintHeld)와 실제로 질주 중인지(_sprintActive)는 다르다.
     // 연료가 바닥나면 누르고 있어도 부스터가 안 켜진다.
@@ -366,7 +367,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     /// </summary>
     private void UpdateSprint(float deltaTime)
     {
-        bool wanted = _sprintHeld && CanMove && !_skidding && !IsBoosterBroken && _moveInput.sqrMagnitude > 0.01f;
+        bool wanted = _sprintHeld && CanMove && !_skidding && !IsBoosterBroken && MoveWorld.sqrMagnitude > 0.01f;
 
         if (wanted && _vitals != null)
             wanted = _vitals.TryConsume(VitalType.Fuel, _boostFuelPerSecond * deltaTime);
@@ -565,7 +566,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
 
         Vector2 direction = velocity.normalized;
 
-        if (CanMove && _moveInput.sqrMagnitude > 0.01f)
+        if (CanMove && MoveWorld.sqrMagnitude > 0.01f)
         {
             direction = Vector3.RotateTowards(
                 direction, MoveWorld.normalized, _skidTurnRate * Mathf.Deg2Rad * deltaTime, 0f);

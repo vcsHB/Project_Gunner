@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c052dc6671da9984fbd031026d3a864a, type: 3}
+  m_Name: Building_Fabricator
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingDataSO
+  _id: 2
+  _displayName: "\uD30C\uCE20 \uC81C\uC791\uC18C"
+  _size: 3
+  _prefab: {fileID: 4789235009332562386, guid: a7e33c8113678d442ae63aaa287d46cd, type: 3}
+  _levels:
+  - cost:
+    - item: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
+      count: 15
+    - item: {fileID: 11400000, guid: 49db8533c24518a42a91c1a950097705, type: 2}
+      count: 10
+    buildSeconds: 60
+  - cost:
+    - item: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
+      count: 20
+    - item: {fileID: 11400000, guid: ec2ab48fc9c0f9640a03ed765b2b0e9d, type: 2}
+      count: 8
+    buildSeconds: 180
+  _demolishSeconds: 10

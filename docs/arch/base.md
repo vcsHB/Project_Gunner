@@ -98,6 +98,22 @@
 - 미리보기는 런타임에 만든 흰 사각형(칸 크기에 맞춤) — 건물 그림이 생기면 그걸로
 - 입력: `Controls.inputactions`에 `Build`(B) 추가 → `PlayerInput.OnBuildToggleEvent`. **`Controls.cs`는 유니티가 다시 만든다**
 
+### 건설 시점 (2026-12-06)
+
+건설 모드에 들어가면 **기체를 놓는다** — 카메라가 회전 없이(격자가 화면 축에 맞게) 돌아가고 넓게(× `_buildViewScale` 1.5) 보며, **WASD는 카메라를 옮긴다**(`CameraFollowEffector.EnterBuildView`/`PanBuildView`, 속도 = 화면 반높이 × 1.6/초). 기체는 선다(`UIInputBlocker.PushMove` → `PlayerMoveController`가 이동 입력을 0으로). 나오면 지금 자리에서 기체로 미끄러져 돌아가고 시점 각도로 부드럽게 돈다.
+
+## 건물 조건 (2026-12-06)
+
+`BuildingDataSO`: `_removable`(끄면 철거 계획 거절 — 조립기), `_unique`(기지에 하나), `_requires` + `_requiresLevel`(먼저 있어야 하는 건물·레벨 — 수리 시설 ← 조립기 Lv2). `BaseBuilder.MeetsRequirement`가 확인하고 건설 창 줄에 까닭을 붙인다.
+
+## 조립기 = 건물 (2026-12-06)
+
+`Building_Assembler`(Id 3, 3×3, 철거 불가·하나만, Lv2 = 구리 30·납 20·티타늄 10 / 120초 — 임시). 프리팹은 씬의 조립기를 그대로 옮기고 `Building`·앞쪽 `InteractPoint`를 붙였다(`AssemblyStation._interactPoint`).
+
+- **처음부터 서 있는 건물** — `BaseBuilder._preplaced`(데이터 + 씬의 자리 표시 `AssemblerSpot`). 기록에 없으면 다 지은 레벨 1로 적는다(`BaseState.AddBuilt`)
+- **`BaseBuilder.Awake`에서 세운다** — 주둔지 규칙(`GarrisonZone.Start`)이 기체가 없을 때 조립기를 찾으므로 그보다 먼저. 자원 블록(Start)보다도 먼저 칸을 잡는다(늘 같은 자리라 블록 배치는 시드대로)
+- 새 기체 자리(`AssemblerSpot/BuildPointReserve`)는 격자 예약·블록 비움 목록에 남겼다
+
 ## 파츠 제작소 (2026-12-01)
 
 | | |
@@ -115,7 +131,9 @@
 - 제작 중이거나 받지 않은 것이 있으면 철거 계획이 안 걸린다
 - 걸 때 결과 아이템 Id를 같이 적는다 — 제작법을 찾지 않아도(씬 밖에서도) 끝낸다
 
-### 임시 수치 (에셋은 아직 — 아래 "아직 없는 것")
+### 임시 수치
+
+에셋: `08.SO/Base/Building_Fabricator`(Id 2), `08.SO/Base/Recipes/Recipe_*`(Id 1~7), 프리팹 `03.Prefabs/World/Building_Fabricator`(시험 건물 복사 + 주황 + `Fabricator` + 앞쪽 `InteractPoint`). 주둔지 `BaseBuilder` 카탈로그 = [제작소, 시험 건물].
 
 | 건물 | Id | 크기 | Lv1 | Lv2 |
 |---|---|---|---|---|
@@ -131,9 +149,15 @@
 | Burster | 납 8·티타늄 4 | 90초 | 2 |
 | IronSpear | 티타늄 6·금 2 | 120초 | 2 |
 
+### 씬 연결 (2026-12-06)
+
+주둔지: `Base/BaseBuilder/BuildPlacementController`. `GameCanvas` 아래 `PanelBuild`(왼쪽) · `PopupBuildingInfo`(오른쪽 위, 버튼 셋) · `PanelFabricator`(가운데 두 단 — 제작법 / 대기열·출고함·모두 받기, 게임플레이 입력 막음 → 커서 풀림). 셋 다 `PanelAssembly`를 복사해 만들었다(UI 임시). ESC로 닫힌다.
+
+확인(플레이, 코드로): 건설 창 열림·입력 막힘·커서 풀림 / 제작소 계획(구리 15 차감) → 완성 → E 상호작용 → 제작 창 / Scatter·드릴 걸기(Lv2 제작법은 "제작소 레벨 2 필요"로 거절) → 80초 감기 → 한 자리로 둘 다 이어서 완성 → 모두 받기 → 창고에 새 인스턴스·노란 점 2.
+
 ## 아직 없는 것
 
-- **제작소 에셋·씬 연결**(MCP 끊김으로 못 함): `BuildingDataSO` 제작소·`RecipeSO` 7개·제작소 프리팹(`Building`+`Fabricator`), 주둔지 씬에 `BuildPlacementController`·`PanelBuild`·`PopupBuildingInfo`·`PanelFabricator`
+- 건설 모드의 실제 마우스 클릭 흐름(미리보기·좌클릭·우클릭)은 손으로 확인 전 — 같은 경로(`PlanBuild`)는 코드로 확인
 - 조립기를 건물로 옮기기(지금은 정해진 자리의 별도 오브젝트)
 - 자동 채굴기(생산 = 마지막 거둔 시각 방식), 적 전초기지(기지 시드의 일부), 방어 시설 자동 전투, 습격(퀘스트·이벤트로만)
 - 헐 때 되돌려 받기, 잔해 치우기

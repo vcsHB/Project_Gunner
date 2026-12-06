@@ -28,6 +28,18 @@ public class BaseBuilder : MonoBehaviour
 
     [SerializeField] private Transform _root;
 
+    [System.Serializable]
+    public class Preplaced
+    {
+        public BuildingDataSO data;
+
+        [Tooltip("이 자리를 가운데로 하는 칸에 선다.")]
+        public Transform at;
+    }
+
+    [Tooltip("기지가 처음 생길 때부터 서 있는 건물(조립기). 다 지은 레벨 1로 적는다. 기록에 이미 있으면 다시 만들지 않는다.")]
+    [SerializeField] private List<Preplaced> _preplaced = new();
+
     [Header("건설 드론")]
     [SerializeField] private ConstructionDrone _dronePrefab;
 
@@ -48,6 +60,26 @@ public class BaseBuilder : MonoBehaviour
         Current = this;
         if (_grid == null) _grid = GetComponentInParent<BaseGrid>();
         if (_grid == null) _grid = FindAnyObjectByType<BaseGrid>();
+
+        // Awake에서 — 주둔지 규칙(GarrisonZone.Start)이 기체가 없을 때 조립기를 찾는다. 그보다 먼저 서 있어야 한다.
+        // 자원 블록(Start)보다도 먼저 칸을 잡는다 — 늘 같은 자리라 블록 배치는 시드대로 같게 나온다.
+        PlacePreplaced();
+    }
+
+    private void PlacePreplaced()
+    {
+        for (int i = 0; i < _preplaced.Count; i++)
+        {
+            Preplaced entry = _preplaced[i];
+            if (entry == null || entry.data == null || entry.at == null || Grid == null) continue;
+
+            BuildingRecord record = null;
+            for (int r = 0; r < State.Buildings.Count && record == null; r++)
+                if (State.Buildings[r].dataId == entry.data.Id) record = State.Buildings[r];
+
+            record ??= State.AddBuilt(entry.data.Id, Grid.FootprintAt(entry.at.position, entry.data.Size), 1);
+            Spawn(record);
+        }
     }
 
     private void Start()
@@ -99,7 +131,68 @@ public class BaseBuilder : MonoBehaviour
         reason = null;
 
         if (data == null || Grid == null) { reason = Localization.Get("ui.base.unavailable", "지을 수 없습니다"); return false; }
+        if (!MeetsRequirement(data, out reason)) return false;
         if (!Grid.CanPlace(cell, data.Size)) { reason = Localization.Get("ui.base.blocked", "자리가 막혀 있습니다"); return false; }
+
+        return true;
+    }
+
+    /// <summary>
+    /// [시작 구성] 다 지은 건물을 바로 세운다 — 비용·드론·조건 없이. 하나만인 건물(조립기)이 이미 있으면 레벨만 올린다.
+    /// 자리가 막혀 있으면 둘레로 비켜 찾는다. <see cref="GarrisonBootstrap"/>이 쓴다.
+    /// </summary>
+    public bool AddBuilt(BuildingDataSO data, Vector2 position, int level, out string reason)
+    {
+        reason = null;
+        if (data == null || Grid == null) { reason = "격자 없음"; return false; }
+
+        level = Mathf.Clamp(level, 1, Mathf.Max(1, data.MaxLevel));
+
+        if (data.Unique)
+        {
+            for (int i = 0; i < State.Buildings.Count; i++)
+            {
+                BuildingRecord existing = State.Buildings[i];
+                if (existing.dataId != data.Id) continue;
+
+                existing.level = Mathf.Max(existing.level, level);
+                if (_spawned.TryGetValue(existing.id, out Building b)) b.Refresh();
+                return true;
+            }
+        }
+
+        Vector2Int origin = Grid.FootprintAt(position, data.Size);
+        for (int ring = 0; ring < 16; ring++)
+        for (int dx = -ring; dx <= ring; dx++)
+        for (int dy = -ring; dy <= ring; dy++)
+        {
+            if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy)) != ring) continue;
+
+            Vector2Int cell = origin + new Vector2Int(dx, dy);
+            if (!Grid.CanPlace(cell, data.Size)) continue;
+
+            BuildingRecord record = State.AddBuilt(data.Id, cell, level);
+            Spawn(record);
+            return true;
+        }
+
+        reason = Localization.Get("ui.base.blocked", "자리가 막혀 있습니다");
+        return false;
+    }
+
+    /// <summary>자리와 무관한 조건 — 하나만 지을 수 있는 건물, 먼저 있어야 하는 건물. 건설 창이 줄을 잠글 때도 쓴다.</summary>
+    public bool MeetsRequirement(BuildingDataSO data, out string reason)
+    {
+        reason = null;
+        if (data == null) return false;
+
+        if (data.Unique && State.Has(data.Id)) { reason = Localization.Get("ui.base.unique", "이미 있습니다"); return false; }
+
+        if (data.Requires != null && State.HighestLevel(data.Requires.Id) < data.RequiresLevel)
+        {
+            reason = string.Format(Localization.Get("ui.base.requires", "{0} Lv{1} 필요"), data.Requires.DisplayName, data.RequiresLevel);
+            return false;
+        }
 
         return true;
     }
@@ -186,6 +279,7 @@ public class BaseBuilder : MonoBehaviour
         BuildingDataSO data = record != null ? FindData(record.dataId) : null;
 
         if (data == null || record.HasJob) { reason = Localization.Get("ui.base.busy", "공사 중입니다"); return false; }
+        if (!data.Removable) { reason = Localization.Get("ui.base.notRemovable", "철거할 수 없는 건물입니다"); return false; }
 
         FabricatorState fab = State.FindFabricator(record.id);
         if (fab != null && !fab.IsEmpty) { reason = Localization.Get("ui.base.fabNotEmpty", "제작 중이거나 받지 않은 물건이 있습니다"); return false; }

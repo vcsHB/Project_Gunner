@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c052dc6671da9984fbd031026d3a864a, type: 3}
+  m_Name: Building_Assembler
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingDataSO
+  _id: 3
+  _displayName: "\uAE30\uCCB4 \uC870\uB9BD\uAE30"
+  _size: 3
+  _prefab: {fileID: 272394764919311018, guid: 23973b51a0f780b478b211ced82fb0c3, type: 3}
+  _levels:
+  - cost: []
+    buildSeconds: 0
+  - cost:
+    - item: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
+      count: 30
+    - item: {fileID: 11400000, guid: 49db8533c24518a42a91c1a950097705, type: 2}
+      count: 20
+    - item: {fileID: 11400000, guid: ec2ab48fc9c0f9640a03ed765b2b0e9d, type: 2}
+      count: 10
+    buildSeconds: 120
+  _demolishSeconds: 5
+  _removable: 0
+  _requires: {fileID: 0}
+  _requiresLevel: 1
+  _unique: 1

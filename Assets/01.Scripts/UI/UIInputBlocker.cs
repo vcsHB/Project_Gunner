@@ -16,6 +16,17 @@ public static class UIInputBlocker
     public static event Action<bool> OnBlockedChangedEvent;
 
     private static int s_count;
+    private static int s_moveCount;
+
+    /// <summary>기체 이동(WASD)까지 막혔다. 건설 모드처럼 같은 키를 다른 데(카메라 이동) 쓸 때. 조준·발사 막기와는 따로 센다.</summary>
+    public static bool IsMoveBlocked => s_moveCount > 0;
+
+    public static void PushMove() => s_moveCount++;
+
+    public static void PopMove()
+    {
+        if (s_moveCount > 0) s_moveCount--;
+    }
 
     public static bool IsBlocked => s_count > 0;
 
@@ -40,6 +51,7 @@ public static class UIInputBlocker
     /// <summary>씬을 갈아탈 때. 닫히지 못하고 파괴된 패널이 있으면 영영 막힌 채로 남는다.</summary>
     public static void Clear()
     {
+        s_moveCount = 0;
         if (s_count == 0) return;
 
         s_count = 0;
@@ -51,6 +63,7 @@ public static class UIInputBlocker
     private static void ResetOnPlay()
     {
         s_count = 0;
+        s_moveCount = 0;
         OnBlockedChangedEvent = null;
     }
 }

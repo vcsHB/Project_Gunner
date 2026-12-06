@@ -48,10 +48,13 @@ public class AssemblyStation : MonoBehaviour, IInteractable
     [Tooltip("조립 창이 떠 있는 동안 카메라가 볼 곳. 비우면 이 오브젝트.")]
     [SerializeField] private Transform _cameraFocus;
 
+    [Tooltip("상호작용 거리를 재는 곳(건물 앞쪽 가장자리). 비우면 이 오브젝트.")]
+    [SerializeField] private Transform _interactPoint;
+
     [Tooltip("새 기체를 세울 때 다른 기체와 이만큼 떨어진 자리를 찾는다.")]
     [SerializeField, Min(0.5f)] private float _clearance = 2.5f;
 
-    public Vector2 InteractPosition => transform.position;
+    public Vector2 InteractPosition => _interactPoint != null ? (Vector2)_interactPoint.position : (Vector2)transform.position;
     public string InteractLabel => Localization.Get("ui.interact.assemble", "조립");
     public Transform CameraFocus => _cameraFocus != null ? _cameraFocus : transform;
 

@@ -38,6 +38,28 @@ public class MechaRecord
         return record;
     }
 
+    /// <summary>출격 구성(<see cref="MechaLoadoutSO"/>)대로 새 기록을 만든다 — 파츠마다 새 인스턴스. 주둔지 시작 구성(<see cref="GarrisonLoadoutSO"/>)이 쓴다.</summary>
+    public static MechaRecord FromLoadout(MechaLoadoutSO loadout)
+    {
+        MechaRecord record = new();
+        if (loadout == null) return record;
+
+        foreach (MechaLoadoutSO.Entry entry in loadout.Entries)
+            if (entry.IsValid) record._equipped[entry.slot] = ItemInstanceRegistry.CreateStack(entry.item);
+
+        foreach (MechaLoadoutSO.Cargo cargo in loadout.CargoItems)
+        {
+            if (!cargo.IsValid) continue;
+
+            if (cargo.item.RequiresInstance)
+                for (int i = 0; i < cargo.count; i++) record._cargo.Add(ItemInstanceRegistry.CreateStack(cargo.item));
+            else
+                record._cargo.Add(new ItemStack(cargo.item.Id, cargo.count));
+        }
+
+        return record;
+    }
+
     public bool HasCore => !GetEquipped(EquipSlotType.Core).IsEmpty;
 
     public ItemStack GetEquipped(EquipSlotType slot)

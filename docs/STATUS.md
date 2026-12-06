@@ -217,8 +217,9 @@ TextMeshPro와 UI 스프라이트 시트가 들어와 있습니다.
 | CameraShakeEffector | ✅ (`CameraRig` 아래 `MainCamera`를 흔든다) |
 | 절대 시각 (`WorldClock`) | 🟡 (2026-11-30) UTC 초, 끝 시각을 데이터에, 힙 타이머, 꺼진 시간(`LastSeenUtc`). 저장(M7) 전이라 끄고 켜면 사라짐 ([base](arch/base.md)) |
 | 기지 — 상태·격자·건물 | 🟡 (2026-11-30) `BaseState`(공유, 블록·건물) · `BuildGrid`(칸당 int, 정사각형 건물) · 공사 = 계획 → 건설 드론(짓기·업그레이드·헐기, 끝난 시각부터 다음 공사) · 주둔지 씬 연결·시험 건물. 플레이 확인(꺼진 동안 이어 짓기·취소 환불·필드 다녀오기). **계획 UI 없음 — 치트로만** ([base](arch/base.md)) |
-| 건설 계획 UI | 🟡 (2026-12-01) B → `PanelBuild` 고르기 → 미리보기·좌클릭 계획, 선 건물 클릭 → `PopupBuildingInfo`. **코드만 — 씬 연결·플레이 확인 전** ([base](arch/base.md#건설-계획-ui-2026-12-01)) |
-| 파츠 제작소 | 🟡 (2026-12-01) `RecipeSO`·`FabricatorState`(기지 것, 꺼도 흐름)·`Fabricator`·`PanelFabricator`. 출고함 직접 받기. **코드만 — 에셋·씬 연결·플레이 확인 전** ([base](arch/base.md#파츠-제작소-2026-12-01)) |
+| 건설 계획 UI | 🟡 (2026-12-01) B → `PanelBuild` 고르기 → 미리보기·좌클릭 계획, 선 건물 클릭 → `PopupBuildingInfo`. 주둔지 연결 ✅(2026-12-06). **마우스 클릭 흐름은 손으로 확인 전** ([base](arch/base.md#건설-계획-ui-2026-12-01)) |
+| 조립기 = 건물 | ✅ (2026-12-06) `Building_Assembler`(철거 불가·하나만·Lv2 업그레이드), 처음부터 서 있음(`_preplaced`). 건물 조건(`_requires`·`_unique`·`_removable`). 건설 시점(회전 없음·넓게·WASD 카메라) ([base](arch/base.md)) |
+| 파츠 제작소 | 🟡 (2026-12-01) `RecipeSO`·`FabricatorState`(기지 것, 꺼도 흐름)·`Fabricator`·`PanelFabricator`. 출고함 직접 받기. 에셋(제작소 Id 2·제작법 7)·주둔지 연결·플레이 확인 ✅(2026-12-06, 코드로) ([base](arch/base.md#파츠-제작소-2026-12-01)) |
 | 치트 창 | ✅ (2026-11-30) `Tools > Cheats` — `[Cheat]` 정적 메서드 자동 수집. 시간·기지·아이템 ([base](arch/base.md#치트--tools--cheats)) |
 | 두께 셰이더 | 🟡 (2026-11-30) `Gunner/CommonUnit`(HLSL, 셰이더 그래프 대체) — 화면 아래로 옆면. `Unit_Common` 0.12 / `World_Block` 0.45. 시트 스프라이트는 `SpriteExtrusion`. Y 정렬 없음 ([rendering](arch/rendering.md)) |
 | Map / MapGenerator | ⬜ |

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f93c1c5bf757d548bdf6a0ceeb535d8, type: 3}
+  m_Name: Recipe_IronSpear
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeSO
+  _id: 7
+  _inputs:
+  - item: {fileID: 11400000, guid: ec2ab48fc9c0f9640a03ed765b2b0e9d, type: 2}
+    count: 6
+  - item: {fileID: 11400000, guid: 11d4c9ac1a49fc24cb86b497c81a63a7, type: 2}
+    count: 2
+  _output: {fileID: 11400000, guid: e38f35e9d5a8c9549925ca76862f2a9e, type: 2}
+  _outputCount: 1
+  _seconds: 120
+  _requiredLevel: 2

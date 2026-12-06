@@ -174,6 +174,12 @@ public class PanelBuild : UIPanelBase
 
         _sb.Append("  ").Append(FormatSeconds(level.buildSeconds)).Append('\n');
         AppendCost(_sb, level.cost, storage, _lackColor);
+
+        // 조건이 안 되면 까닭을 붙인다(조립기 Lv2 필요·이미 있음).
+        BaseBuilder builder = BaseBuilder.Current;
+        if (builder != null && !builder.MeetsRequirement(data, out string reason))
+            _sb.Append("  <color=#").Append(ColorUtility.ToHtmlStringRGB(_lackColor)).Append('>').Append(reason).Append("</color>");
+
         return _sb.ToString();
     }
 

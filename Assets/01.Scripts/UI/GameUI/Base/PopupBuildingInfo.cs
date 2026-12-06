@@ -98,7 +98,7 @@ public class PopupBuildingInfo : UIPanelBase
         if (_textBody != null) _textBody.text = _sb.ToString();
 
         if (_buttonUpgrade != null) _buttonUpgrade.interactable = !_record.HasJob && _record.IsOperational && next != null;
-        if (_buttonDemolish != null) _buttonDemolish.interactable = !_record.HasJob;
+        if (_buttonDemolish != null) _buttonDemolish.interactable = !_record.HasJob && data.Removable;
         if (_buttonCancel != null) _buttonCancel.interactable = _record.HasJob;
     }
 
