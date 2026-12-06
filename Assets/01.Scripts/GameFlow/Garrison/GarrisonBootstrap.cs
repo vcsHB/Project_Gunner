@@ -57,8 +57,16 @@ public class GarrisonBootstrap : MonoBehaviour
         {
             if (!entry.IsValid) continue;
 
-            // 파츠(개체 상태)는 Add가 인스턴스를 만든다. 칸이 모자라면 들어간 만큼만.
-            storage.Add(entry.item.Id, entry.count);
+            // 파츠(개체 상태)는 하나씩 새 인스턴스로 — Add는 개수만 다루고 거절한다(RULES 데이터). 칸이 모자라면 들어간 만큼만.
+            if (entry.item.RequiresInstance)
+            {
+                for (int i = 0; i < entry.count; i++)
+                    if (!storage.AddStack(ItemInstanceRegistry.CreateStack(entry.item))) break;
+            }
+            else
+            {
+                storage.Add(entry.item.Id, entry.count);
+            }
         }
     }
 

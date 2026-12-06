@@ -1939,6 +1939,52 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 3778967929478911148, guid: c9293147419e9734692bd0efa2a943d7, type: 3}
   m_PrefabInstance: {fileID: 86552060}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &87244211
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 87244212}
+  - component: {fileID: 87244213}
+  m_Layer: 0
+  m_Name: GarrisonBootstrap
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &87244212
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 87244211}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2101241768}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &87244213
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 87244211}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 200d505fad3d4a74cb957858ce9ad9eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GarrisonBootstrap
+  _loadout: {fileID: 11400000, guid: 6b2d87979f9a29c4bacb39adb5421bc3, type: 2}
+  _enabled: 1
 --- !u!1 &90731230
 GameObject:
   m_ObjectHideFlags: 0
@@ -5240,7 +5286,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 300.0001}
+  m_AnchoredPosition: {x: 0, y: 9.292948}
   m_SizeDelta: {x: 0, y: 300}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &329955618
@@ -21798,7 +21844,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 300.0001}
+  m_AnchoredPosition: {x: 0, y: 9.292946}
   m_SizeDelta: {x: 0, y: 300}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1109435037
@@ -24361,7 +24407,7 @@ MonoBehaviour:
   m_HandleRect: {fileID: 29053399}
   m_Direction: 2
   m_Value: 0
-  m_Size: 1
+  m_Size: 0.28571415
   m_NumberOfSteps: 0
   m_OnValueChanged:
     m_PersistentCalls:
@@ -24624,7 +24670,7 @@ MonoBehaviour:
   m_HandleRect: {fileID: 444106267}
   m_Direction: 2
   m_Value: 0
-  m_Size: 1
+  m_Size: 0.36170194
   m_NumberOfSteps: 0
   m_OnValueChanged:
     m_PersistentCalls:
@@ -41683,6 +41729,7 @@ Transform:
   - {fileID: 1796707908}
   - {fileID: 1509531484}
   - {fileID: 460903093}
+  - {fileID: 87244212}
   m_Father: {fileID: 1106223405}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2108203358

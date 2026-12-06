@@ -218,6 +218,7 @@ TextMeshPro와 UI 스프라이트 시트가 들어와 있습니다.
 | 절대 시각 (`WorldClock`) | 🟡 (2026-11-30) UTC 초, 끝 시각을 데이터에, 힙 타이머, 꺼진 시간(`LastSeenUtc`). 저장(M7) 전이라 끄고 켜면 사라짐 ([base](arch/base.md)) |
 | 기지 — 상태·격자·건물 | 🟡 (2026-11-30) `BaseState`(공유, 블록·건물) · `BuildGrid`(칸당 int, 정사각형 건물) · 공사 = 계획 → 건설 드론(짓기·업그레이드·헐기, 끝난 시각부터 다음 공사) · 주둔지 씬 연결·시험 건물. 플레이 확인(꺼진 동안 이어 짓기·취소 환불·필드 다녀오기). **계획 UI 없음 — 치트로만** ([base](arch/base.md)) |
 | 건설 계획 UI | 🟡 (2026-12-01) B → `PanelBuild` 고르기 → 미리보기·좌클릭 계획, 선 건물 클릭 → `PopupBuildingInfo`. 주둔지 연결 ✅(2026-12-06). **마우스 클릭 흐름은 손으로 확인 전** ([base](arch/base.md#건설-계획-ui-2026-12-01)) |
+| 주둔지 시작 구성(개발용) | ✅ (2026-12-06) `GarrisonLoadoutSO` + `GarrisonBootstrap` — 새 판 밖 상태에 한 번: 창고(자원·탄·파츠), 탄 기체, 건물(제작소), 드론 수 ([base](arch/base.md#주둔지-시작-구성--garrisonloadoutso--garrisonbootstrap-2026-12-06-개발용)) |
 | 조립기 = 건물 | ✅ (2026-12-06) `Building_Assembler`(철거 불가·하나만·Lv2 업그레이드), 처음부터 서 있음(`_preplaced`). 건물 조건(`_requires`·`_unique`·`_removable`). 건설 시점(회전 없음·넓게·WASD 카메라) ([base](arch/base.md)) |
 | 파츠 제작소 | 🟡 (2026-12-01) `RecipeSO`·`FabricatorState`(기지 것, 꺼도 흐름)·`Fabricator`·`PanelFabricator`. 출고함 직접 받기. 에셋(제작소 Id 2·제작법 7)·주둔지 연결·플레이 확인 ✅(2026-12-06, 코드로) ([base](arch/base.md#파츠-제작소-2026-12-01)) |
 | 치트 창 | ✅ (2026-11-30) `Tools > Cheats` — `[Cheat]` 정적 메서드 자동 수집. 시간·기지·아이템 ([base](arch/base.md#치트--tools--cheats)) |
