@@ -51,11 +51,18 @@ void ExtrudeVertex(inout float3 positionOS, inout float2 uv, float2 flip, out fl
     float2 rectCenter = (_SpriteRect.xy + _SpriteRect.zw) * 0.5;
     float2 centerOS = positionOS.xy + (rectCenter - uv) / slope;
 
-    // 가운데에서 아래쪽을 향한 꼭짓점만 민다 — 위쪽은 그대로 두어 윗면 자리를 지킨다.
-    if (_Thickness > 0.0 && dot(positionOS.xy - centerOS, downOS) > 0.0)
+    // 축마다 따로 늘린다 — 사각형을 "원래 + 두께만큼 민 것"을 감싸는 상자로(2026-12-06).
+    // 예전에는 가운데에서 아래쪽을 향한 꼭짓점만 통째로 밀었다. 비스듬하면(물체나 카메라가 돌면) 옆 꼭짓점 하나가
+    // 안 밀려서 옆면 모서리가 대각선으로 잘렸고, 각도가 문턱을 넘을 때마다 어느 꼭짓점을 밀지가 바뀌어 튀었다.
+    // 축별로 미는 양은 그 축의 두께 성분이라 각도에 따라 연속으로 변한다.
+    if (_Thickness > 0.0)
     {
-        positionOS.xy += downOS;
-        uv += stepUV;
+        float2 rel = positionOS.xy - centerOS;
+        float2 push = float2(rel.x * downOS.x > 0.0 ? downOS.x : 0.0,
+                             rel.y * downOS.y > 0.0 ? downOS.y : 0.0);
+
+        positionOS.xy += push;
+        uv += push * slope;
     }
 }
 

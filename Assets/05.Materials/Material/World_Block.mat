@@ -46,7 +46,7 @@ Material:
     - _PixelsPerUnit: 16
     - _SideShadeBottom: 0.4
     - _SideShadeTop: 0.7
-    - _Steps: 12
+    - _Steps: 16
     - _Thickness: 0.45
     - _ZWrite: 0
     m_Colors:
