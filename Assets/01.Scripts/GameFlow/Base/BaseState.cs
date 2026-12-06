@@ -40,8 +40,8 @@ public sealed class BaseState
     /// <summary>수리가 걸렸다.</summary>
     public static event Action<RepairJob> OnRepairStartedEvent;
 
-    /// <summary>수리가 끝났다 — 개체 내구도는 이미 가득. 씬에 그 기체가 있으면 다시 읽게 한다.</summary>
-    public static event Action<RepairJob> OnRepairFinishedEvent;
+    /// <summary>수리가 끝났다(다 됐거나 중단). 개체 내구도는 이미 바뀌었다 — 씬에 그 기체가 있으면 다시 읽고 풀어 준다. (수리, 다 됐나)</summary>
+    public static event Action<RepairJob, bool> OnRepairEndedEvent;
 
     private static BaseState s_current;
 
@@ -55,7 +55,7 @@ public sealed class BaseState
         OnBuildingRemovedEvent = null;
         OnFabricationChangedEvent = null;
         OnRepairStartedEvent = null;
-        OnRepairFinishedEvent = null;
+        OnRepairEndedEvent = null;
     }
 
     private readonly Dictionary<int, TimerHandle> _timers = new();
@@ -139,6 +139,45 @@ public sealed class BaseState
         return true;
     }
 
+    /// <summary>
+    /// 수리를 중단한다 — <b>흐른 만큼 채우고, 남은 비율의 재료를 돌려준다</b>(2026-12-06). 전부 정수:
+    /// 파츠마다 <c>걸 때 내구도 + 잃은 만큼 × 흐른 ÷ 전체</c>(내림), 재료마다 <c>낸 수 × 남은 ÷ 전체</c>(내림).
+    /// 돌려줄 것은 <paramref name="refund"/>에 담는다 — 누구 창고로 갈지는 부르는 쪽(<see cref="RepairJob.ownerId"/>).
+    /// </summary>
+    public RepairJob CancelRepair(int buildingId, List<ItemStack> refund)
+    {
+        if (!Repairs.TryGetValue(buildingId, out RepairJob job)) return null;
+
+        long total = Math.Max(1L, job.durationMs);
+        long elapsed = job.ElapsedMs(WorldClock.NowMs);
+        long left = total - elapsed;
+
+        CancelRepairTimer(buildingId);
+        Repairs.Remove(buildingId);
+
+        for (int i = 0; i < job.instanceIds.Count; i++)
+        {
+            if (!ItemInstanceRegistry.TryGet(job.instanceIds[i], out ItemInstance instance)) continue;
+
+            int start = i < job.startDurability.Count ? job.startDurability[i] : instance.Durability;
+            int lost = ItemInstance.DurabilityMax - start;
+            int restored = (int)((long)lost * elapsed / total);
+            instance.SetDurability(Math.Max(instance.Durability, start + restored));
+        }
+
+        if (refund != null)
+        {
+            for (int i = 0; i < job.paid.Count; i++)
+            {
+                int back = (int)((long)job.paid[i].count * left / total);
+                if (back > 0) refund.Add(new ItemStack(job.paid[i].itemId, back));
+            }
+        }
+
+        OnRepairEndedEvent?.Invoke(job, false);
+        return job;
+    }
+
     /// <summary>[치트] 걸린 수리를 전부 지금 끝낸다.</summary>
     public void FinishRepairsNow()
     {
@@ -171,7 +210,7 @@ public sealed class BaseState
         for (int i = 0; i < job.instanceIds.Count; i++)
             if (ItemInstanceRegistry.TryGet(job.instanceIds[i], out ItemInstance instance)) instance.RepairFull();
 
-        OnRepairFinishedEvent?.Invoke(job);
+        OnRepairEndedEvent?.Invoke(job, true);
     }
 
     private void CancelRepairTimer(int buildingId)
@@ -220,10 +259,10 @@ public sealed class BaseState
 
     #region 계획
 
-    /// <summary>처음부터 서 있는 건물(조립기 등)을 다 지은 채로 적는다. 공사 없음.</summary>
-    public BuildingRecord AddBuilt(int dataId, Vector2Int cell, int level)
+    /// <summary>처음부터 서 있는 건물(조립기 등)을 다 지은 채로 적는다. 공사 없음. 내구도는 가득.</summary>
+    public BuildingRecord AddBuilt(int dataId, Vector2Int cell, int level, int maxHealth)
     {
-        BuildingRecord record = new() { id = _nextBuildingId++, dataId = dataId, cell = cell, level = Mathf.Max(1, level) };
+        BuildingRecord record = new() { id = _nextBuildingId++, dataId = dataId, cell = cell, level = Mathf.Max(1, level), maxHealth = maxHealth, health = maxHealth };
         Buildings.Add(record);
         return record;
     }
@@ -245,21 +284,22 @@ public sealed class BaseState
     }
 
     /// <summary>새 건물의 짓기 계획. 값 확인·지불·격자는 부르는 쪽(<see cref="BaseBuilder"/>).</summary>
-    public BuildingRecord PlanBuild(int dataId, Vector2Int cell, long durationMs)
+    public BuildingRecord PlanBuild(int dataId, Vector2Int cell, long durationMs, int maxHealth)
     {
         BuildingRecord record = new() { id = _nextBuildingId++, dataId = dataId, cell = cell };
         Buildings.Add(record);
 
-        Plan(record, BuildJobType.Build, durationMs);
+        Plan(record, BuildJobType.Build, durationMs, maxHealth);
         return record;
     }
 
-    /// <summary>있는 건물에 공사를 건다(업그레이드·헐기). 이미 공사가 걸려 있으면 false.</summary>
-    public bool Plan(BuildingRecord record, BuildJobType job, long durationMs)
+    /// <summary>있는 건물에 공사를 건다(업그레이드·헐기). 이미 공사가 걸려 있으면 false. <paramref name="targetMaxHealth"/> = 끝나면 될 최대 내구도(0이면 그대로).</summary>
+    public bool Plan(BuildingRecord record, BuildJobType job, long durationMs, int targetMaxHealth = 0)
     {
         if (record == null || job == BuildJobType.None || record.HasJob) return false;
 
         record.job = job;
+        record.jobMaxHealth = Math.Max(0, targetMaxHealth);
         record.jobMs = Math.Max(0L, durationMs);
         record.jobStartMs = 0;
         record.jobEndMs = 0;
@@ -402,6 +442,16 @@ public sealed class BaseState
         {
             record.level++;
 
+            // 최대 내구도가 는 만큼 지금 내구도도 는다(처음 짓기면 0 → 가득).
+            if (record.jobMaxHealth > 0)
+            {
+                int gained = record.jobMaxHealth - record.maxHealth;
+                record.maxHealth = record.jobMaxHealth;
+                record.health = Math.Clamp(record.health + Math.Max(0, gained), 0, record.maxHealth);
+            }
+
+            record.jobMaxHealth = 0;
+
             // 제작소가 올랐다 — 자리가 늘었으니 기다리던 제작을 그 시각부터 넣는다.
             if (Fabricators.TryGetValue(record.id, out FabricatorState fab))
             {
@@ -425,6 +475,7 @@ public sealed class BaseState
         record.jobStartMs = 0;
         record.jobEndMs = 0;
         record.jobOrder = 0;
+        record.jobMaxHealth = 0;
         record.jobPlannedMs = 0;
     }
 

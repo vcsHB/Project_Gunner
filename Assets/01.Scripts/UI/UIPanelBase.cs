@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -31,6 +32,15 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
     [SerializeField] private UIAnimationPlayer _animation;
 
     public bool IsShown { get; private set; }
+
+    /// <summary>닫힘이 화면까지 끝났다(닫는 클립이 있으면 그 뒤). 처음 쓸 때 만든 창을 놓아줄 때 쓴다(<see cref="GarrisonUILoader"/>).</summary>
+    public event Action<UIPanelBase> OnHideCompletedEvent;
+
+    /// <summary>
+    /// 닫히면 없애도 되는 창인가 — 처음 쓸 때 만든 창만 본다(씬에 놓인 창은 상관없다). 다시 열 때 새로 만든다.
+    /// 자주 여닫는 창은 false(씬 동안 둔다), 한 번 보고 마는 창은 true.
+    /// </summary>
+    public virtual bool ReleaseWhenHidden => false;
 
     // 두 번 밀거나 두 번 빼면 카운터가 어긋난다. 실제로 밀었는지 기억한다.
     private bool _pushedBlock;
@@ -101,6 +111,8 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
             HandleHideAnimationDone();
 
         OnHide();
+
+        if (!animated) OnHideCompletedEvent?.Invoke(this);
     }
 
     private void PlayShowAnimation()
@@ -123,6 +135,8 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
             _animation.SampleAt(_animation.HideClip, 0f);
             canvasGroup.alpha = 0f;
         }
+
+        OnHideCompletedEvent?.Invoke(this);
     }
 
     public void Toggle()

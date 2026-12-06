@@ -70,9 +70,37 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 주둔지·필드가 **같은 프리팹**을 쓴다. 씬마다 따로 두었더니 한쪽만 고쳐져 어긋났다(필드에만 새 HUD `PartHud/CenterGroup`, 주둔지에만 조립·건설·제작 창).
 필드 캔버스를 바탕으로 주둔지 전용 창(`PanelAssembly`·`PanelRunResult`·`PanelBuild`·`PopupBuildingInfo`·`PanelFabricator`·창고 칸 `SectionStorageInventory`)을 합쳤다. 주둔지의 옛 `PartHud/ArmStatus_*`는 버렸다.
 
-- 씬 전용 창도 다 들어 있다 — 각 창은 자기 대상(조립기·건설 담당·탈출 지점)이 없으면 뜨지 않는다
+- 씬 전용 창도 다 들어 있다 — 각 창은 자기 대상(조립기·탈출 지점)이 없으면 뜨지 않는다. **주둔지 전용 창(조립·결과·건설·건물·제작)은 빠졌다** — 아래
 - **UI 고칠 때는 프리팹을 연다.** 씬에서 고치면 그 씬 인스턴스에만 덮어쓰기(override)로 남는다
 - 캔버스는 Screen Space - Camera이고 UI를 그리는 카메라는 **`UICamera`(UI 레이어만)**. 프리팹은 씬 카메라를 들 수 없으니 `MainCanvas.Awake`가 캔버스 레이어를 그리는 카메라를 찾아 붙인다
+
+## 주둔지 창은 처음 쓸 때 만든다 — `GarrisonUILoader` (2026-12-06)
+
+`PanelAssembly`·`PanelRunResult`·`PanelBuild`·`PopupBuildingInfo`·`PanelFabricator`는 **`Resources/UI/Base/{타입 이름}`** 프리팹이고 캔버스에 없다. `MainCanvas/GameCanvas`의 `GarrisonUILoader`가 처음 필요할 때 `Resources.Load` + `Instantiate`(GameCanvas 맨 뒤 = 맨 위).
+
+| 계기 | 만드는 것 | 놓아주기 |
+|---|---|---|
+| 주둔지에 들어옴 + 지난 판 결과 | 결과 창 | 닫히면 |
+| 조립기 열기(E·기체 없음) | 조립 창 — `PanelAssembly.Open(station)` | 닫혔고 탄 기체가 있으면(없으면 닫혀도 다시 떠야 해서 둔다) |
+| 건설 모드가 처음 켜질 때 | 건설 창 + 건물 창(건물 고르기 이벤트를 들어야 해서 같이) | 씬 동안 둔다 |
+| 제작소에서 처음 E | 제작 창 — `PanelFabricator.Open(fabricator)` | 씬 동안 둔다 |
+
+- **창은 구독을 Awake에서 한다**(Start를 기다리면 만든 그 프레임의 이벤트를 놓친다). 만들게 한 이벤트는 이미 지났으므로 로더가 대신 연다
+- 로더는 실행 순서 -50, 조립기 열기를 Awake부터 듣는다 — 결과 창이 주둔지 규칙(`GarrisonZone.Start`의 조립기 열기)보다 먼저 떠야 겹치지 않는다(조립 창은 결과 창이 닫힌 뒤 뜬다)
+- 필드에도 로더가 있지만 계기가 없어 아무것도 만들지 않는다
+
+### 메모리 — 읽고 놓기
+
+- **놓아주기는 창이 정한다** — `UIPanelBase.ReleaseWhenHidden`(기본 false). 로더가 `OnHideCompletedEvent`(닫는 클립까지 끝난 뒤)에 보고 인스턴스를 `Destroy`
+- **프리팹 참조를 쥐지 않는다** — 만들 때만 읽는다. 읽어 둔 프리팹 에셋은 **씬이 바뀔 때** 유니티가 거둔다(Single 로드가 안 쓰는 에셋을 정리)
+- **닫을 때마다 `Resources.UnloadUnusedAssets`를 부르지 않는다** — 전체를 훑어 프레임이 끊긴다. 주둔지에 오래 머물며 메모리가 문제되면 그때 한가한 순간(창 없음·건설 모드 아님)에 한 번
+- 자주 여닫는 창(건설·건물·제작)은 씬 동안 둔다 — 매번 만들면 할당·GC가 더 든다. 한 번 보고 마는 창(결과)·드물게 쓰는 창(조립)은 놓는다
+- 창을 고칠 때는 `Resources/UI/Base/`의 프리팹을 연다. 새 기지 창도 같은 길 — 프리팹 이름 = 타입 이름
+- 나중에 Addressables로 옮기면 `GarrisonUILoader.Get<T>`만 바뀐다
+
+## 비용 칸 — `CostStrip` (2026-12-06)
+
+요구 자원 표기 규칙([CONVENTIONS](../CONVENTIONS.md#요구-자원은-비용-칸으로-2026-12-06)). 칸 견본 하나를 늘려 쓰고(남는 것은 끔), 칸 너비 = 아이콘 + 글 길이. 쓰는 곳: 건설 창 줄 · 제작 창 제작법 줄(대기열·출고함 줄은 비움) · 건물 창 다음 레벨 · 상호작용 안내(`PartInteractPrompt._cost`, 0.25초마다 다시 셈).
 
 ## 한글 폰트 — 정적 (2026-12-06)
 

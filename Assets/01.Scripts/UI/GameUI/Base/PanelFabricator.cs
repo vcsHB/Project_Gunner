@@ -8,7 +8,7 @@ using UnityEngine;
 ///
 /// | 구역 | 줄 | 누르면 |
 /// |---|---|---|
-/// | 제작법 | 결과 · 재료(보유/필요, 모자라면 붉게) · 시간 · 필요 레벨 | 제작을 건다 |
+/// | 제작법 | 결과 · 시간 · 필요 레벨 + 재료 칸(<see cref="CostStrip"/>) | 제작을 건다 |
 /// | 대기열 | 결과 · 진행률·남은 시간 / 대기 | 취소(재료 돌려받음) |
 /// | 출고함 | 다 만든 것 | 그 하나를 창고로. "모두 받기" 버튼 |
 ///
@@ -57,17 +57,16 @@ public class PanelFabricator : UIPanelBase
 
         if (_buttonCollectAll != null) _buttonCollectAll.onClick.AddListener(CollectAll);
 
-        Fabricator.OnOpenRequestedEvent += HandleOpenRequested;
         BaseState.OnFabricationChangedEvent += HandleChanged;
     }
 
     private void OnDestroy()
     {
-        Fabricator.OnOpenRequestedEvent -= HandleOpenRequested;
         BaseState.OnFabricationChangedEvent -= HandleChanged;
     }
 
-    private void HandleOpenRequested(Fabricator fabricator)
+    /// <summary>이 제작소로 연다. 여는 쪽은 <see cref="GarrisonUILoader"/>(제작소의 E → 처음이면 창을 만든다).</summary>
+    public void Open(Fabricator fabricator)
     {
         _fabricator = fabricator;
         _message = null;
@@ -134,10 +133,9 @@ public class PanelFabricator : UIPanelBase
             if (recipe.OutputCount > 1) _sb.Append(" ×").Append(recipe.OutputCount);
             _sb.Append("  ").Append(PanelBuild.FormatSeconds(recipe.Seconds));
             if (locked) _sb.Append("  ").Append(string.Format(Localization.Get("ui.fab.needLevel", "제작소 레벨 {0} 필요"), recipe.RequiredLevel));
-            _sb.Append('\n');
-            PanelBuild.AppendCost(_sb, recipe.Inputs, storage, _lackColor);
 
             SetRow(row, _sb.ToString(), can);
+            SetCost(row, recipe.Inputs, storage);
             row.onClick.RemoveAllListeners();
             row.onClick.AddListener(() => Enqueue(recipe));
         }
@@ -170,6 +168,7 @@ public class PanelFabricator : UIPanelBase
             _sb.Append("   <size=80%>").Append(Localization.Get("ui.fab.clickCancel", "눌러서 취소")).Append("</size>");
 
             SetRow(row, _sb.ToString(), true);
+            SetCost(row, null, null);
             row.onClick.RemoveAllListeners();
             row.onClick.AddListener(() => CancelJob(job));
         }
@@ -195,6 +194,7 @@ public class PanelFabricator : UIPanelBase
             if (stack.count > 1) _sb.Append(" ×").Append(stack.count);
 
             SetRow(row, _sb.ToString(), true);
+            SetCost(row, null, null);
 
             int index = i;
             row.onClick.RemoveAllListeners();
@@ -238,6 +238,16 @@ public class PanelFabricator : UIPanelBase
 
         text.text = label;
         text.color = interactable ? _textColor : _disabledTextColor;
+    }
+
+    // 줄 견본에 비용 칸이 있다 — 제작법 줄만 채우고 대기열·출고함 줄은 비운다.
+    private static void SetCost(UnityEngine.UI.Button row, IReadOnlyList<ItemAmount> cost, Inventory storage)
+    {
+        CostStrip strip = row.GetComponentInChildren<CostStrip>(true);
+        if (strip == null) return;
+
+        if (cost != null) strip.Set(cost, storage);
+        else strip.Clear();
     }
 
     private void EnsureRows(List<UnityEngine.UI.Button> rows, RectTransform root, int count)

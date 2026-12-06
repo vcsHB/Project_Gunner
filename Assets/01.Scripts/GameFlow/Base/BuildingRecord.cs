@@ -31,7 +31,17 @@ public sealed class BuildingRecord
     /// <summary>다 지은 레벨. 0 = 아직 처음 짓기 전(계획·공사 중).</summary>
     public int level;
 
+    /// <summary>
+    /// 내구도(정수, 2026-12-06). 최대는 지은 레벨의 값(<see cref="BuildingDataSO.Level.maxHealth"/>)을 기록에 적어 둔다 —
+    /// 기지 상태가 데이터 없이도 레벨업을 끝낼 수 있게. 레벨이 오르면 최대가 는 만큼 같이 는다. 깎는 쪽(습격)은 단계 3.
+    /// </summary>
+    public int health;
+    public int maxHealth;
+
     public BuildJobType job;
+
+    /// <summary>공사가 끝나면 될 최대 내구도(짓기·업그레이드). 계획할 때 데이터에서 적는다. 0이면 그대로.</summary>
+    public int jobMaxHealth;
 
     /// <summary>공사에 드는 실제 시간(밀리초). 계획할 때 정한다.</summary>
     public long jobMs;

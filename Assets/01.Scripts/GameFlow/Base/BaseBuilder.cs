@@ -77,7 +77,7 @@ public class BaseBuilder : MonoBehaviour
             for (int r = 0; r < State.Buildings.Count && record == null; r++)
                 if (State.Buildings[r].dataId == entry.data.Id) record = State.Buildings[r];
 
-            record ??= State.AddBuilt(entry.data.Id, Grid.FootprintAt(entry.at.position, entry.data.Size), 1);
+            record ??= State.AddBuilt(entry.data.Id, Grid.FootprintAt(entry.at.position, entry.data.Size), 1, MaxHealthOf(entry.data, 1));
             Spawn(record);
         }
     }
@@ -105,6 +105,13 @@ public class BaseBuilder : MonoBehaviour
     private void Update()
     {
         if (_dronePrefab != null && _drones.Count != State.DroneCount) SyncDrones(snap: false);
+    }
+
+    /// <summary>그 레벨의 최대 내구도. 레벨 값이 없으면 1.</summary>
+    public static int MaxHealthOf(BuildingDataSO data, int level)
+    {
+        BuildingDataSO.Level value = data != null ? data.GetLevel(level) : null;
+        return value != null ? Mathf.Max(1, value.maxHealth) : 1;
     }
 
     public BuildingDataSO FindData(int dataId)
@@ -156,6 +163,8 @@ public class BaseBuilder : MonoBehaviour
                 if (existing.dataId != data.Id) continue;
 
                 existing.level = Mathf.Max(existing.level, level);
+                existing.maxHealth = MaxHealthOf(data, existing.level);
+                existing.health = existing.maxHealth;
                 if (_spawned.TryGetValue(existing.id, out Building b)) b.Refresh();
                 return true;
             }
@@ -171,7 +180,7 @@ public class BaseBuilder : MonoBehaviour
             Vector2Int cell = origin + new Vector2Int(dx, dy);
             if (!Grid.CanPlace(cell, data.Size)) continue;
 
-            BuildingRecord record = State.AddBuilt(data.Id, cell, level);
+            BuildingRecord record = State.AddBuilt(data.Id, cell, level, MaxHealthOf(data, level));
             Spawn(record);
             return true;
         }
@@ -252,7 +261,7 @@ public class BaseBuilder : MonoBehaviour
         Pay(payer, first);
 
         // 칸은 계획 이벤트에서 Spawn이 채운다. 프리팹이 없어 Spawn이 건너뛰어도 자리는 잡히게 한 번 더.
-        BuildingRecord record = State.PlanBuild(data.Id, cell, WorldClock.SecondsToMs(first.buildSeconds));
+        BuildingRecord record = State.PlanBuild(data.Id, cell, WorldClock.SecondsToMs(first.buildSeconds), first.maxHealth);
         Grid.Fill(cell, data.Size, record.id);
 
         return record;
@@ -270,7 +279,7 @@ public class BaseBuilder : MonoBehaviour
         if (!CanAfford(payer, next)) { reason = Localization.Get("ui.base.cost", "재료가 모자랍니다"); return false; }
 
         Pay(payer, next);
-        return State.Plan(record, BuildJobType.Upgrade, WorldClock.SecondsToMs(next.buildSeconds));
+        return State.Plan(record, BuildJobType.Upgrade, WorldClock.SecondsToMs(next.buildSeconds), next.maxHealth);
     }
 
     public bool PlanDemolish(BuildingRecord record, out string reason)

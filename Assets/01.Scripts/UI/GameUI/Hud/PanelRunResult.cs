@@ -51,19 +51,16 @@ public class PanelRunResult : UIPanelBase
     private readonly Dictionary<uint, int> _counts = new();
     private readonly List<uint> _order = new();
 
-    private PlayerProfile _profile;
+    private static PlayerProfile Profile => PlayerPilot.Local != null ? PlayerPilot.Local.Profile : null;
 
     // 파괴일 때 칸에 늘어놓을 잃은 것. 판이 끝난 스택이라 아무 데도 속하지 않는다 — 보기만.
     private Inventory _lostView;
 
-    private void Start()
-    {
-        PlayerPilot pilot = PlayerPilot.Local;
-        _profile = pilot != null ? pilot.Profile : null;
+    /// <summary>보여 줄 지난 판이 있나. 여는 쪽은 <see cref="GarrisonUILoader"/>(주둔지에 들어올 때).</summary>
+    public static bool HasPending => Profile != null && Profile.LastResult != null;
 
-        if (_profile?.LastResult != null)
-            Show();
-    }
+    /// <summary>한 번 보고 마는 창 — 닫히면 없앤다.</summary>
+    public override bool ReleaseWhenHidden => true;
 
     protected override void OnShow() => Render();
 
@@ -72,7 +69,8 @@ public class PanelRunResult : UIPanelBase
         if (_grid != null) _grid.Unbind();
 
         // 한 번 봤으면 끝. 다음에 주둔지에 올 때 다시 뜨지 않는다.
-        if (_profile != null) _profile.LastResult = null;
+        PlayerProfile profile = Profile;
+        if (profile != null) profile.LastResult = null;
     }
 
     /// <summary>배경 버튼이 부른다.</summary>
@@ -85,7 +83,8 @@ public class PanelRunResult : UIPanelBase
 
     private void Render()
     {
-        RunResult result = _profile?.LastResult;
+        PlayerProfile profile = Profile;
+        RunResult result = profile != null ? profile.LastResult : null;
         if (result == null) return;
 
         if (_textTitle != null)

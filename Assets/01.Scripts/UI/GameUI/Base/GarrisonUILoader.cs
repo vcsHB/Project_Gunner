@@ -1,0 +1,134 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// 주둔지 전용 창을 <b>처음 쓸 때 만든다</b>(2026-12-06). 씬·캔버스 프리팹에 미리 두지 않는다.
+/// 프리팹은 <c>Resources/UI/Base/{타입 이름}</c>. 캔버스 프리팹(MainCanvas/GameCanvas)에 하나 — 필드에서는 계기가 없어 아무것도 만들지 않는다.
+///
+/// | 계기 | 만드는 것 | 놓아주기 |
+/// |---|---|---|
+/// | 주둔지에 들어옴 + 지난 판 결과가 있음 | <see cref="PanelRunResult"/> | 닫히면 |
+/// | 조립기 열기(E·기체 없음) | <see cref="PanelAssembly"/> | 닫혔고 탄 기체가 있으면 |
+/// | 건설 모드 처음 켜짐 | <see cref="PanelBuild"/> + <see cref="PopupBuildingInfo"/> | 씬 동안 둔다 |
+/// | 제작소 처음 E | <see cref="PanelFabricator"/> | 씬 동안 둔다 |
+///
+/// <b>메모리</b> —
+/// <list type="bullet">
+/// <item>프리팹은 만들 때만 읽고 들고 있지 않는다. 인스턴스만 쥔다</item>
+/// <item>놓아줄 창(<see cref="UIPanelBase.ReleaseWhenHidden"/>)은 닫힘이 화면까지 끝나면(<see cref="UIPanelBase.OnHideCompletedEvent"/>) 인스턴스를 없앤다</item>
+/// <item>읽어 둔 프리팹 에셋은 <b>씬이 바뀔 때</b> 유니티가 거둔다(Single 로드 = 안 쓰는 에셋 정리). 창을 닫을 때마다
+///   <c>Resources.UnloadUnusedAssets</c>를 부르지 않는다 — 전체를 훑어 끊김이 생긴다</item>
+/// <item>자주 여닫는 창은 씬 동안 둔다 — 매번 만들면 할당·GC가 더 비싸다</item>
+/// </list>
+///
+/// 창은 자기 구독을 Awake에서 한다. 만들게 한 이벤트는 이미 지나갔으므로 여기서 대신 연다.
+/// 실행 순서 -50 — 결과 화면이 주둔지 규칙(<see cref="GarrisonZone"/>.Start의 조립기 열기)보다 먼저 떠야 둘이 겹치지 않는다.
+/// 나중에 Addressables로 옮기면 <see cref="Get{T}"/>·<see cref="Release"/>만 바뀐다(핸들을 쥐고 Release).
+/// </summary>
+[DefaultExecutionOrder(-50)]
+public class GarrisonUILoader : MonoBehaviour
+{
+    public const string Folder = "UI/Base/";
+
+    [Tooltip("창을 둘 부모(GameCanvas). 비우면 이 오브젝트.")]
+    [SerializeField] private RectTransform _parent;
+
+    private readonly Dictionary<Type, UIPanelBase> _loaded = new();
+    private BuildPlacementController _controller;
+
+    // 조립기는 주둔지 규칙의 Start에서 열린다 — 그 전에 듣고 있어야 한다.
+    private void Awake()
+    {
+        Fabricator.OnOpenRequestedEvent += HandleFabricatorOpen;
+        AssemblyStation.OnOpenRequestedEvent += HandleAssemblyOpen;
+    }
+
+    private void Start()
+    {
+        _controller = BuildPlacementController.Current;
+        if (_controller != null) _controller.OnModeChangedEvent += HandleBuildMode;
+
+        if (SceneFlow.IsInGarrison && PanelRunResult.HasPending)
+        {
+            PanelRunResult result = Get<PanelRunResult>();
+            if (result != null) result.Show();
+        }
+    }
+
+    private void OnDestroy()
+    {
+        Fabricator.OnOpenRequestedEvent -= HandleFabricatorOpen;
+        AssemblyStation.OnOpenRequestedEvent -= HandleAssemblyOpen;
+        if (_controller != null) _controller.OnModeChangedEvent -= HandleBuildMode;
+
+        foreach (UIPanelBase panel in _loaded.Values)
+            if (panel != null) panel.OnHideCompletedEvent -= HandleHideCompleted;
+
+        _loaded.Clear(); // 인스턴스는 캔버스와 같이 사라진다
+    }
+
+    private void HandleFabricatorOpen(Fabricator fabricator)
+    {
+        PanelFabricator panel = Get<PanelFabricator>();
+        if (panel != null) panel.Open(fabricator);
+    }
+
+    private void HandleAssemblyOpen(AssemblyStation station)
+    {
+        PanelAssembly panel = Get<PanelAssembly>();
+        if (panel != null) panel.Open(station);
+    }
+
+    private void HandleBuildMode(bool active)
+    {
+        if (!active) return;
+
+        bool first = !IsLoaded<PanelBuild>();
+        PanelBuild build = Get<PanelBuild>();
+        Get<PopupBuildingInfo>();
+
+        // 이번 켜짐은 창이 생기기 전에 지나갔다.
+        if (first && build != null) build.Show();
+    }
+
+    public bool IsLoaded<T>() where T : UIPanelBase => _loaded.TryGetValue(typeof(T), out UIPanelBase panel) && panel != null;
+
+    /// <summary>그 창. 없으면 Resources에서 읽어 만든다. 프리팹이 없으면 null(경고).</summary>
+    public T Get<T>() where T : UIPanelBase
+    {
+        if (_loaded.TryGetValue(typeof(T), out UIPanelBase existing) && existing != null) return (T)existing;
+
+        string path = Folder + typeof(T).Name;
+        T prefab = Resources.Load<T>(path);
+        if (prefab == null)
+        {
+            Debug.LogWarning($"[GarrisonUILoader] Resources/{path} 프리팹이 없습니다.", this);
+            return null;
+        }
+
+        Transform parent = _parent != null ? _parent : transform;
+        T instance = Instantiate(prefab, parent, false);
+        instance.name = prefab.name;
+        instance.OnHideCompletedEvent += HandleHideCompleted;
+
+        _loaded[typeof(T)] = instance;
+        return instance;
+    }
+
+    /// <summary>그 창을 없앤다. 다음에 쓸 때 다시 만든다.</summary>
+    public void Release(UIPanelBase panel)
+    {
+        if (panel == null) return;
+
+        panel.OnHideCompletedEvent -= HandleHideCompleted;
+        if (_loaded.TryGetValue(panel.GetType(), out UIPanelBase current) && current == panel) _loaded.Remove(panel.GetType());
+
+        Destroy(panel.gameObject);
+    }
+
+    private void HandleHideCompleted(UIPanelBase panel)
+    {
+        if (panel != null && !panel.IsShown && panel.ReleaseWhenHidden) Release(panel);
+    }
+}

@@ -45,12 +45,10 @@ public class PanelAssembly : UIPanelBase
             _rowTemplate.gameObject.SetActive(false);
         }
 
-        AssemblyStation.OnOpenRequestedEvent += HandleOpenRequested;
     }
 
     private void OnDestroy()
     {
-        AssemblyStation.OnOpenRequestedEvent -= HandleOpenRequested;
         PlayerPilot.OnLocalMechaChangedEvent -= HandleMechaChanged;
     }
 
@@ -60,7 +58,10 @@ public class PanelAssembly : UIPanelBase
         if (mecha != null && IsShown) Hide();
     }
 
-    private void HandleOpenRequested(AssemblyStation station)
+    /// <summary>
+    /// 이 조립기로 연다. 여는 쪽은 <see cref="GarrisonUILoader"/>(조립기의 E·기체 없음 → 처음이면 창을 만든다).
+    /// </summary>
+    public void Open(AssemblyStation station)
     {
         _station = station;
 
@@ -68,6 +69,9 @@ public class PanelAssembly : UIPanelBase
         // 다른 창(결과 화면)이 떠 있으면 그게 닫힌 뒤에 뜬다(Update) — 둘이 겹치면 ESC가 엉킨다.
         else if (!UIPanelBase.HasCancelable) Show();
     }
+
+    /// <summary>탄 기체가 있을 때만 놓아준다 — 기체가 없으면 닫혀도 다시 떠야 한다(Update).</summary>
+    public override bool ReleaseWhenHidden => PlayerPilot.LocalMecha != null;
 
     protected override void OnShow()
     {

@@ -5,7 +5,7 @@ using UnityEngine;
 
 /// <summary>
 /// 건설 창 — 건설 모드(<see cref="BuildPlacementController"/>)가 켜져 있는 동안 뜬다. 지을 수 있는 건물을 줄로 늘어놓고, 누르면 고른다.
-/// 줄마다 크기·비용(창고 보유/필요)·짓는 시간. 고른 줄은 강조. 아래 줄에 드론 상태와 알릴 말.
+/// 줄마다 크기·짓는 시간 + 재료 칸(<see cref="CostStrip"/>). 고른 줄은 강조. 아래 줄에 드론 상태와 알릴 말.
 /// ESC로 닫히면 건설 모드도 꺼진다. UI 임시(2026-12-01).
 /// </summary>
 public class PanelBuild : UIPanelBase
@@ -43,10 +43,8 @@ public class PanelBuild : UIPanelBase
             if (text != null) _textColor = text.color;
             _rowTemplate.gameObject.SetActive(false);
         }
-    }
 
-    private void Start()
-    {
+        // 처음 건설 모드에 들어갈 때 만들어진다(GarrisonUILoader) — Start를 기다리지 않고 바로 듣는다.
         _controller = BuildPlacementController.Current;
         if (_controller == null) return;
 
@@ -138,6 +136,9 @@ public class PanelBuild : UIPanelBase
                 text.color = data == _controller.Selected ? _selectedTextColor : _textColor;
             }
 
+            CostStrip cost = _rows[i].GetComponentInChildren<CostStrip>(true);
+            if (cost != null) cost.Set(first != null ? first.cost : null, storage);
+
             // 모자라도 고를 수는 있다 — 놓을 때 까닭을 알린다. 미리 자리를 보고 재료를 모으러 갈 수 있게.
             _rows[i].onClick.RemoveAllListeners();
             _rows[i].onClick.AddListener(() => _controller.Select(_controller.Selected == data ? null : data));
@@ -172,8 +173,7 @@ public class PanelBuild : UIPanelBase
 
         if (level == null) return _sb.ToString();
 
-        _sb.Append("  ").Append(FormatSeconds(level.buildSeconds)).Append('\n');
-        AppendCost(_sb, level.cost, storage, _lackColor);
+        _sb.Append("  ").Append(FormatSeconds(level.buildSeconds));
 
         // 조건이 안 되면 까닭을 붙인다(조립기 Lv2 필요·이미 있음).
         BaseBuilder builder = BaseBuilder.Current;
@@ -181,32 +181,6 @@ public class PanelBuild : UIPanelBase
             _sb.Append("  <color=#").Append(ColorUtility.ToHtmlStringRGB(_lackColor)).Append('>').Append(reason).Append("</color>");
 
         return _sb.ToString();
-    }
-
-    /// <summary>"구리 3/5, 주석 2/2" — 모자란 것은 붉게. 건물 정보 창·제작 창이 같이 쓴다.</summary>
-    public static void AppendCost(StringBuilder sb, IReadOnlyList<ItemAmount> cost, Inventory storage, Color lackColor)
-    {
-        if (cost == null || cost.Count == 0)
-        {
-            sb.Append(Localization.Get("ui.build.free", "재료 없음"));
-            return;
-        }
-
-        bool first = true;
-        for (int i = 0; i < cost.Count; i++)
-        {
-            ItemAmount c = cost[i];
-            if (!c.IsValid) continue;
-
-            int have = storage != null ? storage.CountOf(c.item.Id) : 0;
-            if (!first) sb.Append(", ");
-            first = false;
-
-            bool lack = have < c.count;
-            if (lack) sb.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(lackColor)).Append('>');
-            sb.Append(c.item.DisplayName).Append(' ').Append(have).Append('/').Append(c.count);
-            if (lack) sb.Append("</color>");
-        }
     }
 
     public static string FormatSeconds(double seconds)

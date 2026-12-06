@@ -12,11 +12,17 @@ public sealed class RepairJob
 {
     public int buildingId;
 
+    /// <summary>건 사람(<see cref="PlayerProfile.Id"/>). 비용을 냈고, 중단할 수 있고, 돌려받는다.</summary>
+    public int ownerId;
+
     /// <summary>수리 중인 기체(의 코어 개체). 이 기체는 끝날 때까지 시설에 묶인다.</summary>
     public uint coreInstanceId;
 
     /// <summary>고칠 파츠 개체(코어 포함) — 걸 때 깎여 있던 것.</summary>
     public List<uint> instanceIds = new();
+
+    /// <summary>걸 때의 내구도(<see cref="instanceIds"/>와 같은 순서). 중단하면 여기서부터 진행분만 채운다.</summary>
+    public List<int> startDurability = new();
 
     /// <summary>시각은 전부 UTC 밀리초(<see cref="WorldClock"/>).</summary>
     public long durationMs;
@@ -27,6 +33,9 @@ public sealed class RepairJob
     public List<ItemStack> paid = new();
 
     public float Progress => WorldClock.Progress(startMs, endMs);
+
+    /// <summary>지금까지 흐른 시간(밀리초, 0 ~ <see cref="durationMs"/>). 정수 — 중단 계산이 쓴다.</summary>
+    public long ElapsedMs(long nowMs) => Math.Clamp(nowMs - startMs, 0L, Math.Max(0L, durationMs));
 }
 
 /// <summary>
@@ -42,6 +51,9 @@ public sealed class RepairQuote
 
     public List<uint> InstanceIds { get; } = new();
 
+    /// <summary>견적을 낸 때의 내구도(<see cref="InstanceIds"/>와 같은 순서).</summary>
+    public List<int> Durability { get; } = new();
+
     /// <summary>재료별로 합친 비용.</summary>
     public List<ItemStack> Cost { get; } = new();
 
@@ -54,6 +66,7 @@ public sealed class RepairQuote
     {
         CoreInstanceId = 0;
         InstanceIds.Clear();
+        Durability.Clear();
         Cost.Clear();
         LostTotal = 0;
     }
@@ -77,6 +90,7 @@ public sealed class RepairQuote
             if (lost <= 0) continue;
 
             InstanceIds.Add(stack.instanceId);
+            Durability.Add(instance.Durability);
             LostTotal += lost;
 
             IReadOnlyList<ItemAmount> composition = instance.Data.Composition;

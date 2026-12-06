@@ -214,7 +214,7 @@ public class MechaPartHealth : MonoBehaviour, IAgentComponent
     }
 
     /// <summary>
-    /// 개체 내구도를 밖에서 바꿨다(수리 시설 — <see cref="BaseState.OnRepairFinishedEvent"/>) — 부위 체력과 코어 체력을 다시 읽는다.
+    /// 개체 내구도를 밖에서 바꿨다(수리 시설 — <see cref="BaseState.OnRepairEndedEvent"/>) — 부위 체력과 코어 체력을 다시 읽는다.
     /// </summary>
     public void ReloadDurability()
     {

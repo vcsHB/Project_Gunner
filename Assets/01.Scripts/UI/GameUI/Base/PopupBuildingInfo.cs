@@ -2,18 +2,42 @@ using System.Text;
 using TMPro;
 using UnityEngine;
 
+
 /// <summary>
-/// 건설 모드에서 고른 건물의 창 — 이름·레벨·공사 상태(진행률·남은 시간), 다음 레벨 비용, 업그레이드·철거·계획 취소.
-/// 모두 계획이라 드론이 와서 한다(<see cref="BaseBuilder"/>). 고른 건물이 없어지거나 건설 모드가 꺼지면 닫힌다. UI 임시(2026-12-01).
+/// 건설 모드에서 고른 건물의 창(UI 임시, 2026-12-01 → 12-06 정리).
+///
+/// | 구역 | 내용 |
+/// |---|---|
+/// | 머리 | 이름 · 레벨 |
+/// | 내구도 | 막대 + 현재/최대(정수). 짓는 중이면 "건설 중" |
+/// | 공사 | 하는 중(진행률·남은 시간) / 드론 기다림 / 없음 |
+/// | 시설 | 건물 기능별 상태 — 수리 시설(수리 중인 기체·진행률·남은 시간·건 사람), 제작소(대기열·출고함) |
+/// | 다음 레벨 | 시간 + 재료 칸(<see cref="CostStrip"/>) |
+/// | 버튼 | 업그레이드 · 철거 · 계획 취소 · 수리 중단(건 사람만) |
+///
+/// 계획은 드론이 와서 한다(<see cref="BaseBuilder"/>). 고른 건물이 없어지거나 건설 모드가 꺼지면 닫힌다.
+/// 처음 쓸 때 만들어진다(<see cref="GarrisonUILoader"/>) — 구독은 Awake에서.
 /// </summary>
 public class PopupBuildingInfo : UIPanelBase
 {
     [SerializeField] private TextMeshProUGUI _textTitle;
     [SerializeField] private TextMeshProUGUI _textBody;
 
+    [Header("내구도")]
+    [SerializeField] private SimpleGauge _healthGauge;
+
+    [Tooltip("\"현재 / 최대\". 짓는 중이면 \"건설 중\".")]
+    [SerializeField] private TextMeshProUGUI _textHealth;
+
+    [Header("다음 레벨")]
+    [SerializeField] private TextMeshProUGUI _textNext;
+    [SerializeField] private CostStrip _nextCost;
+
+    [Header("버튼")]
     [SerializeField] private UnityEngine.UI.Button _buttonUpgrade;
     [SerializeField] private UnityEngine.UI.Button _buttonDemolish;
     [SerializeField] private UnityEngine.UI.Button _buttonCancel;
+    [SerializeField] private UnityEngine.UI.Button _buttonStopRepair;
 
     [SerializeField] private Color _lackColor = new(1f, 0.45f, 0.4f, 1f);
 
@@ -22,14 +46,17 @@ public class PopupBuildingInfo : UIPanelBase
     private BuildingRecord _record;
     private string _message;
 
-    private void Start()
+    protected override void Awake()
     {
+        base.Awake();
+
         _controller = BuildPlacementController.Current;
         if (_controller != null) _controller.OnRecordSelectedEvent += HandleSelected;
 
         if (_buttonUpgrade != null) _buttonUpgrade.onClick.AddListener(Upgrade);
         if (_buttonDemolish != null) _buttonDemolish.onClick.AddListener(Demolish);
         if (_buttonCancel != null) _buttonCancel.onClick.AddListener(CancelPlan);
+        if (_buttonStopRepair != null) _buttonStopRepair.onClick.AddListener(StopRepair);
     }
 
     private void OnDestroy()
@@ -70,8 +97,48 @@ public class PopupBuildingInfo : UIPanelBase
 
         if (_textTitle != null) _textTitle.text = $"{data.DisplayName}  Lv{_record.level}";
 
-        _sb.Clear();
+        RenderHealth();
 
+        _sb.Clear();
+        AppendJob();
+        AppendFacility(builder);
+
+        if (!string.IsNullOrEmpty(_message))
+            _sb.Append("\n<color=#").Append(ColorUtility.ToHtmlStringRGB(_lackColor)).Append('>').Append(_message).Append("</color>");
+
+        if (_textBody != null) _textBody.text = _sb.ToString();
+
+        BuildingDataSO.Level next = data.GetLevel(_record.level + 1);
+        RenderNext(next);
+
+        RepairJob repair = BaseState.Current.FindRepair(_record.id);
+
+        if (_buttonUpgrade != null) _buttonUpgrade.interactable = !_record.HasJob && _record.IsOperational && next != null;
+        if (_buttonDemolish != null) _buttonDemolish.interactable = !_record.HasJob && data.Removable && repair == null;
+        if (_buttonCancel != null) _buttonCancel.interactable = _record.HasJob;
+        if (_buttonStopRepair != null)
+        {
+            _buttonStopRepair.gameObject.SetActive(repair != null);
+            _buttonStopRepair.interactable = repair != null && PlayerPilot.Local != null && PlayerPilot.Local.Profile.Id == repair.ownerId;
+        }
+    }
+
+    private void RenderHealth()
+    {
+        bool built = _record.maxHealth > 0;
+
+        if (_healthGauge != null) _healthGauge.UpdateProgress(built ? _record.health : 0, Mathf.Max(1, _record.maxHealth));
+
+        if (_textHealth != null)
+        {
+            _textHealth.text = built
+                ? $"{_record.health} / {_record.maxHealth}"
+                : Localization.Get("ui.build.underConstruction", "건설 중");
+        }
+    }
+
+    private void AppendJob()
+    {
         if (_record.IsWorking)
             _sb.Append(JobName(_record.job)).Append("  ").Append((_record.Progress * 100f).ToString("0")).Append("%  · ")
                .Append(PanelBuild.FormatSeconds(WorldClock.RemainingSeconds(_record.jobEndMs))).Append(' ').Append(Localization.Get("ui.build.left", "남음"));
@@ -79,27 +146,53 @@ public class PopupBuildingInfo : UIPanelBase
             _sb.Append(JobName(_record.job)).Append(" — ").Append(Localization.Get("ui.build.waitDrone", "드론을 기다리는 중"));
         else
             _sb.Append(Localization.Get("ui.build.idle", "공사 없음"));
+    }
 
-        BuildingDataSO.Level next = data.GetLevel(_record.level + 1);
-        _sb.Append("\n\n");
-        if (next != null && _record.IsOperational)
+    // 건물 기능별 상태. 기능이 늘면 여기에 줄을 더한다.
+    private void AppendFacility(BaseBuilder builder)
+    {
+        RepairJob repair = BaseState.Current.FindRepair(_record.id);
+        if (repair != null)
         {
-            _sb.Append(Localization.Get("ui.build.nextLevel", "다음 레벨")).Append(" (").Append(PanelBuild.FormatSeconds(next.buildSeconds)).Append("): ");
-            PanelBuild.AppendCost(_sb, next.cost, Storage, _lackColor);
+            _sb.Append("\n\n").Append(Localization.Get("ui.repair.title", "수리 중")).Append("  ")
+               .Append((repair.Progress * 100f).ToString("0")).Append("%  · ")
+               .Append(PanelBuild.FormatSeconds(WorldClock.RemainingSeconds(repair.endMs))).Append(' ').Append(Localization.Get("ui.build.left", "남음"))
+               .Append('\n').Append(Localization.Get("ui.repair.parts", "고치는 파츠")).Append(' ').Append(repair.instanceIds.Count);
+
+            if (PlayerPilot.Local != null && PlayerPilot.Local.Profile.Id != repair.ownerId)
+                _sb.Append("  ·  ").Append(Localization.Get("ui.repair.otherOwner", "다른 플레이어의 기체"));
         }
-        else if (next == null)
+        else if (builder.Find(_record) is Building building && building.GetComponent<RepairBay>() != null && _record.IsOperational)
         {
-            _sb.Append(Localization.Get("ui.base.maxlevel", "최고 레벨입니다"));
+            _sb.Append("\n\n").Append(Localization.Get("ui.repair.idle", "비어 있음 — 깎인 기체로 다가와 E"));
         }
 
-        if (!string.IsNullOrEmpty(_message))
-            _sb.Append("\n<color=#").Append(ColorUtility.ToHtmlStringRGB(_lackColor)).Append('>').Append(_message).Append("</color>");
+        FabricatorState fab = BaseState.Current.FindFabricator(_record.id);
+        if (fab != null)
+        {
+            _sb.Append("\n\n").Append(Localization.Get("ui.fab.queue", "대기열")).Append(' ').Append(fab.Queue.Count)
+               .Append(" (").Append(Localization.Get("ui.fab.slots", "동시 제작")).Append(' ').Append(fab.WorkingCount).Append('/').Append(fab.Slots).Append(")  ·  ")
+               .Append(Localization.Get("ui.fab.output", "출고함")).Append(' ').Append(fab.Output.Count);
+        }
+    }
 
-        if (_textBody != null) _textBody.text = _sb.ToString();
+    private void RenderNext(BuildingDataSO.Level next)
+    {
+        bool show = next != null && _record.IsOperational;
 
-        if (_buttonUpgrade != null) _buttonUpgrade.interactable = !_record.HasJob && _record.IsOperational && next != null;
-        if (_buttonDemolish != null) _buttonDemolish.interactable = !_record.HasJob && data.Removable;
-        if (_buttonCancel != null) _buttonCancel.interactable = _record.HasJob;
+        if (_textNext != null)
+        {
+            _textNext.text = next == null
+                ? Localization.Get("ui.base.maxlevel", "최고 레벨입니다")
+                : show
+                    ? $"{Localization.Get("ui.build.nextLevel", "다음 레벨")}  {PanelBuild.FormatSeconds(next.buildSeconds)}  ·  {Localization.Get("ui.build.health", "내구도")} {next.maxHealth}"
+                    : "";
+        }
+
+        if (_nextCost == null) return;
+
+        if (show) _nextCost.Set(next.cost, Storage);
+        else _nextCost.Clear();
     }
 
     private static string JobName(BuildJobType job) => job switch
@@ -129,5 +222,15 @@ public class PopupBuildingInfo : UIPanelBase
         BaseBuilder builder = BaseBuilder.Current;
         if (builder != null) builder.CancelPlan(_record, Storage);
         _message = null;
+    }
+
+    private void StopRepair()
+    {
+        BaseBuilder builder = BaseBuilder.Current;
+        Building building = builder != null ? builder.Find(_record) : null;
+        RepairBay bay = building != null ? building.GetComponent<RepairBay>() : null;
+
+        if (bay == null) { _message = Localization.Get("ui.repair.none", "수리 중이 아닙니다"); return; }
+        _message = bay.Cancel(PlayerPilot.Local, out string reason) ? null : reason;
     }
 }

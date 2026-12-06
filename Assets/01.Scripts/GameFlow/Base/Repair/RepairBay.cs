@@ -1,4 +1,4 @@
-using System.Text;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -10,13 +10,15 @@ using UnityEngine;
 /// | 수리 중인 기체에 타고 있음 | 내린다 — 조립기에서 다른 기체로 갈아탄다(권장) |
 ///
 /// <b>수리 중인 기체는 시설에 묶인다</b> — 자리(<see cref="_dock"/>)로 끌려가 움직이지 못하고(<see cref="PlayerMoveController.Hold"/>),
-/// 장비도 잠긴다(<see cref="GarrisonZone.ApplyEquipmentRules"/>). 끝나면 풀린다. 취소는 없다(2026-12-06).
+/// 장비도 잠긴다(<see cref="GarrisonZone.ApplyEquipmentRules"/>). 끝나면 풀린다.
+/// <b>중단</b>은 건물 창(<see cref="PopupBuildingInfo"/>)에서 건 사람만 — 흐른 만큼 채우고 남은 비율의 재료를 돌려받는다(<see cref="Cancel"/>).
+/// 비용은 안내 문구 아래 비용 칸으로 보인다(<see cref="IInteractCost"/>).
 ///
 /// 시간과 결과는 기지 상태(<see cref="BaseState.StartRepair"/>)에 있다 — 다른 기체로 출격해도 끝난다. 이건 창구와 묶기다.
 /// 기체는 코어 개체 번호로 찾는다 — 격납에서 다시 선 기체도 수리 중이면 다시 묶는다. 연출(드론·빔)은 <see cref="RepairDrone"/>.
 /// </summary>
 [RequireComponent(typeof(Building))]
-public class RepairBay : MonoBehaviour, IInteractable
+public class RepairBay : MonoBehaviour, IInteractable, IInteractCost
 {
     [Tooltip("수리받는 기체가 서는 자리. 상호작용 거리도 여기서 잰다. 비우면 건물 가운데.")]
     [SerializeField] private Transform _dock;
@@ -43,7 +45,7 @@ public class RepairBay : MonoBehaviour, IInteractable
     private Player _quoteFor;
     private float _quoteTime = float.NegativeInfinity;
 
-    private readonly StringBuilder _label = new();
+    private static readonly List<ItemStack> s_empty = new();
 
     public Building Building => _building;
 
@@ -76,14 +78,14 @@ public class RepairBay : MonoBehaviour, IInteractable
     {
         InteractableRegistry.Register(this);
         BaseState.OnRepairStartedEvent += HandleRepairStarted;
-        BaseState.OnRepairFinishedEvent += HandleRepairFinished;
+        BaseState.OnRepairEndedEvent += HandleRepairEnded;
     }
 
     private void OnDisable()
     {
         InteractableRegistry.Unregister(this);
         BaseState.OnRepairStartedEvent -= HandleRepairStarted;
-        BaseState.OnRepairFinishedEvent -= HandleRepairFinished;
+        BaseState.OnRepairEndedEvent -= HandleRepairEnded;
         ReleaseHeld();
     }
 
@@ -128,28 +130,15 @@ public class RepairBay : MonoBehaviour, IInteractable
 
             RepairQuote quote = QuoteFor(mecha);
             Inventory payer = mecha != null && mecha.Pilot != null ? mecha.Pilot.Profile.Storage : null;
-            bool affordable = quote.CanPay(payer);
 
-            _label.Clear();
-            _label.Append(affordable
+            return quote.CanPay(payer)
                 ? Localization.Format("ui.repair.start", "수리 ({0}초)", SecondsOf(quote))
-                : Localization.Get("ui.repair.cost", "재료가 모자랍니다"));
-
-            for (int i = 0; i < quote.Cost.Count; i++)
-            {
-                ItemStack cost = quote.Cost[i];
-                ItemDataSO data = ItemDatabaseSO.Instance != null ? ItemDatabaseSO.Instance.Get(cost.itemId) : null;
-                int have = payer != null ? payer.CountOf(cost.itemId) : 0;
-
-                _label.Append(i == 0 ? "\n" : " · ")
-                      .Append(data != null ? data.DisplayName : cost.itemId.ToString()).Append(' ').Append(cost.count);
-
-                if (have < cost.count) _label.Append(" (").Append(have).Append(')');
-            }
-
-            return _label.ToString();
+                : Localization.Get("ui.repair.cost", "재료가 모자랍니다");
         }
     }
+
+    /// <summary>안내 문구 아래 비용 칸. 수리 중이면 없다.</summary>
+    public IReadOnlyList<ItemStack> InteractCost => Job == null ? QuoteFor(PlayerPilot.LocalMecha).Cost : s_empty;
 
     #endregion
 
@@ -166,10 +155,12 @@ public class RepairBay : MonoBehaviour, IInteractable
         RepairJob job = new()
         {
             buildingId = _building.Record.id,
+            ownerId = mecha.Pilot != null ? mecha.Pilot.Profile.Id : 0,
             coreInstanceId = quote.CoreInstanceId,
             durationMs = DurationMsOf(quote),
         };
         job.instanceIds.AddRange(quote.InstanceIds);
+        job.startDurability.AddRange(quote.Durability);
 
         for (int i = 0; i < quote.Cost.Count; i++)
         {
@@ -187,6 +178,29 @@ public class RepairBay : MonoBehaviour, IInteractable
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// 수리를 중단한다 — 건 사람만. 흐른 만큼 채우고 남은 비율의 재료를 그 사람 창고로(차면 시설 앞에 떨어뜨린다).
+    /// </summary>
+    public bool Cancel(PlayerPilot by, out string reason)
+    {
+        reason = null;
+        RepairJob job = Job;
+
+        if (job == null) { reason = Localization.Get("ui.repair.none", "수리 중이 아닙니다"); return false; }
+        if (by == null || by.Profile.Id != job.ownerId) { reason = Localization.Get("ui.repair.notOwner", "건 사람만 중단할 수 있습니다"); return false; }
+
+        List<ItemStack> refund = new();
+        BaseState.Current.CancelRepair(job.buildingId, refund);
+
+        for (int i = 0; i < refund.Count; i++)
+        {
+            int left = by.Profile.Storage.Add(refund[i].itemId, refund[i].count);
+            if (left > 0) WorldItemSpawner.Spawn(new ItemStack(refund[i].itemId, left), DockPosition);
+        }
+
+        return true;
     }
 
     private RepairQuote QuoteFor(Player mecha, bool force = false)
@@ -250,7 +264,7 @@ public class RepairBay : MonoBehaviour, IInteractable
         if (found != null) Hold(found);
     }
 
-    private void HandleRepairFinished(RepairJob job)
+    private void HandleRepairEnded(RepairJob job, bool completed)
     {
         if (!IsMine(job)) return;
 

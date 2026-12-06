@@ -141,7 +141,7 @@ UI는 적재함을 직접 부르지 않고 적재함도 UI를 부르지 않습�
 | **파괴** | `RunController` — 부서지고 3초(사망 연출) 뒤 | 잃는다. **안전 슬롯은 창고로** | 잃은 것(파츠·적재함) + 창고로 옮긴 것 |
 
 - 결과는 떠나는 순간 `PlayerPilot.LeaveScene(carry, recordResult)`가 `Profile.LastResult`(`RunResult`)에 적는다 — 필드 → 주둔지 이동일 때만(`SceneFlow`가 판단). 스택을 복사한 표시용이다
-- 주둔지의 `PanelRunResult`(GameCanvas 맨 위)가 `Start`에서 보고 뜬다. 클릭·ESC로 닫으면 결과를 비운다. 게임플레이 입력을 막는다
+- 주둔지에 들어오면 `GarrisonUILoader`가 결과가 있을 때만 `PanelRunResult`를 만들어 띄운다([ui](ui.md#주둔지-창은-처음-쓸-때-만든다--garrisonuiloader-2026-12-06)). 클릭·ESC로 닫으면 결과를 비우고 창도 없앤다. 게임플레이 입력을 막는다
 - HUD `PartExtractionStatus`(필드 GameCanvas 위쪽) — 안이면 "탈출 중 N% — M초", 나갔으면 "탈출 중단 N%"
 - `RunController._returnToGarrisonOnDeath` 끄면 예전처럼 필드 새 판(필드 씬만 시험할 때). 주둔지 씬이 빌드에 없어도 새 판
 - 지점은 지금 이 화면의 기체 하나만 본다. 파티 탈출은 멀티 때

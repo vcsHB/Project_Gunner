@@ -18,6 +18,9 @@ public class BuildingDataSO : ScriptableObject
 
         [Tooltip("짓는 데 드는 실제 시간(초). 게임을 꺼도 흐른다.")]
         [Min(0f)] public float buildSeconds = 10f;
+
+        [Tooltip("이 레벨의 최대 내구도(정수). 습격·방어(단계 3)에서 깎인다.")]
+        [Min(1)] public int maxHealth = 500;
     }
 
     [Tooltip("재사용 금지. 1부터.")]

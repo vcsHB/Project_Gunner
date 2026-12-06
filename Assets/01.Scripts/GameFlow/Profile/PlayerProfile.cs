@@ -18,6 +18,15 @@ public class PlayerProfile
     /// <summary>창고 칸 수. 확장은 나중에 정한다(2026-11-27).</summary>
     public const int StorageCapacity = 60;
 
+    /// <summary>1인 플레이의 플레이어 번호. 멀티(M8)에서는 세션이 정한다.</summary>
+    public const int LocalId = 1;
+
+    /// <summary>
+    /// 플레이어 번호 — 기지 것에 "누구 것"을 적을 때(수리 기록의 주인 등, 2026-12-06). 0은 주인 없음.
+    /// 저장·동기화되는 값이라 정수다.
+    /// </summary>
+    public int Id { get; set; } = LocalId;
+
     public Inventory Storage { get; } = new(StorageCapacity);
 
     public List<MechaRecord> Hangar { get; } = new();

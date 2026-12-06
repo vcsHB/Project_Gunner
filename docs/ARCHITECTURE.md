@@ -20,7 +20,7 @@
 | [arch/sandbox.md](arch/sandbox.md) | 도구(`ToolDataSO`·`ToolHandAction` — 무기와 판정 분리) · 자원 블록(`ResourceNode`, 잔해) · 자원 6종 · 흩어 놓기(`ResourceFieldGenerator`, 시드·주둔지 저장) | 드릴, 채굴, 자원 배치 |
 | [arch/base.md](arch/base.md) | 절대 시각(`WorldClock` — 꺼도 흐름, 끝 시각을 데이터에) · 기지 상태(`BaseState` — 공유, 건설 타이머) · 격자(`BuildGrid` — 칸당 int) · 건물(`BuildingDataSO`·`Building`·`BaseBuilder`) · 파츠 제작소 · 수리 시설(`RepairBay`) | 실제 시간 타이머, 건물 배치, 기지 저장 |
 | [arch/rendering.md](arch/rendering.md) | 두께 셰이더(`Gunner/CommonUnit` — 정점 늘리기 + 거슬러 읽기, 머티리얼별 두께, Full Rect·`SpriteExtrusion` 조건) | 스프라이트 입체감, 유닛 셰이더, 새 스프라이트 임포트 |
-| [arch/ui.md](arch/ui.md) | 강조(`Highlight` — 찍기·관측, `HighlighterBase`·`YellowDot`) · 결과 화면(`PanelRunResult`, 읽기 전용 칸·붉은 덮개) · 애니메이션(`UIAnimationPlayer` — 레거시 Animation, 멈춤에도 돎) | 새것 점·배지, 결과 화면, UI 애니메이션 |
+| [arch/ui.md](arch/ui.md) | 강조(`Highlight` — 찍기·관측, `HighlighterBase`·`YellowDot`) · 결과 화면(`PanelRunResult`, 읽기 전용 칸·붉은 덮개) · 애니메이션(`UIAnimationPlayer` — 레거시 Animation, 멈춤에도 돎) · 주둔지 창 지연 생성·놓기(`GarrisonUILoader`) · 비용 칸(`CostStrip`) | 새것 점·배지, 결과 화면, UI 애니메이션 |
 
 ## 파일 사이의 연결
 
