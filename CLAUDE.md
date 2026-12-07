@@ -6,17 +6,17 @@
 
 | 문서 | 내용 | 언제 읽나 |
 |---|---|---|
-| [docs/PLAN.md](docs/PLAN.md) | **다음 계획** — M5 이후를 큰 단계 6개로(완료 장면·정해야 하는 것) | 다음 할 일을 고를 때 **먼저** |
-| [docs/MILESTONE.md](docs/MILESTONE.md) | 무엇을 언제 만들지 | 다음 할 일을 고를 때 |
-| [docs/STATUS.md](docs/STATUS.md) | 시스템별 개발 현황 | 작업 시작 전 — **건드릴 시스템의 표만** (`## ` 제목으로 찾기) |
-| [docs/BACKLOG.md](docs/BACKLOG.md) | 미뤄둔 작업과 그 이유 | 뭘 할지 고를 때 |
+| [docs/PLAN.md](docs/PLAN.md) | **다음 계획** — 큰 단계 6개(완료 장면·정해야 하는 것). 맨 끝 "바로 다음" | 다음 할 일을 고를 때 **먼저** |
+| [docs/STATUS.md](docs/STATUS.md) | 시스템별 개발 현황 | 작업 시작 전 — **건드릴 시스템의 절만** (기지는 `## 기지`) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 목차 + 파일 사이 연결. 본문은 `docs/arch/*.md` | 기존 시스템을 건드릴 때 — **목차를 보고 해당 파일만** |
-| [docs/CONVENTIONS.md](docs/CONVENTIONS.md) | 네이밍, 코드 스타일, 반복 패턴 | 코드를 쓸 때 |
+| [docs/CONVENTIONS.md](docs/CONVENTIONS.md) | 네이밍, 코드 스타일, 반복 패턴, UI 표기 규칙 | 코드·UI를 쓸 때 |
 | [docs/RULES.md](docs/RULES.md) | 어기면 나중에 비싸지는 제약 | 아래 "핵심 규칙"에 걸리는 작업일 때 해당 절만 |
-| [docs/INCIDENTS.md](docs/INCIDENTS.md) | 실제로 겪은 함정과 결론 | 비슷한 걸 만들 때 |
+| [docs/INCIDENTS.md](docs/INCIDENTS.md) | 실제로 겪은 함정과 결론 (큼) | 비슷한 걸 만들 때 — `^## ` 제목을 Grep해서 **해당 절만** |
+| [docs/BACKLOG.md](docs/BACKLOG.md) | 미뤄둔 작업과 그 이유 | 뭘 할지 고를 때 |
+| [docs/MILESTONE.md](docs/MILESTONE.md) | 마일스톤별 결정과 근거 (가장 큼) | **결정 이유를 찾을 때만** — 통째로 읽지 않는다 |
 | [docs/PIVOT.md](docs/PIVOT.md) | 메카 전환 기록 — 용어, 남은 2항목 | 용어가 헷갈리거나 전환 이력이 필요할 때 |
 
-새 시스템을 만들면 STATUS와 ARCHITECTURE(해당 `arch/` 파일 + 목차 표)를, 함정에 빠졌다 나오면 INCIDENTS를 갱신할 것.
+새 시스템을 만들면 STATUS와 ARCHITECTURE(해당 `arch/` 파일 + 목차 표)를, 함정에 빠졌다 나오면 INCIDENTS를 갱신할 것. 문서는 **지금 상태**를 적는다 — 끝난 일의 경과는 줄이고, 해결된 항목은 취소선으로 남기지 말고 지운다(근거가 필요하면 한 줄).
 
 ### 핵심 규칙
 
@@ -29,7 +29,7 @@
 - **조립** — 소켓은 프리팹 Transform으로. +X 보정은 `PartView` 루트에서 한 번. 스탯 적용 경로는 하나. 루트 Animator로 파츠 경로 애니메이트 금지.
 - **물리** — 캐스터에 LayerMask 직접 금지(`TargetType` + `TargetLayerTableSO`). 레이어 변경은 충돌 매트릭스에도 걸린다.
 
-**메카 전환은 끝났고(M0), 적도 살아 움직입니다(M1).** 코드는 메카 기준입니다 — 핫바·재장전·소모품·정조준은 없습니다. 한 판이 끝나고 다시 시작됩니다(M2, 맵만 남음). 지금은 [MILESTONE.md](docs/MILESTONE.md)의 **M3 손맛**과 **M4 적의 종류**(단일 기체·터렛·드론·부표·미사일·보스)이고, 맵은 그 뒤, 다음 대주제는 **M5 판 밖**(로비·퀘스트·진행 흐름)입니다.
+**코드는 메카 기준입니다** — 핫바·재장전·소모품·정조준은 없습니다. 한 바퀴(주둔지 → 출격 → 필드 → 탈출/파괴 → 결과)가 돕니다. **지금은 [PLAN.md](docs/PLAN.md) 단계 1 — 주둔지 경제**(채굴기·벨트·건설 UI)입니다. 맵은 맨 마지막입니다.
 
 ## 기획 방향
 
@@ -76,35 +76,37 @@ SO `.asset`은 막지 않았습니다. 데이터 값을 볼 때는 읽어도 됩
 
 ### MCP(MCP for Unity) 사용 규칙
 
-> 2026-11-15에 `CoderGamester/mcp-unity` → `CoplayDev/unity-mcp`로 바꿨습니다.
-> 바꾼 이유: 프리팹·SO를 못 고치고, 오브젝트 참조를 못 넣고, 컴포넌트 하나만 읽을 수 없어서
-> 매번 일회성 에디터 스크립트를 만들어야 했습니다. ([INCIDENTS.md](docs/INCIDENTS.md))
+**읽기는 좁게.** 컴포넌트 하나는 `mcpforunity://scene/gameobject/{id}/component/{name}` 리소스로. GameObject 전체 덤프는 수천 토큰이라 쓰지 않는다. 프리팹 구조는 `execute_code`로 필요한 필드만 찍는다(이름·RectTransform·컴포넌트 이름, 깊이 제한).
 
-**읽기는 좁게.** 컴포넌트 하나는 `mcpforunity://scene/gameobject/{id}/component/{name}` 리소스로 읽습니다.
-GameObject 전체 덤프는 한 번에 수천 토큰이라 구조만 볼 때도 쓰지 않습니다.
-
-**참조를 넣을 수 있습니다.** `{"guid": "..."}` / `{"path": "Assets/..."}` / `{"instanceID": 123}`.
-스프라이트 서브에셋은 `{"guid": "...", "spriteName": "..."}`. **이제 배선 때문에 에디터 스크립트를 쓰지 마세요.**
+**참조를 넣을 수 있다** — `{"guid": "..."}` / `{"path": "Assets/..."}` / `{"instanceID": 123}`, 스프라이트 서브에셋 `{"guid": "...", "spriteName": "..."}`. 배선 때문에 에디터 스크립트를 쓰지 않는다.
 
 | 하려는 일 | 도구 |
 |---|---|
-| 프리팹 수정 (에디터에 안 열고) | `manage_prefabs` `action=modify_contents` + `component_properties` |
-| 씬 오브젝트의 컴포넌트 | `manage_components` (`add` / `remove` / `set_property`) |
-| SO 에셋 값 | `manage_scriptable_object` — **YAML 직접 편집 금지** |
-| 한 번만 돌릴 에디터 코드 | `execute_code` — 파일을 만들지 않는다. **C# 6(CodeDom)** 이라 로컬 함수 대신 `System.Action` 람다, `Object` 대신 `UnityEngine.Object` |
+| 프리팹 수정 | `manage_prefabs` `modify_contents`. 자식을 여럿 만들고 배선까지 하면 `execute_code`에서 `PrefabUtility.LoadPrefabContents` → `SaveAsPrefabAsset` 한 번이 싸다 |
+| 씬 오브젝트의 컴포넌트 | `manage_components` |
+| SO 에셋 값 | `manage_scriptable_object` 또는 `execute_code`의 `SerializedObject` — **YAML 직접 편집 금지** |
+| 한 번만 돌릴 에디터 코드 | `execute_code` — 파일을 만들지 않는다(일회성 에디터 스크립트 금지) |
 | 콘솔 | `read_console` (`error`, 스택트레이스는 필요할 때만) |
-| 플레이 모드 | `manage_editor` |
-| 여러 수정 | `batch_execute` |
+| 플레이 모드 | `manage_editor` (`play`/`stop`) — 스크립트를 고쳤으면 **stop → `refresh_unity compile=request` → play** |
 
-**일회성 에디터 스크립트를 만들지 마세요.** `execute_code`가 메모리에서 컴파일합니다 —
-파일 생성 → Refresh → 재컴파일 2회 → 실행 → 삭제의 왕복이 전부 없어집니다.
+**`execute_code`(CodeDom = C# 6) 함정** — 한 번에 맞히면 왕복이 준다.
+- 로컬 함수 ✗ → `System.Action`/`Func` 람다, `default` 리터럴 ✗ → `Vector2Int.zero` 등, `is var`·튜플 ✗
+- `while (true)` 는 안전 검사에 막힌다 → `for (int g = 0; g < N; g++)`
+- `Object` → `UnityEngine.Object`, LINQ와 이름이 겹치는 멤버(`Count` 등)는 프로젝트 쪽 이름(`CountOf`)으로
+- private 멤버는 `System.Reflection.BindingFlags.NonPublic | Instance`
+- `AssetDatabase.DeleteAsset`은 막힌다 → `manage_asset delete`
 
-**플레이 모드 검증** — 에디터가 비활성이면 플레이 모드가 멈춥니다. 값이 두 번 연속 똑같으면
-로직을 의심하기 전에 시간이 흐르는지 확인하세요. ([INCIDENTS.md](docs/INCIDENTS.md))
+**스크린샷** — `manage_camera screenshot`에 `output_folder: "Temp/Shots"`(Assets에 떨어지면 에셋이 된다), `max_resolution` 960~1280. 끝나면 폴더를 지운다. 이미지 한 장이 수천 토큰이라 **값으로 확인할 수 있으면 값으로** 하고 화면은 마지막에 한 번.
 
-**컴파일 확인** — 에디터가 열려 있으면 MCP로, 닫혀 있으면 위 `dotnet build ... -clp:ErrorsOnly`.
+**플레이 모드 검증** — 에디터가 비활성이면 프레임이 멈춘다(Update가 안 돈다). 값이 두 번 연속 같으면 로직보다 시간을 먼저 의심하고, 필요하면 `Update`를 리플렉션으로 직접 부른다.
 
-원인을 모르는 버그를 추적할 때는 좁은 조회를 여러 번 하는 것보다 한 번 넓게 보는 게 쌀 수 있습니다.
+**컴파일 확인** — 에디터가 열려 있으면 `refresh_unity` + `read_console`, 닫혀 있으면 위 `dotnet build`.
+
+### 파일 편집
+
+- 백슬래시(`\n` 등)가 들어가는 수정은 **Edit 도구로.** Bash로 넘긴 스크립트에서는 `\\`가 한 단계 풀려 `\n`이 진짜 줄바꿈이 된다(따옴표 heredoc이어도). 여러 번 겪었다
+- 같은 패턴을 여러 파일에 바꿀 때만 스크립트를 쓴다
+- 프로젝트에 `Button` 클래스(`UI/Button.cs`)가 있다 — UI 버튼은 `UnityEngine.UI.Button`으로 풀어 쓴다
 
 ## 폴더
 
@@ -122,11 +124,12 @@ Assets/
 │   │   ├── Projectile/      투사체
 │   │   └── Unit/
 │   ├── Core/                Singleton, ObjectPool, Attributes, Random
-│   ├── Effect/  GameFlow/(한 판: 죽음·새 판)  ItemDataSystem/  Map/  Sound/
-│   └── UI/                  CanvasCore/, Inventory/
+│   ├── Effect/  ItemDataSystem/  Map/  Sound/
+│   ├── GameFlow/            한 판(죽음·새 판), Base/(주둔지: 상태·건설·시설·Mining/·Logistics/), Resource/
+│   └── UI/                  CanvasCore/, Common/(토스트·도감·비용 칸), GameUI/
 ├── 02.Sprites/  03.Prefabs/  04.Animations/  05.Materials/
 ├── 08.SO/                   Items/, Pool/
-├── Resources/               전역 조회가 필요한 SO만
+├── Resources/               전역 조회 SO + 지연 생성 UI(UI/Base/, UI/Common/)
 └── 99.Settings/             InputSetting(Controls.inputactions)
 ```
 
