@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -13,6 +14,8 @@ using UnityEngine.EventSystems;
 /// | 고른 것을 내려놓는다 / 아무것도 안 골랐으면 건설 모드를 끈다 | 우클릭 |
 /// | 선 건물을 고른다 — 업그레이드·헐기·계획 취소(<see cref="PopupBuildingInfo"/>) | 아무것도 안 고르고 좌클릭 |
 /// | 돌린다 — 고른 건물(놓기 전)이나 고른 선 건물(벨트) | R (건설 모드에서만 — 필드 수리 키와 같다) |
+/// | 영역 헐기 — 끄는 동안 사각형 안의 헐 수 있는 건물이 붉게, 떼면 헐기 계획(덜 지은 계획은 취소·환불). 끄는 중 ESC = 취소 | 우클릭 끌기 |
+/// | 줌 | 휠 |
 /// | 벨트를 끌어서 깐다 — 끈 방향으로 돌려 놓고, 꺾으면 앞 칸도 따라 돈다 | 좌클릭 끌기 |
 ///
 /// 켜져 있는 동안 게임플레이 입력(조준·발사)은 막는다(<see cref="UIInputBlocker"/>). 걷기는 된다.
@@ -31,6 +34,15 @@ public class BuildPlacementController : MonoBehaviour
     /// <summary>알릴 말 — 계획 실패 까닭 등.</summary>
     public event Action<string> OnMessageEvent;
 
+    // 못 한 까닭 — 화면 가운데 위 토스트로(2026-12-08).
+    private void Notify(string message)
+    {
+        if (string.IsNullOrEmpty(message)) return;
+
+        Toast.Warn(message);
+        OnMessageEvent?.Invoke(message);
+    }
+
     [SerializeField] private BaseBuilder _builder;
 
     [Tooltip("미리보기 그림. 비우면 흰 사각형을 만들어 쓴다.")]
@@ -39,6 +51,11 @@ public class BuildPlacementController : MonoBehaviour
     [SerializeField] private Color _validColor = new(0.3f, 1f, 0.45f, 0.45f);
     [SerializeField] private Color _invalidColor = new(1f, 0.3f, 0.3f, 0.45f);
     [SerializeField] private Color _selectColor = new(1f, 0.9f, 0.3f, 0.35f);
+    [SerializeField] private Color _removeAreaColor = new(1f, 0.25f, 0.2f, 0.18f);
+    [SerializeField] private Color _removeTargetColor = new(1f, 0.2f, 0.15f, 0.5f);
+
+    [Tooltip("휠 한 칸에 곱하는 줌 배율.")]
+    [SerializeField, Min(1.01f)] private float _zoomStep = 1.15f;
 
     [SerializeField] private string _sortingLayer = "Effect_Front";
 
@@ -56,6 +73,17 @@ public class BuildPlacementController : MonoBehaviour
     private bool _dragging;
     private Vector2Int _dragCell;
     private BuildingRecord _dragLast;
+
+    // 우클릭 끌어 헐기 — 누른 칸, 끄는 중인가, 칸을 벗어났나(아니면 그냥 우클릭).
+    private bool _removing;
+    private bool _removeMoved;
+    private Vector2Int _removeStart;
+    private Vector2Int _removeEnd;
+    private SpriteRenderer _removeArea;
+    private readonly List<SpriteRenderer> _removeMarks = new();
+    private readonly List<BuildingRecord> _removeTargets = new();
+    private Func<bool> _escapeHandler;
+
     private PlayerInput _input;
     private Camera _camera;
 
@@ -72,12 +100,16 @@ public class BuildPlacementController : MonoBehaviour
         _ghostArrow = CreateMarker("BuildGhostArrow");
         _ghostArrow.sortingOrder = 51;
         _selection = CreateMarker("BuildSelection");
+        _removeArea = CreateMarker("BuildRemoveArea");
+        _removeArea.sortingOrder = 48;
+        _escapeHandler = HandleEscape;
     }
 
     private void OnEnable()
     {
         PlayerPilot.OnLocalMechaChangedEvent += HandleMechaChanged;
         BaseState.OnBuildingRemovedEvent += HandleRemoved;
+        EscapeInterceptor.Register(_escapeHandler);
         Bind(PlayerPilot.Local != null ? PlayerPilot.Local.Input : null);
     }
 
@@ -85,6 +117,7 @@ public class BuildPlacementController : MonoBehaviour
     {
         PlayerPilot.OnLocalMechaChangedEvent -= HandleMechaChanged;
         BaseState.OnBuildingRemovedEvent -= HandleRemoved;
+        EscapeInterceptor.Unregister(_escapeHandler);
         Bind(null);
         SetActive(false);
     }
@@ -113,6 +146,7 @@ public class BuildPlacementController : MonoBehaviour
             _input.OnPrimaryEvent -= HandlePrimary;
             _input.OnSecondaryEvent -= HandleSecondary;
             _input.OnRepairEvent -= HandleRotate;
+            _input.OnSlotCycleEvent -= HandleScroll;
         }
 
         _input = input;
@@ -123,6 +157,7 @@ public class BuildPlacementController : MonoBehaviour
             _input.OnPrimaryEvent += HandlePrimary;
             _input.OnSecondaryEvent += HandleSecondary;
             _input.OnRepairEvent += HandleRotate;
+            _input.OnSlotCycleEvent += HandleScroll;
         }
     }
 
@@ -150,6 +185,7 @@ public class BuildPlacementController : MonoBehaviour
             UIInputBlocker.Pop();
             UIInputBlocker.PopMove();
             if (_cameraFollow != null) _cameraFollow.ExitBuildView();
+            CancelRemoveDrag();
             Select(null);
             SelectRecord(null);
         }
@@ -175,7 +211,7 @@ public class BuildPlacementController : MonoBehaviour
         {
             Vector2Int cell = _builder.Grid.FootprintAt(mouse, Selected.Size);
             BuildingRecord record = _builder.PlanBuild(Selected, cell, Payer, out string reason, _dir);
-            if (record == null) OnMessageEvent?.Invoke(reason);
+            if (record == null) Notify(reason);
 
             // 1×1 돌릴 수 있는 건물(벨트)은 끌어서 이어 깐다.
             if (Selected.Rotatable && Selected.Size == 1)
@@ -191,6 +227,144 @@ public class BuildPlacementController : MonoBehaviour
         SelectRecord(_builder.RecordAt(_builder.Grid.WorldToCell(mouse)));
     }
 
+    #region 영역 헐기
+
+    // 끄는 동안 — 사각형과 그 안의 대상을 다시 고른다.
+    private void UpdateRemoveDrag()
+    {
+        if (!_removing) return;
+
+        Vector2Int cell = _builder.Grid.WorldToCell(MouseWorld());
+        if (cell != _removeStart) _removeMoved = true;
+        if (cell == _removeEnd) return;
+
+        _removeEnd = cell;
+        CollectRemoveTargets();
+        ShowRemoveMarks();
+    }
+
+    private void CollectRemoveTargets()
+    {
+        _removeTargets.Clear();
+
+        Vector2Int min = Vector2Int.Min(_removeStart, _removeEnd);
+        Vector2Int max = Vector2Int.Max(_removeStart, _removeEnd);
+
+        List<BuildingRecord> records = BaseState.Current.Buildings;
+        for (int i = 0; i < records.Count; i++)
+        {
+            BuildingRecord r = records[i];
+            BuildingDataSO data = _builder.FindData(r.dataId);
+            if (data == null || !data.Removable) continue;
+
+            // 영역과 겹치면(조금이라도) 대상.
+            Vector2Int rMax = r.cell + Vector2Int.one * (data.Size - 1);
+            if (rMax.x < min.x || rMax.y < min.y || r.cell.x > max.x || r.cell.y > max.y) continue;
+
+            // 헐기가 이미 걸렸거나 업그레이드 중인 것은 건드리지 않는다.
+            if (r.job == BuildJobType.Demolish || r.job == BuildJobType.Upgrade) continue;
+
+            _removeTargets.Add(r);
+        }
+    }
+
+    private void ShowRemoveMarks()
+    {
+        BuildGrid grid = _builder.Grid;
+        Vector2Int min = Vector2Int.Min(_removeStart, _removeEnd);
+        Vector2Int max = Vector2Int.Max(_removeStart, _removeEnd);
+        Vector2Int size = max - min + Vector2Int.one;
+
+        _removeArea.enabled = true;
+        _removeArea.color = _removeAreaColor;
+        _removeArea.transform.position = grid.Origin + ((Vector2)min + (Vector2)size * 0.5f) * grid.CellSize;
+        Vector2 spriteSize = _removeArea.sprite.bounds.size;
+        _removeArea.transform.localScale = new Vector3(size.x * grid.CellSize / spriteSize.x, size.y * grid.CellSize / spriteSize.y, 1f);
+
+        int used = 0;
+        for (int i = 0; i < _removeTargets.Count; i++)
+        {
+            BuildingDataSO data = _builder.FindData(_removeTargets[i].dataId);
+            if (data == null) continue;
+
+            while (_removeMarks.Count <= used)
+            {
+                SpriteRenderer mark = CreateMarker("BuildRemoveMark");
+                mark.sortingOrder = 49;
+                _removeMarks.Add(mark);
+            }
+
+            SpriteRenderer m = _removeMarks[used++];
+            PlaceMarker(m, grid, _removeTargets[i].cell, data.Size);
+            m.color = _removeTargetColor;
+            m.enabled = true;
+        }
+
+        for (int i = used; i < _removeMarks.Count; i++)
+            _removeMarks[i].enabled = false;
+    }
+
+    private void HideRemoveMarks()
+    {
+        _removeArea.enabled = false;
+        for (int i = 0; i < _removeMarks.Count; i++)
+            _removeMarks[i].enabled = false;
+    }
+
+    // ESC — 끄는 중이면 거두고, 아니면 고른 건물을 내려놓는다. 둘 다 없으면 쓰지 않는다(일시정지로). 건설 모드는 B로만 끈다.
+    private bool HandleEscape()
+    {
+        if (!IsActive) return false;
+        if (CancelRemoveDrag()) return true;
+        if (Selected != null) { Select(null); return true; }
+        return false;
+    }
+
+    private bool CancelRemoveDrag()
+    {
+        if (!_removing) return false;
+
+        _removing = false;
+        _removeTargets.Clear();
+        HideRemoveMarks();
+        return true;
+    }
+
+    // 다 지은 것은 헐기 계획, 아직 안 지어진 계획(드론 기다림·짓는 중)은 취소하고 돌려받는다.
+    private void ApplyRemove()
+    {
+        int planned = 0, cancelled = 0, failed = 0;
+        string lastReason = null;
+
+        for (int i = 0; i < _removeTargets.Count; i++)
+        {
+            BuildingRecord r = _removeTargets[i];
+            if (BaseState.Current.Find(r.id) == null) continue;
+
+            if (r.level == 0)
+            {
+                if (_builder.CancelPlan(r, Payer)) cancelled++;
+                continue;
+            }
+
+            if (_builder.PlanDemolish(r, out string reason)) planned++;
+            else
+            {
+                failed++;
+                lastReason = reason;
+            }
+        }
+
+        _removeTargets.Clear();
+
+        if (failed > 0)
+            Notify(string.Format(Localization.Get("ui.build.removeFailed", "{0}개는 헐 수 없습니다 — {1}"), failed, lastReason));
+        else if (planned + cancelled == 0)
+            Notify(Localization.Get("ui.build.removeNone", "헐 수 있는 건물이 없습니다"));
+    }
+
+    #endregion
+
     private static Inventory Payer => PlayerPilot.Local != null ? PlayerPilot.Local.Profile.Storage : null;
 
     private void HandleRotate()
@@ -204,7 +378,7 @@ public class BuildPlacementController : MonoBehaviour
         }
 
         if (SelectedRecord != null && !_builder.SetDirection(SelectedRecord, SelectedRecord.dir + 1))
-            OnMessageEvent?.Invoke(Localization.Get("ui.base.notRotatable", "돌릴 수 없는 건물입니다"));
+            Notify(Localization.Get("ui.base.notRotatable", "돌릴 수 없는 건물입니다"));
     }
 
     // 끄는 동안 마우스가 지난 칸마다 한 칸씩 — 빠르게 움직여 칸을 건너뛰어도 가로 먼저, 세로 다음으로 메운다.
@@ -233,20 +407,63 @@ public class BuildPlacementController : MonoBehaviour
 
             if (_dragLast == null && reason == Localization.Get("ui.base.cost", "재료가 모자랍니다"))
             {
-                OnMessageEvent?.Invoke(reason);
+                Notify(reason);
                 _dragging = false;
                 return;
             }
         }
     }
 
+    private void HandleScroll(int step)
+    {
+        if (!IsActive || _cameraFollow == null || IsPointerOverUI()) return;
+
+        // 위로 굴리면(-1) 당긴다.
+        _cameraFollow.ZoomBuildView(step < 0 ? 1f / _zoomStep : _zoomStep);
+    }
+
     private void HandleSecondary(bool pressed)
     {
-        if (!pressed || !IsActive || IsPointerOverUI()) return;
+        if (!IsActive) return;
+
+        if (pressed)
+        {
+            if (IsPointerOverUI()) return;
+
+            _removing = true;
+            _removeMoved = false;
+            _removeStart = _removeEnd = _builder.Grid.WorldToCell(MouseWorld());
+            CollectRemoveTargets();
+            ShowRemoveMarks();
+            return;
+        }
+
+        // 뗌 — 끈 영역(한 번 누름이면 그 칸)의 건물을 헌다. 건설 모드는 끄지 않는다(B로만).
+        // 헐 것이 없는 빈 칸 우클릭은 고른 것을 내려놓는다.
+        if (!_removing) return;
+
+        _removing = false;
+        HideRemoveMarks();
+
+        if (_removeTargets.Count > 0 || _removeMoved)
+        {
+            ApplyRemove();
+            return;
+        }
+
+        // 건물은 있는데 대상이 아니다 — 헐 수 없는 건물(조립기·출격 코어)이거나 이미 공사가 걸렸다.
+        BuildingRecord under = _builder.RecordAt(_removeStart);
+        if (under != null)
+        {
+            BuildingDataSO data = _builder.FindData(under.dataId);
+            Notify(data != null && !data.Removable
+                ? Localization.Get("ui.build.notRemovable", "헐 수 없는 건물입니다")
+                : Localization.Get("ui.build.busy", "이미 공사가 걸린 건물입니다"));
+            return;
+        }
 
         if (Selected != null) Select(null);
         else if (SelectedRecord != null) SelectRecord(null);
-        else SetActive(false);
     }
 
     #endregion
@@ -284,6 +501,7 @@ public class BuildPlacementController : MonoBehaviour
         if (!IsActive || _input == null) return;
 
         UpdateDrag();
+        UpdateRemoveDrag();
         if (_cameraFollow == null) return;
 
         Vector2 move = _input.MoveInput;

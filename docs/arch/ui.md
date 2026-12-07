@@ -102,6 +102,21 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 
 요구 자원 표기 규칙([CONVENTIONS](../CONVENTIONS.md#요구-자원은-비용-칸으로-2026-12-06)). 칸 견본 하나를 늘려 쓰고(남는 것은 끔), 칸 너비 = 아이콘 + 글 길이. 쓰는 곳: 건설 창 줄 · 제작 창 제작법 줄(대기열·출고함 줄은 비움) · 건물 창 다음 레벨 · 상호작용 안내(`PartInteractPrompt._cost`, 0.25초마다 다시 셈).
 
+## 토스트 — `Toast` / `ToastView` (2026-12-08)
+
+어디서나 `Toast.Show(msg, type)`(정적 이벤트) → `MainCanvas/GameCanvas/ToastView`가 그린다. 위치는 가운데 위(-250).
+- 새 것이 맨 아래, 먼저 뜬 것은 한 칸(`_spacing`)씩 위로 밀리며 `_olderAlpha`로 흐려진다. 최대 `_maxCount`(3) — 넘치면 가장 오래된 것을 바로 뺀다
+- `_seconds`(2.8) 뒤 `_fadeSeconds`로 사라진다. 실시간(멈춤 무관)
+- 맨 아래 것과 같은 말이면 시간만 다시 채우고 "×N"
+- 줄 견본 `RowTemplate`(CanvasGroup + 배경 Image + TMP, 꺼 둠)을 복제해 쓴다
+
+## 아이템 도감 — `PopupItemCodex` (2026-12-08)
+
+아이콘을 누르면 뜨는 아이템 정보 창. `PopupItemCodex.Open(item)` — 처음 부를 때 `Resources/UI/Common/PopupItemCodex`를 `GameCanvas` 밑에 만든다(그 뒤로 재사용).
+- 내용: 아이콘 · 이름 · 분류 + 창고 개수 · 설명 · 수치(`ItemStatSheet`) · **쓰이는 곳**(건물 레벨 비용과 제작소 제작법에서 찾음)
+- 여는 쪽: `ItemIconLink`(`IPointerClickHandler`, 왼쪽 클릭). `CostStrip`은 칸 아이콘에 저절로 붙인다
+- ESC로 닫힌다(`_closesOnCancel`)
+
 ## 한글 폰트 — 정적 (2026-12-06)
 
 `11.Fonts/MonaS10 SDF`를 **Static**으로 바꿨다. 한글 완성형 11172자 전부 + 자모 + ASCII + 자주 쓰는 기호(11416자), 30pt(원본 10px 도트의 3배), 4096 아틀라스 한 장(Alpha8).

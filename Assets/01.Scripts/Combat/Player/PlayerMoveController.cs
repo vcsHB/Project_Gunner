@@ -376,6 +376,9 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         // 죽은 뒤(추락 중 포함)에는 내려앉지도 뜨지도 않는다.
         if (_player.IsDead) return;
 
+        // 기체를 놓은 동안(건설 모드)에는 뜨지 않는다. 떠 있던 것은 그대로 — 내려앉기만 막지 않는다.
+        if (UIInputBlocker.IsMoveBlocked && !IsGliding) return;
+
         if (IsGliding)
         {
             // 착지 불가 지역 위에서는 내려앉지 않는다. 눌렀다는 사실만 알린다(UI·경고음).

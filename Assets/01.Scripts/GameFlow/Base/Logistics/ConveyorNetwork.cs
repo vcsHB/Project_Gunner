@@ -22,7 +22,11 @@ public class ConveyorNetwork : MonoBehaviour
     [SerializeField, Min(0.05f)] private float _settleInterval = 0.25f;
 
     [Tooltip("실린 것의 크기(유닛).")]
-    [SerializeField, Min(0.05f)] private float _cargoSize = 0.45f;
+    [SerializeField, Min(0.05f)] private float _cargoSize = 0.6f;
+
+    [Tooltip("실린 것 뒤의 받침(벨트 위에서 눈에 띄게). 크기 배율·색.")]
+    [SerializeField, Min(1f)] private float _backScale = 1.25f;
+    [SerializeField] private Color _backColor = new(0.08f, 0.08f, 0.1f, 0.85f);
 
     [Tooltip("아이템 그림이 없을 때.")]
     [SerializeField] private Sprite _fallbackSprite;
@@ -31,6 +35,7 @@ public class ConveyorNetwork : MonoBehaviour
     [SerializeField] private int _sortingOrder = 5;
 
     private readonly List<SpriteRenderer> _pool = new();
+    private readonly List<SpriteRenderer> _backs = new();
     private bool _dirty = true;
     private float _nextSettle;
 
@@ -199,16 +204,33 @@ public class ConveyorNetwork : MonoBehaviour
                 ItemDataSO data = cargo.stack.Resolve();
                 Sprite sprite = data != null && data.WorldSprite != null ? data.WorldSprite : _fallbackSprite;
 
-                r.sprite = sprite;
+                // 그림이 없는 아이템도 보이게 — 흰 네모에 아이템마다 다른 색.
+                r.sprite = sprite != null ? sprite : WhiteSprite();
+                r.color = sprite != null ? Color.white : Color.HSVToRGB((cargo.stack.itemId * 0.137f) % 1f, 0.6f, 1f);
                 r.transform.position = point;
-                float spriteSize = sprite != null ? Mathf.Max(sprite.bounds.size.x, sprite.bounds.size.y) : 1f;
+
+                // 벨트 칸이 돈 방향과 무관하게 화면에 똑바로 — 카메라를 따라 돈다.
+                Camera cam = Camera.main;
+                r.transform.rotation = cam != null ? cam.transform.rotation : Quaternion.identity;
+
+                float spriteSize = Mathf.Max(r.sprite.bounds.size.x, r.sprite.bounds.size.y);
                 r.transform.localScale = Vector3.one * (_cargoSize / Mathf.Max(0.01f, spriteSize));
                 r.enabled = true;
+
+                SpriteRenderer back = _backs[used - 1];
+                back.transform.position = point;
+                back.transform.rotation = r.transform.rotation;
+                back.transform.localScale = Vector3.one * (_cargoSize * _backScale);
+                back.color = _backColor;
+                back.enabled = true;
             }
         }
 
         for (int i = used; i < _pool.Count; i++)
+        {
             _pool[i].enabled = false;
+            _backs[i].enabled = false;
+        }
     }
 
     // 칸마다 들어오는 변 → 가운데 → 나가는 변. 첫 칸은 등 뒤 변에서 들어온다.
@@ -247,12 +269,35 @@ public class ConveyorNetwork : MonoBehaviour
 
             SpriteRenderer r = go.AddComponent<SpriteRenderer>();
             r.sortingLayerName = _sortingLayer;
-            r.sortingOrder = _sortingOrder;
+            r.sortingOrder = _sortingOrder + 1;
             r.enabled = false;
             _pool.Add(r);
+
+            GameObject backGo = new($"BeltCargoBack_{_backs.Count}");
+            backGo.transform.SetParent(transform, false);
+
+            SpriteRenderer back = backGo.AddComponent<SpriteRenderer>();
+            back.sprite = WhiteSprite();
+            back.sortingLayerName = _sortingLayer;
+            back.sortingOrder = _sortingOrder;
+            back.enabled = false;
+            _backs.Add(back);
         }
 
         return _pool[index];
+    }
+
+    private static Sprite s_white;
+
+    private static Sprite WhiteSprite()
+    {
+        if (s_white != null) return s_white;
+
+        Texture2D tex = new(1, 1) { filterMode = FilterMode.Point };
+        tex.SetPixel(0, 0, Color.white);
+        tex.Apply();
+        s_white = Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);
+        return s_white;
     }
 
     #endregion

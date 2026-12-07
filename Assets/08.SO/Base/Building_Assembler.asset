@@ -14,11 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildingDataSO
   _id: 3
   _displayName: "\uAE30\uCCB4 \uC870\uB9BD\uAE30"
+  _category: 3
   _size: 3
   _prefab: {fileID: 272394764919311018, guid: 23973b51a0f780b478b211ced82fb0c3, type: 3}
   _levels:
   - cost: []
     buildSeconds: 0
+    maxHealth: 500
   - cost:
     - item: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
       count: 30
@@ -27,8 +29,12 @@ MonoBehaviour:
     - item: {fileID: 11400000, guid: ec2ab48fc9c0f9640a03ed765b2b0e9d, type: 2}
       count: 10
     buildSeconds: 120
+    maxHealth: 500
   _demolishSeconds: 5
+  _rotatable: 0
+  _overReserved: 0
   _removable: 0
   _requires: {fileID: 0}
   _requiresLevel: 1
   _unique: 1
+  _perPlayer: 0

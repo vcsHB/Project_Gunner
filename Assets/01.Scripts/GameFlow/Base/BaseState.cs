@@ -747,6 +747,7 @@ public sealed class BaseState
 
         long freedAt = record.jobEndMs;
         BuildJobType job = record.job;
+        int jobMaxHealth = record.jobMaxHealth; // ClearJob이 지우기 전에 받아 둔다.
 
         // 채굴기 — 레벨이 바뀌기 전에 끝난 시각까지 이전 레벨로 거둔다.
         Miners.TryGetValue(record.id, out MinerState miner);
@@ -763,17 +764,16 @@ public sealed class BaseState
             record.level++;
 
             // 최대 내구도가 는 만큼 지금 내구도도 는다(처음 짓기면 0 → 가득).
-            if (record.jobMaxHealth > 0)
+            if (jobMaxHealth > 0)
             {
-                int gained = record.jobMaxHealth - record.maxHealth;
-                record.maxHealth = record.jobMaxHealth;
+                int gained = jobMaxHealth - record.maxHealth;
+                record.maxHealth = jobMaxHealth;
                 record.health = Math.Clamp(record.health + Math.Max(0, gained), 0, record.maxHealth);
             }
 
-            record.jobMaxHealth = 0;
-
             // 다 지은 그 시각부터 캔다.
-            if (miner != null && job == BuildJobType.Build) miner.lastMs = freedAt;
+            // 치트로 앞당겨 끝내면 끝 시각이 미래라 지금으로 자른다.
+            if (miner != null && job == BuildJobType.Build) miner.lastMs = Math.Min(freedAt, WorldClock.NowMs);
 
             // 제작소가 올랐다 — 자리가 늘었으니 기다리던 제작을 그 시각부터 넣는다.
             if (Fabricators.TryGetValue(record.id, out FabricatorState fab))

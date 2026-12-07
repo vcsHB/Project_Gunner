@@ -5,8 +5,10 @@ using UnityEngine;
 
 /// <summary>
 /// 건설 창 — 건설 모드(<see cref="BuildPlacementController"/>)가 켜져 있는 동안 뜬다. 지을 수 있는 건물을 줄로 늘어놓고, 누르면 고른다.
-/// 줄마다 크기·짓는 시간 + 재료 칸(<see cref="CostStrip"/>). 고른 줄은 강조. 아래 줄에 드론 상태와 알릴 말.
-/// ESC로 닫히면 건설 모드도 꺼진다. UI 임시(2026-12-01).
+/// 위에 <b>분류 탭</b>(<see cref="BuildingCategoryType"/>, 2026-12-08) — 카탈로그에 있는 분류만 탭이 된다. 고른 건물이 있으면 그 탭이 열린다.
+/// 줄마다 크기·짓는 시간 + 재료 칸(<see cref="CostStrip"/>). 고른 줄은 강조. 아래 줄에 드론 상태. 못 한 까닭은 토스트(<see cref="Toast"/>).
+/// 조건이 안 되는 건물 줄은 검은 덮개(줄 견본의 자식 "Blocked") 위에 까닭, 재료만 모자라면 재료 칸이 붉다(2026-12-08).
+/// 건설 모드는 B로만 꺼진다 — ESC로 이 창이 닫히지 않는다(<c>_closesOnCancel</c> 끔). UI 임시(2026-12-01).
 /// </summary>
 public class PanelBuild : UIPanelBase
 {
@@ -19,19 +21,27 @@ public class PanelBuild : UIPanelBase
 
     [SerializeField] private RectTransform _rowRoot;
 
-    [SerializeField] private Color _selectedTextColor = new(1f, 0.85f, 0.3f, 1f);
-    [SerializeField] private Color _lackColor = new(1f, 0.45f, 0.4f, 1f);
+    [Header("탭")]
+    [Tooltip("탭 견본. 꺼 둔다. Button + 자식 TextMeshProUGUI.")]
+    [SerializeField] private UnityEngine.UI.Button _tabTemplate;
 
-    [Tooltip("알릴 말이 떠 있는 시간(초).")]
-    [SerializeField, Min(0.5f)] private float _messageSeconds = 2.5f;
+    [SerializeField] private RectTransform _tabRoot;
+    [SerializeField] private Color _tabColor = new(0.18f, 0.2f, 0.24f, 0.9f);
+    [SerializeField] private Color _tabSelectedColor = new(0.85f, 0.65f, 0.2f, 1f);
+
+    [SerializeField] private Color _selectedTextColor = new(1f, 0.85f, 0.3f, 1f);
+
 
     private readonly List<UnityEngine.UI.Button> _rows = new();
+    private readonly List<UnityEngine.UI.Button> _tabs = new();
+    private readonly List<BuildingCategoryType> _categories = new();
+    private readonly List<BuildingDataSO> _visible = new();
+    private BuildingCategoryType _category;
+    private bool _categoryChosen;
     private readonly StringBuilder _sb = new();
 
     private BuildPlacementController _controller;
     private Color _textColor = Color.white;
-    private string _message;
-    private float _messageUntil;
 
     protected override void Awake()
     {
@@ -43,6 +53,8 @@ public class PanelBuild : UIPanelBase
             if (text != null) _textColor = text.color;
             _rowTemplate.gameObject.SetActive(false);
         }
+
+        if (_tabTemplate != null) _tabTemplate.gameObject.SetActive(false);
 
         // 처음 건설 모드에 들어갈 때 만들어진다(GarrisonUILoader) — Start를 기다리지 않고 바로 듣는다.
         _controller = BuildPlacementController.Current;
@@ -70,12 +82,8 @@ public class PanelBuild : UIPanelBase
 
     private void HandleSelectionChanged(BuildingDataSO _) => Render();
 
-    private void HandleMessage(string message)
-    {
-        _message = message;
-        _messageUntil = Time.unscaledTime + _messageSeconds;
-        RenderStatus();
-    }
+    // 까닭은 토스트가 띄운다(컨트롤러가 직접). 여기는 듣기만 남겨 둔다.
+    private void HandleMessage(string message) { }
 
     protected override void OnShow() => Render();
 
@@ -111,22 +119,29 @@ public class PanelBuild : UIPanelBase
         if (_textHint != null)
         {
             _textHint.text = _controller.Selected != null
-                ? Localization.Get("ui.build.hintPlace", "좌클릭: 건설 계획   우클릭: 선택 해제")
-                : Localization.Get("ui.build.hintPick", "건물을 고르세요. 지은 건물을 클릭하면 업그레이드·철거   우클릭: 닫기");
+                ? (_controller.Selected.Rotatable
+                    ? Localization.Get("ui.build.hintPlaceRotate", "좌클릭(끌기): 깔기   R: 돌리기   우클릭: 철거·선택 해제")
+                    : Localization.Get("ui.build.hintPlace", "좌클릭: 건설 계획   우클릭: 철거·선택 해제"))
+                : Localization.Get("ui.build.hintPick", "건물 클릭: 정보   우클릭(끌기): 철거\n휠: 줌   B: 나가기");
         }
 
-        IReadOnlyList<BuildingDataSO> catalog = builder.Catalog;
-        EnsureRows(catalog.Count);
+        RenderTabs(builder.Catalog);
+
+        _visible.Clear();
+        foreach (BuildingDataSO d in builder.Catalog)
+            if (d != null && d.Category == _category) _visible.Add(d);
+
+        EnsureRows(_visible.Count);
 
         Inventory storage = PlayerPilot.Local != null ? PlayerPilot.Local.Profile.Storage : null;
 
         for (int i = 0; i < _rows.Count; i++)
         {
-            bool used = i < catalog.Count && catalog[i] != null;
+            bool used = i < _visible.Count;
             _rows[i].gameObject.SetActive(used);
             if (!used) continue;
 
-            BuildingDataSO data = catalog[i];
+            BuildingDataSO data = _visible[i];
             BuildingDataSO.Level first = data.GetLevel(1);
 
             TextMeshProUGUI text = _rows[i].GetComponentInChildren<TextMeshProUGUI>(true);
@@ -139,10 +154,15 @@ public class PanelBuild : UIPanelBase
             CostStrip cost = _rows[i].GetComponentInChildren<CostStrip>(true);
             if (cost != null) cost.Set(first != null ? first.cost : null, storage);
 
-            // 모자라도 고를 수는 있다 — 놓을 때 까닭을 알린다. 미리 자리를 보고 재료를 모으러 갈 수 있게.
+            // 조건이 안 되면(조립기 Lv2 필요·이미 있음) 줄을 검게 덮고 까닭을 적는다. 재료만 모자라면 덮지 않는다 — 재료 칸이 붉다.
+            bool blocked = !builder.MeetsRequirement(data, out string blockReason);
+            RenderBlocked(_rows[i], blocked, blockReason);
+            if (blocked && _controller.Selected == data) _controller.Select(null);
+
+            // 재료가 모자라도 고를 수는 있다 — 놓을 때 까닭을 알린다. 미리 자리를 보고 재료를 모으러 갈 수 있게.
             _rows[i].onClick.RemoveAllListeners();
             _rows[i].onClick.AddListener(() => _controller.Select(_controller.Selected == data ? null : data));
-            _rows[i].interactable = first != null;
+            _rows[i].interactable = first != null && !blocked;
         }
 
         RenderStatus();
@@ -160,9 +180,6 @@ public class PanelBuild : UIPanelBase
         int waiting = state.WaitingCount;
         if (waiting > 0) _sb.Append("   ").Append(Localization.Get("ui.build.waiting", "대기")).Append(' ').Append(waiting);
 
-        if (!string.IsNullOrEmpty(_message) && Time.unscaledTime < _messageUntil)
-            _sb.Append("\n<color=#").Append(ColorUtility.ToHtmlStringRGB(_lackColor)).Append('>').Append(_message).Append("</color>");
-
         _textStatus.text = _sb.ToString();
     }
 
@@ -174,14 +191,98 @@ public class PanelBuild : UIPanelBase
         if (level == null) return _sb.ToString();
 
         _sb.Append("  ").Append(FormatSeconds(level.buildSeconds));
-
-        // 조건이 안 되면 까닭을 붙인다(조립기 Lv2 필요·이미 있음).
-        BaseBuilder builder = BaseBuilder.Current;
-        if (builder != null && !builder.MeetsRequirement(data, out string reason))
-            _sb.Append("  <color=#").Append(ColorUtility.ToHtmlStringRGB(_lackColor)).Append('>').Append(reason).Append("</color>");
-
         return _sb.ToString();
     }
+
+    // 줄 견본의 자식 "Blocked"(검은 덮개 + 글). 없으면 아무것도 안 한다.
+    private static void RenderBlocked(UnityEngine.UI.Button row, bool blocked, string reason)
+    {
+        Transform cover = row.transform.Find(BlockedName);
+        if (cover == null) return;
+
+        cover.gameObject.SetActive(blocked);
+        if (!blocked) return;
+
+        cover.SetAsLastSibling();
+        TextMeshProUGUI text = cover.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (text != null) text.text = reason;
+    }
+
+    private const string BlockedName = "Blocked";
+
+    #region 탭
+
+    private void RenderTabs(IReadOnlyList<BuildingDataSO> catalog)
+    {
+        _categories.Clear();
+        for (int i = 0; i < catalog.Count; i++)
+            if (catalog[i] != null && !_categories.Contains(catalog[i].Category)) _categories.Add(catalog[i].Category);
+
+        // 기타는 맨 뒤.
+        _categories.Sort(CompareCategory);
+
+        // 고른 건물이 있으면 그 탭, 아니면 고른 탭, 처음이면 첫 탭.
+        if (_controller.Selected != null) _category = _controller.Selected.Category;
+        else if (!_categoryChosen || !_categories.Contains(_category)) _category = _categories.Count > 0 ? _categories[0] : BuildingCategoryType.Etc;
+
+        if (_tabTemplate == null || _tabRoot == null) return;
+
+        while (_tabs.Count < _categories.Count)
+        {
+            UnityEngine.UI.Button tab = Instantiate(_tabTemplate, _tabRoot);
+            tab.gameObject.SetActive(true);
+            _tabs.Add(tab);
+        }
+
+        for (int i = 0; i < _tabs.Count; i++)
+        {
+            bool used = i < _categories.Count;
+            _tabs[i].gameObject.SetActive(used);
+            if (!used) continue;
+
+            BuildingCategoryType category = _categories[i];
+            bool selected = category == _category;
+
+            TextMeshProUGUI text = _tabs[i].GetComponentInChildren<TextMeshProUGUI>(true);
+            if (text != null)
+            {
+                text.text = CategoryName(category);
+                text.color = selected ? Color.black : _textColor;
+            }
+
+            if (_tabs[i].targetGraphic != null) _tabs[i].targetGraphic.color = selected ? _tabSelectedColor : _tabColor;
+
+            _tabs[i].onClick.RemoveAllListeners();
+            _tabs[i].onClick.AddListener(() => SelectCategory(category));
+        }
+    }
+
+    private void SelectCategory(BuildingCategoryType category)
+    {
+        _category = category;
+        _categoryChosen = true;
+
+        // 다른 탭으로 가면 고른 건물을 내려놓는다(미리보기가 남지 않게).
+        if (_controller.Selected != null && _controller.Selected.Category != category) _controller.Select(null);
+        Render();
+    }
+
+    private static int CompareCategory(BuildingCategoryType a, BuildingCategoryType b)
+    {
+        bool aEtc = a == BuildingCategoryType.Etc, bEtc = b == BuildingCategoryType.Etc;
+        return aEtc != bEtc ? aEtc.CompareTo(bEtc) : a.CompareTo(b);
+    }
+
+    public static string CategoryName(BuildingCategoryType category) => category switch
+    {
+        BuildingCategoryType.Production => Localization.Get("ui.build.cat.production", "생산"),
+        BuildingCategoryType.Logistics => Localization.Get("ui.build.cat.logistics", "운반"),
+        BuildingCategoryType.Facility => Localization.Get("ui.build.cat.facility", "시설"),
+        BuildingCategoryType.Defense => Localization.Get("ui.build.cat.defense", "방어"),
+        _ => Localization.Get("ui.build.cat.etc", "기타"),
+    };
+
+    #endregion
 
     public static string FormatSeconds(double seconds)
     {

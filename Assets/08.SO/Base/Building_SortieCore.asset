@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildingDataSO
   _id: 5
   _displayName: "\uCD9C\uACA9 \uCF54\uC5B4"
+  _category: 3
   _size: 2
   _prefab: {fileID: 272394764919311018, guid: 5f25eb1fc2d8ea64bb3e2f14a6ea74f6, type: 3}
   _levels:
@@ -21,6 +22,8 @@ MonoBehaviour:
     buildSeconds: 0
     maxHealth: 1000
   _demolishSeconds: 5
+  _rotatable: 0
+  _overReserved: 0
   _removable: 0
   _requires: {fileID: 0}
   _requiresLevel: 1

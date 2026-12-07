@@ -8,6 +8,16 @@ using UnityEngine;
 /// <b>Id는 재사용 금지</b>(RULES 식별자) — 저장된 기지(<see cref="BuildingRecord.dataId"/>)가 이 값으로 찾는다. 아이템 Id와는 따로 센다.
 /// 크기는 정사각형 한 변(칸). 레벨 1 = 처음 짓기, 2부터 업그레이드.
 /// </summary>
+/// <summary>건설 창의 탭(2026-12-08). 값은 저장되지 않지만 에셋에 박히니 재사용 금지·뒤에만 추가.</summary>
+public enum BuildingCategoryType
+{
+    Etc = 0,
+    Production = 1,   // 생산 — 채굴기·제작소
+    Logistics = 2,    // 운반 — 벨트
+    Facility = 3,     // 시설 — 조립기·수리·출격 코어
+    Defense = 4,      // 방어 — 단계 3
+}
+
 [CreateAssetMenu(menuName = "SO/Base/BuildingData")]
 public class BuildingDataSO : ScriptableObject
 {
@@ -27,6 +37,9 @@ public class BuildingDataSO : ScriptableObject
     [SerializeField, Min(1)] private int _id = 1;
 
     [SerializeField] private string _displayName;
+
+    [Tooltip("건설 창의 탭.")]
+    [SerializeField] private BuildingCategoryType _category;
 
     [Tooltip("정사각형 한 변(칸).")]
     [SerializeField, Range(1, 8)] private int _size = 2;
@@ -62,6 +75,7 @@ public class BuildingDataSO : ScriptableObject
 
     public int Id => _id;
     public int Size => _size;
+    public BuildingCategoryType Category => _category;
     public Building Prefab => _prefab;
     public int MaxLevel => _levels.Count;
     public float DemolishSeconds => _demolishSeconds;

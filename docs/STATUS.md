@@ -166,7 +166,7 @@
 | SimpleGauge | ✅ | |
 | UIPanelBase | ✅ | CanvasGroup 기반 Show/Hide/Toggle. `_closesOnCancel` 창은 열린 순서로 쌓여 ESC가 맨 위부터 닫는다(`TryCloseTop`) |
 | 일시정지 | 🟡 | ESC / 패드 Start(`PlayerInput.OnPauseEvent`, `Pause` 액션). 다른 창이 떠 있으면 그 창 먼저. `PanelGamePause` → `GameTime.RequestPause`, 게임플레이 입력 막음. 계속하기 / 게임 종료. **UI 임시** |
-| SectionInventoryGrid ↔ Inventory | ✅ | 슬롯 변경 이벤트 구독. 칸은 `CellInventorySlot` 프리팹으로 용량만큼 자동 생성. 배너에 사용 칸 "5 / 30"(남은 칸 3 이하 주황) |
+| SectionInventoryGrid ↔ Inventory | ✅ | 슬롯 변경 이벤트 구독. 칸 묶음(Content)에 ContentSizeFitter — 없을 땐 높이 300 고정이라 창고(60칸)가 스크롤되지 않았다(2026-12-08 고침). 칸은 `CellInventorySlot` 프리팹으로 용량만큼 자동 생성. 배너에 사용 칸 "5 / 30"(남은 칸 3 이하 주황) |
 | 인벤토리 배치 | 🟡 | 위 기체 구역(장비 4칸을 실루엣 모양 — 코어 위, 좌·우무기 양옆, 추진체 아래 — + 안전 슬롯), 아래 적재함 격자. 칸 라벨 한글(`ItemText.SlotName`). 게임은 멈추지 않는다. **스타일 임시** |
 | 장비 잠금 | ✅ | 필드에서는 장비 칸을 드래그로 빼거나 끼울 수 없다(`EquipmentController.IsLocked`, 기본 true). 칸 오른쪽 위 자물쇠(`UI_Sheet_5_2`, `CellEquipmentSlot._lockMark`). 막는 건 UI 경로(`IItemSlotContainer.CanTake`/`CanAccept`)뿐 — 출격 로드아웃·죽음·툴의 `Equip`/`Unequip`은 통한다. 툴팁에 "장착 중 · 안전지대에서만 교체할 수 있습니다". 격납고(M5)가 `SetLocked(false)` |
 | 인벤토리 UX 3·5단계 | 🟡 | 3 루팅 구역 ✅(잔해 루팅) · 5 모듈·개량은 격납고의 파츠 상세 화면(M5) |
@@ -185,6 +185,8 @@
 | PartRepairStatus | 🟡 | 실루엣 위. 키트 수 상시, 수리 중 진행 막대, 완료·중단·키트 없음 문구 후 흐려짐. **배치·스타일 임시** |
 | PartGlideStatus | 🟡 | 연료 게이지 옆. 준비 / 활공 중 / 착륙 잠금(남은 시간 막대) / 연료 없음 / 추진체 파손. **배치·스타일 임시** |
 | PopupItemInformation | ✅ | 슬롯 호버 시 커서 따라다님(상세는 호버로만 — 클릭 고정 없음). 이름·설명·**수치**(`ItemStatSheet` — 무기는 모듈·개량·탄 반영 최종값, 파츠는 Deltas, 탄·모듈·수리 키트). 적재함의 장비는 들어갈 칸 중 먼저 차 있는 칸의 장착품과 비교해 ▲▼(좋으면 초록). 장비 칸은 "장착 중". 내용 길이에 맞춰 늘어나고 자체 Canvas(UI 레이어 100)로 HUD 위에 |
+| 토스트 (`Toast`/`ToastView`) | ✅ | 가운데 위, 아래에서 위로 쌓이며 흐려짐, 최대 3, 같은 말은 ×N. 건설 실패 이유가 여기로 ([ui](arch/ui.md#토스트--toast--toastview-2026-12-08)) |
+| 아이템 도감 (`PopupItemCodex`) | 🟡 | 아이콘 클릭으로 열림(`ItemIconLink`, `CostStrip`엔 자동). 설명·수치·쓰이는 곳. 인벤토리 칸·우클릭 메뉴에서는 아직 안 열림. **스타일 임시** |
 | UIInputBlocker | ✅ | 패널이 뜨면 조준선·발사 차단 (겹침 대비 카운트) |
 | PartEquipmentStatus | ✅ | 팔마다 하나. 잔탄 + 열 게이지(잠기면 남은 시간). **위치·크기는 임시** |
 | PopupReload | ❌ | 재장전 폐기 |
@@ -219,7 +221,7 @@ TextMeshPro와 UI 스프라이트 시트가 들어와 있습니다.
 | 기지 — 상태·격자·건물 | 🟡 (2026-11-30) `BaseState`(공유, 블록·건물) · `BuildGrid`(칸당 int, 정사각형 건물) · 공사 = 계획 → 건설 드론(짓기·업그레이드·헐기, 끝난 시각부터 다음 공사) · 주둔지 씬 연결·시험 건물. 플레이 확인(꺼진 동안 이어 짓기·취소 환불·필드 다녀오기). **계획 UI 없음 — 치트로만** ([base](arch/base.md)) |
 | 건설 계획 UI | 🟡 (2026-12-01) B → `PanelBuild` 고르기 → 미리보기·좌클릭 계획, 선 건물 클릭 → `PopupBuildingInfo`. 주둔지 연결 ✅(2026-12-06). **마우스 클릭 흐름은 손으로 확인 전** ([base](arch/base.md#건설-계획-ui-2026-12-01)) |
 | 주둔지 창 지연 생성 | ✅ (2026-12-06) `GarrisonUILoader` — 조립·결과·건설·건물·제작 창을 `Resources/UI/Base/`에서 처음 쓸 때 만든다. 결과·조립 창은 닫히면 없앤다(`ReleaseWhenHidden`). 캔버스 프리팹에서 뺐다 ([ui](arch/ui.md#주둔지-창은-처음-쓸-때-만든다--garrisonuiloader-2026-12-06)) |
-| 비용 칸 | 🟡 (2026-12-06) `CostStrip` — 요구 자원은 [아이콘 ×개수] 가로 칸. 건설 줄·제작법 줄·건물 창·수리 안내. **재료 아이콘이 없어 지금은 이름으로 보임** ([ui](arch/ui.md#비용-칸--coststrip-2026-12-06)) |
+| 비용 칸 | 🟡 (2026-12-06) `CostStrip` — 요구 자원은 [아이콘 ×개수] 가로 칸. 건설 줄·제작법 줄·건물 창·수리 안내. 재료 11종 임시 아이콘(2026-12-08), 아이콘 누르면 도감 ([ui](arch/ui.md#비용-칸--coststrip-2026-12-06)) |
 | 건물 내구도 | 🟡 (2026-12-06) 데이터(레벨별 최대, 기록에 현재·최대 정수)와 건물 창 막대만. 깎기·고치기는 단계 3 ([base](arch/base.md#건물-내구도-2026-12-06)) |
 | 주둔지 시작 구성(개발용) | ✅ (2026-12-06) `GarrisonLoadoutSO` + `GarrisonBootstrap` — 새 판 밖 상태에 한 번: 창고(자원·탄·파츠), 탄 기체, 건물(제작소), 드론 수 ([base](arch/base.md#주둔지-시작-구성--garrisonloadoutso--garrisonbootstrap-2026-12-06-개발용)) |
 | 조립기 = 건물 | ✅ (2026-12-06) `Building_Assembler`(철거 불가·하나만·Lv2 업그레이드), 처음부터 서 있음(`_preplaced`). 건물 조건(`_requires`·`_unique`·`_removable`). 건설 시점(회전 없음·넓게·WASD 카메라) ([base](arch/base.md)) |
@@ -227,8 +229,9 @@ TextMeshPro와 UI 스프라이트 시트가 들어와 있습니다.
 | 수리 시설 | 🟡 (2026-12-06) `RepairBay`(창구·묶기)·`RepairJob`/`RepairQuote`(정수 견적)·`BaseState.Repairs`(꺼도 흐름)·`RepairDrone`(연출). 탄 기체만, 비용 = 재료 구성 × 잃은 비율 올림, 시간 작업, 수리 중 묶임(이동·장비 잠금). 주인(`PlayerProfile.Id`), 건물 창에서 중단(흐른 만큼 채우고 남은 비율 환불). 에셋(Id 4, 조립기 Lv2 조건)·카탈로그·플레이 확인 ✅(코드로) ([base](arch/base.md#수리-시설-2026-12-06)) |
 | 출고함 공통화 | ✅ (2026-12-06) `OutputBin` — `BaseState.Outputs`(건물 번호 →). 제작소·출격 코어(·채굴기)가 같이 씀. 합치기·받기·철거 막기·인스턴스 보존. 플레이 확인 ✅(코드로) ([base](arch/base.md#출고함--outputbin-2026-12-06)) |
 | 출격 코어 | 🟡 (2026-12-06) `SortieCore` + `BuildingRecord.ownerId` + `PlayerDirectory`. 넣으면 주인의 창고로, 차면 코어 출고함(E로 받기). 주둔지 시작 자리. 1인 = 처음부터 하나(Id 5). **넣는 길은 치트뿐 — 벨트 전**. 여럿일 때 자리 정하기는 M8 ([base](arch/base.md#출격-코어--sortiecore-2026-12-06)) |
+| 건설 모드 조작 | 🟡 (2026-12-08) 휠 줌, 우클릭 끌어 영역 헐기(ESC 취소 — `EscapeInterceptor`), 바닥 격자 셰이더 교체(`Gunner/GridBackground`), 블록 크기 = 2×2칸. 건설 창 분류 탭(`BuildingCategoryType` — 생산·운반·시설·기타), 건설 모드에선 활공 안 됨, 실패 이유는 토스트, 조건 미달 줄은 검은 덮개 + 까닭, 요구량은 가진/필요, 나가기는 B만·우클릭 한 번 = 헐기(2026-12-08 오후). 헐기 경로는 코드로 확인, 끌기 화면은 손으로 확인 전 ([base](arch/base.md#건설-모드-조작-더-2026-12-08)) |
 | 벨트 1차 | 🟡 (2026-12-08) `Conveyor`·`ConveyorNetwork`(씬, 줄 찾기·그리기) + `BeltLine`(`BaseState.BeltLines`, 처리량·닿을 시각). 채굴기·제작소 → 출격 코어. 끌어 깔기·R 회전, 비워 둘 자리 위에도. 플레이 확인 ✅(코드로). **손으로 깔기·화면 확인 전** ([base](arch/base.md#벨트-1차--conveyor-2026-12-08)) |
-| 자동 채굴기 | 🟡 (2026-12-07) `AutoMiner` + `MinerState`(`BaseState.Miners`). 블록 옆에 짓고, 마지막 거둔 시각 방식(타이머 없음)으로 출고함에. 다 캐면 멈춤. 업그레이드 경계·헐기 멈춤 처리. 플레이 확인 ✅(코드로). 주둔지 블록 양 ×8(2026-12-08 — 구리 40~70 등) ([base](arch/base.md#자동-채굴기--autominer-2026-12-07)) |
+| 자동 채굴기 | 🟡 (2026-12-07) `AutoMiner` + `MinerState`(`BaseState.Miners`). 블록 옆에 짓고, 마지막 거둔 시각 방식(타이머 없음)으로 출고함에. 다 캐면 멈춤. 건물 창에 다음 하나까지 게이지 + "1/m" 표기. 업그레이드 경계·헐기 멈춤 처리. 플레이 확인 ✅(코드로). 주둔지 블록 양 ×8(2026-12-08 — 구리 40~70 등) ([base](arch/base.md#자동-채굴기--autominer-2026-12-07)) |
 | 치트 창 | ✅ (2026-11-30) `Tools > Cheats` — `[Cheat]` 정적 메서드 자동 수집. 시간·기지·아이템 ([base](arch/base.md#치트--tools--cheats)) |
 | 두께 셰이더 | 🟡 (2026-11-30) `Gunner/CommonUnit`(HLSL, 셰이더 그래프 대체) — 화면 아래로 옆면. `Unit_Common` 0.12 / `World_Block` 0.45. 시트 스프라이트는 `SpriteExtrusion`. Y 정렬 없음 ([rendering](arch/rendering.md)) |
 | Map / MapGenerator | ⬜ |

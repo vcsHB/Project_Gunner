@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildingDataSO
   _id: 4
   _displayName: "\uC218\uB9AC \uC2DC\uC124"
+  _category: 3
   _size: 3
   _prefab: {fileID: 4789235009332562386, guid: ea6e2e3e0a3074c46b330f3f456e8de3, type: 3}
   _levels:
@@ -23,8 +24,12 @@ MonoBehaviour:
     - item: {fileID: 11400000, guid: 49db8533c24518a42a91c1a950097705, type: 2}
       count: 10
     buildSeconds: 60
+    maxHealth: 500
   _demolishSeconds: 10
+  _rotatable: 0
+  _overReserved: 0
   _removable: 1
   _requires: {fileID: 11400000, guid: 9941a0b0b95df144f9147cc1af5befd5, type: 2}
   _requiresLevel: 2
   _unique: 0
+  _perPlayer: 0

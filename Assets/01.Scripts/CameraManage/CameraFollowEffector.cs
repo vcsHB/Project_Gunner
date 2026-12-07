@@ -48,6 +48,9 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
     [Tooltip("건설 모드에서 orthographicSize에 곱한다. 넓게 본다.")]
     [SerializeField, Min(0.1f)] private float _buildViewScale = 1.5f;
 
+    [Tooltip("건설 시점 휠 줌 범위(건설 배율에 곱한다).")]
+    [SerializeField] private Vector2 _buildZoomRange = new(0.4f, 2.5f);
+
     [Tooltip("건설 시점으로 돌고 옮겨 가는 부드러움(초).")]
     [SerializeField, Min(0f)] private float _buildBlendTime = 0.25f;
 
@@ -93,6 +96,7 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
 
     // 건설 시점 — 기체를 놓고, 회전 없이(격자에 맞게), WASD로 옮긴다(BuildPlacementController).
     private bool _buildView;
+    private float _buildZoom = 1f;
     private Vector3 _buildPosition;
     private float _blendUntil;
 
@@ -104,6 +108,7 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
         if (_buildView) return;
 
         _buildView = true;
+        _buildZoom = 1f;
         _buildPosition = _target != null ? _target.position : _rig.position;
         _blendUntil = Time.unscaledTime + _buildBlendTime;
     }
@@ -122,6 +127,12 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
     public void PanBuildView(Vector2 delta)
     {
         if (_buildView) _buildPosition += (Vector3)delta;
+    }
+
+    /// <summary>건설 시점 줌(휠). 1보다 크면 멀리. 범위는 <see cref="_buildZoomRange"/>.</summary>
+    public void ZoomBuildView(float factor)
+    {
+        if (_buildView) _buildZoom = Mathf.Clamp(_buildZoom * factor, _buildZoomRange.x, _buildZoomRange.y);
     }
 
     /// <summary>지금 화면 반높이(월드). 옮기는 속도를 줌에 맞출 때.</summary>
@@ -334,7 +345,7 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
         if (_camera == null || !_camera.orthographic) return;
 
         float target = _isAiming ? _baseSize * _aimZoomScale : _baseSize;
-        if (_buildView) target = _baseSize * _buildViewScale;
+        if (_buildView) target = _baseSize * _buildViewScale * _buildZoom;
 
         // 고도는 이동이 가진 값을 읽기만 한다. 이동이 카메라를 부르지 않는다.
         if (_move != null)

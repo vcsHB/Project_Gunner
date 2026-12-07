@@ -162,7 +162,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 286a8147a0cde5f47af407588bedcb9a, type: 2}
+  - {fileID: 2100000, guid: e4ee4f67b234cff49a36c6fe56c508b9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -360,6 +360,7 @@ MonoBehaviour:
   _keepClearRadius: 4.5
   _grid: {fileID: 645795308}
   _nodeCells: 2
+  _nodeFill: 0.92
   _persistInBase: 1
 --- !u!4 &99782724
 Transform:
@@ -1622,6 +1623,7 @@ MonoBehaviour:
   _rotationSmoothTime: 0
   _lookAheadRatio: 0.2
   _buildViewScale: 1.5
+  _buildZoomRange: {x: 0.4, y: 2.5}
   _buildBlendTime: 0.25
   _viewSizeScale: 1.35
   _aimZoomScale: 0.85
@@ -1768,6 +1770,9 @@ MonoBehaviour:
   _validColor: {r: 0.3, g: 1, b: 0.45, a: 0.45}
   _invalidColor: {r: 1, g: 0.3, b: 0.3, a: 0.45}
   _selectColor: {r: 1, g: 0.9, b: 0.3, a: 0.35}
+  _removeAreaColor: {r: 1, g: 0.25, b: 0.2, a: 0.18}
+  _removeTargetColor: {r: 1, g: 0.2, b: 0.15, a: 0.5}
+  _zoomStep: 1.15
   _sortingLayer: Effect_Front
   _panSpeed: 1.6
 --- !u!1 &519420028

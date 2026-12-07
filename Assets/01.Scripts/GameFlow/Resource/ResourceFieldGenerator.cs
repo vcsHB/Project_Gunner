@@ -64,6 +64,9 @@ public class ResourceFieldGenerator : MonoBehaviour
     [Tooltip("블록 하나가 차지하는 칸(한 변).")]
     [SerializeField, Range(1, 4)] private int _nodeCells = 2;
 
+    [Tooltip("격자가 있을 때 블록 그림이 차지한 칸을 채우는 비율 — 칸 경계가 보이게 조금 작게.")]
+    [SerializeField, Range(0.5f, 1f)] private float _nodeFill = 0.92f;
+
     [Header("저장")]
     [Tooltip("주둔지 — 기지 시드를 쓰고, 캔 상태를 기지 상태에 남긴다.")]
     [FormerlySerializedAs("_persistInProfile")]
@@ -143,6 +146,9 @@ public class ResourceFieldGenerator : MonoBehaviour
                     remaining = saved;
 
                 ResourceNode node = Instantiate(_prefab, position, Quaternion.identity, transform);
+
+                // 격자 위에서는 차지한 칸(_nodeCells × _nodeCells)에 맞춘다 — 그림이 칸 밖으로 나가 보이지 않게.
+                if (grid != null) node.transform.localScale = Vector3.one * (_nodeCells * grid.CellSize * _nodeFill);
                 node.name = $"Node_{entry.ore.EditorName}_{index}";
                 node.Setup(entry.ore, amount, remaining, entry.hardness, entry.color);
                 _nodes.Add(node);

@@ -35,6 +35,9 @@ public class PanelGamePause : UIPanelBase
 
     private void HandlePause()
     {
+        // 하던 조작(끌어 고르기 등)이 먼저 — 거뒀으면 창은 그대로.
+        if (EscapeInterceptor.TryConsume()) return;
+
         // 맨 위 창을 닫았으면 거기서 끝. 이 메뉴 자신도 이 경로로 닫힌다.
         if (UIPanelBase.TryCloseTop()) return;
 

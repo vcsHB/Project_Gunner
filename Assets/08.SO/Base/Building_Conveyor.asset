@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildingDataSO
   _id: 7
   _displayName: "\uBCA8\uD2B8"
+  _category: 2
   _size: 1
   _prefab: {fileID: 3191187194918703221, guid: 3cf039c986877a24b8f46ac788a7ec7c, type: 3}
   _levels:

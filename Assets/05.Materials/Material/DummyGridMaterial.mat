@@ -42,7 +42,8 @@ Material:
     - White: {r: 1, g: 1, b: 1, a: 1}
     - _BackgroundColor: {r: 0.510413, g: 0.6981132, b: 0.5977493, a: 1}
     - _GridColor: {r: 0.23113209, g: 1, b: 0.6709027, a: 1}
-    - _Tiling: {r: 0.5, g: 0.5, b: 0, a: 0}
+    - _Offset: {r: 0.5, g: 0.5, b: 0, a: 0}
+    - _Tiling: {r: 1, g: 1, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &5584192248360152296

@@ -10,6 +10,7 @@ using UnityEngine;
 /// |---|---|
 /// | 머리 | 이름 · 레벨 |
 /// | 내구도 | 막대 + 현재/최대(정수). 짓는 중이면 "건설 중" |
+/// | 진행 | 기능의 진행 막대(2026-12-08) — 채굴기(다음 하나까지, 제목에 속도 "1/m"), 제작소(맨 앞 제작), 수리 시설. 없으면 숨김 |
 /// | 공사 | 하는 중(진행률·남은 시간) / 드론 기다림 / 없음 |
 /// | 시설 | 건물 기능별 상태 — 수리 시설(수리 중인 기체·진행률·남은 시간·건 사람), 제작소(대기열·출고함) |
 /// | 다음 레벨 | 시간 + 재료 칸(<see cref="CostStrip"/>) |
@@ -28,6 +29,12 @@ public class PopupBuildingInfo : UIPanelBase
 
     [Tooltip("\"현재 / 최대\". 짓는 중이면 \"건설 중\".")]
     [SerializeField] private TextMeshProUGUI _textHealth;
+
+    [Header("진행")]
+    [Tooltip("기능의 진행 막대. 없으면 숨긴다.")]
+    [SerializeField] private SimpleGauge _facilityGauge;
+    [SerializeField] private TextMeshProUGUI _textFacilityTitle;
+    [SerializeField] private TextMeshProUGUI _textFacilityValue;
 
     [Header("다음 레벨")]
     [SerializeField] private TextMeshProUGUI _textNext;
@@ -98,6 +105,7 @@ public class PopupBuildingInfo : UIPanelBase
         if (_textTitle != null) _textTitle.text = $"{data.DisplayName}  Lv{_record.level}";
 
         RenderHealth();
+        RenderFacilityGauge();
 
         _sb.Clear();
         AppendJob();
@@ -180,16 +188,11 @@ public class PopupBuildingInfo : UIPanelBase
             BaseState.Current.SettleMiner(_record.id);
             _sb.Append("\n\n");
 
+            // 남은 양 = 이 채굴기가 닿은 블록들의 남은 개수 합. 블록마다 양이 다르고(시드), 채굴기마다 닿은 블록이 달라 다르게 나온다.
             if (miner.exhausted)
                 _sb.Append(Localization.Get("ui.miner.exhausted", "캘 블록이 없습니다 — 멈춤"));
             else
-            {
-                long period = miner.PeriodFor(_record.level);
-                _sb.Append(Localization.Get("ui.miner.rate", "채굴")).Append(' ').Append(PanelBuild.FormatSeconds(period * 0.001)).Append(Localization.Get("ui.miner.perItem", "에 하나"))
-                   .Append("  ·  ").Append(Localization.Get("ui.miner.next", "다음")).Append(' ')
-                   .Append(PanelBuild.FormatSeconds(WorldClock.RemainingSeconds(miner.lastMs + period)))
-                   .Append("  ·  ").Append(Localization.Get("ui.miner.left", "남은 양")).Append(' ').Append(OreLeft(miner));
-            }
+                _sb.Append(string.Format(Localization.Get("ui.miner.left", "닿은 블록 {0}개 · 남은 양 {1}"), LiveTargets(miner), OreLeft(miner)));
         }
 
         // 벨트 — 칸이면 줄의 상태, 출발·도착 건물이면 이어졌다는 것.
@@ -218,6 +221,86 @@ public class PopupBuildingInfo : UIPanelBase
 
         if (_record.ownerId != 0 && PlayerPilot.Local != null && PlayerPilot.Local.Profile.Id != _record.ownerId)
             _sb.Append('\n').Append(Localization.Get("ui.base.otherOwner", "다른 플레이어의 건물"));
+    }
+
+    // 진행 막대 — 기능마다 하나. 해당 없으면 숨긴다.
+    private void RenderFacilityGauge()
+    {
+        if (_facilityGauge == null) return;
+
+        string title = null, value = null;
+        float ratio = 0f;
+        BaseState state = BaseState.Current;
+
+        MinerState miner = _record.IsOperational ? state.FindMiner(_record.id) : null;
+        RepairJob repair = state.FindRepair(_record.id);
+        FabricatorState fab = state.FindFabricator(_record.id);
+
+        if (miner != null && !miner.exhausted)
+        {
+            state.SettleMiner(_record.id);
+            long period = miner.PeriodFor(_record.level);
+            if (period > 0)
+            {
+                long now = WorldClock.NowMs;
+                ratio = Mathf.Clamp01((float)(now - miner.lastMs) / period);
+                title = $"{Localization.Get("ui.miner.rate", "채굴")}  {FormatRate(period)}";
+                value = PanelBuild.FormatSeconds(WorldClock.RemainingSeconds(miner.lastMs + period));
+            }
+        }
+        else if (repair != null)
+        {
+            ratio = repair.Progress;
+            title = Localization.Get("ui.repair.title", "수리 중");
+            value = PanelBuild.FormatSeconds(WorldClock.RemainingSeconds(repair.endMs));
+        }
+        else if (fab != null)
+        {
+            FabricationJob job = null;
+            for (int i = 0; i < fab.Queue.Count && job == null; i++)
+                if (fab.Queue[i].IsWorking) job = fab.Queue[i];
+
+            if (job != null)
+            {
+                ratio = job.Progress;
+                title = Localization.Get("ui.fab.working", "제작 중");
+                value = PanelBuild.FormatSeconds(WorldClock.RemainingSeconds(job.endMs));
+            }
+        }
+
+        bool show = title != null;
+        _facilityGauge.gameObject.SetActive(show);
+        if (!show) return;
+
+        _facilityGauge.UpdateProgress(ratio);
+        if (_textFacilityTitle != null) _textFacilityTitle.text = title;
+        if (_textFacilityValue != null) _textFacilityValue.text = value;
+    }
+
+    /// <summary>
+    /// 한 개 시간 → 속도 글. 초당 1개 이상이면 "/s", 분당 1개 이상이면 "/m", 아니면 "/h". 소수는 한 자리까지(2026-12-08 표기 규칙).
+    /// 예: 1초 → "1/s", 40초 → "1.5/m", 60초 → "1/m", 2시간 → "0.5/h".
+    /// </summary>
+    public static string FormatRate(long periodMs)
+    {
+        if (periodMs <= 0) return "-";
+
+        double perSecond = 1000.0 / periodMs;
+        if (perSecond >= 1.0) return $"{perSecond:0.#}/s";
+
+        double perMinute = perSecond * 60.0;
+        if (perMinute >= 1.0) return $"{perMinute:0.#}/m";
+
+        return $"{perMinute * 60.0:0.#}/h";
+    }
+
+    private static int LiveTargets(MinerState miner)
+    {
+        int n = 0;
+        for (int i = 0; i < miner.targets.Count; i++)
+            if (BaseState.Current.Nodes.TryGetValue(miner.targets[i].nodeIndex, out int left) && left > 0) n++;
+
+        return n;
     }
 
     private static int OreLeft(MinerState miner)
@@ -259,14 +342,14 @@ public class PopupBuildingInfo : UIPanelBase
     private void Upgrade()
     {
         BaseBuilder builder = BaseBuilder.Current;
-        if (builder != null && !builder.PlanUpgrade(_record, Storage, out string reason)) _message = reason;
+        if (builder != null && !builder.PlanUpgrade(_record, Storage, out string reason)) Toast.Warn(_message = reason);
         else _message = null;
     }
 
     private void Demolish()
     {
         BaseBuilder builder = BaseBuilder.Current;
-        if (builder != null && !builder.PlanDemolish(_record, out string reason)) _message = reason;
+        if (builder != null && !builder.PlanDemolish(_record, out string reason)) Toast.Warn(_message = reason);
         else _message = null;
     }
 
