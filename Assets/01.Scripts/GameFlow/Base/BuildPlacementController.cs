@@ -12,6 +12,8 @@ using UnityEngine.EventSystems;
 /// | 계획한다 — 드론이 지으러 온다 | 좌클릭(같은 건물을 계속 놓을 수 있다) |
 /// | 고른 것을 내려놓는다 / 아무것도 안 골랐으면 건설 모드를 끈다 | 우클릭 |
 /// | 선 건물을 고른다 — 업그레이드·헐기·계획 취소(<see cref="PopupBuildingInfo"/>) | 아무것도 안 고르고 좌클릭 |
+/// | 돌린다 — 고른 건물(놓기 전)이나 고른 선 건물(벨트) | R (건설 모드에서만 — 필드 수리 키와 같다) |
+/// | 벨트를 끌어서 깐다 — 끈 방향으로 돌려 놓고, 꺾으면 앞 칸도 따라 돈다 | 좌클릭 끌기 |
 ///
 /// 켜져 있는 동안 게임플레이 입력(조준·발사)은 막는다(<see cref="UIInputBlocker"/>). 걷기는 된다.
 /// 계획 자체는 <see cref="BaseBuilder"/>가 확인·지불한다 — 여기는 입력과 미리보기만.
@@ -46,7 +48,14 @@ public class BuildPlacementController : MonoBehaviour
     private CameraFollowEffector _cameraFollow;
 
     private SpriteRenderer _ghost;
+    private SpriteRenderer _ghostArrow;
     private SpriteRenderer _selection;
+
+    // 돌릴 수 있는 건물의 놓을 방향, 끌어서 깔기.
+    private int _dir;
+    private bool _dragging;
+    private Vector2Int _dragCell;
+    private BuildingRecord _dragLast;
     private PlayerInput _input;
     private Camera _camera;
 
@@ -60,6 +69,8 @@ public class BuildPlacementController : MonoBehaviour
         if (_builder == null) _builder = FindAnyObjectByType<BaseBuilder>();
 
         _ghost = CreateMarker("BuildGhost");
+        _ghostArrow = CreateMarker("BuildGhostArrow");
+        _ghostArrow.sortingOrder = 51;
         _selection = CreateMarker("BuildSelection");
     }
 
@@ -101,6 +112,7 @@ public class BuildPlacementController : MonoBehaviour
             _input.OnBuildToggleEvent -= Toggle;
             _input.OnPrimaryEvent -= HandlePrimary;
             _input.OnSecondaryEvent -= HandleSecondary;
+            _input.OnRepairEvent -= HandleRotate;
         }
 
         _input = input;
@@ -110,6 +122,7 @@ public class BuildPlacementController : MonoBehaviour
             _input.OnBuildToggleEvent += Toggle;
             _input.OnPrimaryEvent += HandlePrimary;
             _input.OnSecondaryEvent += HandleSecondary;
+            _input.OnRepairEvent += HandleRotate;
         }
     }
 
@@ -147,22 +160,84 @@ public class BuildPlacementController : MonoBehaviour
 
     private void HandlePrimary(bool pressed)
     {
-        if (!pressed || !IsActive || IsPointerOverUI()) return;
+        if (!pressed)
+        {
+            _dragging = false;
+            _dragLast = null;
+            return;
+        }
+
+        if (!IsActive || IsPointerOverUI()) return;
 
         Vector2 mouse = MouseWorld();
 
         if (Selected != null)
         {
             Vector2Int cell = _builder.Grid.FootprintAt(mouse, Selected.Size);
-            Inventory payer = PlayerPilot.Local != null ? PlayerPilot.Local.Profile.Storage : null;
+            BuildingRecord record = _builder.PlanBuild(Selected, cell, Payer, out string reason, _dir);
+            if (record == null) OnMessageEvent?.Invoke(reason);
 
-            if (_builder.PlanBuild(Selected, cell, payer, out string reason) == null)
-                OnMessageEvent?.Invoke(reason);
+            // 1×1 돌릴 수 있는 건물(벨트)은 끌어서 이어 깐다.
+            if (Selected.Rotatable && Selected.Size == 1)
+            {
+                _dragging = true;
+                _dragCell = cell;
+                _dragLast = record;
+            }
 
             return;
         }
 
         SelectRecord(_builder.RecordAt(_builder.Grid.WorldToCell(mouse)));
+    }
+
+    private static Inventory Payer => PlayerPilot.Local != null ? PlayerPilot.Local.Profile.Storage : null;
+
+    private void HandleRotate()
+    {
+        if (!IsActive) return;
+
+        if (Selected != null)
+        {
+            if (Selected.Rotatable) _dir = (_dir + 1) & 3;
+            return;
+        }
+
+        if (SelectedRecord != null && !_builder.SetDirection(SelectedRecord, SelectedRecord.dir + 1))
+            OnMessageEvent?.Invoke(Localization.Get("ui.base.notRotatable", "돌릴 수 없는 건물입니다"));
+    }
+
+    // 끄는 동안 마우스가 지난 칸마다 한 칸씩 — 빠르게 움직여 칸을 건너뛰어도 가로 먼저, 세로 다음으로 메운다.
+    private void UpdateDrag()
+    {
+        if (!_dragging || Selected == null || _input == null || !_input.IsPrimaryHeld)
+        {
+            _dragging = false;
+            return;
+        }
+
+        Vector2Int target = _builder.Grid.FootprintAt(MouseWorld(), 1);
+
+        for (int guard = 0; guard < 64 && _dragCell != target; guard++)
+        {
+            Vector2Int delta = target - _dragCell;
+            Vector2Int step = delta.x != 0 ? new Vector2Int(System.Math.Sign(delta.x), 0) : new Vector2Int(0, System.Math.Sign(delta.y));
+            int dir = BuildingRecord.StepDir(step);
+
+            // 앞 칸이 새 칸을 가리키게(꺾임).
+            if (_dragLast != null && _builder.Find(_dragLast) != null) _builder.SetDirection(_dragLast, dir);
+
+            _dir = dir;
+            _dragCell += step;
+            _dragLast = _builder.PlanBuild(Selected, _dragCell, Payer, out string reason, dir);
+
+            if (_dragLast == null && reason == Localization.Get("ui.base.cost", "재료가 모자랍니다"))
+            {
+                OnMessageEvent?.Invoke(reason);
+                _dragging = false;
+                return;
+            }
+        }
     }
 
     private void HandleSecondary(bool pressed)
@@ -206,7 +281,10 @@ public class BuildPlacementController : MonoBehaviour
     // 카메라 옮기기 — 카메라(LateUpdate)보다 먼저. 멈춤과 무관하게(건설은 시간을 멈추지 않지만 메뉴 위에서도 어색하지 않게).
     private void Update()
     {
-        if (!IsActive || _input == null || _cameraFollow == null) return;
+        if (!IsActive || _input == null) return;
+
+        UpdateDrag();
+        if (_cameraFollow == null) return;
 
         Vector2 move = _input.MoveInput;
         if (move.sqrMagnitude > 1f) move.Normalize();
@@ -223,11 +301,24 @@ public class BuildPlacementController : MonoBehaviour
 
         PlaceMarker(_ghost, grid, cell, Selected.Size);
         _ghost.color = _builder.CanPlace(Selected, cell, out _) ? _validColor : _invalidColor;
+
+        // 방향 — 가운데에서 앞쪽으로 뻗은 막대.
+        _ghostArrow.enabled = Selected.Rotatable;
+        if (Selected.Rotatable)
+        {
+            float world = grid.CellSize * Selected.Size;
+            Vector2 forward = BuildingRecord.DirStep(_dir);
+            _ghostArrow.transform.position = grid.FootprintCenter(cell, Selected.Size) + forward * (world * 0.25f);
+            _ghostArrow.transform.rotation = Quaternion.Euler(0f, 0f, -90f * _dir);
+            _ghostArrow.transform.localScale = new Vector3(world * 0.15f, world * 0.5f, 1f) / Mathf.Max(0.01f, _ghostArrow.sprite.bounds.size.x);
+            _ghostArrow.color = new Color(1f, 1f, 1f, 0.85f);
+        }
     }
 
     private void RefreshMarkers()
     {
         _ghost.enabled = IsActive && Selected != null;
+        _ghostArrow.enabled = _ghost.enabled && Selected.Rotatable;
 
         BuildingDataSO data = SelectedRecord != null && _builder != null ? _builder.FindData(SelectedRecord.dataId) : null;
         _selection.enabled = IsActive && data != null;

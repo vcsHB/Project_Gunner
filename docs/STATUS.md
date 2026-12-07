@@ -227,6 +227,8 @@ TextMeshPro와 UI 스프라이트 시트가 들어와 있습니다.
 | 수리 시설 | 🟡 (2026-12-06) `RepairBay`(창구·묶기)·`RepairJob`/`RepairQuote`(정수 견적)·`BaseState.Repairs`(꺼도 흐름)·`RepairDrone`(연출). 탄 기체만, 비용 = 재료 구성 × 잃은 비율 올림, 시간 작업, 수리 중 묶임(이동·장비 잠금). 주인(`PlayerProfile.Id`), 건물 창에서 중단(흐른 만큼 채우고 남은 비율 환불). 에셋(Id 4, 조립기 Lv2 조건)·카탈로그·플레이 확인 ✅(코드로) ([base](arch/base.md#수리-시설-2026-12-06)) |
 | 출고함 공통화 | ✅ (2026-12-06) `OutputBin` — `BaseState.Outputs`(건물 번호 →). 제작소·출격 코어(·채굴기)가 같이 씀. 합치기·받기·철거 막기·인스턴스 보존. 플레이 확인 ✅(코드로) ([base](arch/base.md#출고함--outputbin-2026-12-06)) |
 | 출격 코어 | 🟡 (2026-12-06) `SortieCore` + `BuildingRecord.ownerId` + `PlayerDirectory`. 넣으면 주인의 창고로, 차면 코어 출고함(E로 받기). 주둔지 시작 자리. 1인 = 처음부터 하나(Id 5). **넣는 길은 치트뿐 — 벨트 전**. 여럿일 때 자리 정하기는 M8 ([base](arch/base.md#출격-코어--sortiecore-2026-12-06)) |
+| 벨트 1차 | 🟡 (2026-12-08) `Conveyor`·`ConveyorNetwork`(씬, 줄 찾기·그리기) + `BeltLine`(`BaseState.BeltLines`, 처리량·닿을 시각). 채굴기·제작소 → 출격 코어. 끌어 깔기·R 회전, 비워 둘 자리 위에도. 플레이 확인 ✅(코드로). **손으로 깔기·화면 확인 전** ([base](arch/base.md#벨트-1차--conveyor-2026-12-08)) |
+| 자동 채굴기 | 🟡 (2026-12-07) `AutoMiner` + `MinerState`(`BaseState.Miners`). 블록 옆에 짓고, 마지막 거둔 시각 방식(타이머 없음)으로 출고함에. 다 캐면 멈춤. 업그레이드 경계·헐기 멈춤 처리. 플레이 확인 ✅(코드로). 주둔지 블록 양 ×8(2026-12-08 — 구리 40~70 등) ([base](arch/base.md#자동-채굴기--autominer-2026-12-07)) |
 | 치트 창 | ✅ (2026-11-30) `Tools > Cheats` — `[Cheat]` 정적 메서드 자동 수집. 시간·기지·아이템 ([base](arch/base.md#치트--tools--cheats)) |
 | 두께 셰이더 | 🟡 (2026-11-30) `Gunner/CommonUnit`(HLSL, 셰이더 그래프 대체) — 화면 아래로 옆면. `Unit_Common` 0.12 / `World_Block` 0.45. 시트 스프라이트는 `SpriteExtrusion`. Y 정렬 없음 ([rendering](arch/rendering.md)) |
 | Map / MapGenerator | ⬜ |

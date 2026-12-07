@@ -33,6 +33,9 @@ public sealed class BuildingRecord
     /// <summary>차지한 영역의 왼쪽 아래 칸.</summary>
     public Vector2Int cell;
 
+    /// <summary>방향(돌릴 수 있는 건물 — 벨트, 2026-12-08). 0 = 위(+Y), 1 = 오른쪽, 2 = 아래, 3 = 왼쪽. 격자 축 기준.</summary>
+    public int dir;
+
     /// <summary>다 지은 레벨. 0 = 아직 처음 짓기 전(계획·공사 중).</summary>
     public int level;
 
@@ -67,4 +70,23 @@ public sealed class BuildingRecord
     public bool IsOperational => level > 0;
 
     public float Progress => IsWorking ? WorldClock.Progress(jobStartMs, jobEndMs) : 0f;
+
+    /// <summary>방향의 칸 걸음.</summary>
+    public static Vector2Int DirStep(int dir) => (dir & 3) switch
+    {
+        0 => Vector2Int.up,
+        1 => Vector2Int.right,
+        2 => Vector2Int.down,
+        _ => Vector2Int.left,
+    };
+
+    /// <summary>한 칸 걸음의 방향. 걸음이 축 방향이 아니면 -1.</summary>
+    public static int StepDir(Vector2Int step)
+    {
+        if (step == Vector2Int.up) return 0;
+        if (step == Vector2Int.right) return 1;
+        if (step == Vector2Int.down) return 2;
+        if (step == Vector2Int.left) return 3;
+        return -1;
+    }
 }

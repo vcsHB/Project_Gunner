@@ -16,6 +16,8 @@ using UnityEngine;
 /// | <see cref="Fabricators"/> | 제작소의 대기열 |
 /// | <see cref="Outputs"/> | 출고함(건물 번호 →) — 제작소·출격 코어·채굴기가 같이 쓴다 |
 /// | <see cref="Repairs"/> | 수리 시설에 걸린 수리(시설마다 한 대) |
+/// | <see cref="Miners"/> | 자동 채굴기 — 캘 블록과 마지막으로 거둔 시각 |
+/// | <see cref="BeltLines"/> | 벨트 줄 — 출고함 → 출격 코어. 실은 것과 닿을 시각 |
 ///
 /// <b>공사 = 계획 → 드론.</b> 짓기·업그레이드·헐기 모두 계획(<see cref="Plan"/>)으로 줄을 서고, 빈 드론이 계획 순서대로 맡는다.
 /// 드론이 끝낸 <b>그 시각</b>에 다음 것을 시작한다(지금이 아니라) — 꺼져 있던 동안 여러 공사가 줄줄이 끝났어도 시각만으로 정확히 따라잡는다.
@@ -47,6 +49,9 @@ public sealed class BaseState
     /// <summary>수리가 끝났다(다 됐거나 중단). 개체 내구도는 이미 바뀌었다 — 씬에 그 기체가 있으면 다시 읽고 풀어 준다. (수리, 다 됐나)</summary>
     public static event Action<RepairJob, bool> OnRepairEndedEvent;
 
+    /// <summary>채굴기가 블록을 캤다(순번, 남은 개수). 씬의 블록이 따라 줄고 다 캐면 잔해가 된다.</summary>
+    public static event Action<int, int> OnNodeChangedEvent;
+
     private static BaseState s_current;
 
     public static BaseState Current => s_current ??= new BaseState(Environment.TickCount);
@@ -61,6 +66,7 @@ public sealed class BaseState
         OnOutputChangedEvent = null;
         OnRepairStartedEvent = null;
         OnRepairEndedEvent = null;
+        OnNodeChangedEvent = null;
     }
 
     private readonly Dictionary<int, TimerHandle> _timers = new();
@@ -291,11 +297,245 @@ public sealed class BaseState
 
     #endregion
 
+    #region 채굴기
+
+    /// <summary>자동 채굴기(건물 번호 →). 계획할 때 씬이 캘 블록을 적어 만든다(<see cref="AutoMiner.Prepare"/>).</summary>
+    public Dictionary<int, MinerState> Miners { get; } = new();
+
+    public MinerState FindMiner(int buildingId) => Miners.TryGetValue(buildingId, out MinerState miner) ? miner : null;
+
+    /// <summary>채굴기를 적는다. 이미 다 지은 건물이면(시작 구성) 지금부터 센다.</summary>
+    public MinerState AddMiner(BuildingRecord record, List<MinerTarget> targets, long[] periodMs)
+    {
+        MinerState miner = new()
+        {
+            buildingId = record.id,
+            targets = targets ?? new List<MinerTarget>(),
+            periodMs = periodMs ?? Array.Empty<long>(),
+            lastMs = WorldClock.NowMs,
+        };
+
+        miner.exhausted = !HasOreLeft(miner);
+        Miners[record.id] = miner;
+        return miner;
+    }
+
+    /// <summary>
+    /// <b>거둔다</b> — 마지막으로 거둔 시각부터 지금까지 캔 만큼을 출고함에 넣고 블록을 줄인다. 캔 개수를 돌려준다.
+    /// 타이머 없이 보는 쪽(씬의 채굴기·건물 창·벨트·치트)이 부른다. 몇 번 불러도 결과는 같다(시각만 본다).
+    /// </summary>
+    public int SettleMiner(int buildingId)
+    {
+        if (!Miners.TryGetValue(buildingId, out MinerState miner)) return 0;
+
+        BuildingRecord record = Find(buildingId);
+        if (record == null || !record.IsOperational) return 0;
+
+        long now = WorldClock.NowMs;
+
+        // 헐기가 걸리면 멈춘다 — 헐면 출고함이 같이 사라지니 그 사이에 쌓지 않는다.
+        if (record.job == BuildJobType.Demolish)
+        {
+            miner.lastMs = Math.Max(miner.lastMs, now);
+            return 0;
+        }
+
+        // 업그레이드가 끝났는데 아직 처리 전(타이머는 다음 프레임) — 끝난 시각까지만 이전 레벨로. 그 뒤는 Complete가 새 레벨로 이어 준다.
+        long until = record.job == BuildJobType.Upgrade && record.IsWorking ? Math.Min(now, record.jobEndMs) : now;
+        return Mine(miner, record.level, until);
+    }
+
+    private int Mine(MinerState miner, int level, long untilMs)
+    {
+        if (miner.exhausted) return 0;
+
+        long period = miner.PeriodFor(level);
+        if (period <= 0 || untilMs <= miner.lastMs) return 0;
+
+        long due = (untilMs - miner.lastMs) / period;
+        if (due <= 0) return 0;
+
+        // 나머지 시간은 남긴다 — 캔 개수만큼만 민다.
+        miner.lastMs += due * period;
+
+        int want = (int)Math.Min(due, int.MaxValue);
+        int produced = 0;
+        OutputBin bin = null;
+
+        for (int i = 0; i < miner.targets.Count && produced < want; i++)
+        {
+            MinerTarget target = miner.targets[i];
+            int left = Nodes.TryGetValue(target.nodeIndex, out int n) ? n : 0;
+            if (left <= 0) continue;
+
+            int take = Math.Min(left, want - produced);
+            Nodes[target.nodeIndex] = left - take;
+            produced += take;
+
+            (bin ??= GetOutput(miner.buildingId)).Add(new ItemStack(target.itemId, take));
+            OnNodeChangedEvent?.Invoke(target.nodeIndex, left - take);
+        }
+
+        if (!HasOreLeft(miner)) miner.exhausted = true;
+        return produced;
+    }
+
+    private bool HasOreLeft(MinerState miner)
+    {
+        for (int i = 0; i < miner.targets.Count; i++)
+            if (Nodes.TryGetValue(miner.targets[i].nodeIndex, out int n) && n > 0) return true;
+
+        return false;
+    }
+
+    /// <summary>[치트] 모든 채굴기를 거둔다.</summary>
+    public void SettleAllMiners()
+    {
+        foreach (int id in new List<int>(Miners.Keys))
+            SettleMiner(id);
+    }
+
+    #endregion
+
+    #region 벨트
+
+    /// <summary>벨트 줄. 모양은 씬이 격자로 찾아 넘긴다(<see cref="ConveyorNetwork"/>, <see cref="SetBeltLines"/>).</summary>
+    public List<BeltLine> BeltLines { get; } = new();
+
+    /// <summary>그 건물(벨트 칸·출발·도착)이 들어 있는 첫 줄. 없으면 null.</summary>
+    public BeltLine FindBeltLineOf(int buildingId)
+    {
+        for (int i = 0; i < BeltLines.Count; i++)
+            if (BeltLines[i].Contains(buildingId)) return BeltLines[i];
+
+        return null;
+    }
+
+    /// <summary>
+    /// 줄을 바꾼다 — 출발 건물·첫 칸이 같은 줄은 처리량 시각과 실린 것을 이어받는다(실린 것의 닿을 시각은 새 길이로).
+    /// 없어진 줄에 실려 있던 것은 출발 건물의 출고함으로 돌려보낸다(없으면 코어로). 부르기 전에 <see cref="SettleBelts"/>로 거둬 둘 것.
+    /// </summary>
+    public void SetBeltLines(List<BeltLine> lines)
+    {
+        List<BeltLine> old = new(BeltLines);
+        BeltLines.Clear();
+
+        for (int i = 0; i < lines.Count; i++)
+        {
+            BeltLine line = lines[i];
+
+            for (int k = 0; k < old.Count; k++)
+            {
+                BeltLine prev = old[k];
+                if (prev.sourceId != line.sourceId || prev.tileIds.Count == 0 || line.tileIds.Count == 0 || prev.tileIds[0] != line.tileIds[0]) continue;
+
+                line.nextPullMs = prev.nextPullMs;
+                for (int c = 0; c < prev.cargo.Count; c++)
+                {
+                    BeltCargo cargo = prev.cargo[c];
+                    cargo.arriveMs = cargo.departMs + line.TransitMs;
+                    line.cargo.Add(cargo);
+                }
+
+                // 도착지가 바뀌었어도 실린 것은 새 줄을 따라간다.
+                old.RemoveAt(k);
+                break;
+            }
+
+            BeltLines.Add(line);
+        }
+
+        for (int k = 0; k < old.Count; k++)
+            ReturnCargo(old[k]);
+    }
+
+    /// <summary>모든 줄을 거둔다 — 출발 채굴기를 먼저 거두고, 처리량만큼 싣고, 닿은 것은 코어로(<see cref="Deposit"/>).</summary>
+    public void SettleBelts()
+    {
+        long now = WorldClock.NowMs;
+        for (int i = 0; i < BeltLines.Count; i++)
+            SettleBelt(BeltLines[i], now);
+    }
+
+    private void SettleBelt(BeltLine line, long now)
+    {
+        BuildingRecord sink = Find(line.sinkId);
+
+        // 끊긴 줄(칸이 아직 안 지어졌거나 헐리는 중)은 쉰다 — 실린 것도 멈춘다. 처리량은 쌓지 않는다.
+        if (!IsBeltActive(line, sink))
+        {
+            line.nextPullMs = Math.Max(line.nextPullMs, now);
+            return;
+        }
+
+        SettleMiner(line.sourceId);
+
+        if (line.nextPullMs <= 0) line.nextPullMs = now;
+
+        OutputBin bin = FindOutput(line.sourceId);
+        long period = Math.Max(1L, line.periodMs);
+
+        while (line.nextPullMs <= now && bin != null && bin.TakeOne(out ItemStack stack))
+        {
+            line.cargo.Add(new BeltCargo { stack = stack, departMs = line.nextPullMs, arriveMs = line.nextPullMs + line.TransitMs });
+            line.nextPullMs += period;
+        }
+
+        if (bin == null || bin.IsEmpty) line.nextPullMs = Math.Max(line.nextPullMs, now);
+
+        for (int c = 0; c < line.cargo.Count; c++)
+        {
+            if (line.cargo[c].arriveMs > now) continue;
+
+            Deposit(sink, line.cargo[c].stack);
+            line.cargo.RemoveAt(c--);
+        }
+    }
+
+    private bool IsBeltActive(BeltLine line, BuildingRecord sink)
+    {
+        if (sink == null || !sink.IsOperational) return false;
+
+        BuildingRecord source = Find(line.sourceId);
+        if (source == null || !source.IsOperational) return false;
+
+        for (int i = 0; i < line.tileIds.Count; i++)
+        {
+            BuildingRecord tile = Find(line.tileIds[i]);
+            if (tile == null || !tile.IsOperational || tile.job == BuildJobType.Demolish) return false;
+        }
+
+        return true;
+    }
+
+    private void ReturnCargo(BeltLine line)
+    {
+        BuildingRecord source = Find(line.sourceId);
+        BuildingRecord sink = Find(line.sinkId);
+
+        for (int c = 0; c < line.cargo.Count; c++)
+        {
+            ItemStack stack = line.cargo[c].stack;
+            if (source != null) GetOutput(source.id).Add(stack);
+            else if (sink != null) Deposit(sink, stack);
+            else Debug.LogWarning($"[BaseState] 벨트에 실린 것이 갈 곳이 없어 사라졌다: {stack.itemId} ×{stack.count}");
+        }
+
+        line.cargo.Clear();
+    }
+
+    #endregion
+
     /// <summary>기지가 붙잡고 있는 아이템 인스턴스(출고함). 새 판에 레지스트리를 비울 때 남긴다.</summary>
     public void CollectInstanceIds(ICollection<uint> into)
     {
         foreach (OutputBin bin in Outputs.Values)
             bin.CollectInstanceIds(into);
+
+        // 벨트에 실린 파츠도.
+        for (int i = 0; i < BeltLines.Count; i++)
+            for (int c = 0; c < BeltLines[i].cargo.Count; c++)
+                if (BeltLines[i].cargo[c].stack.instanceId != 0) into.Add(BeltLines[i].cargo[c].stack.instanceId);
     }
 
     public BuildingRecord Find(int id)
@@ -355,9 +595,9 @@ public sealed class BaseState
     }
 
     /// <summary>새 건물의 짓기 계획. 값 확인·지불·격자는 부르는 쪽(<see cref="BaseBuilder"/>).</summary>
-    public BuildingRecord PlanBuild(int dataId, Vector2Int cell, long durationMs, int maxHealth)
+    public BuildingRecord PlanBuild(int dataId, Vector2Int cell, long durationMs, int maxHealth, int dir = 0)
     {
-        BuildingRecord record = new() { id = _nextBuildingId++, dataId = dataId, cell = cell };
+        BuildingRecord record = new() { id = _nextBuildingId++, dataId = dataId, cell = cell, dir = dir & 3 };
         Buildings.Add(record);
 
         Plan(record, BuildJobType.Build, durationMs, maxHealth);
@@ -390,6 +630,10 @@ public sealed class BaseState
         BuildJobType job = record.job;
         CancelTimer(record.id);
         ClearJob(record);
+
+        // 헐기 계획 동안 멈춰 있던 채굴기 — 지금부터 다시 센다(멈춘 동안 몫은 없다).
+        if (job == BuildJobType.Demolish && Miners.TryGetValue(record.id, out MinerState miner))
+            miner.lastMs = Math.Max(miner.lastMs, WorldClock.NowMs);
 
         if (job == BuildJobType.Build && record.level == 0) RemoveRecord(record);
         else OnBuildingChangedEvent?.Invoke(record);
@@ -503,6 +747,11 @@ public sealed class BaseState
 
         long freedAt = record.jobEndMs;
         BuildJobType job = record.job;
+
+        // 채굴기 — 레벨이 바뀌기 전에 끝난 시각까지 이전 레벨로 거둔다.
+        Miners.TryGetValue(record.id, out MinerState miner);
+        if (miner != null && job == BuildJobType.Upgrade) Mine(miner, record.level, freedAt);
+
         ClearJob(record);
 
         if (job == BuildJobType.Demolish)
@@ -522,6 +771,9 @@ public sealed class BaseState
             }
 
             record.jobMaxHealth = 0;
+
+            // 다 지은 그 시각부터 캔다.
+            if (miner != null && job == BuildJobType.Build) miner.lastMs = freedAt;
 
             // 제작소가 올랐다 — 자리가 늘었으니 기다리던 제작을 그 시각부터 넣는다.
             if (Fabricators.TryGetValue(record.id, out FabricatorState fab))
@@ -565,6 +817,7 @@ public sealed class BaseState
 
         // 받지 않은 것이 있으면 헐기 계획이 안 걸린다(BaseBuilder).
         Outputs.Remove(record.id);
+        Miners.Remove(record.id);
 
         // 수리 중이면 헐기 계획이 안 걸린다(BaseBuilder). 그래도 남았으면 기체를 묶어 두지 않게 지금 끝낸다.
         if (Repairs.TryGetValue(record.id, out RepairJob repair)) CompleteRepair(repair);

@@ -39,6 +39,12 @@ public class BuildingDataSO : ScriptableObject
     [Tooltip("헐기에 드는 실제 시간(초). 드론이 한다.")]
     [SerializeField, Min(0f)] private float _demolishSeconds = 5f;
 
+    [Tooltip("돌려 놓을 수 있다(벨트). 건설 모드에서 R, 끌어서 놓으면 끈 방향으로.")]
+    [SerializeField] private bool _rotatable;
+
+    [Tooltip("비워 둘 자리(출격구·도착 지점 둘레) 위에도 놓을 수 있다 — 지나다닐 수 있는 것(벨트). 출격 코어가 그 안에 있어서.")]
+    [SerializeField] private bool _overReserved;
+
     [Tooltip("헐 수 있는가. 조립기처럼 없으면 갇히는 건물은 끈다.")]
     [SerializeField] private bool _removable = true;
 
@@ -60,6 +66,8 @@ public class BuildingDataSO : ScriptableObject
     public int MaxLevel => _levels.Count;
     public float DemolishSeconds => _demolishSeconds;
     public bool Removable => _removable;
+    public bool Rotatable => _rotatable;
+    public bool OverReserved => _overReserved;
     public BuildingDataSO Requires => _requires;
     public int RequiresLevel => _requiresLevel;
     public bool Unique => _unique;

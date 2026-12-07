@@ -21,6 +21,9 @@ public sealed class BuildGrid
 
     private readonly int[] _cells;
 
+    // 비워 둘 자리였던 칸 — 그 위에 깐 것(벨트)이 사라지면 다시 비워 둘 자리로 돌아간다.
+    private readonly bool[] _reservedMask;
+
     public BuildGrid(Vector2 origin, int width, int height, float cellSize = 1f)
     {
         Origin = origin;
@@ -28,6 +31,7 @@ public sealed class BuildGrid
         Height = Mathf.Max(1, height);
         CellSize = Mathf.Max(0.01f, cellSize);
         _cells = new int[Width * Height];
+        _reservedMask = new bool[Width * Height];
     }
 
     /// <summary>왼쪽 아래 모서리(월드).</summary>
@@ -60,8 +64,11 @@ public sealed class BuildGrid
         return new Vector2Int(Mathf.RoundToInt(local.x), Mathf.RoundToInt(local.y));
     }
 
-    /// <summary>영역이 전부 안이고 비었나. <paramref name="ignore"/>는 비었다고 본다(옮기기).</summary>
-    public bool CanPlace(Vector2Int cell, int size, int ignore = Empty)
+    /// <summary>
+    /// 영역이 전부 안이고 비었나. <paramref name="ignore"/>는 비었다고 본다(옮기기).
+    /// <paramref name="overReserved"/>면 비워 둘 자리도 빈 칸으로 본다 — 지나다닐 수 있는 것(벨트, 2026-12-08).
+    /// </summary>
+    public bool CanPlace(Vector2Int cell, int size, int ignore = Empty, bool overReserved = false)
     {
         if (size <= 0 || cell.x < 0 || cell.y < 0 || cell.x + size > Width || cell.y + size > Height) return false;
 
@@ -71,7 +78,9 @@ public sealed class BuildGrid
             for (int x = cell.x; x < cell.x + size; x++)
             {
                 int owner = _cells[row + x];
-                if (owner != Empty && owner != ignore) return false;
+                if (owner == Empty || owner == ignore) continue;
+                if (overReserved && owner == Reserved && _reservedMask[row + x]) continue;
+                return false;
             }
         }
 
@@ -102,7 +111,7 @@ public sealed class BuildGrid
         {
             int row = y * Width;
             for (int x = xMin; x < xMax; x++)
-                if (_cells[row + x] == occupant) _cells[row + x] = Empty;
+                if (_cells[row + x] == occupant) _cells[row + x] = _reservedMask[row + x] ? Reserved : Empty;
         }
     }
 
@@ -118,7 +127,11 @@ public sealed class BuildGrid
         {
             Vector2 c = Origin + new Vector2(x + 0.5f, y + 0.5f) * CellSize;
             int i = y * Width + x;
-            if ((c - center).sqrMagnitude <= sqr && _cells[i] == Empty) _cells[i] = Reserved;
+            if ((c - center).sqrMagnitude <= sqr && _cells[i] == Empty)
+            {
+                _cells[i] = Reserved;
+                _reservedMask[i] = true;
+            }
         }
     }
 }

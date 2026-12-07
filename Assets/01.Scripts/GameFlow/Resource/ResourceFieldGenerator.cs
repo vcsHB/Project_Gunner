@@ -70,11 +70,39 @@ public class ResourceFieldGenerator : MonoBehaviour
     [SerializeField] private bool _persistInBase;
 
     private readonly List<ResourceNode> _nodes = new();
+    private readonly Dictionary<int, ResourceNode> _byIndex = new();
 
     public IReadOnlyList<ResourceNode> Nodes => _nodes;
 
+    /// <summary>주둔지(<see cref="_persistInBase"/>)의 블록 배치. 자동 채굴기가 옆 블록을 찾을 때. 없으면 null.</summary>
+    public static ResourceFieldGenerator Base { get; private set; }
+
+    /// <summary>생성 순번의 블록(<see cref="BuildGrid.NodeOccupant"/>의 순번).</summary>
+    public bool TryGetNode(int index, out ResourceNode node) => _byIndex.TryGetValue(index, out node);
+
+    private void Awake()
+    {
+        if (_persistInBase) Base = this;
+    }
+
     // 필드는 기체가 씬에 들어올 때(sceneLoaded) 월드 시드를 다시 정한다. Start는 그 뒤라 그 판의 시드를 쓴다.
-    private void Start() => Generate();
+    private void Start()
+    {
+        Generate();
+        if (_persistInBase) BaseState.OnNodeChangedEvent += HandleNodeChanged;
+    }
+
+    private void OnDestroy()
+    {
+        BaseState.OnNodeChangedEvent -= HandleNodeChanged;
+        if (Base == this) Base = null;
+    }
+
+    // 자동 채굴기가 캤다 — 씬의 블록을 따라 줄인다.
+    private void HandleNodeChanged(int index, int remaining)
+    {
+        if (_byIndex.TryGetValue(index, out ResourceNode node) && node != null) node.SetRemaining(remaining);
+    }
 
     private void Generate()
     {
@@ -118,6 +146,7 @@ public class ResourceFieldGenerator : MonoBehaviour
                 node.name = $"Node_{entry.ore.EditorName}_{index}";
                 node.Setup(entry.ore, amount, remaining, entry.hardness, entry.color);
                 _nodes.Add(node);
+                _byIndex[index] = node;
 
                 if (persist)
                 {

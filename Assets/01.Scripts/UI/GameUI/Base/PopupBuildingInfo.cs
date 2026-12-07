@@ -174,13 +174,59 @@ public class PopupBuildingInfo : UIPanelBase
                .Append(" (").Append(Localization.Get("ui.fab.slots", "동시 제작")).Append(' ').Append(fab.WorkingCount).Append('/').Append(fab.Slots).Append(')');
         }
 
+        MinerState miner = BaseState.Current.FindMiner(_record.id);
+        if (miner != null && _record.IsOperational)
+        {
+            BaseState.Current.SettleMiner(_record.id);
+            _sb.Append("\n\n");
+
+            if (miner.exhausted)
+                _sb.Append(Localization.Get("ui.miner.exhausted", "캘 블록이 없습니다 — 멈춤"));
+            else
+            {
+                long period = miner.PeriodFor(_record.level);
+                _sb.Append(Localization.Get("ui.miner.rate", "채굴")).Append(' ').Append(PanelBuild.FormatSeconds(period * 0.001)).Append(Localization.Get("ui.miner.perItem", "에 하나"))
+                   .Append("  ·  ").Append(Localization.Get("ui.miner.next", "다음")).Append(' ')
+                   .Append(PanelBuild.FormatSeconds(WorldClock.RemainingSeconds(miner.lastMs + period)))
+                   .Append("  ·  ").Append(Localization.Get("ui.miner.left", "남은 양")).Append(' ').Append(OreLeft(miner));
+            }
+        }
+
+        // 벨트 — 칸이면 줄의 상태, 출발·도착 건물이면 이어졌다는 것.
+        BeltLine belt = BaseState.Current.FindBeltLineOf(_record.id);
+        if (belt != null)
+        {
+            BuildingRecord from = BaseState.Current.Find(belt.sourceId);
+            BuildingRecord to = BaseState.Current.Find(belt.sinkId);
+            BuildingDataSO fromData = from != null ? builder.FindData(from.dataId) : null;
+            BuildingDataSO toData = to != null ? builder.FindData(to.dataId) : null;
+
+            _sb.Append("\n\n").Append(Localization.Get("ui.belt.line", "벨트")).Append("  ")
+               .Append(fromData != null ? fromData.DisplayName : "?").Append(" → ").Append(toData != null ? toData.DisplayName : "?")
+               .Append("  ·  ").Append(belt.tileIds.Count).Append(Localization.Get("ui.belt.tiles", "칸"))
+               .Append("  ·  ").Append(Localization.Get("ui.belt.cargo", "실린 것")).Append(' ').Append(belt.cargo.Count);
+        }
+        else if (builder.Find(_record) is Building tileBuilding && tileBuilding.GetComponent<Conveyor>() != null)
+        {
+            _sb.Append("\n\n").Append(Localization.Get("ui.belt.broken", "이어지지 않음 — 채굴기·제작소 옆에서 출격 코어까지"));
+        }
+
         // 출고함은 건물 공통(제작소·출격 코어·채굴기).
         OutputBin output = BaseState.Current.FindOutput(_record.id);
         if (output != null && !output.IsEmpty)
-            _sb.Append(fab != null ? "  ·  " : "\n\n").Append(Localization.Get("ui.fab.output", "출고함")).Append(' ').Append(output.Count);
+            _sb.Append(fab != null || (miner != null && _record.IsOperational) ? "  ·  " : "\n\n").Append(Localization.Get("ui.fab.output", "출고함")).Append(' ').Append(output.Count);
 
         if (_record.ownerId != 0 && PlayerPilot.Local != null && PlayerPilot.Local.Profile.Id != _record.ownerId)
             _sb.Append('\n').Append(Localization.Get("ui.base.otherOwner", "다른 플레이어의 건물"));
+    }
+
+    private static int OreLeft(MinerState miner)
+    {
+        int sum = 0;
+        for (int i = 0; i < miner.targets.Count; i++)
+            if (BaseState.Current.Nodes.TryGetValue(miner.targets[i].nodeIndex, out int n)) sum += n;
+
+        return sum;
     }
 
     private void RenderNext(BuildingDataSO.Level next)

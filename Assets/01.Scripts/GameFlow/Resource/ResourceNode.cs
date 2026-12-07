@@ -112,6 +112,18 @@ public class ResourceNode : MonoBehaviour
         if (IsDepleted) ApplyDepleted();
     }
 
+    /// <summary>밖에서 줄었다(자동 채굴기 — <see cref="BaseState.OnNodeChangedEvent"/>). 다 캤으면 잔해가 된다. 늘지는 않는다.</summary>
+    public void SetRemaining(int remaining)
+    {
+        remaining = Mathf.Clamp(remaining, 0, Total);
+        if (remaining >= Remaining) return;
+
+        Remaining = remaining;
+        _lastMinedTime = Time.time;
+
+        if (IsDepleted) ApplyDepleted();
+    }
+
     private void Give(Agent miner)
     {
         InventoryController inventory = miner != null ? miner.GetCompo<InventoryController>() : null;

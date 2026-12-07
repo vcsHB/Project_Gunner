@@ -23,6 +23,19 @@ internal static class BaseCheats
         foreach (RepairJob job in state.Repairs.Values)
             sb.Append($"\n수리#{job.buildingId} 코어 {job.coreInstanceId} 파츠 {job.instanceIds.Count} — {job.Progress * 100f:0}% · {TimeCheats.Format(WorldClock.RemainingSeconds(job.endMs))} 남음");
 
+        foreach (MinerState miner in state.Miners.Values)
+        {
+            BuildingRecord r = state.Find(miner.buildingId);
+            long period = r != null ? miner.PeriodFor(r.level) : 0;
+            OutputBin bin = state.FindOutput(miner.buildingId);
+            sb.Append($"\n채굴기#{miner.buildingId} 블록 {miner.targets.Count} · ")
+              .Append(miner.exhausted ? "멈춤(다 캠)" : period > 0 ? $"{period / 1000.0:0.#}초에 하나" : "짓는 중")
+              .Append(" · 출고함 ").Append(bin != null ? bin.Count : 0);
+        }
+
+        foreach (BeltLine line in state.BeltLines)
+            sb.Append("\n벨트 #").Append(line.sourceId).Append(" → #").Append(line.sinkId).Append(' ').Append(line.tileIds.Count).Append("칸 · 실린 것 ").Append(line.cargo.Count);
+
         BaseBuilder builder = BaseBuilder.Current;
         foreach (BuildingRecord r in state.Buildings)
         {
@@ -63,6 +76,13 @@ internal static class BaseCheats
 
         foreach (ItemDataSO item in ItemDatabaseSO.Instance.All)
             if (item is MaterialDataSO) state.Deposit(core, new ItemStack(item.Id, count));
+    }
+
+    [Cheat(Category, "채굴기 거두기", Order = 5, Tooltip = "모든 자동 채굴기를 지금 시각까지 거둔다 — 시간 감기 뒤 씬 밖(필드)에서 확인할 때")]
+    private static void SettleMiners()
+    {
+        BaseState.Current.SettleAllMiners();
+        BaseState.Current.SettleBelts();
     }
 
     [Cheat(Category, "드론 수", Order = 1)]

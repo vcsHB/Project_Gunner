@@ -94,7 +94,12 @@ public class MechaRepair : MonoBehaviour, IAgentComponent
         if (current != null) current.OnRepairEvent += HandleRepairInput;
     }
 
-    private void HandleRepairInput() => TryStartRepair();
+    // 게임플레이 입력이 막혀 있으면(창·건설 모드 — 건설 모드에서 R은 회전) 무시한다.
+    private void HandleRepairInput()
+    {
+        if (UIInputBlocker.IsBlocked) return;
+        TryStartRepair();
+    }
 
     /// <param name="preferredSlot">적재함의 이 칸에 있는 키트를 쓴다(인벤토리 우클릭 "사용"). -1이면 앞칸부터.</param>
     public bool TryStartRepair(int preferredSlot = -1)

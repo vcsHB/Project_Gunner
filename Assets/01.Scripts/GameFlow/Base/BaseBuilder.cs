@@ -145,9 +145,27 @@ public class BaseBuilder : MonoBehaviour
 
         if (data == null || Grid == null) { reason = Localization.Get("ui.base.unavailable", "지을 수 없습니다"); return false; }
         if (!MeetsRequirement(data, out reason)) return false;
-        if (!Grid.CanPlace(cell, data.Size)) { reason = Localization.Get("ui.base.blocked", "자리가 막혀 있습니다"); return false; }
+        if (!Grid.CanPlace(cell, data.Size, BuildGrid.Empty, data.OverReserved)) { reason = Localization.Get("ui.base.blocked", "자리가 막혀 있습니다"); return false; }
+
+        // 자동 채굴기 — 남은 블록이 하나라도 변에 닿아야.
+        if (MinerOf(data) != null && AutoMiner.FindTargets(Grid, cell, data.Size, null, onlyWithOre: true) == 0)
+        {
+            reason = Localization.Get("ui.base.needOre", "자원 블록 옆에 지어야 합니다");
+            return false;
+        }
 
         return true;
+    }
+
+    /// <summary>그 건물이 자동 채굴기면 프리팹의 채굴기 컴포넌트(설정을 읽는다). 아니면 null.</summary>
+    private static AutoMiner MinerOf(BuildingDataSO data) =>
+        data != null && data.Prefab != null && data.Prefab.TryGetComponent(out AutoMiner miner) ? miner : null;
+
+    // 기능별로 기지 상태에 먼저 적어 둘 것 — 계획할 때 씬에서만 알 수 있는 값(채굴기의 블록).
+    private void PrepareState(BuildingDataSO data, BuildingRecord record)
+    {
+        AutoMiner miner = MinerOf(data);
+        if (miner != null) miner.Prepare(State, record, Grid, data.Size);
     }
 
     /// <summary>
@@ -186,9 +204,10 @@ public class BaseBuilder : MonoBehaviour
             if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy)) != ring) continue;
 
             Vector2Int cell = origin + new Vector2Int(dx, dy);
-            if (!Grid.CanPlace(cell, data.Size)) continue;
+            if (!Grid.CanPlace(cell, data.Size, BuildGrid.Empty, data.OverReserved)) continue;
 
             BuildingRecord record = State.AddBuilt(data.Id, cell, level, MaxHealthOf(data, level), owner);
+            PrepareState(data, record);
             Spawn(record);
             return true;
         }
@@ -262,7 +281,7 @@ public class BaseBuilder : MonoBehaviour
     #region 계획
 
     /// <summary>짓기 계획. 자리를 잡고 레벨 1 비용을 낸다. 실패하면 null과 까닭.</summary>
-    public BuildingRecord PlanBuild(BuildingDataSO data, Vector2Int cell, Inventory payer, out string reason)
+    public BuildingRecord PlanBuild(BuildingDataSO data, Vector2Int cell, Inventory payer, out string reason, int dir = 0)
     {
         if (!CanPlace(data, cell, out reason)) return null;
 
@@ -272,8 +291,9 @@ public class BaseBuilder : MonoBehaviour
         Pay(payer, first);
 
         // 칸은 계획 이벤트에서 Spawn이 채운다. 프리팹이 없어 Spawn이 건너뛰어도 자리는 잡히게 한 번 더.
-        BuildingRecord record = State.PlanBuild(data.Id, cell, WorldClock.SecondsToMs(first.buildSeconds), first.maxHealth);
+        BuildingRecord record = State.PlanBuild(data.Id, cell, WorldClock.SecondsToMs(first.buildSeconds), first.maxHealth, data.Rotatable ? dir : 0);
         Grid.Fill(cell, data.Size, record.id);
+        PrepareState(data, record);
 
         return record;
     }
@@ -301,12 +321,35 @@ public class BaseBuilder : MonoBehaviour
         if (data == null || record.HasJob) { reason = Localization.Get("ui.base.busy", "공사 중입니다"); return false; }
         if (!data.Removable) { reason = Localization.Get("ui.base.notRemovable", "철거할 수 없는 건물입니다"); return false; }
 
+        // 채굴기 — 지금까지 캔 것을 먼저 출고함에 넣고 본다(헐기가 걸리면 멈춘다).
+        State.SettleMiner(record.id);
+
         FabricatorState fab = State.FindFabricator(record.id);
         if ((fab != null && !fab.IsEmpty) || State.HasOutput(record.id)) { reason = Localization.Get("ui.base.fabNotEmpty", "제작 중이거나 받지 않은 물건이 있습니다"); return false; }
         if (State.FindRepair(record.id) != null) { reason = Localization.Get("ui.base.repairing", "수리 중입니다"); return false; }
 
         return State.Plan(record, BuildJobType.Demolish, WorldClock.SecondsToMs(data.DemolishSeconds));
     }
+
+    /// <summary>돌린다(돌릴 수 있는 건물만 — 벨트). 공짜, 공사 없이 바로. 헐리는 중이면 안 된다.</summary>
+    public bool SetDirection(BuildingRecord record, int dir)
+    {
+        BuildingDataSO data = record != null ? FindData(record.dataId) : null;
+        if (data == null || !data.Rotatable || record.job == BuildJobType.Demolish) return false;
+
+        dir &= 3;
+        if (record.dir == dir) return true;
+
+        record.dir = dir;
+        if (_spawned.TryGetValue(record.id, out Building building)) building.transform.rotation = RotationOf(record);
+        OnDirectionChangedEvent?.Invoke(record);
+        return true;
+    }
+
+    /// <summary>건물이 돌았다(벨트 줄을 다시 찾는다).</summary>
+    public event System.Action<BuildingRecord> OnDirectionChangedEvent;
+
+    private static Quaternion RotationOf(BuildingRecord record) => Quaternion.Euler(0f, 0f, -90f * (record.dir & 3));
 
     /// <summary>계획을 거둔다. 낸 비용은 돌려준다(헐기는 낸 게 없다).</summary>
     public bool CancelPlan(BuildingRecord record, Inventory payer)
@@ -347,7 +390,7 @@ public class BaseBuilder : MonoBehaviour
         if (Grid != null && Grid[record.cell] != record.id) Grid.Fill(record.cell, data.Size, record.id);
 
         Vector3 position = Grid != null ? (Vector3)Grid.FootprintCenter(record.cell, data.Size) : transform.position;
-        Building building = Instantiate(data.Prefab, position, Quaternion.identity, _root != null ? _root : transform);
+        Building building = Instantiate(data.Prefab, position, data.Rotatable ? RotationOf(record) : Quaternion.identity, _root != null ? _root : transform);
         building.name = $"Building_{data.name}_{record.id}";
         building.Bind(data, record);
 

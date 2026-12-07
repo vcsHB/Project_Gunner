@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c052dc6671da9984fbd031026d3a864a, type: 3}
+  m_Name: Building_Conveyor
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingDataSO
+  _id: 7
+  _displayName: "\uBCA8\uD2B8"
+  _size: 1
+  _prefab: {fileID: 3191187194918703221, guid: 3cf039c986877a24b8f46ac788a7ec7c, type: 3}
+  _levels:
+  - cost:
+    - item: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
+      count: 1
+    buildSeconds: 2
+    maxHealth: 100
+  _demolishSeconds: 1
+  _rotatable: 1
+  _overReserved: 1
+  _removable: 1
+  _requires: {fileID: 0}
+  _requiresLevel: 1
+  _unique: 0
+  _perPlayer: 0

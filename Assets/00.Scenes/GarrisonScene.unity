@@ -320,32 +320,32 @@ MonoBehaviour:
   _entries:
   - ore: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
     weight: 30
-    amount: {x: 5, y: 9}
+    amount: {x: 40, y: 70}
     hardness: 1
     color: {r: 0.85, g: 0.5, b: 0.3, a: 1}
   - ore: {fileID: 11400000, guid: 49db8533c24518a42a91c1a950097705, type: 2}
     weight: 22
-    amount: {x: 4, y: 8}
+    amount: {x: 32, y: 60}
     hardness: 1
     color: {r: 0.45, g: 0.48, b: 0.55, a: 1}
   - ore: {fileID: 11400000, guid: c932fd583d6a31945b3cc76a92005a64, type: 2}
     weight: 22
-    amount: {x: 4, y: 8}
+    amount: {x: 32, y: 60}
     hardness: 0.8
     color: {r: 0.78, g: 0.8, b: 0.82, a: 1}
   - ore: {fileID: 11400000, guid: ec2ab48fc9c0f9640a03ed765b2b0e9d, type: 2}
     weight: 12
-    amount: {x: 3, y: 6}
+    amount: {x: 24, y: 45}
     hardness: 1.8
     color: {r: 0.6, g: 0.75, b: 0.88, a: 1}
   - ore: {fileID: 11400000, guid: 11d4c9ac1a49fc24cb86b497c81a63a7, type: 2}
     weight: 8
-    amount: {x: 2, y: 4}
+    amount: {x: 16, y: 30}
     hardness: 1.5
     color: {r: 1, g: 0.82, b: 0.25, a: 1}
   - ore: {fileID: 11400000, guid: a8b3f246de625484ca8643f4288e14b0, type: 2}
     weight: 6
-    amount: {x: 2, y: 3}
+    amount: {x: 12, y: 24}
     hardness: 2.5
     color: {r: 0.45, g: 0.95, b: 0.35, a: 1}
   _baseCount: 18
@@ -2058,6 +2058,7 @@ GameObject:
   - component: {fileID: 645795309}
   - component: {fileID: 645795308}
   - component: {fileID: 645795307}
+  - component: {fileID: 645795310}
   m_Layer: 0
   m_Name: Base
   m_TagString: Untagged
@@ -2084,6 +2085,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 9941a0b0b95df144f9147cc1af5befd5, type: 2}
   - {fileID: 11400000, guid: 89d1bf7a937476640918d615e93742c2, type: 2}
   - {fileID: 11400000, guid: 9a10b0a313557c5469e91fa5f641b853, type: 2}
+  - {fileID: 11400000, guid: 3a51b7d4d05f8874ea4f60e100acfa18, type: 2}
+  - {fileID: 11400000, guid: 3f0e05b2ed7fb6c41b729a8b4968fc84, type: 2}
   _root: {fileID: 2039337832}
   _preplaced:
   - data: {fileID: 11400000, guid: 9941a0b0b95df144f9147cc1af5befd5, type: 2}
@@ -2129,6 +2132,24 @@ Transform:
   - {fileID: 511582752}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &645795310
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 645795306}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2336823693addb144a2899fe92f07cb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ConveyorNetwork
+  _builder: {fileID: 0}
+  _settleInterval: 0.25
+  _cargoSize: 0.45
+  _fallbackSprite: {fileID: 0}
+  _sortingLayer: Effect_Front
+  _sortingOrder: 5
 --- !u!1 &833035540
 GameObject:
   m_ObjectHideFlags: 0

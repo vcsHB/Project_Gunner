@@ -100,6 +100,28 @@ public sealed class OutputBin
         return all;
     }
 
+    /// <summary>앞 칸에서 하나를 꺼낸다(벨트). 개수만 있는 것은 1개, 파츠는 칸째. 비었으면 false.</summary>
+    public bool TakeOne(out ItemStack taken)
+    {
+        taken = default;
+        if (Items.Count == 0) return false;
+
+        ItemStack first = Items[0];
+        if (first.HasInstance || first.count <= 1)
+        {
+            Items.RemoveAt(0);
+            taken = first;
+        }
+        else
+        {
+            Items[0] = new ItemStack(first.itemId, first.count - 1);
+            taken = new ItemStack(first.itemId, 1);
+        }
+
+        _changed?.Invoke();
+        return true;
+    }
+
     public void CollectInstanceIds(ICollection<uint> into)
     {
         for (int i = 0; i < Items.Count; i++)
