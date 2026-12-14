@@ -103,6 +103,20 @@
 
 건설 모드에 들어가면 **기체를 놓는다** — 카메라가 회전 없이(격자가 화면 축에 맞게) 돌아가고 넓게(× `_buildViewScale` 1.5) 보며, **WASD는 카메라를 옮긴다**(`CameraFollowEffector.EnterBuildView`/`PanBuildView`, 속도 = 화면 반높이 × 1.6/초). 기체는 선다(`UIInputBlocker.PushMove` → `PlayerMoveController`가 이동 입력을 0으로). 나오면 지금 자리에서 기체로 미끄러져 돌아가고 시점 각도로 부드럽게 돈다.
 
+## 지휘 모드 (2026-12-14)
+
+주둔지의 **기본 시점 = 건설 시점**. 기체에 타 있지 않으면 `BuildPlacementController`가 늘 켜져 있다(`HandleMechaChanged` → `SetActive(mecha == null)`, 첫 상태는 `Start`). 카메라는 대상 없이도 건설 시점을 돈다(`CameraFollowEffector.LateUpdate`).
+
+| 누른 것 | 창 | 할 수 있는 것 |
+|---|---|---|
+| 건물 | `PopupBuildingInfo` | 업그레이드·철거·계획 취소·수리 중단 + **열기**(제작소 → `PanelFabricator`, 조립기 → `PanelAssembly`) · **출고함 받기**(`OutputBin.TakeInto`) |
+| 세워 둔 기체(반경 `_mechaPickRadius`, 건물보다 먼저) | `PopupMechaInfo`(`Resources/UI/Base`, 처음 고를 때 `GarrisonUILoader`가 만든다) | **출격**(탄 뒤 `SceneFlow.Sortie`, 수리 중이면 막힘) · **탑승**(시험 운전) · **수리**(가장 가까운 빈 `RepairBay.NearestFree`에 건다 — 주인은 누른 사람 `TryStart(…, ownerId)`) |
+
+- 탑승하면 지휘 모드가 꺼지고(입력 막기·건설 시점 해제) **B = 내려서 지휘로**(`Toggle`)
+- 아무것도 저절로 타지 않는다 — 귀환 기체·시작 구성·조립기의 새 기체 모두 세우기만(`PlayerPilot.EnterScene`의 주둔지 분기, `GarrisonBootstrap.ApplyMecha`, `AssemblyStation.Execute`)
+- 제작 창은 지휘 모드(기체 없음)에서는 거리로 닫지 않는다
+- E 상호작용(`IInteractable`)은 탔을 때만 쓰인다 — 지휘 모드의 길은 전부 창 버튼
+
 ### 건설 모드 조작 더 (2026-12-08)
 
 **나가기는 B로만**(2026-12-08 오후). 우클릭·ESC로는 안 꺼진다 — 건설 창 `_closesOnCancel` 끔. ESC는 끄는 중 헐기 취소 → 고른 건물 내려놓기 → (둘 다 없으면) 일시정지. **우클릭 한 번 = 그 칸의 건물 헐기**(끌면 영역). 헐 수 없는 건물이면 토스트, 빈 칸이면 고른 것 내려놓기.
@@ -151,7 +165,7 @@
 
 ## 건물 창 — `PopupBuildingInfo` (2026-12-06 정리)
 
-머리(이름·레벨) · 내구도 · 공사 · **시설 상태**(수리 시설: 진행률·남은 시간·파츠 수·남의 기체인지 / 비었음, 제작소: 대기열·동시 제작, 건물 공통: 출고함 N·남의 건물인지) · 다음 레벨(시간·내구도 + 비용 칸) · 버튼(업그레이드·철거·계획 취소·수리 중단 — 수리 중일 때만 보임, 건 사람만 누름). 시설 상태는 `AppendFacility`에 줄을 더한다.
+머리(이름·레벨) · 내구도 · 공사 · **시설 상태**(수리 시설: 진행률·남은 시간·파츠 수·남의 기체인지 / 비었음, 제작소: 대기열·동시 제작, 건물 공통: 출고함 N·남의 건물인지) · 다음 레벨(시간·내구도 + 비용 칸) · 버튼(업그레이드·철거·계획 취소·수리 중단 — 수리 중일 때만 보임, 건 사람만 누름 · 열기 — 기능 창이 있는 건물만 · 출고함 받기 — 비어 있지 않을 때만). 기능 창이 늘면 `HasFacility`·`OpenFacility`에 더한다. 시설 상태는 `AppendFacility`에 줄을 더한다.
 
 **시설 게이지**(2026-12-08) — 내구도 아래 두 번째 막대(`_facilityGauge`). 채굴기 = 다음 하나까지(제목 "채굴 1/m" — `FormatRate`: /s·/m·/h), 수리 = 진행률, 제작소 = 첫 제작 진행률. 해당 없으면 숨긴다.
 

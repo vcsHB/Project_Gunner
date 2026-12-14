@@ -23,4 +23,10 @@ public class RepairKitDataSO : ItemDataSO
 
     /// <summary>키트는 개체마다 다른 상태가 없다.</summary>
     public override bool RequiresInstance => false;
+
+    /// <summary>수리 키트는 기지 물자 — 공용 창고로.</summary>
+    public override bool IsBaseStock => true;
+
+    /// <summary>필드 수리에 적재함에서 쓴다 — 귀환해도 실어 둔다.</summary>
+    public override bool StaysInCargo => true;
 }

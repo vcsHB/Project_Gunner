@@ -42,7 +42,8 @@ public class PanelFabricator : UIPanelBase
     private Color _textColor = Color.white;
     private string _message;
 
-    private static Inventory Storage => PlayerPilot.Local != null ? PlayerPilot.Local.Profile.Storage : null;
+    // 비용은 기지 물자 — 기지 창고에서(StorageRoute.Payer, 2026-12-14).
+    private static Inventory Storage => StorageRoute.Payer;
 
     protected override void Awake()
     {
@@ -88,9 +89,10 @@ public class PanelFabricator : UIPanelBase
     {
         if (!IsShown) return;
 
+        // 지휘 모드(기체 없음)에서는 거리를 재지 않는다 — 건물 창에서 연다(2026-12-14).
         Player mecha = PlayerPilot.LocalMecha;
-        if (_fabricator == null || mecha == null || !_fabricator.Building.IsOperational
-            || ((Vector2)mecha.transform.position - _fabricator.InteractPosition).sqrMagnitude > _closeDistance * _closeDistance)
+        if (_fabricator == null || !_fabricator.Building.IsOperational
+            || (mecha != null && ((Vector2)mecha.transform.position - _fabricator.InteractPosition).sqrMagnitude > _closeDistance * _closeDistance))
         {
             Hide();
             return;
@@ -221,13 +223,13 @@ public class PanelFabricator : UIPanelBase
 
     private void Collect(int index)
     {
-        _message = _fabricator.Collect(index, Storage) ? null : Localization.Get("ui.fab.storageFull", "창고가 가득 찼습니다");
+        _message = _fabricator.Collect(index, PlayerPilot.Local != null ? PlayerPilot.Local.Profile : null) ? null : Localization.Get("ui.fab.storageFull", "창고가 가득 찼습니다");
         Render();
     }
 
     private void CollectAll()
     {
-        _message = _fabricator.Collect(-1, Storage) ? null : Localization.Get("ui.fab.storageFull", "창고가 가득 찼습니다");
+        _message = _fabricator.Collect(-1, PlayerPilot.Local != null ? PlayerPilot.Local.Profile : null) ? null : Localization.Get("ui.fab.storageFull", "창고가 가득 찼습니다");
         Render();
     }
 

@@ -8,7 +8,7 @@ using UnityEngine;
 /// <b>루팅</b> — 잔해에서 E를 누르면(<see cref="LootContainer.OnOpenRequestedEvent"/>) 이 패널이 열리며 오른쪽에 잔해 구역이 붙는다.
 /// Tab으로 열면 내 것만. 패널을 닫으면 잔해 구역도 닫힌다. Shift+클릭의 "반대편"도 여기서 정한다(<see cref="ItemQuickMove"/>).
 ///
-/// <b>창고</b> — 주둔지에서 열면 오른쪽에 창고(<see cref="PlayerProfile.Storage"/>)가 같이 열린다(2026-11-29). Shift+클릭은 적재함 ↔ 창고.
+/// <b>창고</b> — 주둔지에서 열면 오른쪽에 창고가 같이 열린다(2026-11-29). 기지 창고(공용)·개인 창고 둘을 제목으로 바꿔 본다(2026-12-14). Shift+클릭은 적재함 ↔ 창고.
 /// 기체가 없어도(조립 전) 열린다 — 창고만 보인다.
 /// </summary>
 public class PanelInventory : UIPanelBase
@@ -81,15 +81,19 @@ public class PanelInventory : UIPanelBase
         Show();
     }
 
-    /// <summary>Shift+클릭의 반대편. 루팅 중이면 내 적재함 ↔ 잔해, 주둔지면 내 적재함 ↔ 창고.</summary>
-    private Inventory ResolveQuickMoveTarget(IItemSlotContainer from)
+    /// <summary>
+    /// Shift+클릭의 반대편. 루팅 중이면 내 적재함 ↔ 잔해, 주둔지면 내 적재함 ↔ 창고.
+    /// 적재함 → 창고는 <b>보이는 창고가 아니라 그 아이템이 사는 창고</b>로(재료는 기지, 장비는 개인 — <see cref="StorageRoute"/>).
+    /// </summary>
+    private Inventory ResolveQuickMoveTarget(IItemSlotContainer from, ItemStack stack)
     {
         if (!IsShown) return null;
 
         if (_storage != null && _storage.IsOpen)
         {
-            if (ReferenceEquals(from, _storage.Inventory)) return _playerCargo;
-            if (ReferenceEquals(from, _playerCargo)) return _storage.Inventory;
+            if (_storage.Holds(from)) return _playerCargo;
+            if (ReferenceEquals(from, _playerCargo))
+                return StorageRoute.For(stack.itemId, PlayerPilot.Local != null ? PlayerPilot.Local.Profile : null);
         }
 
         if (_lootingInventory == null || !_lootingInventory.IsOpen) return null;
@@ -107,7 +111,7 @@ public class PanelInventory : UIPanelBase
 
         if (_lootingInventory != null && ReferenceEquals(target, _lootingInventory.Inventory))
             grid = _lootingInventory.Grid;
-        else if (_storage != null && ReferenceEquals(target, _storage.Inventory))
+        else if (_storage != null && _storage.Holds(target))
             grid = _storage.Grid;
         else if (_playerInventory != null)
             grid = _playerInventory.GetComponentInChildren<SectionInventoryGrid>();
@@ -132,7 +136,7 @@ public class PanelInventory : UIPanelBase
     {
         PlayerPilot pilot = PlayerPilot.Local;
         if (_storage != null && pilot != null && SceneFlow.IsInGarrison)
-            _storage.Open(pilot.Profile.Storage);
+            _storage.Open(BaseState.Current.Storage, pilot.Profile.Storage);
     }
 
     protected override void OnHide()

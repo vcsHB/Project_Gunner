@@ -6,8 +6,8 @@ using System;
 /// </summary>
 public static class ItemQuickMove
 {
-    /// <summary>(보내는 쪽) → 받는 적재함. null이면 보낼 곳이 없다.</summary>
-    public static Func<IItemSlotContainer, Inventory> Resolver;
+    /// <summary>(보내는 쪽, 보내는 스택) → 받는 적재함. null이면 보낼 곳이 없다. 스택은 아이템마다 갈 곳이 다를 때(창고 둘).</summary>
+    public static Func<IItemSlotContainer, ItemStack, Inventory> Resolver;
 
     /// <summary>받는 쪽이 꽉 차서 하나도 못 보냈다. (받는 적재함, 이유)</summary>
     public static event Action<Inventory, string> OnFailedEvent;
@@ -16,7 +16,7 @@ public static class ItemQuickMove
     {
         if (cell == null || cell.IsEmpty || Resolver == null) return false;
 
-        Inventory target = Resolver(cell.Container);
+        Inventory target = Resolver(cell.Container, cell.Container.Peek(cell.SlotKey));
         if (target == null) return false;
 
         if (ItemTransfer.QuickMove(cell.Container, cell.SlotKey, target, out string reason)) return true;

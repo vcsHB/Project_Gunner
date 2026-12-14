@@ -81,13 +81,26 @@
 - 안의 인스턴스는 새 판에 지우지 않는다(`BaseState.CollectInstanceIds` → `PlayerPilot.CollectPersistentInstances`)
 - 건물 창에 "출고함 N"(건물 공통)
 
+## 창고 — 기지·개인 (2026-12-14)
+
+| 창고 | 무엇 | 누구 것 |
+|---|---|---|
+| 기지 창고 `BaseState.Storage`(120칸) | 기지 물자 — `ItemDataSO.IsBaseStock`(재료·탄약·수리 키트가 켬) | 공용 |
+| 개인 창고 `PlayerProfile.Storage`(60칸) | 장비·모듈·(나중에) 특수 부품 | 플레이어 |
+
+- **`StorageRoute`가 나눈다** — `For(아이템, 주인)`, `Store(스택, 주인)`(남은 것 반환). 코어 넣기(`Deposit` — 벨트), 출고함 받기(`OutputBin.TakeInto(주인)`), 비상탈출 안전 슬롯·못 실은 짐, 시작 구성, 수리 중단 환불이 전부 이 길
+- **비용 = 기지 창고**(`StorageRoute.Payer`) — 건설·업그레이드·제작·수리 전부. 특수 부품(개인)이 비용에 들어오면 두 창고를 함께 보는 지갑으로 바꾼다
+- **손으로 옮길 때 서로의 것을 받지 않는다** — `Inventory.Filter`(`CanAccept`·`ItemTransfer.QuickMove`가 본다. 코드가 채우는 `Add`는 안 본다 — 부르는 쪽이 `StorageRoute`로)
+- 인벤토리 화면의 창고 구역은 둘 중 하나를 보여 주고 **제목을 누르면 바꾼다**(`SectionStorageInventory._switchButton`). Shift+클릭 적재함 → 창고는 보이는 창고가 아니라 **그 아이템의 창고**로
+- 도감의 "창고 N"도 그 아이템이 사는 창고를 센다
+
 ## 출격 코어 — `SortieCore` (2026-12-06)
 
 **플레이어마다 하나**인 건물. 주인 = `BuildingRecord.ownerId`(0 = 기지 것). 그 플레이어 **창고의 입구**이자 **시작 자리**.
 
 | 하는 일 | |
 |---|---|
-| 창고의 입구 | `BaseState.Deposit(코어, 스택)` → 주인의 창고. 창고가 차거나 주인이 접속해 있지 않으면 코어의 출고함에 쌓인다. 벨트(다음)가 이 길로 넣는다 |
+| 창고의 입구 | `BaseState.Deposit(코어, 스택)` → 기지 물자는 기지 창고, 장비는 주인의 개인 창고([창고](#창고--기지개인-2026-12-14)). 창고가 차거나 개인 것인데 주인이 없으면 코어의 출고함에 쌓인다. 벨트가 이 길로 넣는다 |
 | 받기 [E] | 코어 출고함에 남은 것이 있을 때만, 주인에게만 뜬다 → 창고로 |
 | 시작 자리 | `MechaSpawner.ArrivalPosition` = 내 코어의 `ArrivalPoint`(없으면 씬의 도착 지점). 필드에서 돌아온 기체·시작 구성 기체가 여기 선다 |
 

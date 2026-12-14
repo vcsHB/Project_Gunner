@@ -4,7 +4,8 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 
 /// <summary>
-/// <b>건설 모드</b> — 건설 계획을 쓰는 곳(2026-12-01). 주둔지 씬에 하나. B로 켜고 끈다.
+/// <b>지휘 모드</b>(2026-12-14, 건설 모드를 넓힌 것) — 주둔지의 기본 시점. 주둔지 씬에 하나.
+/// 기체에 타 있지 않으면 늘 켜져 있고, 타면(시험 운전) 꺼진다. 타고 있을 때 B = 내려서 지휘로.
 ///
 /// | 하는 일 | 입력 |
 /// |---|---|
@@ -12,7 +13,8 @@ using UnityEngine.EventSystems;
 /// | 고른 건물을 마우스 칸에 미리 본다 — 놓을 수 있으면 초록, 아니면 빨강 | 마우스 |
 /// | 계획한다 — 드론이 지으러 온다 | 좌클릭(같은 건물을 계속 놓을 수 있다) |
 /// | 고른 것을 내려놓는다 / 아무것도 안 골랐으면 건설 모드를 끈다 | 우클릭 |
-/// | 선 건물을 고른다 — 업그레이드·헐기·계획 취소(<see cref="PopupBuildingInfo"/>) | 아무것도 안 고르고 좌클릭 |
+/// | 선 건물을 고른다 — 업그레이드·헐기·계획 취소·열기·출고함 받기(<see cref="PopupBuildingInfo"/>) | 아무것도 안 고르고 좌클릭 |
+/// | 세워 둔 기체를 고른다 — 출격·탑승·수리(<see cref="PopupMechaInfo"/>). 건물보다 먼저 | 아무것도 안 고르고 좌클릭 |
 /// | 돌린다 — 고른 건물(놓기 전)이나 고른 선 건물(벨트) | R (건설 모드에서만 — 필드 수리 키와 같다) |
 /// | 영역 헐기 — 끄는 동안 사각형 안의 헐 수 있는 건물이 붉게, 떼면 헐기 계획(덜 지은 계획은 취소·환불). 끄는 중 ESC = 취소 | 우클릭 끌기 |
 /// | 줌 | 휠 |
@@ -130,11 +132,16 @@ public class BuildPlacementController : MonoBehaviour
     #region 입력
 
     // 입력은 조종권의 것 — 씬보다 먼저 생겨 있을 수도, 나중일 수도 있다. 기체가 바뀔 때마다 다시 붙는다.
+    // 지휘 모드(2026-12-14) — 기체에 타 있지 않으면 켜지고, 타면(시험 운전) 꺼진다.
     private void HandleMechaChanged(Player mecha)
     {
         Bind(PlayerPilot.Local != null ? PlayerPilot.Local.Input : null);
-        if (mecha == null) SetActive(false);
+        SetActive(mecha == null);
     }
+
+    // 조종권이 씬의 기체에 타는(또는 안 타는) 것은 씬이 열린 직후다 — Start에서 지금 상태를 본다.
+    // 창 로더(GarrisonUILoader, 실행 순서 -50)가 먼저 듣고 있어야 건설 창이 함께 뜬다.
+    private void Start() => HandleMechaChanged(PlayerPilot.LocalMecha);
 
     private void Bind(PlayerInput input)
     {
@@ -161,12 +168,15 @@ public class BuildPlacementController : MonoBehaviour
         }
     }
 
-    public void Toggle() => SetActive(!IsActive);
+    /// <summary>B — 지휘 모드에서는 할 일이 없다(늘 켜져 있다). 기체에 타 있으면(시험 운전) 내려서 지휘로 돌아간다.</summary>
+    public void Toggle()
+    {
+        if (PlayerPilot.LocalMecha != null && PlayerPilot.Local != null) PlayerPilot.Local.Disembark();
+    }
 
     public void SetActive(bool active)
     {
-        // 기체가 없거나(조립 중) 다른 창이 화면을 잡고 있으면 켜지 않는다.
-        if (active && (PlayerPilot.LocalMecha == null || _builder == null || PanelGamePause.IsOpen)) return;
+        if (active && _builder == null) return;
         if (IsActive == active) return;
 
         IsActive = active;
@@ -188,6 +198,7 @@ public class BuildPlacementController : MonoBehaviour
             CancelRemoveDrag();
             Select(null);
             SelectRecord(null);
+            SelectMecha(null);
         }
 
         RefreshMarkers();
@@ -224,8 +235,57 @@ public class BuildPlacementController : MonoBehaviour
             return;
         }
 
+        // 기체가 먼저 — 건물 위에 서 있어도 기체를 고른다.
+        Player mecha = MechaAt(mouse);
+        if (mecha != null)
+        {
+            SelectRecord(null);
+            SelectMecha(mecha);
+            return;
+        }
+
+        SelectMecha(null);
         SelectRecord(_builder.RecordAt(_builder.Grid.WorldToCell(mouse)));
     }
+
+    #region 기체 고르기 (지휘 모드)
+
+    /// <summary>세워 둔 기체를 골랐다(클릭). null = 해제. 기체 창(<see cref="PopupMechaInfo"/>)이 듣는다.</summary>
+    public event Action<Player> OnMechaSelectedEvent;
+
+    [Tooltip("기체를 고르는 클릭 반경(월드).")]
+    [SerializeField, Min(0.2f)] private float _mechaPickRadius = 1.3f;
+    public Player SelectedMecha { get; private set; }
+
+    public void SelectMecha(Player mecha)
+    {
+        if (SelectedMecha == mecha) return;
+
+        SelectedMecha = mecha;
+        OnMechaSelectedEvent?.Invoke(mecha);
+    }
+
+    // 마우스 아래 가장 가까운 기체(산 것). 기체 수가 적어 다 훑는다.
+    private Player MechaAt(Vector2 world)
+    {
+        Player best = null;
+        float bestSqr = _mechaPickRadius * _mechaPickRadius;
+
+        foreach (Player mecha in FindObjectsByType<Player>(FindObjectsSortMode.None))
+        {
+            if (mecha == null || mecha.IsDead) continue;
+
+            float sqr = ((Vector2)mecha.transform.position - world).sqrMagnitude;
+            if (sqr > bestSqr) continue;
+
+            bestSqr = sqr;
+            best = mecha;
+        }
+
+        return best;
+    }
+
+    #endregion
 
     #region 영역 헐기
 
@@ -365,7 +425,7 @@ public class BuildPlacementController : MonoBehaviour
 
     #endregion
 
-    private static Inventory Payer => PlayerPilot.Local != null ? PlayerPilot.Local.Profile.Storage : null;
+    private static Inventory Payer => StorageRoute.Payer; // 비용은 기지 물자 — 기지 창고(2026-12-14)
 
     private void HandleRotate()
     {
@@ -464,6 +524,7 @@ public class BuildPlacementController : MonoBehaviour
 
         if (Selected != null) Select(null);
         else if (SelectedRecord != null) SelectRecord(null);
+        else if (SelectedMecha != null) SelectMecha(null);
     }
 
     #endregion
@@ -473,7 +534,7 @@ public class BuildPlacementController : MonoBehaviour
         if (Selected == data) return;
 
         Selected = data;
-        if (data != null) SelectRecord(null);
+        if (data != null) { SelectRecord(null); SelectMecha(null); }
 
         RefreshMarkers();
         OnSelectionChangedEvent?.Invoke(data);

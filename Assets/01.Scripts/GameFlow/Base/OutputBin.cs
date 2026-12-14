@@ -52,13 +52,12 @@ public sealed class OutputBin
     }
 
     /// <summary>
-    /// 창고로 옮긴다. <paramref name="index"/> &lt; 0이면 전부. 다 옮겼으면 true — 창고가 차면 남은 것은 그대로 둔다.
+    /// 창고로 옮긴다 — 기지 물자는 기지 창고, 장비는 <paramref name="owner"/>의 개인 창고(<see cref="StorageRoute"/>).
+    /// <paramref name="index"/> &lt; 0이면 전부. 다 옮겼으면 true — 창고가 차면 남은 것은 그대로 둔다.
     /// 파츠(개체 상태)는 칸 하나를 통째로(개수를 나눌 수 없다).
     /// </summary>
-    public bool TakeInto(Inventory into, int index = -1)
+    public bool TakeInto(PlayerProfile owner, int index = -1)
     {
-        if (into == null) return false;
-
         bool all = true;
         bool moved = false;
 
@@ -67,33 +66,16 @@ public sealed class OutputBin
             if (index >= 0 && i != index) continue;
 
             ItemStack stack = Items[i];
+            ItemStack left = StorageRoute.Store(stack, owner);
 
-            if (stack.HasInstance)
-            {
-                if (into.AddStack(stack))
-                {
-                    Items.RemoveAt(i);
-                    moved = true;
-                    Highlight.Mark(HighlightType.NewItem, HighlightKey.ForItem(stack));
-                }
-                else all = false;
-
-                continue;
-            }
-
-            int left = into.Add(stack.itemId, stack.count);
-            if (left <= 0) Items.RemoveAt(i);
+            if (left.IsEmpty) Items.RemoveAt(i);
             else
             {
-                Items[i] = new ItemStack(stack.itemId, left);
+                Items[i] = left;
                 all = false;
             }
 
-            if (left < stack.count)
-            {
-                moved = true;
-                Highlight.Mark(HighlightType.NewItem, HighlightKey.ForItem(stack));
-            }
+            if (left.IsEmpty || left.count < stack.count) moved = true;
         }
 
         if (moved) _changed?.Invoke();

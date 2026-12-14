@@ -8,7 +8,7 @@ using UnityEngine;
 /// 필드에서 돌아오거나 씬을 다시 열어도 다시 입히지 않는다.
 ///
 /// 순서: <see cref="BaseBuilder"/>의 Awake(조립기) 뒤, 자원 블록(Start)과 주둔지 규칙(<see cref="GarrisonZone"/>.Start) 앞.
-/// 건물이 블록보다 먼저 칸을 잡고, 기체가 있으면 조립기가 열리지 않는다.
+/// 건물이 블록보다 먼저 칸을 잡는다. 기체는 세우기만 한다(지휘 모드, 2026-12-14).
 /// </summary>
 [DefaultExecutionOrder(-100)]
 public class GarrisonBootstrap : MonoBehaviour
@@ -32,7 +32,7 @@ public class GarrisonBootstrap : MonoBehaviour
 
         s_applied = true;
 
-        ApplyStorage(pilot.Profile.Storage);
+        ApplyStorage(pilot.Profile);
         ApplyBuildings();
         if (_loadout.DroneCount > 0) BaseState.Current.SetDroneCount(_loadout.DroneCount);
         ApplyMecha(pilot);
@@ -44,14 +44,20 @@ public class GarrisonBootstrap : MonoBehaviour
     {
         PlayerProfile profile = pilot.Profile;
         if (PlayerPilot.LocalMecha != null || profile.Sortie != null || profile.Hangar.Count > 0) return false;
+        if (FindAnyObjectByType<Player>() != null) return false; // 귀환해 세워 둔 기체(지휘 모드는 타지 않는다)
 
         for (int i = 0; i < profile.Storage.Capacity; i++)
             if (!profile.Storage[i].IsEmpty) return false;
 
+        Inventory shared = BaseState.Current.Storage;
+        for (int i = 0; i < shared.Capacity; i++)
+            if (!shared[i].IsEmpty) return false;
+
         return true;
     }
 
-    private void ApplyStorage(Inventory storage)
+    // 재료·탄약은 기지 창고, 장비는 개인 창고(StorageRoute, 2026-12-14).
+    private void ApplyStorage(PlayerProfile profile)
     {
         foreach (GarrisonLoadoutSO.ItemEntry entry in _loadout.Storage)
         {
@@ -61,11 +67,18 @@ public class GarrisonBootstrap : MonoBehaviour
             if (entry.item.RequiresInstance)
             {
                 for (int i = 0; i < entry.count; i++)
-                    if (!storage.AddStack(ItemInstanceRegistry.CreateStack(entry.item))) break;
+                {
+                    ItemStack stack = ItemInstanceRegistry.CreateStack(entry.item);
+                    if (!StorageRoute.Store(stack, profile, markNew: false).IsEmpty)
+                    {
+                        ItemInstanceRegistry.Release(stack.instanceId);
+                        break;
+                    }
+                }
             }
             else
             {
-                storage.Add(entry.item.Id, entry.count);
+                StorageRoute.Store(new ItemStack(entry.item.Id, entry.count), profile, markNew: false);
             }
         }
     }
@@ -90,11 +103,9 @@ public class GarrisonBootstrap : MonoBehaviour
         if (_loadout.Mecha == null || spawner == null) return;
 
         List<ItemStack> leftover = new();
-        Player mecha = spawner.Spawn(MechaRecord.FromLoadout(_loadout.Mecha), spawner.ArrivalPosition, leftover);
+        spawner.Spawn(MechaRecord.FromLoadout(_loadout.Mecha), spawner.ArrivalPosition, leftover);
 
         for (int i = 0; i < leftover.Count; i++)
-            pilot.Profile.Storage.AddStack(leftover[i]);
-
-        if (mecha != null) pilot.Board(mecha);
+            StorageRoute.Store(leftover[i], pilot.Profile, markNew: false);
     }
 }

@@ -31,6 +31,20 @@ public class Inventory : IItemSlotContainer
     public static string ReadOnlyReason => Localization.Get("ui.inventory.readonly", "꺼낼 수 없습니다");
 
     /// <summary>
+    /// 받을 수 있는 아이템을 가린다 — 못 받으면 이유, 받으면 null. 비우면 가리지 않는다.
+    /// 손으로 옮기는 경로(<see cref="CanAccept"/>·<see cref="ItemTransfer.QuickMove"/>)만 본다 — 코드가 채우는 <see cref="Add"/>·<see cref="AddStack"/>은 부르는 쪽이 맞는 곳을 고른다(<see cref="StorageRoute"/>).
+    /// </summary>
+    public Func<ItemStack, string> Filter { get; set; }
+
+    /// <summary>이 아이템을 받는 칸인가(<see cref="Filter"/>).</summary>
+    public bool Accepts(ItemStack stack, out string reason)
+    {
+        reason = Filter != null && !stack.IsEmpty ? Filter(stack) : null;
+        if (reason == null) { reason = string.Empty; return true; }
+        return false;
+    }
+
+    /// <summary>
     /// 칸 수를 바꾼다. 가방을 끼고 빼는 식으로 스탯이 변할 때 호출한다.
     ///
     /// 줄어들면 잘려나간 칸의 아이템을 남은 칸으로 밀어 넣고,
@@ -289,8 +303,8 @@ public class Inventory : IItemSlotContainer
             return false;
         }
 
-        // 일반 인벤토리 칸은 종류를 가리지 않는다.
-        return true;
+        // 일반 인벤토리 칸은 종류를 가리지 않는다. 창고처럼 가리는 곳만 Filter를 단다.
+        return Accepts(stack, out reason);
     }
 
     public ItemStack Take(int slotKey, int count)

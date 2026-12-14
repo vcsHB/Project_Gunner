@@ -45,7 +45,10 @@ public class Fabricator : MonoBehaviour, IInteractable
 
     public bool CanInteract(Agent who) => who is Player mecha && mecha.Pilot == PlayerPilot.Local && _building != null && _building.IsOperational;
 
-    public void Interact(Agent who) => OnOpenRequestedEvent?.Invoke(this);
+    public void Interact(Agent who) => Open();
+
+    /// <summary>제작 창을 연다 — E(타고 있을 때) 또는 건물 창의 버튼(지휘 모드).</summary>
+    public void Open() => OnOpenRequestedEvent?.Invoke(this);
 
     public RecipeSO FindRecipe(int id)
     {
@@ -116,10 +119,10 @@ public class Fabricator : MonoBehaviour, IInteractable
         return true;
     }
 
-    /// <summary>출고함에서 받는다. index &lt; 0이면 전부. 다 받았으면 true(창고가 차면 일부만).</summary>
-    public bool Collect(int index, Inventory into)
+    /// <summary>출고함에서 받는다 — 장비는 <paramref name="owner"/>의 개인 창고, 물자는 기지 창고. index &lt; 0이면 전부. 다 받았으면 true(창고가 차면 일부만).</summary>
+    public bool Collect(int index, PlayerProfile owner)
     {
         FabricatorState state = State;
-        return state != null && state.Output.TakeInto(into, index);
+        return state != null && state.Output.TakeInto(owner, index);
     }
 }

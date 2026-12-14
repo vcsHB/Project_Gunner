@@ -8,7 +8,6 @@ using UnityEngine;
 /// |---|---|
 /// | 세워 둔 기체(<see cref="PlayerProfile.Hangar"/>)를 다시 세운다 | 씬이 열리고 처음 |
 /// | 탄 기체의 장비 잠금을 푼다 — <b>코어만 잠근다</b>(조립기에서만) | 탈 때마다 |
-/// | 기체가 없으면 조립기를 연다(<see cref="AssemblyStation"/>) | 씬이 열릴 때·내렸을 때 |
 ///
 /// 세워 둔 기체를 <b>적는</b> 쪽은 씬을 떠날 때의 조종권이다(<see cref="PlayerPilot.LeaveScene"/>) — 여기는 다시 세우기만.
 /// </summary>
@@ -49,20 +48,13 @@ public class GarrisonZone : MonoBehaviour
         hangar.Clear();
 
         for (int i = 0; i < leftover.Count; i++)
-            pilot.Profile.Storage.AddStack(leftover[i]);
+            StorageRoute.Store(leftover[i], pilot.Profile, markNew: false);
     }
 
+    // 기체 없음은 이제 보통 상태다 — 지휘 모드(BuildPlacementController, 2026-12-14). 조립기는 건물을 눌러 연다.
     private static void HandleMechaChanged(Player mecha)
     {
-        if (mecha != null)
-        {
-            ApplyEquipmentRules(mecha);
-            return;
-        }
-
-        // 기체 없음 — 조립기로.
-        AssemblyStation station = AssemblyStation.Nearest(Vector2.zero);
-        if (station != null) station.Open();
+        if (mecha != null) ApplyEquipmentRules(mecha);
     }
 
     /// <summary>

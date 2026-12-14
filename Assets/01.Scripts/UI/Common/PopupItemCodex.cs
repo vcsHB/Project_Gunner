@@ -88,7 +88,7 @@ public class PopupItemCodex : UIPanelBase
 
         if (_textName != null) _textName.text = _item.DisplayName;
 
-        Inventory storage = PlayerPilot.Local != null ? PlayerPilot.Local.Profile.Storage : null;
+        Inventory storage = StorageRoute.For(_item.Id, PlayerPilot.Local != null ? PlayerPilot.Local.Profile : null); // 그 아이템이 사는 창고
         if (_textCategory != null)
         {
             _textCategory.text = CategoryName(_item.ItemCategory)

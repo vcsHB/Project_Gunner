@@ -232,7 +232,8 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
     // 이동이 FixedUpdate에서 끝난 뒤에 따라가야 캐릭터가 떨리지 않는다.
     private void LateUpdate()
     {
-        if (_target == null) return;
+        // 지휘 시점(주둔지, 기체 없음 — 2026-12-14)은 따라갈 것이 없어도 돈다.
+        if (_target == null && !_buildView) return;
 
         if (_buildView)
         {

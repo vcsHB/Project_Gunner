@@ -122,7 +122,7 @@ public class PanelBuild : UIPanelBase
                 ? (_controller.Selected.Rotatable
                     ? Localization.Get("ui.build.hintPlaceRotate", "좌클릭(끌기): 깔기   R: 돌리기   우클릭: 철거·선택 해제")
                     : Localization.Get("ui.build.hintPlace", "좌클릭: 건설 계획   우클릭: 철거·선택 해제"))
-                : Localization.Get("ui.build.hintPick", "건물 클릭: 정보   우클릭(끌기): 철거\n휠: 줌   B: 나가기");
+                : Localization.Get("ui.build.hintCommand", "건물·기체 클릭: 정보   우클릭(끌기): 철거\n휠: 줌   WASD: 이동");
         }
 
         RenderTabs(builder.Catalog);
@@ -133,7 +133,7 @@ public class PanelBuild : UIPanelBase
 
         EnsureRows(_visible.Count);
 
-        Inventory storage = PlayerPilot.Local != null ? PlayerPilot.Local.Profile.Storage : null;
+        Inventory storage = StorageRoute.Payer; // 비용 = 기지 창고
 
         for (int i = 0; i < _rows.Count; i++)
         {

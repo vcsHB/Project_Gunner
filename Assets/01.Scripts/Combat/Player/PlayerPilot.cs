@@ -250,7 +250,7 @@ public class PlayerPilot : MonoBehaviour
             ItemStack stack = safe[i];
             if (stack.IsEmpty) continue;
 
-            if (!Profile.Storage.AddStack(stack))
+            if (!StorageRoute.Store(stack, Profile, markNew: false).IsEmpty)
                 Debug.LogWarning($"[PlayerPilot] 창고가 차서 안전 슬롯의 아이템 {stack.itemId}을 잃었습니다.", this);
         }
 
@@ -276,7 +276,10 @@ public class PlayerPilot : MonoBehaviour
     /// </summary>
     private void EnterScene(Player mecha)
     {
-        if (mecha == null) mecha = FindAnyObjectByType<Player>();
+        // 주둔지는 지휘 모드(2026-12-14) — 씬의 기체에 저절로 타지 않는다.
+        bool command = SceneFlow.IsInGarrison;
+        if (command) mecha = null;
+        else if (mecha == null) mecha = FindAnyObjectByType<Player>();
 
         MechaRecord sortie = Profile.Sortie;
         List<ItemStack> leftover = new();
@@ -289,17 +292,19 @@ public class PlayerPilot : MonoBehaviour
         else if (mecha == null && sortie != null && MechaSpawner.Current != null)
         {
             // 씬에 놓인 기체가 없다(주둔지) — 들고 온 기록으로 도착 지점에 세운다. 이 씬에 들어온 기체라 월드를 되돌린다.
-            mecha = MechaSpawner.Current.Spawn(sortie, MechaSpawner.Current.ArrivalPosition, leftover, resetWorld: true);
+            // 지휘 모드(2026-12-14) — 세우기만 하고 타지 않는다. 들고 온 짐은 창고로 내린다(탄약은 다음 출격용으로 남긴다).
+            Player parked = MechaSpawner.Current.Spawn(sortie, MechaSpawner.Current.ArrivalPosition, leftover, resetWorld: true);
+            if (parked != null) StorageRoute.UnloadCargo(parked, Profile);
+            mecha = null;
         }
 
         // 못 실은 것은 창고로. 창고도 차면 잃는다 — 경고는 남긴다.
         for (int i = 0; i < leftover.Count; i++)
         {
-            if (!Profile.Storage.AddStack(leftover[i]))
+            if (!StorageRoute.Store(leftover[i], Profile, markNew: false).IsEmpty)
                 Debug.LogWarning($"[PlayerPilot] 기체에도 창고에도 못 넣은 아이템 {leftover[i].itemId}을 잃었습니다.", this);
         }
 
-        // 기체가 없으면(파괴 뒤 주둔지) 아무것도 타지 않는다 — 조립기가 연다(GarrisonZone).
         Profile.Sortie = null;
         Board(mecha);
     }

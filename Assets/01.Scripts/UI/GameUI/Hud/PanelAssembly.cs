@@ -4,11 +4,10 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// 조립기 화면. <see cref="AssemblyStation"/>이 모은 고를 것을 줄로 늘어놓고, 누르면 실행한다 — 새 기체가 서고 탄다.
+/// 조립기 화면. <see cref="AssemblyStation"/>이 모은 고를 것을 줄로 늘어놓고, 누르면 실행한다 — 새 기체가 선다(타지 않는다, 2026-12-14).
 ///
-/// 떠 있는 동안 카메라는 조립기를 본다(<see cref="CameraFollowEffector.Focus"/>). 타면 기체로 돌아간다.
-/// <b>기체가 없으면 닫히지 않는다</b> — 닫혀도 다음 프레임에 다시 뜬다. 기체 없이는 할 수 있는 게 없다.
-/// 기체가 있으면 ESC로 닫히고, 조립기에서 멀어지면 닫힌다.
+/// 지휘 모드에서는 조립기를 눌러 열고 ESC로 닫는다. 타고 있으면(시험 운전) E로 열고, 조립기에서 멀어지면 닫힌다.
+/// 타고 있을 때 떠 있는 동안 카메라는 조립기를 본다(<see cref="CameraFollowEffector.Focus"/>). 지휘 시점은 그대로 둔다.
 /// </summary>
 public class PanelAssembly : UIPanelBase
 {
@@ -70,13 +69,12 @@ public class PanelAssembly : UIPanelBase
         else if (!UIPanelBase.HasCancelable) Show();
     }
 
-    /// <summary>탄 기체가 있을 때만 놓아준다 — 기체가 없으면 닫혀도 다시 떠야 한다(Update).</summary>
-    public override bool ReleaseWhenHidden => PlayerPilot.LocalMecha != null;
+    public override bool ReleaseWhenHidden => true;
 
     protected override void OnShow()
     {
         CameraFollowEffector camera = FindAnyObjectByType<CameraFollowEffector>();
-        if (camera != null && _station != null) camera.Focus(_station.CameraFocus);
+        if (camera != null && _station != null && PlayerPilot.LocalMecha != null) camera.Focus(_station.CameraFocus);
 
         Render();
     }
@@ -93,12 +91,7 @@ public class PanelAssembly : UIPanelBase
     {
         Player mecha = PlayerPilot.LocalMecha;
 
-        if (!IsShown)
-        {
-            // 기체 없이 닫혔다 — 다시 띄운다.
-            if (mecha == null && _station != null && !PanelGamePause.IsOpen && !UIPanelBase.HasCancelable) Show();
-            return;
-        }
+        if (!IsShown) return;
 
         if (mecha != null && _station != null
             && ((Vector2)mecha.transform.position - (Vector2)_station.transform.position).sqrMagnitude > _closeDistance * _closeDistance)
@@ -113,8 +106,8 @@ public class PanelAssembly : UIPanelBase
         if (_textHint != null)
         {
             _textHint.text = PlayerPilot.LocalMecha == null
-                ? Localization.Get("ui.assembly.hintNoMecha", "탈 기체가 없습니다. 코어를 골라 조립하세요.")
-                : Localization.Get("ui.assembly.hint", "새 기체를 조립하면 지금 기체는 이 자리에 세워 둡니다.");
+                ? Localization.Get("ui.assembly.hintCommand", "코어를 골라 새 기체를 세웁니다. 기체를 눌러 출격·탑승합니다.")
+                : Localization.Get("ui.assembly.hint", "새 기체는 옆에 세웁니다. B로 내리면 지휘로 돌아갑니다.");
         }
 
         _station.CollectOptions(_options);

@@ -7,7 +7,9 @@ using UnityEngine;
 /// | 상황 | [E] |
 /// |---|---|
 /// | 깎인 기체로 다가옴 | 드는 재료·시간이 뜨고, E → 개인 창고에서 내고 수리를 건다 |
-/// | 수리 중인 기체에 타고 있음 | 내린다 — 조립기에서 다른 기체로 갈아탄다(권장) |
+/// | 수리 중인 기체에 타고 있음 | 내린다 — 지휘 모드로 |
+///
+/// <b>지휘 모드</b>(2026-12-14) — 기체 창(<see cref="PopupMechaInfo"/>)의 수리 버튼이 빈 시설을 찾아(<see cref="NearestFree"/>) 건다.
 ///
 /// <b>수리 중인 기체는 시설에 묶인다</b> — 자리(<see cref="_dock"/>)로 끌려가 움직이지 못하고(<see cref="PlayerMoveController.Hold"/>),
 /// 장비도 잠긴다(<see cref="GarrisonZone.ApplyEquipmentRules"/>). 끝나면 풀린다.
@@ -111,11 +113,11 @@ public class RepairBay : MonoBehaviour, IInteractable, IInteractCost
 
         if (Job != null)
         {
-            mecha.Pilot.Disembark(); // 기체 없음 → 조립기가 열린다(세워 둔 기체로 갈아타기)
+            mecha.Pilot.Disembark(); // 지휘 모드로 돌아간다
             return;
         }
 
-        TryStart(mecha, mecha.Pilot.Profile.Storage);
+        TryStart(mecha, StorageRoute.Payer);
     }
 
     public string InteractLabel
@@ -129,7 +131,7 @@ public class RepairBay : MonoBehaviour, IInteractable, IInteractCost
                 return Localization.Format("ui.repair.leave", "내리기 — 수리 중 {0}초", Mathf.CeilToInt((float)WorldClock.RemainingSeconds(job.endMs)));
 
             RepairQuote quote = QuoteFor(mecha);
-            Inventory payer = mecha != null && mecha.Pilot != null ? mecha.Pilot.Profile.Storage : null;
+            Inventory payer = StorageRoute.Payer; // 비용 = 기지 창고(2026-12-14)
 
             return quote.CanPay(payer)
                 ? Localization.Format("ui.repair.start", "수리 ({0}초)", SecondsOf(quote))
@@ -144,8 +146,8 @@ public class RepairBay : MonoBehaviour, IInteractable, IInteractCost
 
     #region 수리 걸기
 
-    /// <summary>이 기체의 수리를 건다. 재료는 지금 낸다.</summary>
-    public bool TryStart(Player mecha, Inventory payer)
+    /// <summary>이 기체의 수리를 건다. 재료는 지금 낸다. <paramref name="ownerId"/> 0이면 탄 사람(지휘 모드에서는 건 사람을 직접 준다).</summary>
+    public bool TryStart(Player mecha, Inventory payer, int ownerId = 0)
     {
         if (_building == null || _building.Record == null || !_building.IsOperational || Job != null) return false;
 
@@ -155,7 +157,7 @@ public class RepairBay : MonoBehaviour, IInteractable, IInteractCost
         RepairJob job = new()
         {
             buildingId = _building.Record.id,
-            ownerId = mecha.Pilot != null ? mecha.Pilot.Profile.Id : 0,
+            ownerId = ownerId != 0 ? ownerId : mecha.Pilot != null ? mecha.Pilot.Profile.Id : 0,
             coreInstanceId = quote.CoreInstanceId,
             durationMs = DurationMsOf(quote),
         };
@@ -196,12 +198,45 @@ public class RepairBay : MonoBehaviour, IInteractable, IInteractCost
 
         for (int i = 0; i < refund.Count; i++)
         {
-            int left = by.Profile.Storage.Add(refund[i].itemId, refund[i].count);
-            if (left > 0) WorldItemSpawner.Spawn(new ItemStack(refund[i].itemId, left), DockPosition);
+            ItemStack left = StorageRoute.Store(refund[i], by.Profile, markNew: false);
+            if (!left.IsEmpty) WorldItemSpawner.Spawn(left, DockPosition);
         }
 
         return true;
     }
+
+    #region 지휘 모드 (2026-12-14)
+
+    /// <summary>지금 수리를 받을 수 있는가 — 다 지었고 비어 있다.</summary>
+    public bool IsFree => _building != null && _building.Record != null && _building.IsOperational && Job == null;
+
+    /// <summary>이 기체의 견적(잠깐 들고 있는 것 — 바로 읽고 버린다).</summary>
+    public RepairQuote Quote(Player mecha) => QuoteFor(mecha);
+
+    /// <summary>이 기체를 고치는 데 드는 초.</summary>
+    public int SecondsFor(Player mecha) => SecondsOf(QuoteFor(mecha));
+
+    /// <summary>비어 있는 수리 시설 중 가장 가까운 것. 기체 창(PopupMechaInfo)이 누를 때만 찾는다.</summary>
+    public static RepairBay NearestFree(Vector2 from)
+    {
+        RepairBay best = null;
+        float bestSqr = float.MaxValue;
+
+        foreach (RepairBay bay in FindObjectsByType<RepairBay>(FindObjectsSortMode.None))
+        {
+            if (bay == null || !bay.IsFree) continue;
+
+            float sqr = (bay.DockPosition - from).sqrMagnitude;
+            if (sqr >= bestSqr) continue;
+
+            bestSqr = sqr;
+            best = bay;
+        }
+
+        return best;
+    }
+
+    #endregion
 
     private RepairQuote QuoteFor(Player mecha, bool force = false)
     {

@@ -83,6 +83,15 @@ public sealed class BaseState
 
     public int Seed { get; }
 
+    /// <summary>기지 창고 칸 수(임시).</summary>
+    public const int StorageCapacity = 120;
+
+    /// <summary>
+    /// <b>기지 창고</b> — 공용(2026-12-14). 재료·탄약 같은 기지 물자(<see cref="ItemDataSO.IsBaseStock"/>)만. 장비는 개인 창고(<see cref="PlayerProfile.Storage"/>).
+    /// 어디로 갈지는 <see cref="StorageRoute"/>가 정한다.
+    /// </summary>
+    public Inventory Storage { get; } = new(StorageCapacity) { Filter = StorageRoute.BaseOnly };
+
     /// <summary>캔 자원 블록(생성 순번 → 남은 개수). 캔 것만 적힌다. 다 캔 것은 0 — 잔해로 다시 선다.</summary>
     public Dictionary<int, int> Nodes { get; } = new();
 
@@ -146,37 +155,16 @@ public sealed class BaseState
     }
 
     /// <summary>
-    /// 출격 코어에 넣는다 — <b>주인의 창고로</b>. 창고가 차거나 주인이 없으면(접속 안 함) 남은 것은 코어의 출고함에 쌓인다(2026-12-06).
-    /// 벨트가 코어에 닿으면 이 길로 들어온다. 출격 코어가 아니어도(주인 0) 출고함에는 쌓인다.
+    /// 코어에 넣는다 — 기지 물자는 <b>기지 창고</b>, 장비는 <b>주인의 개인 창고</b>(<see cref="StorageRoute"/>, 2026-12-14).
+    /// 창고가 차거나 개인 것인데 주인이 없으면(접속 안 함) 남은 것은 코어의 출고함에 쌓인다.
+    /// 벨트가 코어에 닿으면 이 길로 들어온다.
     /// </summary>
     public void Deposit(BuildingRecord core, ItemStack stack)
     {
         if (core == null || stack.IsEmpty) return;
 
-        PlayerProfile owner = PlayerDirectory.Find(core.ownerId);
-        Inventory storage = owner != null ? owner.Storage : null;
-
-        if (storage != null)
-        {
-            if (stack.HasInstance)
-            {
-                if (storage.AddStack(stack))
-                {
-                    Highlight.Mark(HighlightType.NewItem, HighlightKey.ForItem(stack));
-                    return;
-                }
-            }
-            else
-            {
-                int left = storage.Add(stack.itemId, stack.count);
-                if (left < stack.count) Highlight.Mark(HighlightType.NewItem, HighlightKey.ForItem(stack));
-                if (left <= 0) return;
-
-                stack = new ItemStack(stack.itemId, left);
-            }
-        }
-
-        GetOutput(core.id).Add(stack);
+        ItemStack left = StorageRoute.Store(stack, PlayerDirectory.Find(core.ownerId));
+        if (!left.IsEmpty) GetOutput(core.id).Add(left);
     }
 
     #endregion

@@ -88,7 +88,7 @@ public class SortieCore : MonoBehaviour, IInteractable
         if (who is not Player mecha || mecha.Pilot == null || mecha.Pilot.Profile.Id != OwnerId) return;
 
         OutputBin bin = Output;
-        if (bin != null && !bin.TakeInto(mecha.Pilot.Profile.Storage))
+        if (bin != null && !bin.TakeInto(mecha.Pilot.Profile))
             Debug.Log("[SortieCore] 창고가 가득 차 일부만 받았다.", this);
     }
 }

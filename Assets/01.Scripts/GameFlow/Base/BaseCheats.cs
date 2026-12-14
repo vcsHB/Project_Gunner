@@ -109,7 +109,7 @@ internal static class BaseCheats
             Vector2Int cell = builder.Grid.FootprintAt(origin, data.Size) + new Vector2Int(dx, dy);
             if (!builder.CanPlace(data, cell, out _)) continue;
 
-            Inventory payer = free ? FreePayer(data) : PlayerPilot.Local.Profile.Storage;
+            Inventory payer = free ? FreePayer(data) : StorageRoute.Payer;
 
             BuildingRecord record = builder.PlanBuild(data, cell, payer, out string reason);
             if (record == null) Debug.LogWarning($"[Cheat] 계획 실패: {reason}");
@@ -129,7 +129,7 @@ internal static class BaseCheats
         {
             BuildingDataSO data = builder.FindData(r.dataId);
             BuildingDataSO.Level next = data != null ? data.GetLevel(r.level + 1) : null;
-            Inventory payer = free ? FreePayer(next) : PlayerPilot.Local.Profile.Storage;
+            Inventory payer = free ? FreePayer(next) : StorageRoute.Payer;
             builder.PlanUpgrade(r, payer, out _);
         }
     }
@@ -151,15 +151,13 @@ internal static class BaseCheats
         if (builder == null) return;
 
         foreach (BuildingRecord r in BaseState.Current.Buildings.ToArray())
-            if (r.IsWaiting) builder.CancelPlan(r, PlayerPilot.Local != null ? PlayerPilot.Local.Profile.Storage : null);
+            if (r.IsWaiting) builder.CancelPlan(r, StorageRoute.Payer);
     }
 
-    [Cheat(ItemCategory, "창고에 모든 재료", Order = 0, Tooltip = "등록된 재료(MaterialDataSO) 전부를 창고에 count개씩")]
+    [Cheat(ItemCategory, "기지 창고에 모든 재료", Order = 0, Tooltip = "등록된 재료(MaterialDataSO) 전부를 기지 창고(공용)에 count개씩")]
     private static void GiveMaterials(int count = 50)
     {
-        if (PlayerPilot.Local == null) return;
-
-        Inventory storage = PlayerPilot.Local.Profile.Storage;
+        Inventory storage = BaseState.Current.Storage;
         foreach (ItemDataSO item in ItemDatabaseSO.Instance.All)
             if (item is MaterialDataSO) storage.Add(item.Id, count);
     }

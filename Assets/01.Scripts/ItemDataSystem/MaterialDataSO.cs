@@ -13,4 +13,7 @@ public class MaterialDataSO : ItemDataSO
 {
     /// <summary>재료는 개체마다 다른 상태가 없다. 겹쳐 쌓인다.</summary>
     public override bool RequiresInstance => false;
+
+    /// <summary>기지 공용 창고로. 필드 특수 부품이 재료로 들어오면 그때 나눈다(개인).</summary>
+    public override bool IsBaseStock => true;
 }

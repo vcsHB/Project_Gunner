@@ -38,6 +38,12 @@ public class AmmoDataSO : ItemDataSO
     /// <summary>탄약은 개체마다 다른 상태가 없다. 수백 발에 객체를 붙일 이유가 없다.</summary>
     public override bool RequiresInstance => false;
 
+    /// <summary>탄약은 공장이 만드는 기지 물자 — 공용 창고로.</summary>
+    public override bool IsBaseStock => true;
+
+    /// <summary>무기가 적재함에서 쏜다 — 귀환해도 실어 둔다.</summary>
+    public override bool StaysInCargo => true;
+
     /// <summary>Id로 찾는다. 등록되지 않았거나 탄약이 아닌 Id면 null.</summary>
     public static AmmoDataSO Find(uint itemId)
     {

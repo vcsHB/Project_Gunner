@@ -5,7 +5,7 @@ using System.Collections.Generic;
 ///
 /// | | 무엇 |
 /// |---|---|
-/// | <see cref="Storage"/> | 창고. 들고 나온 것·자원(재료 아이템)이 쌓인다. 자원은 따로 세지 않는다 — 재료 아이템이 곧 자원이다 |
+/// | <see cref="Storage"/> | 개인 창고. 장비·모듈. 재료·탄약은 기지 창고(공용)로 간다 |
 /// | <see cref="Hangar"/> | 세워 둔 기체들(격납고). 조립해 두고 나중에 탄다 |
 /// | <see cref="Sortie"/> | 씬을 건너는 동안의 탄 기체. 떠나는 씬에서 적고 도착한 씬에서 다시 세운다(씬 분리 단계) |
 ///
@@ -27,7 +27,8 @@ public class PlayerProfile
     /// </summary>
     public int Id { get; set; } = LocalId;
 
-    public Inventory Storage { get; } = new(StorageCapacity);
+    /// <summary>개인 창고 — 장비·모듈(·특수 부품). 재료·탄약은 기지 창고(<see cref="BaseState.Storage"/>, 공용 — 2026-12-14). <see cref="StorageRoute"/>.</summary>
+    public Inventory Storage { get; } = new(StorageCapacity) { Filter = StorageRoute.PersonalOnly };
 
     public List<MechaRecord> Hangar { get; } = new();
 

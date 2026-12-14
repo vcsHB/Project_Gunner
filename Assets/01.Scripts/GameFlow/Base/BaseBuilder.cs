@@ -14,7 +14,7 @@ using UnityEngine;
 /// | 헐기(<see cref="PlanDemolish"/>) | 없음 | 그대로 남는다 |
 ///
 /// 순서 — 자원 블록 다음에 건물을 세운다(<see cref="DefaultExecutionOrder"/>). 블록은 시드로 늘 같은 칸이라 먼저 차지한다.
-/// 비용은 계획하는 사람의 창고(<see cref="PlayerProfile.Storage"/>)에서 낸다. 건물은 기지의 것이다.
+/// 비용은 부르는 쪽이 건넨 창고에서 낸다 — 보통 기지 창고(<see cref="StorageRoute.Payer"/>, 공용 — 2026-12-14). 건물은 기지의 것이다.
 /// </summary>
 [DefaultExecutionOrder(100)]
 public class BaseBuilder : MonoBehaviour

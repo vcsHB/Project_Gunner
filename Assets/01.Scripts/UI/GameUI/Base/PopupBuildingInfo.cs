@@ -14,7 +14,7 @@ using UnityEngine;
 /// | 공사 | 하는 중(진행률·남은 시간) / 드론 기다림 / 없음 |
 /// | 시설 | 건물 기능별 상태 — 수리 시설(수리 중인 기체·진행률·남은 시간·건 사람), 제작소(대기열·출고함) |
 /// | 다음 레벨 | 시간 + 재료 칸(<see cref="CostStrip"/>) |
-/// | 버튼 | 업그레이드 · 철거 · 계획 취소 · 수리 중단(건 사람만) |
+/// | 버튼 | 업그레이드 · 철거 · 계획 취소 · 수리 중단(건 사람만) · 열기(제작소·조립기) · 출고함 받기(2026-12-14 지휘 모드) |
 ///
 /// 계획은 드론이 와서 한다(<see cref="BaseBuilder"/>). 고른 건물이 없어지거나 건설 모드가 꺼지면 닫힌다.
 /// 처음 쓸 때 만들어진다(<see cref="GarrisonUILoader"/>) — 구독은 Awake에서.
@@ -46,6 +46,12 @@ public class PopupBuildingInfo : UIPanelBase
     [SerializeField] private UnityEngine.UI.Button _buttonCancel;
     [SerializeField] private UnityEngine.UI.Button _buttonStopRepair;
 
+    [Tooltip("건물 기능 열기 — 제작소면 제작 창. 기능 창이 없는 건물이면 숨긴다.")]
+    [SerializeField] private UnityEngine.UI.Button _buttonOpen;
+
+    [Tooltip("출고함을 창고로 받는다. 비었으면 숨긴다.")]
+    [SerializeField] private UnityEngine.UI.Button _buttonCollect;
+
     [SerializeField] private Color _lackColor = new(1f, 0.45f, 0.4f, 1f);
 
     private readonly StringBuilder _sb = new();
@@ -64,6 +70,8 @@ public class PopupBuildingInfo : UIPanelBase
         if (_buttonDemolish != null) _buttonDemolish.onClick.AddListener(Demolish);
         if (_buttonCancel != null) _buttonCancel.onClick.AddListener(CancelPlan);
         if (_buttonStopRepair != null) _buttonStopRepair.onClick.AddListener(StopRepair);
+        if (_buttonOpen != null) _buttonOpen.onClick.AddListener(OpenFacility);
+        if (_buttonCollect != null) _buttonCollect.onClick.AddListener(Collect);
     }
 
     private void OnDestroy()
@@ -94,7 +102,8 @@ public class PopupBuildingInfo : UIPanelBase
         if (IsShown) Render();
     }
 
-    private static Inventory Storage => PlayerPilot.Local != null ? PlayerPilot.Local.Profile.Storage : null;
+    // 비용은 기지 물자 — 기지 창고에서(StorageRoute.Payer, 2026-12-14).
+    private static Inventory Storage => StorageRoute.Payer;
 
     private void Render()
     {
@@ -129,6 +138,32 @@ public class PopupBuildingInfo : UIPanelBase
             _buttonStopRepair.gameObject.SetActive(repair != null);
             _buttonStopRepair.interactable = repair != null && PlayerPilot.Local != null && PlayerPilot.Local.Profile.Id == repair.ownerId;
         }
+
+        if (_buttonOpen != null)
+        {
+            bool has = HasFacility(_record);
+            _buttonOpen.gameObject.SetActive(has);
+            _buttonOpen.interactable = has && _record.IsOperational;
+        }
+
+        if (_buttonCollect != null)
+        {
+            OutputBin output = BaseState.Current.FindOutput(_record.id);
+            _buttonCollect.gameObject.SetActive(output != null && !output.IsEmpty);
+        }
+    }
+
+    // 기능 창이 있는 건물 — 제작소·조립기. 늘면 여기와 OpenFacility에 더한다.
+    private static Building BuildingOf(BuildingRecord record)
+    {
+        BaseBuilder builder = BaseBuilder.Current;
+        return builder != null && record != null ? builder.Find(record) : null;
+    }
+
+    private static bool HasFacility(BuildingRecord record)
+    {
+        Building building = BuildingOf(record);
+        return building != null && (building.GetComponent<Fabricator>() != null || building.GetComponent<AssemblyStation>() != null);
     }
 
     private void RenderHealth()
@@ -172,7 +207,7 @@ public class PopupBuildingInfo : UIPanelBase
         }
         else if (builder.Find(_record) is Building building && building.GetComponent<RepairBay>() != null && _record.IsOperational)
         {
-            _sb.Append("\n\n").Append(Localization.Get("ui.repair.idle", "비어 있음 — 깎인 기체로 다가와 E"));
+            _sb.Append("\n\n").Append(Localization.Get("ui.repair.idleCommand", "비어 있음 — 깎인 기체를 눌러 수리"));
         }
 
         FabricatorState fab = BaseState.Current.FindFabricator(_record.id);
@@ -358,6 +393,30 @@ public class PopupBuildingInfo : UIPanelBase
         BaseBuilder builder = BaseBuilder.Current;
         if (builder != null) builder.CancelPlan(_record, Storage);
         _message = null;
+    }
+
+    // 기능 창을 연다 — 이 창은 닫는다(둘이 겹치지 않게).
+    private void OpenFacility()
+    {
+        Building building = BuildingOf(_record);
+        if (building == null || !_record.IsOperational) return;
+
+        Fabricator fabricator = building.GetComponent<Fabricator>();
+        AssemblyStation station = building.GetComponent<AssemblyStation>();
+        if (fabricator == null && station == null) return;
+
+        if (_controller != null) _controller.SelectRecord(null);
+        if (fabricator != null) fabricator.Open();
+        else station.Open();
+    }
+
+    private void Collect()
+    {
+        OutputBin output = BaseState.Current.FindOutput(_record.id);
+        if (output == null || output.IsEmpty || PlayerPilot.Local == null) return;
+
+        _message = output.TakeInto(PlayerPilot.Local.Profile) ? null : Localization.Get("ui.storage.full", "창고가 찼습니다");
+        if (_message != null) Toast.Warn(_message);
     }
 
     private void StopRepair()

@@ -119,6 +119,7 @@ public static class ItemTransfer
         if (source.IsEmpty) return false;
 
         if (!from.CanTake(fromKey, out reason)) return false;
+        if (!to.Accepts(source, out reason)) return false;
 
         ItemStack moving = from.Take(fromKey, source.count);
         if (moving.IsEmpty) return false;

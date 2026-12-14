@@ -9,9 +9,10 @@ using UnityEngine;
 /// | 계기 | 만드는 것 | 놓아주기 |
 /// |---|---|---|
 /// | 주둔지에 들어옴 + 지난 판 결과가 있음 | <see cref="PanelRunResult"/> | 닫히면 |
-/// | 조립기 열기(E·기체 없음) | <see cref="PanelAssembly"/> | 닫혔고 탄 기체가 있으면 |
+/// | 조립기 열기(E·지휘 모드에서 누름) | <see cref="PanelAssembly"/> | 닫히면 |
+/// | 지휘 모드에서 기체를 처음 누름 | <see cref="PopupMechaInfo"/> | 씬 동안 둔다 |
 /// | 건설 모드 처음 켜짐 | <see cref="PanelBuild"/> + <see cref="PopupBuildingInfo"/> | 씬 동안 둔다 |
-/// | 제작소 처음 E | <see cref="PanelFabricator"/> | 씬 동안 둔다 |
+/// | 제작소 처음 열기(E·건물 창 버튼) | <see cref="PanelFabricator"/> | 씬 동안 둔다 |
 ///
 /// <b>메모리</b> —
 /// <list type="bullet">
@@ -23,7 +24,7 @@ using UnityEngine;
 /// </list>
 ///
 /// 창은 자기 구독을 Awake에서 한다. 만들게 한 이벤트는 이미 지나갔으므로 여기서 대신 연다.
-/// 실행 순서 -50 — 결과 화면이 주둔지 규칙(<see cref="GarrisonZone"/>.Start의 조립기 열기)보다 먼저 떠야 둘이 겹치지 않는다.
+/// 실행 순서 -50 — 건설 컨트롤러의 Start(지휘 모드 켜기)보다 먼저 듣고 있어야 건설 창이 함께 뜬다.
 /// 나중에 Addressables로 옮기면 <see cref="Get{T}"/>·<see cref="Release"/>만 바뀐다(핸들을 쥐고 Release).
 /// </summary>
 [DefaultExecutionOrder(-50)]
@@ -37,7 +38,6 @@ public class GarrisonUILoader : MonoBehaviour
     private readonly Dictionary<Type, UIPanelBase> _loaded = new();
     private BuildPlacementController _controller;
 
-    // 조립기는 주둔지 규칙의 Start에서 열린다 — 그 전에 듣고 있어야 한다.
     private void Awake()
     {
         Fabricator.OnOpenRequestedEvent += HandleFabricatorOpen;
@@ -47,7 +47,11 @@ public class GarrisonUILoader : MonoBehaviour
     private void Start()
     {
         _controller = BuildPlacementController.Current;
-        if (_controller != null) _controller.OnModeChangedEvent += HandleBuildMode;
+        if (_controller != null)
+        {
+            _controller.OnModeChangedEvent += HandleBuildMode;
+            _controller.OnMechaSelectedEvent += HandleMechaSelected;
+        }
 
         if (SceneFlow.IsInGarrison && PanelRunResult.HasPending)
         {
@@ -60,7 +64,11 @@ public class GarrisonUILoader : MonoBehaviour
     {
         Fabricator.OnOpenRequestedEvent -= HandleFabricatorOpen;
         AssemblyStation.OnOpenRequestedEvent -= HandleAssemblyOpen;
-        if (_controller != null) _controller.OnModeChangedEvent -= HandleBuildMode;
+        if (_controller != null)
+        {
+            _controller.OnModeChangedEvent -= HandleBuildMode;
+            _controller.OnMechaSelectedEvent -= HandleMechaSelected;
+        }
 
         foreach (UIPanelBase panel in _loaded.Values)
             if (panel != null) panel.OnHideCompletedEvent -= HandleHideCompleted;
@@ -78,6 +86,15 @@ public class GarrisonUILoader : MonoBehaviour
     {
         PanelAssembly panel = Get<PanelAssembly>();
         if (panel != null) panel.Open(station);
+    }
+
+    // 기체 창은 처음 고를 때 만든다 — 만든 뒤에는 창이 스스로 듣는다.
+    private void HandleMechaSelected(Player mecha)
+    {
+        if (mecha == null || IsLoaded<PopupMechaInfo>()) return;
+
+        PopupMechaInfo popup = Get<PopupMechaInfo>();
+        if (popup != null) popup.HandleSelected(mecha);
     }
 
     private void HandleBuildMode(bool active)
