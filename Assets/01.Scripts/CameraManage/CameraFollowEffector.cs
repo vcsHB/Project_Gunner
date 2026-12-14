@@ -10,7 +10,7 @@ using UnityEngine;
 /// 흔들림(CameraShakeEffector)과 겹치지 않도록 이 컴포넌트는 <b>리그의 위치·회전만</b> 옮긴다.
 /// 흔들림은 그 아래 카메라의 로컬 좌표를 건드린다.
 ///
-/// <b>회전</b>(2026-12-06) — 마우스 시점이면 기체의 시점 방향(<see cref="PlayerAimController.ViewYaw"/>)이 화면 위로 오게 리그를 돌린다.
+/// <b>회전</b>(2026-12-06) — 마우스 시점이면 기체의 차체 방향(<see cref="PlayerAimController.HullYaw"/>)이 화면 위로 오게 리그를 돌린다.
 /// 카메라는 읽어서 돌기만 한다 — 시점은 기체의 것(판정)이다. 조립기 등을 보는 동안(<see cref="Focus"/>)은 지금 각도를 유지한다.
 /// 치우침 상한은 화면 축 기준이라 돌린 좌표계에서 자른다.
 /// </summary>
@@ -313,8 +313,8 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
     {
         if (!_rotateWithView || _focusing || _aim == null || !_aim.MouseLook) return;
 
-        // 시점 방향(도)이 화면 위(+Y, 90도)로 오게.
-        float desired = _aim.ViewYaw - 90f;
+        // 차체 방향(도)이 화면 위(+Y, 90도)로 오게. 조준이 아니라 차체 — 조준은 화면 안에서 비틀려 보인다(2026-12-14).
+        float desired = _aim.HullYaw - 90f;
         float current = _rig.eulerAngles.z;
 
         // 건설 시점에서 막 돌아왔다 — 그 동안은 부드럽게 돌아간다.

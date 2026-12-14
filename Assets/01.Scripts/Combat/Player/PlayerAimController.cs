@@ -6,12 +6,12 @@ using UnityEngine;
 ///
 /// | 방식 | 조준 | 카메라 |
 /// |---|---|---|
-/// | <b>마우스 시점</b>(기본, 2026-12-06) | 마우스 <b>좌우 이동량 = 회전</b>(<see cref="ViewYaw"/>, 부드럽게 따라간다). 조준은 늘 정면, 거리 = 코어 조준 거리. 조준점 대신 보조선·타게팅 마크(<see cref="PlayerAimPoint"/>) | 조준 방향이 화면 위로 오게 돈다 |
+/// | <b>마우스 시점</b>(기본, 2026-12-06) | 마우스 <b>좌우 이동량 = 조준 회전</b>(<see cref="ViewYaw"/>, 부드럽게 따라간다). 차체(<see cref="HullYaw"/>)가 정해진 속도로 쫓고, 조준은 차체에서 최대 비틀림까지만 벌어진다(2026-12-14). 거리 = 코어 조준 거리. 조준점 대신 보조선·타게팅 마크(<see cref="PlayerAimPoint"/>) | <b>차체</b> 정면이 화면 위로 오게 돈다 |
 /// | 커서 | 커서 위치가 곧 조준점 | 돌지 않는다 |
 ///
 /// 마우스 시점은 커서를 잠근다(<see cref="CursorMode"/>). 커서 위치로 조준하면서 카메라를 조준에 맞춰 돌리면
 /// 커서가 옆에 있는 한 화면이 끝없이 돈다 — 그래서 이동량으로 바꿨다. 창이 열리면 잠금이 풀리고 회전도 멈춘다.
-/// 이동(WASD)도 <see cref="ViewYaw"/> 기준이다(<see cref="PlayerMoveController"/>) — W = 화면 위.
+/// 이동(WASD)은 <see cref="HullYaw"/> 기준이다(<see cref="PlayerMoveController"/>) — W = 화면 위 = 차체 정면.
 ///
 /// 그래서 반동은 조준점에 <b>덧붙는 오프셋</b>으로 준다. AimPosition에 직접 써넣으면
 /// 다음 프레임에 마우스 값으로 덮여 사라진다.
@@ -41,6 +41,19 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
     [Tooltip("시점이 마우스를 따라가는 부드러움(초). 0이면 바로 붙는다.")]
     [SerializeField, Min(0f)] private float _yawSmoothTime = 0.08f;
 
+    [Tooltip("차체가 조준을 쫓아 도는 속도(도/초). 카메라는 차체를 따라 돈다 — 느릴수록 무겁다.")]
+    [SerializeField, Min(1f)] private float _hullTurnSpeed = 200f;
+
+    [Tooltip("조준이 차체 정면에서 벌어질 수 있는 최대 각도(도). 마우스를 더 밀어도 여기서 멈추고 차체가 따라오길 기다린다.")]
+    [SerializeField, Range(5f, 180f)] private float _maxTwist = 60f;
+
+    [Header("자동 조준 (휠 클릭)")]
+    [Tooltip("새 대상을 잡는 범위 — 조준(마우스) 정면에서 이 각도 안.")]
+    [SerializeField, Range(1f, 90f)] private float _autoAcquireAngle = 30f;
+
+    [Tooltip("잡은 대상을 놓지 않는 범위. 잡는 범위보다 넓어야 경계에서 대상이 깜빡이지 않는다.")]
+    [SerializeField, Range(1f, 120f)] private float _autoKeepAngle = 50f;
+
     [Header("반동")]
     [Tooltip("반동 1당 조준점이 발사 방향으로 밀리는 거리.")]
     [SerializeField] private float _recoilKickPerLevel = 0.25f;
@@ -53,6 +66,9 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
 
     /// <summary>정조준 상태가 바뀌었을 때. 카메라 줌이 구독한다.</summary>
     public event Action<bool> OnAimingChangedEvent;
+
+    /// <summary>자동 조준을 켜고 껐다.</summary>
+    public event Action<bool> OnAutoAimChangedEvent;
 
     private Player _player;
     private Camera _camera;
@@ -85,18 +101,86 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
     /// <summary>시점 정면(월드, 정규화).</summary>
     public Vector2 ViewForward => new(Mathf.Cos(ViewYaw * Mathf.Deg2Rad), Mathf.Sin(ViewYaw * Mathf.Deg2Rad));
 
-    /// <summary>입력(화면 기준)을 월드 방향으로. 마우스 시점이 아니면 그대로.</summary>
+    /// <summary>
+    /// 차체 방향(도, 월드). 조준(<see cref="ViewYaw"/>)을 <see cref="_hullTurnSpeed"/>로 쫓는다 — 조준은 차체에서 <see cref="_maxTwist"/>까지만 벌어진다.
+    /// 카메라·이동(WASD)·하체 그림의 기준(2026-12-14). 판정(기체의 것)이다.
+    /// </summary>
+    public float HullYaw { get; private set; } = 90f;
+
+    /// <summary>차체 정면(월드, 정규화).</summary>
+    public Vector2 HullForward => new(Mathf.Cos(HullYaw * Mathf.Deg2Rad), Mathf.Sin(HullYaw * Mathf.Deg2Rad));
+
+    /// <summary>입력(화면 기준)을 월드 방향으로 — 화면 위 = 차체 정면. 마우스 시점이 아니면 그대로.</summary>
     public Vector2 ViewToWorld(Vector2 input)
     {
         if (!_mouseLook) return input;
 
-        Vector2 forward = ViewForward;
+        Vector2 forward = HullForward;
         Vector2 right = new(forward.y, -forward.x);
         return right * input.x + forward * input.y;
     }
 
     /// <summary>우클릭 정조준 중인지.</summary>
     public bool IsAiming { get; private set; }
+
+    /// <summary>
+    /// 자동 조준(휠 클릭으로 켜고 끔, 2026-12-14). 켜져 있으면 마우스가 가리키는 쪽의 적대 대상을 잡아(<see cref="AimTargeting"/>)
+    /// 조준이 그 대상에 붙고, 잡고 있는 동안 무기가 저절로 쏜다(<see cref="PlayerHandController"/>). 마우스를 돌려 다른 대상으로 넘긴다.
+    /// </summary>
+    public bool AutoAim { get; private set; }
+
+    /// <summary>자동 조준이 잡은 대상. 없으면 null.</summary>
+    public TargetBase Locked { get; private set; }
+
+    /// <summary>자동 조준이 대상을 잡고 있다 — 무기가 저절로 쏠 때.</summary>
+    public bool AutoFiring => AutoAim && Locked != null;
+
+    public void SetAutoAim(bool value)
+    {
+        if (AutoAim == value) return;
+
+        AutoAim = value;
+        if (!value) Locked = null;
+        OnAutoAimChangedEvent?.Invoke(value);
+    }
+
+    private void ToggleAutoAim()
+    {
+        if (UIInputBlocker.IsBlocked) return;
+        SetAutoAim(!AutoAim);
+    }
+
+    private void HandleInputChanged(PlayerInput previous, PlayerInput current)
+    {
+        if (previous != null) previous.OnAutoAimToggleEvent -= ToggleAutoAim;
+        if (current != null) current.OnAutoAimToggleEvent += ToggleAutoAim;
+
+        // 내리면 끈다 — 빈 기체가 혼자 쏘지 않게.
+        if (current == null) SetAutoAim(false);
+    }
+
+    /// <summary>
+    /// 자동 조준 — 잡은 대상이 아직 유효하면 잡고, 아니면 마우스 조준 정면에서 새로 찾는다. 잡았으면 조준점을 대상으로 옮긴다.
+    /// 반동은 그대로 얹는다 — 자동 조준이 명중률까지 대신하지는 않는다.
+    /// </summary>
+    private void ApplyAutoAim(Vector2 origin, Vector2 baseDirection)
+    {
+        if (!AutoAim) return;
+
+        float range = AimRange;
+        if (Locked != null && !AimTargeting.StillValid(Locked, origin, baseDirection, range, _autoKeepAngle, _player))
+            Locked = null;
+
+        if (Locked == null)
+            Locked = AimTargeting.Find(origin, baseDirection, range, _autoAcquireAngle, _player);
+
+        if (Locked == null) return;
+
+        AimPosition = Locked.AimPosition + _recoilOffset;
+        Vector2 delta = AimPosition - origin;
+        if (delta.sqrMagnitude > 0.0001f)
+            AimDirection = delta.normalized;
+    }
 
     /// <summary>
     /// 지금 조준 가능 거리. <b>코어가 정한다.</b>
@@ -138,6 +222,9 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
         }
 
         UIInputBlocker.OnBlockedChangedEvent += HandleInputBlocked;
+
+        _player.OnInputChangedEvent += HandleInputChanged;
+        if (_player.Input != null) HandleInputChanged(null, _player.Input);
     }
 
     public void Dispose()
@@ -151,6 +238,12 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
         }
 
         UIInputBlocker.OnBlockedChangedEvent -= HandleInputBlocked;
+
+        if (_player != null)
+        {
+            _player.OnInputChangedEvent -= HandleInputChanged;
+            if (_player.Input != null) _player.Input.OnAutoAimToggleEvent -= ToggleAutoAim;
+        }
     }
 
     // 시점 회전은 카메라(LateUpdate)보다 먼저 — 같은 프레임에 돌린다.
@@ -165,6 +258,11 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
             _targetYaw -= _player.Input.PointerDelta.x * _yawSensitivity;
         }
 
+        // 차체는 마우스가 가리키는 쪽을 정해진 속도로 쫓는다. 그다음 조준이 차체에서 벌어질 수 있는 만큼만 남긴다 —
+        // 더 민 마우스는 버린다(쌓아 두면 차체가 다 돈 뒤에도 조준이 혼자 더 간다).
+        HullYaw = Mathf.Repeat(Mathf.MoveTowardsAngle(HullYaw, _targetYaw, _hullTurnSpeed * Time.deltaTime), 360f);
+        _targetYaw = HullYaw + Mathf.Clamp(Mathf.DeltaAngle(HullYaw, _targetYaw), -_maxTwist, _maxTwist);
+
         float yaw = _yawSmoothTime > 0f
             ? Mathf.SmoothDampAngle(ViewYaw, _targetYaw, ref _yawVelocity, _yawSmoothTime)
             : _targetYaw;
@@ -173,10 +271,10 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
         _targetYaw = ViewYaw + Mathf.DeltaAngle(ViewYaw, _targetYaw); // 각도가 끝없이 커지지 않게
     }
 
-    /// <summary>시점을 이 방향으로 맞춘다(탈 때 기체가 보던 쪽 등). 부드럽게 따라가지 않고 바로.</summary>
+    /// <summary>시점·차체를 이 방향으로 맞춘다(탈 때 기체가 보던 쪽 등). 부드럽게 따라가지 않고 바로.</summary>
     public void SetViewYaw(float yaw)
     {
-        ViewYaw = Mathf.Repeat(yaw, 360f);
+        ViewYaw = HullYaw = Mathf.Repeat(yaw, 360f);
         _targetYaw = ViewYaw;
         _yawVelocity = 0f;
     }
@@ -222,6 +320,8 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
         // 캐릭터 위에 조준점이 겹치면 방향이 튀므로 마지막 방향을 유지한다.
         if (delta.sqrMagnitude > 0.0001f)
             AimDirection = delta.normalized;
+
+        ApplyAutoAim(origin, AimDirection);
     }
 
     // 활공 중에는 몸체(총구)가 떠 있다. 그림자 자리에서 재면 탄이 조준점보다 고도만큼 위로 지나간다.
@@ -238,6 +338,8 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
         Vector2 delta = AimPosition - origin;
         if (delta.sqrMagnitude > 0.0001f)
             AimDirection = delta.normalized;
+
+        ApplyAutoAim(origin, ViewForward);
     }
 
     /// <summary>조준선의 시작점 — 활공 고도만큼 화면 위로 올린 몸체 자리.</summary>

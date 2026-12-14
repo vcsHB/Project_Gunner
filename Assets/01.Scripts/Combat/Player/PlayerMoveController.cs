@@ -107,7 +107,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     private Vector2 _moveInput;
     private PlayerAimController _aim;
 
-    // WASD는 화면 기준이다(2026-12-06) — 마우스 시점에서 화면이 돌면 W도 같이 돈다. 판정용 회전은 기체의 시점(ViewYaw)이지 카메라가 아니다.
+    // WASD는 화면 기준이다(2026-12-06) — 마우스 시점에서 화면이 돌면 W도 같이 돈다. 판정용 회전은 기체의 차체(HullYaw)이지 카메라가 아니다.
     // 건설 모드에서는 WASD가 카메라를 옮긴다 — 기체는 선다(UIInputBlocker.IsMoveBlocked). 붙잡힌 기체(수리 중)도 선다(IsHeld).
     private Vector2 MoveWorld => UIInputBlocker.IsMoveBlocked || IsHeld ? Vector2.zero : _aim != null ? _aim.ViewToWorld(_moveInput) : _moveInput;
 

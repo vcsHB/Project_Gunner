@@ -32,6 +32,14 @@ public class PlayerHandController : HandController
         }
 
         UIInputBlocker.OnBlockedChangedEvent += HandleInputBlocked;
+        OnHandChangedEvent += HandleHandSwapped;
+    }
+
+    // 팔이 갈렸다 — 새 손은 눌린 적이 없다. 다음 Update가 원하는 상태로 다시 누른다.
+    private void HandleHandSwapped(EquipSlotType slot, HandActionBase hand)
+    {
+        int i = SlotIndex(slot);
+        if (i >= 0) _pressed[i] = false;
     }
 
     public override void Dispose()
@@ -43,6 +51,7 @@ public class PlayerHandController : HandController
         }
 
         UIInputBlocker.OnBlockedChangedEvent -= HandleInputBlocked;
+        OnHandChangedEvent -= HandleHandSwapped;
 
         base.Dispose();
     }
@@ -57,6 +66,7 @@ public class PlayerHandController : HandController
             previous.OnPrimaryEvent -= HandlePrimary;
             previous.OnSecondaryEvent -= HandleSecondary;
             ReleaseAll();
+            _manual[0] = _manual[1] = _auto[0] = _auto[1] = _pressed[0] = _pressed[1] = false;
         }
 
         if (current == null) return;
@@ -71,15 +81,15 @@ public class PlayerHandController : HandController
 
     private void Route(EquipSlotType slot, bool pressed)
     {
-        HandActionBase hand = Get(slot);
-        if (hand == null) return;
-
         // 인벤토리를 열어둔 채로 누른 것은 무시한다.
         // 떼는 것은 막지 않는다 — 막힌 동안 뗀 것을 무시하면 계속 눌린 상태로 남는다.
         if (pressed && UIInputBlocker.IsBlocked) return;
 
-        if (pressed) hand.OnUsePressed();
-        else hand.OnUseReleased();
+        int i = SlotIndex(slot);
+        if (i < 0) return;
+
+        _manual[i] = pressed;
+        Apply(i, slot);
     }
 
     /// <summary>
@@ -90,7 +100,52 @@ public class PlayerHandController : HandController
     {
         if (!blocked) return;
 
+        _manual[0] = _manual[1] = false;
+        _auto[0] = _auto[1] = false;
         ReleaseAll();
+        _pressed[0] = _pressed[1] = false;
+    }
+
+    #endregion
+
+    #region 자동 사격
+
+    // 팔마다 — 손으로 누른 것, 자동 조준이 누른 것, 실제로 눌려 있는 것. 손을 떼도 자동이 쥐고 있으면 놓지 않고, 반대도 같다.
+    private readonly bool[] _manual = new bool[2];
+    private readonly bool[] _auto = new bool[2];
+    private readonly bool[] _pressed = new bool[2];
+
+    private PlayerAimController _aim;
+
+    private static int SlotIndex(EquipSlotType slot) => slot == EquipSlotType.ArmLeft ? 0 : slot == EquipSlotType.ArmRight ? 1 : -1;
+
+    /// <summary>
+    /// 자동 조준(<see cref="PlayerAimController.AutoFiring"/>)이 대상을 잡고 있으면 <b>무기</b>만 방아쇠를 당긴다 — 도구(드릴)는 적을 쏘는 것이 아니라서 뺀다(판정 분리).
+    /// </summary>
+    private void Update()
+    {
+        _aim ??= _player != null ? _player.GetCompo<PlayerAimController>() : null;
+        bool fire = _aim != null && _aim.AutoFiring && !UIInputBlocker.IsBlocked && _player.Input != null;
+
+        for (int i = 0; i < 2; i++)
+        {
+            EquipSlotType slot = i == 0 ? EquipSlotType.ArmLeft : EquipSlotType.ArmRight;
+            _auto[i] = fire && Get(slot) is PlayerWeaponBase;
+            Apply(i, slot);
+        }
+    }
+
+    private void Apply(int i, EquipSlotType slot)
+    {
+        bool want = _manual[i] || _auto[i];
+        if (want == _pressed[i]) return;
+
+        HandActionBase hand = Get(slot);
+        _pressed[i] = want && hand != null;
+        if (hand == null) return;
+
+        if (want) hand.OnUsePressed();
+        else hand.OnUseReleased();
     }
 
     #endregion

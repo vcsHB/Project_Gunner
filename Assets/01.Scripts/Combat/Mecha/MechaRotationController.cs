@@ -134,6 +134,13 @@ public class MechaRotationController : MonoBehaviour, IAgentComponent
     /// </summary>
     private void TurnWaist(float deltaTime)
     {
+        // 마우스 시점에서는 하체 = 차체(PlayerAimController.HullYaw) — 카메라·이동과 같은 각도라 화면에서 다리가 늘 위를 본다(2026-12-14).
+        if (_aim.MouseLook)
+        {
+            WaistAngle = _aim.HullYaw;
+            return;
+        }
+
         float gap = Mathf.Abs(Mathf.DeltaAngle(WaistAngle, CoreAngle));
 
         if (_waistTurning)
