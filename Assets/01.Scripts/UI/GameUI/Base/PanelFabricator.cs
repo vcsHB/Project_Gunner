@@ -8,7 +8,7 @@ using UnityEngine;
 ///
 /// | 구역 | 줄 | 누르면 |
 /// |---|---|---|
-/// | 제작법 | 결과 · 시간 · 필요 레벨 + 재료 칸(<see cref="CostStrip"/>) | 제작을 건다 |
+/// | 제작법 | 결과 · 시간 · 필요 레벨 + 재료 칸(<see cref="CostStrip"/>) | 제작을 건다. 줄의 "반복" = 끝날 때마다 다시 건다(2026-12-16) |
 /// | 대기열 | 결과 · 진행률·남은 시간 / 대기 | 취소(재료 돌려받음) |
 /// | 출고함 | 다 만든 것 | 그 하나를 창고로. "모두 받기" 버튼 |
 ///
@@ -28,8 +28,6 @@ public class PanelFabricator : UIPanelBase
 
     [SerializeField] private UnityEngine.UI.Button _buttonCollectAll;
 
-    [SerializeField] private Color _disabledTextColor = new(0.5f, 0.5f, 0.5f, 1f);
-    [SerializeField] private Color _lackColor = new(1f, 0.45f, 0.4f, 1f);
 
     [SerializeField, Min(1f)] private float _closeDistance = 5f;
 
@@ -42,8 +40,11 @@ public class PanelFabricator : UIPanelBase
     private Color _textColor = Color.white;
     private string _message;
 
-    // 비용은 기지 물자 — 기지 창고에서(StorageRoute.Payer, 2026-12-14).
-    private static Inventory Storage => StorageRoute.Payer;
+    // 비용 = 기지 창고 + 내 개인 창고(StorageRoute.LocalWallet, 2026-12-16).
+    private static CostWallet Storage => StorageRoute.LocalWallet;
+
+    // 줄 견본 안의 반복 버튼 이름. 대기열·출고함 줄에서는 끈다.
+    private const string RepeatButtonName = "ButtonRepeat";
 
     protected override void Awake()
     {
@@ -113,14 +114,14 @@ public class PanelFabricator : UIPanelBase
         RenderOutput();
 
         if (_textMessage != null)
-            _textMessage.text = string.IsNullOrEmpty(_message) ? "" : $"<color=#{ColorUtility.ToHtmlStringRGB(_lackColor)}>{_message}</color>";
+            _textMessage.text = string.IsNullOrEmpty(_message) ? "" : $"<color=#{ColorUtility.ToHtmlStringRGB(UIPaletteSO.Current.bad)}>{_message}</color>";
     }
 
     private void RenderRecipes()
     {
         IReadOnlyList<RecipeSO> recipes = _fabricator.Recipes;
         EnsureRows(_recipeRows, _recipeRoot, recipes.Count);
-        Inventory storage = Storage;
+        CostWallet storage = Storage;
 
         for (int i = 0; i < _recipeRows.Count; i++)
         {
@@ -136,13 +137,44 @@ public class PanelFabricator : UIPanelBase
             _sb.Append(recipe.Output.DisplayName);
             if (recipe.OutputCount > 1) _sb.Append(" ×").Append(recipe.OutputCount);
             _sb.Append("  ").Append(PanelBuild.FormatSeconds(recipe.Seconds));
-            if (locked) _sb.Append("  ").Append(string.Format(Localization.Get("ui.fab.needLevel", "제작소 레벨 {0} 필요"), recipe.RequiredLevel));
+            if (locked) _sb.Append("  ").Append(string.Format(Localization.Get("ui.fab.needLevel", "{0} 레벨 {1} 필요"), _fabricator.Building.Data.DisplayName, recipe.RequiredLevel));
+
+            FabricatorState state = _fabricator.State;
+            bool repeating = state.RepeatRecipeId == recipe.Id;
+            if (repeating)
+                _sb.Append("  <color=#").Append(ColorUtility.ToHtmlStringRGB(state.RepeatStalled ? UIPaletteSO.Current.bad : UIPaletteSO.Current.info)).Append('>')
+                   .Append(state.RepeatStalled ? Localization.Get("ui.fab.repeatStalled", "반복 · 재료 대기") : Localization.Get("ui.fab.repeating", "반복 중"))
+                   .Append("</color>");
 
             SetRow(row, _sb.ToString(), can);
             SetCost(row, recipe.Inputs, storage);
             row.onClick.RemoveAllListeners();
             row.onClick.AddListener(() => Enqueue(recipe));
+
+            // 줄 견본의 반복 버튼(있으면). 잠긴 제작법에는 보이지 않는다.
+            UnityEngine.UI.Button repeat = FindRepeatButton(row);
+            if (repeat != null)
+            {
+                repeat.gameObject.SetActive(!locked);
+                TextMeshProUGUI label = repeat.GetComponentInChildren<TextMeshProUGUI>(true);
+                if (label != null) label.text = repeating ? Localization.Get("ui.fab.repeatOff", "반복 끄기") : Localization.Get("ui.fab.repeatOn", "반복");
+                repeat.onClick.RemoveAllListeners();
+                repeat.onClick.AddListener(() => ToggleRepeat(recipe));
+            }
         }
+    }
+
+    private static UnityEngine.UI.Button FindRepeatButton(UnityEngine.UI.Button row)
+    {
+        Transform child = row.transform.Find(RepeatButtonName);
+        return child != null ? child.GetComponent<UnityEngine.UI.Button>() : null;
+    }
+
+    private void ToggleRepeat(RecipeSO recipe)
+    {
+        _fabricator.ToggleRepeat(recipe, Storage);
+        _message = null;
+        Render();
     }
 
     private void RenderQueue()
@@ -241,11 +273,11 @@ public class PanelFabricator : UIPanelBase
         if (text == null) return;
 
         text.text = label;
-        text.color = interactable ? _textColor : _disabledTextColor;
+        text.color = interactable ? _textColor : UIPaletteSO.Current.textDim;
     }
 
     // 줄 견본에 비용 칸이 있다 — 제작법 줄만 채우고 대기열·출고함 줄은 비운다.
-    private static void SetCost(UnityEngine.UI.Button row, IReadOnlyList<ItemAmount> cost, Inventory storage)
+    private static void SetCost(UnityEngine.UI.Button row, IReadOnlyList<ItemAmount> cost, CostWallet storage)
     {
         CostStrip strip = row.GetComponentInChildren<CostStrip>(true);
         if (strip == null) return;
@@ -262,6 +294,9 @@ public class PanelFabricator : UIPanelBase
         {
             UnityEngine.UI.Button row = Instantiate(_rowTemplate, root);
             row.gameObject.SetActive(true);
+
+            UnityEngine.UI.Button repeat = FindRepeatButton(row);
+            if (repeat != null) repeat.gameObject.SetActive(root == _recipeRoot);
             rows.Add(row);
         }
     }

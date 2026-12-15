@@ -129,6 +129,12 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
         if (_buildView) _buildPosition += (Vector3)delta;
     }
 
+    /// <summary>건설 시점을 그곳으로 미끄러져 옮긴다(코어 창에서 기체를 고를 때, 2026-12-16).</summary>
+    public void CenterBuildView(Vector2 at)
+    {
+        if (_buildView) _buildPosition = new Vector3(at.x, at.y, _buildPosition.z);
+    }
+
     /// <summary>건설 시점 줌(휠). 1보다 크면 멀리. 범위는 <see cref="_buildZoomRange"/>.</summary>
     public void ZoomBuildView(float factor)
     {

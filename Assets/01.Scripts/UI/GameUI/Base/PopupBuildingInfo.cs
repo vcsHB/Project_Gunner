@@ -52,7 +52,6 @@ public class PopupBuildingInfo : UIPanelBase
     [Tooltip("출고함을 창고로 받는다. 비었으면 숨긴다.")]
     [SerializeField] private UnityEngine.UI.Button _buttonCollect;
 
-    [SerializeField] private Color _lackColor = new(1f, 0.45f, 0.4f, 1f);
 
     private readonly StringBuilder _sb = new();
     private BuildPlacementController _controller;
@@ -81,6 +80,9 @@ public class PopupBuildingInfo : UIPanelBase
 
     private void HandleSelected(BuildingRecord record)
     {
+        // 커맨더 코어는 코어 창(격납고)이 맡는다(2026-12-16).
+        if (PopupCommanderCore.IsCore(record)) record = null;
+
         _record = record;
         _message = null;
 
@@ -94,7 +96,9 @@ public class PopupBuildingInfo : UIPanelBase
 
     protected override void OnHide()
     {
-        if (_controller != null && _controller.SelectedRecord != null) _controller.SelectRecord(null);
+        // 자기 것이 골라져 있을 때만 거둔다 — 같은 자리의 다른 창(코어·기체)이 열려 닫힌 것이면 그 고르기를 건드리지 않는다.
+        if (_controller != null && _controller.SelectedRecord != null && _controller.SelectedRecord == _record) _controller.SelectRecord(null);
+        _record = null;
     }
 
     private void Update()
@@ -102,8 +106,8 @@ public class PopupBuildingInfo : UIPanelBase
         if (IsShown) Render();
     }
 
-    // 비용은 기지 물자 — 기지 창고에서(StorageRoute.Payer, 2026-12-14).
-    private static Inventory Storage => StorageRoute.Payer;
+    // 비용 = 기지 창고 + 내 개인 창고(StorageRoute.LocalWallet, 2026-12-16).
+    private static CostWallet Storage => StorageRoute.LocalWallet;
 
     private void Render()
     {
@@ -121,7 +125,7 @@ public class PopupBuildingInfo : UIPanelBase
         AppendFacility(builder);
 
         if (!string.IsNullOrEmpty(_message))
-            _sb.Append("\n<color=#").Append(ColorUtility.ToHtmlStringRGB(_lackColor)).Append('>').Append(_message).Append("</color>");
+            _sb.Append("\n<color=#").Append(ColorUtility.ToHtmlStringRGB(UIPaletteSO.Current.bad)).Append('>').Append(_message).Append("</color>");
 
         if (_textBody != null) _textBody.text = _sb.ToString();
 

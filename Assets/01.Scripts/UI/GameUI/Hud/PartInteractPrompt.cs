@@ -84,7 +84,7 @@ public class PartInteractPrompt : MonoBehaviour
         if (!has || (!changed && Time.unscaledTime < _nextCost)) return;
 
         _nextCost = Time.unscaledTime + CostInterval;
-        _cost.Set(cost, StorageRoute.Payer); // 비용 = 기지 창고
+        _cost.Set(cost, StorageRoute.LocalWallet); // 비용 = 기지 창고 + 내 개인 창고
     }
 
     private void Follow(Vector2 world)

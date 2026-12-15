@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeSO
   _id: 5
   _inputs:
-  - item: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
-    count: 5
-  - item: {fileID: 11400000, guid: 49db8533c24518a42a91c1a950097705, type: 2}
-    count: 5
-  - item: {fileID: 11400000, guid: a8b3f246de625484ca8643f4288e14b0, type: 2}
-    count: 1
+  - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+    count: 4
+  - item: {fileID: 11400000, guid: 7dd504073820644428834d6a5572c492, type: 2}
+    count: 2
+  - item: {fileID: 11400000, guid: 11a33f3d2109e3343bdbf438e495a690, type: 2}
+    count: 3
   _output: {fileID: 11400000, guid: fc3c327f3a6bc564f93bae6004cb9804, type: 2}
   _outputCount: 1
   _seconds: 60
-  _requiredLevel: 1
+  _requiredLevel: 2

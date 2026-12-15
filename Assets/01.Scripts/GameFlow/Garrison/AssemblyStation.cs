@@ -132,7 +132,7 @@ public class AssemblyStation : MonoBehaviour, IInteractable
                 ItemDataSO data = database.All[i];
                 if (data == null || data == _freeCore || !data.IsRegistered || !IsCore(data) || data.Composition.Count == 0) continue;
 
-                into.Add(new Option { kind = OptionKind.Craft, core = data, affordable = CanAfford(StorageRoute.Payer, data) });
+                into.Add(new Option { kind = OptionKind.Craft, core = data, affordable = CanAfford(StorageRoute.LocalWallet, data) });
             }
         }
 
@@ -146,7 +146,7 @@ public class AssemblyStation : MonoBehaviour, IInteractable
 
     private static bool IsCore(ItemDataSO data) => data is EquipableItemDataSO equip && equip.CanEquipTo(EquipSlotType.Core);
 
-    private static bool CanAfford(Inventory storage, ItemDataSO core)
+    private static bool CanAfford(CostWallet storage, ItemDataSO core)
     {
         if (storage == null) return false;
 
@@ -173,7 +173,7 @@ public class AssemblyStation : MonoBehaviour, IInteractable
         if (option.kind == OptionKind.Parked)
             return option.parked != null && pilot.Board(option.parked);
 
-        ItemStack core = TakeCore(pilot.Profile.Storage, StorageRoute.Payer, option);
+        ItemStack core = TakeCore(pilot.Profile.Storage, StorageRoute.LocalWallet, option);
         if (core.IsEmpty) return false;
 
         MechaSpawner spawner = MechaSpawner.Current;
@@ -188,8 +188,8 @@ public class AssemblyStation : MonoBehaviour, IInteractable
         return spawner.Spawn(MechaRecord.WithCore(core), FindBuildPosition()) != null;
     }
 
-    // 창고의 코어는 개인 창고에서, 제작 재료는 기지 창고에서(2026-12-14).
-    private static ItemStack TakeCore(Inventory storage, Inventory payer, Option option)
+    // 창고의 코어는 개인 창고에서, 제작 비용은 지갑(기지 창고 + 개인 창고)에서(2026-12-16).
+    private static ItemStack TakeCore(Inventory storage, CostWallet payer, Option option)
     {
         switch (option.kind)
         {

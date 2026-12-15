@@ -371,6 +371,10 @@ MonoBehaviour:
   _mouseLook: 1
   _yawSensitivity: 0.12
   _yawSmoothTime: 0.08
+  _hullTurnSpeed: 200
+  _maxTwist: 60
+  _autoAcquireAngle: 30
+  _autoKeepAngle: 50
   _recoilKickPerLevel: 0.25
   _recoilRecoverSpeed: 6
   _maxRecoilOffset: 1.5
@@ -621,7 +625,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 37471a5efd61b2348afa5fdc10d1d03c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PartWreckLoot
-  _compositionShare: {x: 0.25, y: 0.5}
+  _salvageChance: 0.5
+  _salvageTier: 1
 --- !u!1001 &957217901641185565
 PrefabInstance:
   m_ObjectHideFlags: 0

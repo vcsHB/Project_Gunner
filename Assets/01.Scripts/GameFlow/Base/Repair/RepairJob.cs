@@ -106,7 +106,7 @@ public sealed class RepairQuote
         }
     }
 
-    public bool CanPay(Inventory payer)
+    public bool CanPay(CostWallet payer)
     {
         for (int i = 0; i < Cost.Count; i++)
             if (payer == null || !payer.Has(Cost[i].itemId, Cost[i].count)) return false;

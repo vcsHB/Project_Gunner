@@ -18,9 +18,6 @@ public class CostStrip : MonoBehaviour
     [Tooltip("칸 견본. 꺼 둔다. 아래에 Image(아이콘) + TextMeshProUGUI(개수).")]
     [SerializeField] private RectTransform _cellTemplate;
 
-    [Tooltip("모자란 재료의 개수 색.")]
-    [SerializeField] private Color _lackColor = new(1f, 0.45f, 0.4f, 1f);
-
     [Tooltip("비용이 없을 때 보일 글(비우면 칸을 다 숨긴다).")]
     [SerializeField] private TextMeshProUGUI _emptyText;
 
@@ -56,7 +53,7 @@ public class CostStrip : MonoBehaviour
         _cellTemplate.gameObject.SetActive(false);
     }
 
-    public void Set(IReadOnlyList<ItemAmount> cost, Inventory have)
+    public void Set(IReadOnlyList<ItemAmount> cost, CostWallet have)
     {
         Prepare();
         Lacking = false;
@@ -74,7 +71,7 @@ public class CostStrip : MonoBehaviour
         Finish(used);
     }
 
-    public void Set(IReadOnlyList<ItemStack> cost, Inventory have)
+    public void Set(IReadOnlyList<ItemStack> cost, CostWallet have)
     {
         Prepare();
         Lacking = false;
@@ -101,7 +98,7 @@ public class CostStrip : MonoBehaviour
         Finish(0);
     }
 
-    private void Fill(int index, ItemDataSO data, int need, Inventory have)
+    private void Fill(int index, ItemDataSO data, int need, CostWallet have)
     {
         Cell cell = GetCell(index);
         if (cell.root == null) return;
@@ -127,7 +124,7 @@ public class CostStrip : MonoBehaviour
         // 아이콘이 없으면 이름으로 대신한다(아이콘 없는 임시 아이템).
         string prefix = cell.icon != null && cell.icon.enabled ? "" : (data != null ? data.DisplayName + " " : "? ");
         cell.count.text = requirement ? $"{prefix}{owned}/{need}" : $"{prefix}×{need}";
-        cell.count.color = lack ? _lackColor : _countColor;
+        cell.count.color = lack ? UIPaletteSO.Current.bad : _countColor;
 
         // 칸 너비 = 아이콘 + 글. 글 길이가 칸마다 달라 고정 폭이면 겹친다.
         float iconWidth = cell.icon != null && cell.icon.enabled ? cell.icon.rectTransform.rect.width + IconGap : 0f;

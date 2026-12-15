@@ -9,7 +9,7 @@
 | 파일 | 절 | 이럴 때 읽기 |
 |---|---|---|
 | [arch/combat-core.md](arch/combat-core.md) | Agent 컴포지션 · 타게팅과 전투 판정 · 스탯 · 데미지 · 상태이상 · 오브젝트 풀 · 편 가르기 | 컴포넌트 추가, 피격·데미지, 레이어, 풀링 |
-| [arch/items.md](arch/items.md) | 아이템 데이터(Id 대역, 이름 세 겹, 로컬라이제이션, 툴팁 수치, 재료 구성과 분해, 아이콘, 개체 상태) · 내구도와 아이템 사용 | 아이템 SO, Id, 표시명, 인벤토리, 툴팁, 재료 |
+| [arch/items.md](arch/items.md) | 아이템 데이터(Id 대역, 이름 세 겹, 로컬라이제이션, 툴팁 수치, 재료 구성과 분해, 아이콘, 개체 상태) · 특수 부품(`SalvageDataSO`) · 내구도와 아이템 사용 | 아이템 SO, Id, 표시명, 인벤토리, 툴팁, 재료 |
 | [arch/mecha.md](arch/mecha.md) | 기체 파츠(장착→스탯, 진입 시 채우기) · 기체 자원(전력·연료) · 실드(원 판정) · 부위파괴 · 필드 수리 | 파츠 장착, 로드아웃, 생존 수치, 피해 경로, 히트박스 |
 | [arch/weapon.md](arch/weapon.md) | 무기 모딩(개량 vs 모듈) · 탄약(StatDelta, 잔탄) · 과열 | 무기 수치, 모듈, 탄, 열 |
 | [arch/projectile.md](arch/projectile.md) | 발사와 투사체(+X 규칙, 리소스 방향, CastPower, 발사 모드, 프리팹 구조) | 발사·투사체, 스프라이트 방향 |
@@ -18,10 +18,10 @@
 | [arch/feedback.md](arch/feedback.md) | 진입점(`EffectPlayer`·`SoundManager`) · 핸들 · `ParticleEffect` · `SoundPlayer` 풀과 거르기 · 귀(`AudioListenerFollow`) · 피드백 컴포넌트 위치 | 이펙트·소리 재생, 새 이펙트 등록 |
 | [arch/run.md](arch/run.md) | 죽음 = 비상탈출(조종 상실 → 추락 → 부서짐) · 잔해 적재함(탐색·상호작용) · 새 판(`RunController`) · 판 밖 상태(`PlayerProfile`·`MechaRecord`) · 씬 건너기(`SceneFlow`) · 탈출·결과(`ExtractionZone`·`RunResult`) · 주둔지(조립기·격납·창고) · 안전 슬롯 · 착지 불가 지역 | 사망·리스폰, 사망 연출, 잔해 루팅, 판 사이에 남는 것, 활공 착륙 규칙 |
 | [arch/sandbox.md](arch/sandbox.md) | 도구(`ToolDataSO`·`ToolHandAction` — 무기와 판정 분리) · 자원 블록(`ResourceNode`, 잔해) · 자원 6종 · 흩어 놓기(`ResourceFieldGenerator`, 시드·주둔지 저장) | 드릴, 채굴, 자원 배치 |
-| [arch/base.md](arch/base.md) | 절대 시각(`WorldClock` — 꺼도 흐름, 끝 시각을 데이터에) · 기지 상태(`BaseState` — 공유, 건설 타이머) · 격자(`BuildGrid` — 칸당 int) · 건물(`BuildingDataSO`·`Building`·`BaseBuilder`) · 지휘 모드(주둔지 기본 시점, 기체 창) · 건설 모드 조작 · 건물 창 · 내구도 | 실제 시간 타이머, 건물 배치, 건설 UI, 기지 저장 |
-| [arch/production.md](arch/production.md) | 파츠 제작소 · 수리 시설(`RepairBay`) · 출고함(`OutputBin`) · 커맨더 코어(`CommanderCore`) · 자동 채굴기(`AutoMiner`·`MinerState`) · 벨트(`Conveyor`·`ConveyorNetwork`·`BeltLine`) | 새 생산·물류 시설, 자원 흐름 |
+| [arch/base.md](arch/base.md) | 절대 시각(`WorldClock` — 꺼도 흐름, 끝 시각을 데이터에) · 기지 상태(`BaseState` — 공유, 건설 타이머) · 격자(`BuildGrid` — 칸당 int) · 건물(`BuildingDataSO`·`Building`·`BaseBuilder`)·건물 표 · 지휘 모드(주둔지 기본 시점, 기체·코어 창, 가장자리 스크롤) · 건설 모드 조작 · 건물 창 · 내구도 | 실제 시간 타이머, 건물 배치, 건설 UI, 기지 저장 |
+| [arch/production.md](arch/production.md) | 파츠 제작소·가공소(반복, 자원 분리·제작법 표) · 비용 지갑(`CostWallet`) · 수리 시설(`RepairBay`) · 출고함(`OutputBin`) · 커맨더 코어(`CommanderCore`) · 자동 채굴기(`AutoMiner`·`MinerState`) · 벨트(`Conveyor`·`ConveyorNetwork`·`BeltLine`) | 새 생산·물류 시설, 자원 흐름 |
 | [arch/rendering.md](arch/rendering.md) | 두께 셰이더(`Gunner/CommonUnit` — 정점 늘리기 + 거슬러 읽기, 머티리얼별 두께, Full Rect·`SpriteExtrusion` 조건) · 바닥 격자(`Gunner/GridBackground`) | 스프라이트 입체감, 유닛 셰이더, 새 스프라이트 임포트 |
-| [arch/ui.md](arch/ui.md) | 강조(`Highlight` — 찍기·관측, `HighlighterBase`·`YellowDot`) · 결과 화면(`PanelRunResult`, 읽기 전용 칸·붉은 덮개) · 애니메이션(`UIAnimationPlayer` — 레거시 Animation, 멈춤에도 돎) · 주둔지 창 지연 생성·놓기(`GarrisonUILoader`) · 비용 칸(`CostStrip`) · 토스트(`Toast`/`ToastView`) · 아이템 도감(`PopupItemCodex`, `ItemIconLink`) | 새것 점·배지, 결과 화면, UI 애니메이션 |
+| [arch/ui.md](arch/ui.md) | 강조(`Highlight` — 찍기·관측, `HighlighterBase`·`YellowDot`) · 결과 화면(`PanelRunResult`, 읽기 전용 칸·붉은 덮개) · 애니메이션(`UIAnimationPlayer` — 레거시 Animation, 멈춤에도 돎) · 주둔지 창 지연 생성·놓기(`GarrisonUILoader`) · UI 틀(`UIWindowFrame`·창 자리·`UIPaletteSO`·`UIButtonStyle`·`UIListRow`) · 코어 창(`PopupCommanderCore`) · 비용 칸(`CostStrip`) · 토스트(`Toast`/`ToastView`) · 아이템 도감(`PopupItemCodex`, `ItemIconLink`) | 새것 점·배지, 결과 화면, UI 애니메이션, 새 창 만들기 |
 
 ## 파일 사이의 연결
 

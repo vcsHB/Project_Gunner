@@ -89,6 +89,16 @@ PC 기준 — 설명·보조 글도 **18 이상**. 그 밑으로 내리지 않�
 - 알림(성공 등)은 `Toast.Show`. 연달아 같은 말이면 새 줄 없이 "×N"
 - 뷰(`ToastView`)는 `MainCanvas/GameCanvas`에 있다. 없으면 로그로만
 
+### 창은 같은 틀로 (2026-12-16)
+
+새 창(`UIPanelBase`)은 **[UI 틀](arch/ui.md#ui-틀--창-틀자리팔레트-2026-12-16)** 을 쓴다 — 지금 프로토타입이어도 틀은 지키고, 꾸밈만 마지막에 한다.
+- 루트에 `UIWindowFrame`(머리 띠 64 — 제목·닫기 X), `_closesOnCancel` 켬
+- 자리 `_windowSlot` — 무언가를 눌러 보는 창 = `Info`(오른쪽 아래), 일을 거는 창 = `Work`(가운데). 같은 자리에 하나만
+- 색은 `UIPaletteSO.Current`에서 — 창에 `Color` 필드를 새로 두지 않는다. 리치 텍스트는 `UIPaletteSO.Hex(...)`
+- 버튼은 `UIButtonStyle` — 주(그 창의 핵심 행동 하나)·보조·위험(되돌리기 어려운 것). 버튼 글은 짧게(164px 칸)
+- 목록은 `UIListRow` 견본 복제. 정보 창 버튼은 아래 격자
+- 정보 창의 `OnHide`는 **자기 것이 골라져 있을 때만** 고르기를 거둔다
+
 ## 유니티 관행
 
 - 핫패스는 `foreach` 대신 인덱스 `for`. 물리 질의는 논알로케이션 (`ContactFilter2D` + 버퍼)

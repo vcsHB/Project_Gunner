@@ -10,27 +10,31 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c052dc6671da9984fbd031026d3a864a, type: 3}
-  m_Name: Building_Test
+  m_Name: Building_Refinery
   m_EditorClassIdentifier: Assembly-CSharp::BuildingDataSO
-  _id: 1
-  _displayName: "\uC2DC\uD5D8 \uAC74\uBB3C"
-  _category: 0
+  _id: 8
+  _displayName: "\uAC00\uACF5\uC18C"
+  _category: 1
   _size: 3
-  _prefab: {fileID: 3191187194918703221, guid: 5faafdcda108c0941a0660c768820224, type: 3}
+  _prefab: {fileID: 4789235009332562386, guid: b4d07b9f8f8e07a408053d9453be69a1, type: 3}
   _levels:
   - cost:
     - item: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
-      count: 5
-    buildSeconds: 20
+      count: 15
+    - item: {fileID: 11400000, guid: 49db8533c24518a42a91c1a950097705, type: 2}
+      count: 10
+    buildSeconds: 60
     maxHealth: 500
   - cost:
     - item: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
+      count: 20
+    - item: {fileID: 11400000, guid: ec2ab48fc9c0f9640a03ed765b2b0e9d, type: 2}
       count: 10
-    - item: {fileID: 11400000, guid: c932fd583d6a31945b3cc76a92005a64, type: 2}
-      count: 5
-    buildSeconds: 40
+    - item: {fileID: 11400000, guid: 74a71e338131faa4da7577ce52b7310f, type: 2}
+      count: 2
+    buildSeconds: 120
     maxHealth: 500
-  _demolishSeconds: 8
+  _demolishSeconds: 10
   _rotatable: 0
   _overReserved: 0
   _removable: 1

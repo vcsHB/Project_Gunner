@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d4815e9ecfe4de46a94ce609ef413c8, type: 3}
+  m_Name: Item_Salvage_WeaponT3
+  m_EditorClassIdentifier: Assembly-CSharp::SalvageDataSO
+  _id: 11008
+  <ItemGrade>k__BackingField: 4
+  <ItemCategory>k__BackingField: 1
+  <IconSprite>k__BackingField: {fileID: 21300000, guid: f615d90a96b1bcb4e8a85b8eb22dcf23, type: 3}
+  _worldSprite: {fileID: 0}
+  _maxStackCount: 50
+  _editorName: Salvage_WeaponT3
+  _displayName: "\uC2E4\uD5D8\uD615 \uAC00\uC18D \uCF54\uC77C"
+  _description: "\uBB34\uAE30 \uACC4\uC5F4 \uD2B9\uC218 \uBD80\uD488 \xB7 3\uB4F1\uAE09.
+    \uC801 \uBB34\uC7A5\uC5D0\uC11C \uB72F\uC5B4\uB0B8 \uBD80\uD488. \uAC15\uD55C
+    \uBB34\uAE30\uB97C \uB9CC\uB4DC\uB294 \uB370 \uB4E0\uB2E4."
+  _localizationKey: item.salvage.weapont3
+  _composition: []
+  _disassemblable: 0
+  _family: 0
+  _tier: 3

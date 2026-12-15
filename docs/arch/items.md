@@ -150,6 +150,27 @@ enum 이름(`ArmLeft`, `MaxShield`)은 화면에 내지 않습니다. 슬롯·�
 
 `EquipmentController`가 SO가 아니라 `ItemStack`을 들고 있는 이유도 `instanceId`를 잃지 않기 위해서입니다.
 
+## 특수 부품 — `SalvageDataSO` (2026-12-16)
+
+**적 잔해에서만** 나온다(기지에서 못 만든다). 강한 장비 제작법·건물 업그레이드의 비용. "강한 장비 = 가공재(양) + 특수 부품(질)"의 질 쪽.
+
+| | |
+|---|---|
+| 계열 `SalvageFamilyType` | Weapon=0 · Propulsion=1 · Core=2 (뒤에만 추가) |
+| 등급 `Tier` | 1~3. 표시는 `ItemGrade`(1=Normal, 2=Rare, 3=Unique) |
+| 창고 | **개인**(`IsBaseStock` false). 귀환하면 적재함 → 개인 창고(`StorageRoute.UnloadCargo`) |
+| 쌓임 | 50, 개체 상태 없음, 분해 불가. 다른 아이템의 재료 구성에 넣지 않는다 |
+| Id | 11000~11999(새 대역). 지금 11000~11008 |
+| 찾기 | `SalvageDataSO.Find(계열, 등급)` |
+
+| | 1등급 | 2등급 | 3등급 |
+|---|---|---|---|
+| 무기 | 화기 기구부 | 정밀 격발 장치 | 실험형 가속 코일 |
+| 추진 | 추력 노즐 | 벡터 제어기 | 고밀도 추진 셀 |
+| 코어 | 전력 조절기 | 신경 처리기 | 융합로 파편 |
+
+에셋 `08.SO/Items/Salvage/Item_Salvage_{Weapon|Propulsion|Core}T{1~3}`, 아이콘 `02.Sprites/Items/Placeholder/Icon_Salvage_*`(16px 임시 — 계열 색, 등급 모양). 나오는 곳은 [run — 잔해](run.md#잔해-적재함--lootcontainer-2026-11-25). 3등급은 아직 쓰는 곳이 없다(단계 3 설계도·단계 5 엘리트). 치트: 아이템 > 개인 창고에 모든 특수 부품.
+
 ## 내구도와 아이템 사용
 
 > ⚠ **소모품 사용은 폐기 대상입니다**(안전지대 수리만). `ItemUsability`와 내구도는 그대로 남습니다. `PlayerItemUseController`의 쿨타임 UI(`_cooldownFill`)는 **과열 락 게이지로 재활용할 자리**입니다 — "쿨타임은 `ItemUsability`가 보지 않는다"는 구분이 오버히트 락에 그대로 들어맞습니다. 배선은 UI 재배선 단계에서 합니다.

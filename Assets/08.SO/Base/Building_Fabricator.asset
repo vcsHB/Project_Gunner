@@ -30,6 +30,8 @@ MonoBehaviour:
       count: 20
     - item: {fileID: 11400000, guid: ec2ab48fc9c0f9640a03ed765b2b0e9d, type: 2}
       count: 8
+    - item: {fileID: 11400000, guid: 74a71e338131faa4da7577ce52b7310f, type: 2}
+      count: 2
     buildSeconds: 180
     maxHealth: 500
   _demolishSeconds: 10

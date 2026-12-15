@@ -622,9 +622,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: edc0c61f62eb89d47a1f0d35a316cb65, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WreckLoot
-  _compositionShare: {x: 1, y: 1}
   _scrap: {fileID: 11400000, guid: d4f7ba2197332384ab8fcc99519bff48, type: 2}
-  _scrapCount: {x: 1, y: 1}
+  _scrapCount: {x: 0, y: 2}
 --- !u!114 &6127719361815853067
 MonoBehaviour:
   m_ObjectHideFlags: 0

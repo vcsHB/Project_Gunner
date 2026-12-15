@@ -64,6 +64,9 @@ public class BuildPlacementController : MonoBehaviour
     [Tooltip("건설 시점에서 WASD로 옮기는 속도 — 화면 반높이의 몇 배/초.")]
     [SerializeField, Min(0.1f)] private float _panSpeed = 1.6f;
 
+    [Tooltip("지휘 시점에서 커서가 화면 가장자리 몇 픽셀 안이면 그쪽으로 옮긴다(WASD와 같은 속도). 0이면 끈다(2026-12-16).")]
+    [SerializeField, Min(0f)] private float _edgeScrollPixels = 12f;
+
     private CameraFollowEffector _cameraFollow;
 
     private SpriteRenderer _ghost;
@@ -425,7 +428,7 @@ public class BuildPlacementController : MonoBehaviour
 
     #endregion
 
-    private static Inventory Payer => StorageRoute.Payer; // 비용은 기지 물자 — 기지 창고(2026-12-14)
+    private static CostWallet Payer => StorageRoute.LocalWallet; // 비용 = 기지 창고 + 내 개인 창고(2026-12-16)
 
     private void HandleRotate()
     {
@@ -565,10 +568,26 @@ public class BuildPlacementController : MonoBehaviour
         UpdateRemoveDrag();
         if (_cameraFollow == null) return;
 
-        Vector2 move = _input.MoveInput;
+        Vector2 move = _input.MoveInput + EdgeScroll();
         if (move.sqrMagnitude > 1f) move.Normalize();
 
         _cameraFollow.PanBuildView(move * (_panSpeed * _cameraFollow.ViewHalfHeight * Time.unscaledDeltaTime));
+    }
+
+    // 가장자리 스크롤 — 지휘 시점(기체를 안 탔을 때)만. 창 밖(포커스 없음)·끌기 중·커서가 화면 밖이면 끈다.
+    private Vector2 EdgeScroll()
+    {
+        if (_edgeScrollPixels <= 0f || !Application.isFocused || _dragging || _removing || PlayerPilot.LocalMecha != null) return Vector2.zero;
+
+        Vector2 p = _input.PointerPosition;
+        if (p.x < 0f || p.y < 0f || p.x > Screen.width || p.y > Screen.height) return Vector2.zero;
+
+        Vector2 dir = Vector2.zero;
+        if (p.x <= _edgeScrollPixels) dir.x = -1f;
+        else if (p.x >= Screen.width - _edgeScrollPixels) dir.x = 1f;
+        if (p.y <= _edgeScrollPixels) dir.y = -1f;
+        else if (p.y >= Screen.height - _edgeScrollPixels) dir.y = 1f;
+        return dir;
     }
 
     private void LateUpdate()

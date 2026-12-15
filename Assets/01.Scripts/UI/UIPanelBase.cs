@@ -2,6 +2,19 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>창의 자리(2026-12-16, UI 틀). 같은 자리에는 하나만 뜬다 — 새로 열면 떠 있던 것이 닫힌다.</summary>
+public enum UIWindowSlot
+{
+    /// <summary>자리 규칙 없음(HUD·도구 막대·전체 화면).</summary>
+    None = 0,
+
+    /// <summary>정보 창 — 화면 오른쪽. 건물·기체·코어 창.</summary>
+    Info = 1,
+
+    /// <summary>작업 창 — 화면 가운데. 제작·조립.</summary>
+    Work = 2,
+}
+
 /// <summary>
 /// 켜고 끄는 UI(Panel·Popup)의 바탕. 오브젝트를 끄지 않고 CanvasGroup으로 숨긴다.
 ///
@@ -11,6 +24,8 @@ using UnityEngine;
 /// <b>애니메이션</b> — 같은 오브젝트에 <see cref="UIAnimationPlayer"/>가 있으면 열 때 Show, 닫을 때 Hide 클립을 튼다.
 /// 닫힘은 <b>논리가 먼저</b>다: <see cref="IsShown"/>·입력 막기·클릭은 바로 꺼지고, 화면(alpha)만 클립이 끝난 뒤에 사라진다.
 /// 닫히는 중에 다시 열면 Hide를 끊고 Show를 튼다.
+///
+/// <b>자리</b>(<see cref="UIWindowSlot"/>, 2026-12-16) — 정보 창·작업 창은 같은 자리에 하나만 뜬다. 열 때 같은 자리의 다른 창을 닫는다.
 /// </summary>
 [RequireComponent(typeof(CanvasGroup))]
 public class UIPanelBase : MonoBehaviour, IWindowPanel
@@ -22,6 +37,14 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
 
     [Tooltip("ESC로 닫힌다. 열린 순서대로 쌓여 맨 위부터 닫힌다.")]
     [SerializeField] private bool _closesOnCancel;
+
+    [Tooltip("같은 자리에는 하나만 뜬다(정보 = 오른쪽, 작업 = 가운데).")]
+    [SerializeField] private UIWindowSlot _windowSlot;
+
+    // 자리가 있는 떠 있는 창.
+    private static readonly List<UIPanelBase> s_slotted = new();
+
+    public UIWindowSlot Slot => _windowSlot;
 
     // ESC로 닫을 수 있는 열린 창. 나중에 열린 것이 뒤에 있다.
     private static readonly List<UIPanelBase> s_cancelStack = new();
@@ -76,6 +99,7 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
         Localization.OnChangedEvent -= RefreshLocalization;
 
         s_cancelStack.Remove(this);
+        s_slotted.Remove(this);
 
         // 열린 채로 꺼지거나 파괴되면 아무도 빼주지 않아 조작이 영영 막힌다.
         ReleaseBlock();
@@ -94,6 +118,7 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
     {
         if (IsShown) return;
 
+        CloseSameSlot();
         SetShown(true);
         PlayShowAnimation();
         OnShow();
@@ -160,11 +185,27 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
         s_cancelStack.Remove(this);
         if (value && _closesOnCancel) s_cancelStack.Add(this);
 
+        s_slotted.Remove(this);
+        if (value && _windowSlot != UIWindowSlot.None) s_slotted.Add(this);
+
         if (canvasGroup == null) return;
 
         if (applyAlpha) canvasGroup.alpha = value ? 1f : 0f;
         canvasGroup.interactable = value;
         canvasGroup.blocksRaycasts = value;
+    }
+
+    private void CloseSameSlot()
+    {
+        if (_windowSlot == UIWindowSlot.None) return;
+
+        for (int i = s_slotted.Count - 1; i >= 0; i--)
+        {
+            if (i >= s_slotted.Count) continue; // 닫히며 다른 창을 닫았을 수 있다
+            UIPanelBase other = s_slotted[i];
+            if (other == null) { s_slotted.RemoveAt(i); continue; }
+            if (other != this && other._windowSlot == _windowSlot && other.IsShown) other.Hide();
+        }
     }
 
     /// <summary>ESC로 닫히는 창이 하나라도 떠 있는가.</summary>
@@ -189,7 +230,11 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
 
     // 정적이라 플레이 모드를 나가도 남는다.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetOnPlay() => s_cancelStack.Clear();
+    private static void ResetOnPlay()
+    {
+        s_cancelStack.Clear();
+        s_slotted.Clear();
+    }
 
     private void ApplyBlock(bool shown)
     {

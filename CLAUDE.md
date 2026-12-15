@@ -7,6 +7,7 @@
 | 문서 | 내용 | 언제 읽나 |
 |---|---|---|
 | [docs/PLAN.md](docs/PLAN.md) | **다음 계획** — 큰 단계 6개(완료 장면·정해야 하는 것). 맨 끝 "바로 다음" | 다음 할 일을 고를 때 **먼저** |
+| [docs/SPEC.md](docs/SPEC.md) | **지금 단계의 명세** — 한 번에 구현할 범위·수치·순서·손 확인 목록 | 구현 중 — 여기 없는 방향 결정만 묻는다 |
 | [docs/STATUS.md](docs/STATUS.md) | 시스템별 개발 현황 | 작업 시작 전 — **건드릴 시스템의 절만** (기지는 `## 기지`) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 목차 + 파일 사이 연결. 본문은 `docs/arch/*.md` | 기존 시스템을 건드릴 때 — **목차를 보고 해당 파일만** |
 | [docs/CONVENTIONS.md](docs/CONVENTIONS.md) | 네이밍, 코드 스타일, 반복 패턴, UI 표기 규칙 | 코드·UI를 쓸 때 |

@@ -341,6 +341,10 @@ assets.Sort((a, b) => {
 
 `Assets/01.Scripts/UI/Button.cs`(전역 네임스페이스)가 있어서 `using UnityEngine.UI;` 아래에서 `Button`이라고 쓰면 이쪽이 잡힌다 — `onClick`이 없다는 컴파일 오류. UI 버튼은 **`UnityEngine.UI.Button`으로 풀어 쓴다**(2026-12-08, `PopupItemCodex`).
 
+## 바탕 클래스에 넣은 직렬화 필드가 파생 클래스의 같은 이름과 겹친다
+
+`UIPanelBase`에 `_slot`을 더하자 `PartEquipmentStatus`(파생, 자기 `_slot`이 있음)에서 "The same field name is serialized multiple times" — 컴파일은 되지만 유니티가 직렬화를 거부한다(2026-12-16). 바탕 클래스(특히 `UIPanelBase`처럼 파생이 많은 것)에 필드를 더할 때는 **흔한 이름(`_slot`·`_target`·`_data`)을 피하고 구체적으로**(`_windowSlot`). 콘솔의 이 경고는 지난 컴파일 것이 남아 있을 수 있으니 지우고 다시 본다.
+
 ## 공사를 끝낼 때 지운 값을 읽고 있었다 — 지은 건물 내구도 0/0
 
 `BaseState.Complete`가 `ClearJob`(→ `jobMaxHealth = 0`)을 부른 **뒤에** `jobMaxHealth`로 최대 내구도를 채워서, 짓기·업그레이드를 끝낸 건물이 늘 0/0이었다(창에 "건설 중"으로 보임). 지우기 전에 지역 변수로 받아 두게 고쳤다(2026-12-08). 공사 값을 쓰는 처리는 `ClearJob` 앞에서 읽는다.

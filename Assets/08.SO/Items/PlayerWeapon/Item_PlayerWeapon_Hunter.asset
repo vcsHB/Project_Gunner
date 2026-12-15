@@ -23,10 +23,10 @@ MonoBehaviour:
   _description: "\uB2E8\uBC1C\uD615 \uC790\uB3D9 \uAD8C\uCD1D"
   _localizationKey: Item_Weapon_Burster
   _composition:
-  - item: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
-    count: 8
+  - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+    count: 5
   - item: {fileID: 11400000, guid: ec2ab48fc9c0f9640a03ed765b2b0e9d, type: 2}
-    count: 3
+    count: 2
   _disassemblable: 0
   _allowedSlots: 0100000002000000
   _partHealth: 150

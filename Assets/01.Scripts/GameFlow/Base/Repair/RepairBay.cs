@@ -117,7 +117,7 @@ public class RepairBay : MonoBehaviour, IInteractable, IInteractCost
             return;
         }
 
-        TryStart(mecha, StorageRoute.Payer);
+        TryStart(mecha, StorageRoute.LocalWallet);
     }
 
     public string InteractLabel
@@ -131,7 +131,7 @@ public class RepairBay : MonoBehaviour, IInteractable, IInteractCost
                 return Localization.Format("ui.repair.leave", "내리기 — 수리 중 {0}초", Mathf.CeilToInt((float)WorldClock.RemainingSeconds(job.endMs)));
 
             RepairQuote quote = QuoteFor(mecha);
-            Inventory payer = StorageRoute.Payer; // 비용 = 기지 창고(2026-12-14)
+            CostWallet payer = StorageRoute.LocalWallet;
 
             return quote.CanPay(payer)
                 ? Localization.Format("ui.repair.start", "수리 ({0}초)", SecondsOf(quote))
@@ -147,7 +147,7 @@ public class RepairBay : MonoBehaviour, IInteractable, IInteractCost
     #region 수리 걸기
 
     /// <summary>이 기체의 수리를 건다. 재료는 지금 낸다. <paramref name="ownerId"/> 0이면 탄 사람(지휘 모드에서는 건 사람을 직접 준다).</summary>
-    public bool TryStart(Player mecha, Inventory payer, int ownerId = 0)
+    public bool TryStart(Player mecha, CostWallet payer, int ownerId = 0)
     {
         if (_building == null || _building.Record == null || !_building.IsOperational || Job != null) return false;
 
@@ -175,8 +175,8 @@ public class RepairBay : MonoBehaviour, IInteractable, IInteractCost
         // 걸리지 않았다(그 사이 다른 수리) — 낸 것을 돌려준다.
         for (int i = 0; i < job.paid.Count; i++)
         {
-            int left = payer.Add(job.paid[i].itemId, job.paid[i].count);
-            if (left > 0) WorldItemSpawner.Spawn(new ItemStack(job.paid[i].itemId, left), DockPosition);
+            ItemStack left = payer.Refund(job.paid[i].itemId, job.paid[i].count);
+            if (!left.IsEmpty) WorldItemSpawner.Spawn(left, DockPosition);
         }
 
         return false;

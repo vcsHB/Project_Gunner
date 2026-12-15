@@ -3,12 +3,14 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 파츠 제작소의 기능 — 건물 프리팹에 <see cref="Building"/>과 같이 붙는다(2026-12-01). 다가가 E로 제작 창(<see cref="PanelFabricator"/>)을 연다.
+/// 제작 건물의 기능 — 건물 프리팹에 <see cref="Building"/>과 같이 붙는다(2026-12-01). 건물 창의 "열기"로 제작 창(<see cref="PanelFabricator"/>)을 연다.
+/// <b>파츠 제작소와 가공소(2026-12-16)가 같은 코드</b>다 — 제작법 목록(<see cref="_recipes"/>)만 다르다.
 ///
 /// | 하는 일 | |
 /// |---|---|
 /// | 제작 걸기(<see cref="Enqueue"/>) | 재료를 창고에서 바로 낸다. 대기열은 <see cref="FabricatorState.QueueCapacity"/>까지 |
 /// | 제작 취소(<see cref="Cancel"/>) | 낸 재료를 돌려준다 — 하는 중이던 것도 |
+/// | 반복(<see cref="ToggleRepeat"/>) | 한 제작법을 끝날 때마다 다시 건다. 가공소가 쓴다 |
 /// | 받기(<see cref="Collect"/>) | 출고함(<see cref="OutputBin"/>) → 창고. 창고가 차면 남은 것은 출고함에 그대로 |
 ///
 /// 상태(대기열·출고함·시각)는 기지 상태(<see cref="BaseState.GetFabricator"/>)에 있다 — 씬이 없어도 제작은 끝난다. 이건 창구다.
@@ -58,13 +60,13 @@ public class Fabricator : MonoBehaviour, IInteractable
         return null;
     }
 
-    public bool CanEnqueue(RecipeSO recipe, Inventory payer, out string reason)
+    public bool CanEnqueue(RecipeSO recipe, CostWallet payer, out string reason)
     {
         reason = null;
         FabricatorState state = State;
 
         if (recipe == null || recipe.Output == null || state == null) { reason = Localization.Get("ui.fab.unavailable", "만들 수 없습니다"); return false; }
-        if (Level < recipe.RequiredLevel) { reason = string.Format(Localization.Get("ui.fab.needLevel", "제작소 레벨 {0} 필요"), recipe.RequiredLevel); return false; }
+        if (Level < recipe.RequiredLevel) { reason = string.Format(Localization.Get("ui.fab.needLevel", "{0} 레벨 {1} 필요"), _building.Data.DisplayName, recipe.RequiredLevel); return false; }
         if (state.Queue.Count >= FabricatorState.QueueCapacity) { reason = Localization.Get("ui.fab.queueFull", "대기열이 가득 찼습니다"); return false; }
 
         IReadOnlyList<ItemAmount> inputs = recipe.Inputs;
@@ -78,7 +80,7 @@ public class Fabricator : MonoBehaviour, IInteractable
     }
 
     /// <summary>제작을 건다. 재료는 지금 낸다.</summary>
-    public bool Enqueue(RecipeSO recipe, Inventory payer, out string reason)
+    public bool Enqueue(RecipeSO recipe, CostWallet payer, out string reason)
     {
         if (!CanEnqueue(recipe, payer, out reason)) return false;
 
@@ -88,6 +90,7 @@ public class Fabricator : MonoBehaviour, IInteractable
             outputItemId = recipe.Output.Id,
             outputCount = recipe.OutputCount,
             durationMs = WorldClock.SecondsToMs(recipe.Seconds),
+            ownerId = payer.OwnerId,
         };
 
         IReadOnlyList<ItemAmount> inputs = recipe.Inputs;
@@ -103,8 +106,47 @@ public class Fabricator : MonoBehaviour, IInteractable
         return true;
     }
 
+    /// <summary>
+    /// 반복 켜기/끄기(2026-12-16). 같은 제작법이면 끈다. 켜면 대기열에 없을 때 하나 바로 건다.
+    /// 반복은 끝날 때마다 같은 것을 다시 걸고(<see cref="FabricatorState"/>), 재료가 모자라 멈추면 이 건물이 1초마다 다시 시도한다.
+    /// </summary>
+    public void ToggleRepeat(RecipeSO recipe, CostWallet payer)
+    {
+        FabricatorState state = State;
+        if (state == null || recipe == null) return;
+
+        if (state.RepeatRecipeId == recipe.Id) { state.SetRepeat(0, 0); return; }
+
+        state.SetRepeat(recipe.Id, payer != null ? payer.OwnerId : 0);
+        Refill();
+    }
+
+    private float _refillTimer;
+
+    private void Update()
+    {
+        _refillTimer -= Time.unscaledDeltaTime;
+        if (_refillTimer > 0f) return;
+        _refillTimer = 1f;
+        Refill();
+    }
+
+    // 반복 제작법이 대기열에 없으면(처음 켰을 때·재료가 모자라 멈췄을 때) 건다.
+    private void Refill()
+    {
+        FabricatorState state = State;
+        if (state == null || state.RepeatRecipeId == 0 || state.HasQueued(state.RepeatRecipeId)) return;
+        if (_building == null || !_building.IsOperational) return;
+
+        RecipeSO recipe = FindRecipe(state.RepeatRecipeId);
+        if (recipe == null) { state.SetRepeat(0, 0); return; }
+
+        CostWallet wallet = StorageRoute.WalletOf(PlayerDirectory.Find(state.RepeatOwnerId));
+        state.RepeatStalled = !Enqueue(recipe, wallet, out _);
+    }
+
     /// <summary>제작을 거둔다. 낸 재료는 돌려준다 — 창고가 차면 제작소 앞에 떨어뜨린다.</summary>
-    public bool Cancel(FabricationJob job, Inventory payer)
+    public bool Cancel(FabricationJob job, CostWallet payer)
     {
         FabricatorState state = State;
         if (state == null || job == null || !state.Remove(job)) return false;
@@ -112,8 +154,8 @@ public class Fabricator : MonoBehaviour, IInteractable
         for (int i = 0; i < job.paid.Count; i++)
         {
             ItemStack stack = job.paid[i];
-            int left = payer != null ? payer.Add(stack.itemId, stack.count) : stack.count;
-            if (left > 0) WorldItemSpawner.Spawn(new ItemStack(stack.itemId, left), InteractPosition);
+            ItemStack left = payer != null ? payer.Refund(stack.itemId, stack.count) : stack;
+            if (!left.IsEmpty) WorldItemSpawner.Spawn(left, InteractPosition);
         }
 
         return true;

@@ -1008,6 +1008,7 @@ MonoBehaviour:
   _strafeDistance: 0.75
   _strafeFlipInterval: {x: 2.5, y: 5}
   _repositionTurn: {x: 35, y: 80}
+  _spotSpacing: 2.2
   _formationSpacing: 0
   _scatterStep: 40
   _patrolRadius: 6
@@ -1074,9 +1075,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: edc0c61f62eb89d47a1f0d35a316cb65, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WreckLoot
-  _compositionShare: {x: 0.25, y: 0.6}
   _scrap: {fileID: 11400000, guid: d4f7ba2197332384ab8fcc99519bff48, type: 2}
-  _scrapCount: {x: 1, y: 3}
+  _scrapCount: {x: 0, y: 2}
 --- !u!1 &7675488721212299023
 GameObject:
   m_ObjectHideFlags: 0

@@ -11,6 +11,7 @@ using UnityEngine;
 /// | 주둔지에 들어옴 + 지난 판 결과가 있음 | <see cref="PanelRunResult"/> | 닫히면 |
 /// | 조립기 열기(E·지휘 모드에서 누름) | <see cref="PanelAssembly"/> | 닫히면 |
 /// | 지휘 모드에서 기체를 처음 누름 | <see cref="PopupMechaInfo"/> | 씬 동안 둔다 |
+/// | 지휘 모드에서 커맨더 코어를 처음 누름 | <see cref="PopupCommanderCore"/> | 씬 동안 둔다 |
 /// | 건설 모드 처음 켜짐 | <see cref="PanelBuild"/> + <see cref="PopupBuildingInfo"/> | 씬 동안 둔다 |
 /// | 제작소 처음 열기(E·건물 창 버튼) | <see cref="PanelFabricator"/> | 씬 동안 둔다 |
 ///
@@ -51,6 +52,7 @@ public class GarrisonUILoader : MonoBehaviour
         {
             _controller.OnModeChangedEvent += HandleBuildMode;
             _controller.OnMechaSelectedEvent += HandleMechaSelected;
+            _controller.OnRecordSelectedEvent += HandleRecordSelected;
         }
 
         if (SceneFlow.IsInGarrison && PanelRunResult.HasPending)
@@ -68,6 +70,7 @@ public class GarrisonUILoader : MonoBehaviour
         {
             _controller.OnModeChangedEvent -= HandleBuildMode;
             _controller.OnMechaSelectedEvent -= HandleMechaSelected;
+            _controller.OnRecordSelectedEvent -= HandleRecordSelected;
         }
 
         foreach (UIPanelBase panel in _loaded.Values)
@@ -95,6 +98,15 @@ public class GarrisonUILoader : MonoBehaviour
 
         PopupMechaInfo popup = Get<PopupMechaInfo>();
         if (popup != null) popup.HandleSelected(mecha);
+    }
+
+    // 코어 창은 처음 코어를 누를 때 만든다 — 만든 뒤에는 창이 스스로 듣는다.
+    private void HandleRecordSelected(BuildingRecord record)
+    {
+        if (!PopupCommanderCore.IsCore(record) || IsLoaded<PopupCommanderCore>()) return;
+
+        PopupCommanderCore popup = Get<PopupCommanderCore>();
+        if (popup != null) popup.HandleRecordSelected(record);
     }
 
     private void HandleBuildMode(bool active)

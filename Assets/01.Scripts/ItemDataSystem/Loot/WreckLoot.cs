@@ -4,24 +4,21 @@ using UnityEngine;
 /// <summary>
 /// 적이 부서지면 그 잔해에 <b>적재함</b>(<see cref="LootContainer"/>)을 단다. 적 유닛 루트(<see cref="PartBreakFeedback"/>와 같은 오브젝트)에 붙인다.
 ///
-/// 무엇이 들어가나 (2026-11-25 확정)
+/// 무엇이 들어가나 (2026-12-16 — 자원 분리)
 /// <list type="bullet">
-/// <item><b>코어의 재료 중 일부</b> — 달고 있던 코어의 <see cref="ItemDataSO.Composition"/>에서 재료마다 일정 비율. 코어가 없는 단일 기체(터렛)는 유닛 데이터의 재료 구성을 쓴다.</item>
-/// <item><b>고철</b> 몇 개 — 분해하면 재료가 나온다.</item>
-/// <item>유닛 데이터의 전리품 표(<see cref="UnitDataSO.RollLoot"/>) — 바닥에 떨구던 것을 잔해 안으로 옮겼다.</item>
+/// <item>유닛 데이터의 전리품 표(<see cref="UnitDataSO.RollLoot"/>) — <b>특수 부품</b>(<see cref="SalvageDataSO"/>)을 준다.</item>
+/// <item><b>고철</b> 조금.</item>
 /// </list>
-/// 달고 있던 파츠·무기가 통째로 나오지는 않는다 — 재료로 돌아온다.
+/// 가공재(강철·회로…)는 나오지 않는다 — 기지(가공소)에서만 만든다. 예전의 "코어 재료 구성 25~60%"는 뺐다(PLAN 게임의 고리: 필드 = 질, 기지 = 양).
+/// 달고 있던 파츠·무기가 통째로 나오지도 않는다.
 ///
 /// 굴림은 <see cref="GameRandom.World"/>다(전리품은 월드를 만드는 판정).
 /// 잔해의 모양은 <see cref="PartBreakFeedback"/>가 만든다. 여기는 그 오브젝트에 적재함을 얹고, 비지 않은 동안 사라지지 않게 붙잡는다.
 /// </summary>
 public class WreckLoot : MonoBehaviour
 {
-    [Tooltip("코어 재료 하나하나에서 남는 비율(최소~최대). 0.5면 강철 6개짜리 코어에서 3개쯤.")]
-    [SerializeField] private Vector2 _compositionShare = new(0.25f, 0.6f);
-
     [SerializeField] private ItemDataSO _scrap;
-    [SerializeField] private Vector2Int _scrapCount = new(1, 3);
+    [SerializeField] private Vector2Int _scrapCount = new(0, 2);
 
     private Agent _owner;
     private PartBreakFeedback _visual;
@@ -65,21 +62,6 @@ public class WreckLoot : MonoBehaviour
 
     private void Roll(List<ItemStack> results)
     {
-        ItemDataSO source = FindCompositionSource();
-        if (source != null)
-        {
-            IReadOnlyList<ItemAmount> composition = source.Composition;
-            for (int i = 0; i < composition.Count; i++)
-            {
-                ItemAmount part = composition[i];
-                if (!part.IsValid || !part.item.IsRegistered) continue;
-
-                float share = GameRandom.World.Range(_compositionShare.x, _compositionShare.y);
-                int count = Mathf.RoundToInt(part.count * share);
-                if (count > 0) results.Add(new ItemStack(part.item.Id, count));
-            }
-        }
-
         if (_scrap != null && _scrap.IsRegistered)
         {
             int scrap = GameRandom.World.Range(Mathf.Min(_scrapCount.x, _scrapCount.y), Mathf.Max(_scrapCount.x, _scrapCount.y) + 1);
@@ -88,15 +70,5 @@ public class WreckLoot : MonoBehaviour
 
         if (_owner is Enemy enemy && enemy.Data != null)
             enemy.Data.RollLoot(results);
-    }
-
-    /// <summary>달고 있던 코어. 없으면(단일 기체) 유닛 데이터.</summary>
-    private ItemDataSO FindCompositionSource()
-    {
-        EquipmentController equipment = _owner != null ? _owner.GetCompo<EquipmentController>() : null;
-        ItemDataSO core = equipment != null ? equipment.Get(EquipSlotType.Core) : null;
-        if (core != null && core.Composition.Count > 0) return core;
-
-        return _owner is Enemy enemy ? enemy.Data : null;
     }
 }

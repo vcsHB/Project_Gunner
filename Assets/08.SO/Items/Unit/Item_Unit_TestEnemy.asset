@@ -18,15 +18,37 @@ MonoBehaviour:
   <IconSprite>k__BackingField: {fileID: 0}
   _worldSprite: {fileID: 0}
   _maxStackCount: 1
-  _maxDurability: 0
   _editorName: TestEnemy
   _displayName: TestEnemy
   _description: 
   _localizationKey: item.unit.testenemy
+  _composition: []
+  _disassemblable: 0
   _prefab: {fileID: 4273030754514147594, guid: 152fb4a8314d64243a9b12c0a8ff38c3, type: 3}
   _maxHealth: 40
   _moveSpeed: 2.6
   _damage: 6
   _defense: 0
   _loadoutTable: {fileID: 11400000, guid: bb4411781a76fb547a40c967b83fc434, type: 2}
-  _loot: []
+  _loot:
+  - item: {fileID: 11400000, guid: 74a71e338131faa4da7577ce52b7310f, type: 2}
+    chance: 1
+    minCount: 1
+    maxCount: 2
+  - item: {fileID: 11400000, guid: 11a33f3d2109e3343bdbf438e495a690, type: 2}
+    chance: 0.6
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: 6fc0e61d371dd8643adeb3a156b5cf91, type: 2}
+    chance: 0.2
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: 511c4013c47f5da4fb61b5f879f23390, type: 2}
+    chance: 0.15
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: d8d1c1f47dd4b5f469e5840a4efcf49b, type: 2}
+    chance: 0.05
+    minCount: 1
+    maxCount: 1
+  _groupSize: {x: 1, y: 1}

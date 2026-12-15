@@ -18,7 +18,6 @@ MonoBehaviour:
   <IconSprite>k__BackingField: {fileID: 0}
   _worldSprite: {fileID: 0}
   _maxStackCount: 1
-  _maxDurability: 0
   _editorName: Unit_Buoy
   _displayName: "\uBD80\uD45C"
   _description: 

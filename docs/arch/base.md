@@ -76,7 +76,23 @@
 ### 씬 구성 (주둔지)
 
 `Base` 오브젝트(0,0) — `BaseGrid`(50×36, 예약: SortieGate·AssemblyStation·BuildPoint·ArrivalPoint 반지름 3) + `BaseBuilder`. 자식 `DroneDock`(-9,4)·`Buildings`. `ResourceField._grid` = 이 격자(블록 2×2칸).
-시험 에셋: `08.SO/Base/Building_Test`(Id 1, 3×3, Lv1 구리 5·20초 / Lv2 구리 10·주석 5·40초, 헐기 8초), 프리팹 `03.Prefabs/World/Building_Test`·`ConstructionDrone`(임시 사각형, 드론 그림 `Unit_Drone_2_0` 0.9유닛 — 2026-12-08). 수리 드론은 `Unit_Drone_2_1`.
+드론 프리팹 `03.Prefabs/World/ConstructionDrone`(드론 그림 `Unit_Drone_2_0` 0.9유닛 — 2026-12-08). 수리 드론은 `Unit_Drone_2_1`. 시험 건물(Id 1)은 지웠다(2026-12-16) — Id 1은 다시 쓰지 않는다.
+
+### 건물 표 (2026-12-16)
+
+카탈로그 순서 = 주둔지 `BaseBuilder._catalog`. 비용·시간·내구도는 전부 임시. 특수 부품이 드는 칸은 **굵게**.
+
+| 건물 | Id | 크기 | Lv1 | Lv2 | 업그레이드가 여는 것 | 조건 |
+|---|---|---|---|---|---|---|
+| 파츠 제작소 | 2 | 3×3 | 구리 15·납 10 / 60초 | 구리 20·티타늄 8·**코어 1등급 2** / 180초 | 동시 제작 2 + **강한 제작법**(Burster·IronSpear·부스터 1) | |
+| 가공소 | 8 | 3×3 | 구리 15·납 10 / 60초 | 구리 20·티타늄 10·**코어 1등급 2** / 120초 | 동시 가공 2 | |
+| 조립기 | 3 | 3×3 | 처음부터 | 구리 30·납 20·티타늄 10 / 120초 | 수리 시설 건설 | 하나만·철거 불가 |
+| 수리 시설 | 4 | 3×3 | 구리 20·납 10 / 60초 | — | | 조립기 Lv2 |
+| 커맨더 코어 | 5 | 6×6 | 처음부터 | — | | 하나만·철거 불가 |
+| 자동 채굴기 | 6 | 2×2 | 구리 10·납 5 / 30초 | 구리 15·주석 8 / 60초 | 채굴 60초 → 40초에 하나 | 블록 옆 |
+| 벨트 | 7 | 1×1 | 구리 1 / 2초 | — | | 돌림·예약 칸 위 |
+
+내구도는 전부 500(코어 1000, 벨트 100).
 
 ## 치트 — `Tools > Cheats`
 
@@ -109,8 +125,11 @@
 
 | 누른 것 | 창 | 할 수 있는 것 |
 |---|---|---|
-| 건물 | `PopupBuildingInfo` | 업그레이드·철거·계획 취소·수리 중단 + **열기**(제작소 → `PanelFabricator`, 조립기 → `PanelAssembly`) · **출고함 받기**(`OutputBin.TakeInto`) |
-| 세워 둔 기체(반경 `_mechaPickRadius`, 건물보다 먼저) | `PopupMechaInfo`(`Resources/UI/Base`, 처음 고를 때 `GarrisonUILoader`가 만든다) | **출격**(탄 뒤 `SceneFlow.Sortie`, 수리 중이면 막힘) · **탑승**(시험 운전) · **수리**(가장 가까운 빈 `RepairBay.NearestFree`에 건다 — 주인은 누른 사람 `TryStart(…, ownerId)`) |
+| 건물 | `PopupBuildingInfo` | 업그레이드·철거·계획 취소·수리 중단 + **열기**(제작소·가공소 → `PanelFabricator`, 조립기 → `PanelAssembly`) · **출고함 받기**(`OutputBin.TakeInto`) |
+| 커맨더 코어 | `PopupCommanderCore`(2026-12-16) | 격납고 목록 → 고른 기체의 출격·탑승·수리 + 코어 출고함 받기. [ui](ui.md#커맨더-코어-창--popupcommandercore-2026-12-16) |
+| 세워 둔 기체(반경 `_mechaPickRadius`, 건물보다 먼저) | `PopupMechaInfo`(`Resources/UI/Base`, 처음 고를 때 `GarrisonUILoader`가 만든다) | 본문·버튼은 `MechaDetailView`(코어 창과 같은 부품): **출격**(탄 뒤 `SceneFlow.Sortie`, 수리 중이면 막힘) · **탑승**(시험 운전) · **수리**(가장 가까운 빈 `RepairBay.NearestFree`에 건다 — 주인은 누른 사람 `TryStart(…, ownerId)`) |
+
+- **가장자리 스크롤**(2026-12-16) — 기체를 안 탔을 때 커서가 화면 가장자리 `_edgeScrollPixels`(12px) 안이면 그쪽으로(WASD와 같은 속도, 합쳐서 정규화). 창 포커스가 없거나 끌기·영역 헐기 중이거나 커서가 화면 밖이면 끈다
 
 - 탑승하면 지휘 모드가 꺼지고(입력 막기·건설 시점 해제) **B = 내려서 지휘로**(`Toggle`)
 - 아무것도 저절로 타지 않는다 — 귀환 기체·시작 구성·조립기의 새 기체 모두 세우기만(`PlayerPilot.EnterScene`의 주둔지 분기, `GarrisonBootstrap.ApplyMecha`, `AssemblyStation.Execute`)
@@ -165,7 +184,7 @@
 
 ## 건물 창 — `PopupBuildingInfo` (2026-12-06 정리)
 
-머리(이름·레벨) · 내구도 · 공사 · **시설 상태**(수리 시설: 진행률·남은 시간·파츠 수·남의 기체인지 / 비었음, 제작소: 대기열·동시 제작, 건물 공통: 출고함 N·남의 건물인지) · 다음 레벨(시간·내구도 + 비용 칸) · 버튼(업그레이드·철거·계획 취소·수리 중단 — 수리 중일 때만 보임, 건 사람만 누름 · 열기 — 기능 창이 있는 건물만 · 출고함 받기 — 비어 있지 않을 때만). 기능 창이 늘면 `HasFacility`·`OpenFacility`에 더한다. 시설 상태는 `AppendFacility`에 줄을 더한다.
+머리(이름·레벨) · 내구도 · 공사 · **시설 상태**(수리 시설: 진행률·남은 시간·파츠 수·남의 기체인지 / 비었음, 제작소: 대기열·동시 제작, 건물 공통: 출고함 N·남의 건물인지) · 다음 레벨(시간·내구도 + 비용 칸) · 버튼(아래 격자 3열 — 열기·받기 = 주, 업그레이드 = 보조, 철거·계획 취소·수리 중단 = 위험. 수리 중단은 수리 중일 때만 보임·건 사람만 누름 · 열기는 기능 창이 있는 건물만 · 출고함 받기는 비어 있지 않을 때만). 커맨더 코어는 이 창 대신 코어 창. 기능 창이 늘면 `HasFacility`·`OpenFacility`에 더한다. 시설 상태는 `AppendFacility`에 줄을 더한다.
 
 **시설 게이지**(2026-12-08) — 내구도 아래 두 번째 막대(`_facilityGauge`). 채굴기 = 다음 하나까지(제목 "채굴 1/m" — `FormatRate`: /s·/m·/h), 수리 = 진행률, 제작소 = 첫 제작 진행률. 해당 없으면 숨긴다.
 

@@ -26,11 +26,6 @@ public class PanelBuild : UIPanelBase
     [SerializeField] private UnityEngine.UI.Button _tabTemplate;
 
     [SerializeField] private RectTransform _tabRoot;
-    [SerializeField] private Color _tabColor = new(0.18f, 0.2f, 0.24f, 0.9f);
-    [SerializeField] private Color _tabSelectedColor = new(0.85f, 0.65f, 0.2f, 1f);
-
-    [SerializeField] private Color _selectedTextColor = new(1f, 0.85f, 0.3f, 1f);
-
 
     private readonly List<UnityEngine.UI.Button> _rows = new();
     private readonly List<UnityEngine.UI.Button> _tabs = new();
@@ -133,7 +128,7 @@ public class PanelBuild : UIPanelBase
 
         EnsureRows(_visible.Count);
 
-        Inventory storage = StorageRoute.Payer; // 비용 = 기지 창고
+        CostWallet storage = StorageRoute.LocalWallet; // 비용 = 기지 창고 + 내 개인 창고
 
         for (int i = 0; i < _rows.Count; i++)
         {
@@ -148,7 +143,7 @@ public class PanelBuild : UIPanelBase
             if (text != null)
             {
                 text.text = Describe(data, first, storage);
-                text.color = data == _controller.Selected ? _selectedTextColor : _textColor;
+                text.color = data == _controller.Selected ? UIPaletteSO.Current.accent : _textColor;
             }
 
             CostStrip cost = _rows[i].GetComponentInChildren<CostStrip>(true);
@@ -183,7 +178,7 @@ public class PanelBuild : UIPanelBase
         _textStatus.text = _sb.ToString();
     }
 
-    private string Describe(BuildingDataSO data, BuildingDataSO.Level level, Inventory storage)
+    private string Describe(BuildingDataSO data, BuildingDataSO.Level level, CostWallet storage)
     {
         _sb.Clear();
         _sb.Append(data.DisplayName).Append("  ").Append(data.Size).Append('×').Append(data.Size);
@@ -250,7 +245,7 @@ public class PanelBuild : UIPanelBase
                 text.color = selected ? Color.black : _textColor;
             }
 
-            if (_tabs[i].targetGraphic != null) _tabs[i].targetGraphic.color = selected ? _tabSelectedColor : _tabColor;
+            if (_tabs[i].targetGraphic != null) _tabs[i].targetGraphic.color = selected ? UIPaletteSO.Current.buttonPrimary : UIPaletteSO.Current.buttonSecondary;
 
             _tabs[i].onClick.RemoveAllListeners();
             _tabs[i].onClick.AddListener(() => SelectCategory(category));

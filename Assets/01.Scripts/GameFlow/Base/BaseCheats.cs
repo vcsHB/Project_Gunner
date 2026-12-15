@@ -108,7 +108,7 @@ internal static class BaseCheats
             Vector2Int cell = builder.Grid.FootprintAt(origin, data.Size) + new Vector2Int(dx, dy);
             if (!builder.CanPlace(data, cell, out _)) continue;
 
-            Inventory payer = free ? FreePayer(data) : StorageRoute.Payer;
+            CostWallet payer = free ? CostWallet.Single(FreePayer(data)) : StorageRoute.LocalWallet;
 
             BuildingRecord record = builder.PlanBuild(data, cell, payer, out string reason);
             if (record == null) Debug.LogWarning($"[Cheat] 계획 실패: {reason}");
@@ -128,7 +128,7 @@ internal static class BaseCheats
         {
             BuildingDataSO data = builder.FindData(r.dataId);
             BuildingDataSO.Level next = data != null ? data.GetLevel(r.level + 1) : null;
-            Inventory payer = free ? FreePayer(next) : StorageRoute.Payer;
+            CostWallet payer = free ? CostWallet.Single(FreePayer(next)) : StorageRoute.LocalWallet;
             builder.PlanUpgrade(r, payer, out _);
         }
     }
@@ -150,7 +150,7 @@ internal static class BaseCheats
         if (builder == null) return;
 
         foreach (BuildingRecord r in BaseState.Current.Buildings.ToArray())
-            if (r.IsWaiting) builder.CancelPlan(r, StorageRoute.Payer);
+            if (r.IsWaiting) builder.CancelPlan(r, StorageRoute.LocalWallet);
     }
 
     [Cheat(ItemCategory, "기지 창고에 모든 재료", Order = 0, Tooltip = "등록된 재료(MaterialDataSO) 전부를 기지 창고(공용)에 count개씩")]
@@ -159,6 +159,16 @@ internal static class BaseCheats
         Inventory storage = BaseState.Current.Storage;
         foreach (ItemDataSO item in ItemDatabaseSO.Instance.All)
             if (item is MaterialDataSO) storage.Add(item.Id, count);
+    }
+
+    [Cheat(ItemCategory, "개인 창고에 모든 특수 부품", Order = 1, Tooltip = "특수 부품(SalvageDataSO) 9종 전부를 내 개인 창고에 count개씩")]
+    private static void GiveSalvage(int count = 10)
+    {
+        PlayerPilot pilot = PlayerPilot.Local;
+        if (pilot == null) { Debug.LogWarning("[Cheat] 조종권이 없습니다."); return; }
+
+        foreach (ItemDataSO item in ItemDatabaseSO.Instance.All)
+            if (item is SalvageDataSO) pilot.Profile.Storage.Add(item.Id, count);
     }
 
     // 비용 없이 — 비용만큼 든 임시 창고를 건넨다. 정식 경로(확인·지불)를 그대로 탄다.

@@ -18,7 +18,6 @@ MonoBehaviour:
   <IconSprite>k__BackingField: {fileID: 0}
   _worldSprite: {fileID: 0}
   _maxStackCount: 1
-  _maxDurability: 0
   _editorName: Unit_DroneGun
   _displayName: "\uC0AC\uACA9 \uB4DC\uB860"
   _description: 
@@ -33,5 +32,9 @@ MonoBehaviour:
   _damage: 4
   _defense: 0
   _loadoutTable: {fileID: 0}
-  _loot: []
+  _loot:
+  - item: {fileID: 11400000, guid: 4f5afc375243769488308d4cc06f99a0, type: 2}
+    chance: 0.3
+    minCount: 1
+    maxCount: 1
   _groupSize: {x: 3, y: 5}

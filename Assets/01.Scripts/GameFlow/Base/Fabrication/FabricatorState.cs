@@ -18,7 +18,10 @@ public sealed class FabricationJob
     public long endMs;
     public long order;
 
-    /// <summary>걸 때 낸 재료(취소하면 돌려준다).</summary>
+    /// <summary>건 사람(<see cref="PlayerProfile.Id"/>). 취소 환불·반복 비용은 이 사람의 지갑으로. 0 = 기지 창고만.</summary>
+    public int ownerId;
+
+    /// <summary>걸 때 낸 재료(취소하면 돌려준다). 반복은 이것을 다시 낸다.</summary>
     public List<ItemStack> paid = new();
 
     public bool IsWorking => endMs > 0;
@@ -59,6 +62,29 @@ public sealed class FabricatorState
 
     public bool IsEmpty => Queue.Count == 0 && Output.IsEmpty;
 
+    /// <summary>반복 중인 제작법(0 = 끔, 2026-12-16). 그 제작법이 끝나면 같은 것을 다시 건다 — 비용은 <see cref="RepeatOwnerId"/>의 지갑에서.</summary>
+    public int RepeatRecipeId { get; private set; }
+    public int RepeatOwnerId { get; private set; }
+
+    /// <summary>반복이 비용을 못 내 멈춰 있다(재료가 들어오면 제작소가 다시 건다).</summary>
+    public bool RepeatStalled { get; internal set; }
+
+    internal void SetRepeat(int recipeId, int ownerId)
+    {
+        RepeatRecipeId = recipeId;
+        RepeatOwnerId = recipeId != 0 ? ownerId : 0;
+        RepeatStalled = false;
+        _changed?.Invoke();
+    }
+
+    /// <summary>반복 제작법이 대기열에 있나.</summary>
+    public bool HasQueued(int recipeId)
+    {
+        for (int i = 0; i < Queue.Count; i++)
+            if (Queue[i].recipeId == recipeId) return true;
+        return false;
+    }
+
     public int WorkingCount
     {
         get
@@ -70,10 +96,13 @@ public sealed class FabricatorState
         }
     }
 
-    internal void Enqueue(FabricationJob job)
+    internal void Enqueue(FabricationJob job) => Enqueue(job, WorldClock.NowMs);
+
+    /// <summary><paramref name="plannedMs"/> = 건 시각. 반복은 앞 것이 끝난 시각으로 건다 — 꺼져 있던 동안에도 시각이 맞다.</summary>
+    internal void Enqueue(FabricationJob job, long plannedMs)
     {
         job.order = _nextOrder++;
-        job.plannedMs = WorldClock.NowMs;
+        job.plannedMs = plannedMs;
         job.startMs = 0;
         job.endMs = 0;
         Queue.Add(job);
@@ -160,7 +189,46 @@ public sealed class FabricatorState
                 Output.Add(new ItemStack(data.Id, job.outputCount));
         }
 
+        if (dispatch && job.recipeId == RepeatRecipeId) TryRepeat(job);
         if (dispatch) Dispatch(job.endMs);
+    }
+
+    // 끝난 것과 같은 것을 다시 건다. 낸 재료(paid)가 곧 제작법의 비용이다 — 제작법 에셋을 다시 찾지 않는다.
+    private void TryRepeat(FabricationJob done)
+    {
+        if (Queue.Count >= QueueCapacity) return;
+
+        CostWallet wallet = StorageRoute.WalletOf(PlayerDirectory.Find(RepeatOwnerId));
+        if (!wallet.CanAfford(done.paid)) { RepeatStalled = true; return; }
+
+        FabricationJob next = new()
+        {
+            recipeId = done.recipeId,
+            outputItemId = done.outputItemId,
+            outputCount = done.outputCount,
+            durationMs = done.durationMs,
+            ownerId = RepeatOwnerId,
+        };
+
+        for (int i = 0; i < done.paid.Count; i++)
+        {
+            if (done.paid[i].IsEmpty) continue;
+            wallet.Remove(done.paid[i].itemId, done.paid[i].count);
+            next.paid.Add(done.paid[i]);
+        }
+
+        RepeatStalled = false;
+        AppendWaiting(next, done.endMs);
+    }
+
+    // Enqueue는 Dispatch·변경 알림까지 한다. Complete 안에서는 뒤에 Dispatch가 이어지므로 줄에만 넣는다.
+    private void AppendWaiting(FabricationJob job, long plannedMs)
+    {
+        job.order = _nextOrder++;
+        job.plannedMs = plannedMs;
+        job.startMs = 0;
+        job.endMs = 0;
+        Queue.Add(job);
     }
 
     private void CancelTimer(FabricationJob job)

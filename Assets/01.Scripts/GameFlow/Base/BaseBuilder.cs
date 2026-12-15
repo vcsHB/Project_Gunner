@@ -14,7 +14,7 @@ using UnityEngine;
 /// | 헐기(<see cref="PlanDemolish"/>) | 없음 | 그대로 남는다 |
 ///
 /// 순서 — 자원 블록 다음에 건물을 세운다(<see cref="DefaultExecutionOrder"/>). 블록은 시드로 늘 같은 칸이라 먼저 차지한다.
-/// 비용은 부르는 쪽이 건넨 창고에서 낸다 — 보통 기지 창고(<see cref="StorageRoute.Payer"/>, 공용 — 2026-12-14). 건물은 기지의 것이다.
+/// 비용은 부르는 쪽이 건넨 지갑(<see cref="CostWallet"/> — 기지 창고 + 건 사람의 개인 창고, 2026-12-16)에서 낸다. 건물은 기지의 것이다.
 /// </summary>
 [DefaultExecutionOrder(100)]
 public class BaseBuilder : MonoBehaviour
@@ -236,7 +236,7 @@ public class BaseBuilder : MonoBehaviour
         return true;
     }
 
-    public static bool CanAfford(Inventory payer, BuildingDataSO.Level level)
+    public static bool CanAfford(CostWallet payer, BuildingDataSO.Level level)
     {
         if (level == null) return false;
         if (payer == null) return level.cost.Count == 0;
@@ -250,7 +250,7 @@ public class BaseBuilder : MonoBehaviour
         return true;
     }
 
-    private static void Pay(Inventory payer, BuildingDataSO.Level level)
+    private static void Pay(CostWallet payer, BuildingDataSO.Level level)
     {
         if (payer == null || level == null) return;
 
@@ -261,8 +261,8 @@ public class BaseBuilder : MonoBehaviour
         }
     }
 
-    // 창고가 차서 못 돌려받은 것은 발밑이 아니라 그냥 사라지면 안 된다 — 기지 가운데에 떨어뜨린다.
-    private void Refund(Inventory payer, BuildingDataSO.Level level, Vector3 at)
+    // 창고가 차면 코어 출고함으로(CostWallet.Refund). 코어도 없으면 그 자리에 떨어뜨린다 — 그냥 사라지면 안 된다.
+    private void Refund(CostWallet payer, BuildingDataSO.Level level, Vector3 at)
     {
         if (level == null) return;
 
@@ -271,8 +271,8 @@ public class BaseBuilder : MonoBehaviour
             ItemAmount c = level.cost[i];
             if (!c.IsValid) continue;
 
-            int left = payer != null ? payer.Add(c.item.Id, c.count) : c.count;
-            if (left > 0) WorldItemSpawner.Spawn(new ItemStack(c.item.Id, left), at);
+            ItemStack left = payer != null ? payer.Refund(c.item.Id, c.count) : new ItemStack(c.item.Id, c.count);
+            if (!left.IsEmpty) WorldItemSpawner.Spawn(left, at);
         }
     }
 
@@ -281,7 +281,7 @@ public class BaseBuilder : MonoBehaviour
     #region 계획
 
     /// <summary>짓기 계획. 자리를 잡고 레벨 1 비용을 낸다. 실패하면 null과 까닭.</summary>
-    public BuildingRecord PlanBuild(BuildingDataSO data, Vector2Int cell, Inventory payer, out string reason, int dir = 0)
+    public BuildingRecord PlanBuild(BuildingDataSO data, Vector2Int cell, CostWallet payer, out string reason, int dir = 0)
     {
         if (!CanPlace(data, cell, out reason)) return null;
 
@@ -298,7 +298,7 @@ public class BaseBuilder : MonoBehaviour
         return record;
     }
 
-    public bool PlanUpgrade(BuildingRecord record, Inventory payer, out string reason)
+    public bool PlanUpgrade(BuildingRecord record, CostWallet payer, out string reason)
     {
         reason = null;
         BuildingDataSO data = record != null ? FindData(record.dataId) : null;
@@ -352,7 +352,7 @@ public class BaseBuilder : MonoBehaviour
     private static Quaternion RotationOf(BuildingRecord record) => Quaternion.Euler(0f, 0f, -90f * (record.dir & 3));
 
     /// <summary>계획을 거둔다. 낸 비용은 돌려준다(헐기는 낸 게 없다).</summary>
-    public bool CancelPlan(BuildingRecord record, Inventory payer)
+    public bool CancelPlan(BuildingRecord record, CostWallet payer)
     {
         if (record == null || !record.HasJob) return false;
 

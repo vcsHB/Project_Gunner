@@ -76,7 +76,7 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 
 ## 주둔지 창은 처음 쓸 때 만든다 — `GarrisonUILoader` (2026-12-06)
 
-`PanelAssembly`·`PanelRunResult`·`PanelBuild`·`PopupBuildingInfo`·`PanelFabricator`는 **`Resources/UI/Base/{타입 이름}`** 프리팹이고 캔버스에 없다. `MainCanvas/GameCanvas`의 `GarrisonUILoader`가 처음 필요할 때 `Resources.Load` + `Instantiate`(GameCanvas 맨 뒤 = 맨 위).
+`PanelAssembly`·`PanelRunResult`·`PanelBuild`·`PopupBuildingInfo`·`PopupMechaInfo`·`PopupCommanderCore`·`PanelFabricator`는 **`Resources/UI/Base/{타입 이름}`** 프리팹이고 캔버스에 없다. `MainCanvas/GameCanvas`의 `GarrisonUILoader`가 처음 필요할 때 `Resources.Load` + `Instantiate`(GameCanvas 맨 뒤 = 맨 위).
 
 | 계기 | 만드는 것 | 놓아주기 |
 |---|---|---|
@@ -84,6 +84,8 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 | 조립기 열기(E·기체 없음) | 조립 창 — `PanelAssembly.Open(station)` | 닫혔고 탄 기체가 있으면(없으면 닫혀도 다시 떠야 해서 둔다) |
 | 건설 모드가 처음 켜질 때 | 건설 창 + 건물 창(건물 고르기 이벤트를 들어야 해서 같이) | 씬 동안 둔다 |
 | 제작소에서 처음 E | 제작 창 — `PanelFabricator.Open(fabricator)` | 씬 동안 둔다 |
+| 지휘 모드에서 기체를 처음 누름 | 기체 창 `PopupMechaInfo` | 씬 동안 둔다 |
+| 지휘 모드에서 커맨더 코어를 처음 누름 | 코어 창 `PopupCommanderCore` | 씬 동안 둔다 |
 
 - **창은 구독을 Awake에서 한다**(Start를 기다리면 만든 그 프레임의 이벤트를 놓친다). 만들게 한 이벤트는 이미 지났으므로 로더가 대신 연다
 - 로더는 실행 순서 -50, 조립기 열기를 Awake부터 듣는다 — 결과 창이 주둔지 규칙(`GarrisonZone.Start`의 조립기 열기)보다 먼저 떠야 겹치지 않는다(조립 창은 결과 창이 닫힌 뒤 뜬다)
@@ -98,9 +100,39 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 - 창을 고칠 때는 `Resources/UI/Base/`의 프리팹을 연다. 새 기지 창도 같은 길 — 프리팹 이름 = 타입 이름
 - 나중에 Addressables로 옮기면 `GarrisonUILoader.Get<T>`만 바뀐다
 
+## UI 틀 — 창 틀·자리·팔레트 (2026-12-16)
+
+**꾸밈은 마지막, 틀은 지금**(SPEC 단계 2) — 단계 3~6이 창을 계속 늘리므로 같은 틀 위에 쌓는다. 그림·애니메이션·최종 색은 마지막 단계.
+
+| | |
+|---|---|
+| 창 틀 `UIWindowFrame` | 창 루트에 붙는다. 머리 띠(`Header`, 높이 64) — 제목(`Title`) + 닫기 X(`ButtonClose` → `Hide`). 바탕·머리 색은 팔레트. 도구 막대(`PanelBuild`)는 X 없음 |
+| 자리 `UIPanelBase._windowSlot` | `Info` = 오른쪽 아래(pivot (1,0), (-40, 36)) — 건물·기체·코어 창. `Work` = 가운데 — 제작·조립. **같은 자리에는 하나만** — 열 때 같은 자리의 다른 창을 닫는다(`CloseSameSlot`). `None` = 규칙 없음 |
+| 닫기 | X · ESC(`_closesOnCancel`, 틀을 단 창은 전부 켬) · 빈 땅 클릭(건설 컨트롤러가 고르기를 거둔다 → 정보 창이 닫힌다) |
+| 정보 창의 고르기 | 정보 창은 `OnHide`에서 **자기 것이 골라져 있을 때만** 고르기를 거둔다 — 같은 자리의 다른 창이 열려 닫힌 것이면 새 고르기를 건드리지 않는다 |
+| 팔레트 `UIPaletteSO` | `Resources/UI/UIPalette` 하나(없으면 코드 기본값). 글·흐린 글·강조, 상태 넷(좋음·정보·주의·나쁨), 창·머리·줄 바탕, 버튼 3종, 등급색(`ItemGradeType` 순서). 창마다 있던 `_lackColor` 등은 지웠다 |
+| 버튼 3종 `UIButtonStyle` | 주(그 창에서 가장 하려는 일) · 보조 · 위험(헐기·취소·중단). 색만 정한다 |
+| 목록 줄 `UIListRow` | 아이콘 · 이름 · 보조 글 · 오른쪽 상태, 고른 줄 바탕. `UIListRow.EnsureRows`로 견본 복제 |
+| 아래 버튼 줄 | 정보 창 버튼은 아래 격자(3열, 164×52) — 숨긴 버튼은 칸을 차지하지 않는다 |
+
+적용: 건설·건물·기체·코어·제작(제작소·가공소)·조립 창. 인벤토리·HUD·결과 화면은 아직 옛 모양.
+
+## 커맨더 코어 창 — `PopupCommanderCore` (2026-12-16)
+
+코어를 누르면 건물 창 대신 뜬다(건물 창은 코어 기록을 받으면 숨는다). 정보 창 자리, 1000×640.
+
+| 구역 | |
+|---|---|
+| 왼쪽 목록 | 격납고 — 세워 둔 기체 전부(`UIListRow`: 코어 아이콘·이름 · 코어 체력 · 대기/수리 중 남은 시간/손상 %). 0.5초마다 다시 센다. 비면 안내 글 |
+| 오른쪽 상세 | `MechaDetailView` — 기체 창과 **같은 부품**(본문·수리 비용·출격·탑승·수리). 처음 열면 첫 기체 |
+| 목적지 | "목적지: 기본 구역" 자리만(단계 6) |
+| 아래 | 코어 출고함 칸 수 + "출고함 받기"(받는 사람의 개인 창고로) |
+
+목록에서 고르면 카메라가 그 기체로 미끄러져 간다(`CameraFollowEffector.CenterBuildView`).
+
 ## 비용 칸 — `CostStrip` (2026-12-06)
 
-요구 자원 표기 규칙([CONVENTIONS](../CONVENTIONS.md#요구-자원은-비용-칸으로-2026-12-06)). 칸 견본 하나를 늘려 쓰고(남는 것은 끔), 칸 너비 = 아이콘 + 글 길이. 쓰는 곳: 건설 창 줄 · 제작 창 제작법 줄(대기열·출고함 줄은 비움) · 건물 창 다음 레벨 · 상호작용 안내(`PartInteractPrompt._cost`, 0.25초마다 다시 셈).
+요구 자원 표기 규칙([CONVENTIONS](../CONVENTIONS.md#요구-자원은-비용-칸으로-2026-12-06)). 보유 수는 지갑(`CostWallet` — 아이템마다 기지/개인 창고)으로 센다. 칸 견본 하나를 늘려 쓰고(남는 것은 끔), 칸 너비 = 아이콘 + 글 길이. 쓰는 곳: 건설 창 줄 · 제작 창 제작법 줄(대기열·출고함 줄은 비움) · 건물 창 다음 레벨 · 상호작용 안내(`PartInteractPrompt._cost`, 0.25초마다 다시 셈).
 
 ## 토스트 — `Toast` / `ToastView` (2026-12-08)
 

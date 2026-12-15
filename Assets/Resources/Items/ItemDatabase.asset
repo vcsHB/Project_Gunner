@@ -68,6 +68,11 @@ MonoBehaviour:
     start: 10000
     end: 10999
     nextId: 10001
+  - typeName: SalvageDataSO
+    label: "\uD2B9\uC218 \uBD80\uD488"
+    start: 11000
+    end: 11999
+    nextId: 11009
   _nextId: 1
   _items:
   - {fileID: 11400000, guid: aa993fe814cf6eb439e0ae645664510d, type: 2}
@@ -104,3 +109,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b7e6b766a20dd41458230634babffae7, type: 2}
   - {fileID: 11400000, guid: 274ce275866f50f4da0ed87809bb8415, type: 2}
   - {fileID: 11400000, guid: 5f3fd1cba306bab4894b76dd51292614, type: 2}
+  - {fileID: 11400000, guid: 74a71e338131faa4da7577ce52b7310f, type: 2}
+  - {fileID: 11400000, guid: 6fc0e61d371dd8643adeb3a156b5cf91, type: 2}
+  - {fileID: 11400000, guid: d8d1c1f47dd4b5f469e5840a4efcf49b, type: 2}
+  - {fileID: 11400000, guid: 11a33f3d2109e3343bdbf438e495a690, type: 2}
+  - {fileID: 11400000, guid: 511c4013c47f5da4fb61b5f879f23390, type: 2}
+  - {fileID: 11400000, guid: 4b70a47171b20244d8c1522d6c0ccaad, type: 2}
+  - {fileID: 11400000, guid: 4f5afc375243769488308d4cc06f99a0, type: 2}
+  - {fileID: 11400000, guid: d6a9f2bf14a7bcc4ba68454e0b4992db, type: 2}
+  - {fileID: 11400000, guid: 2b5a1a37f825b8940be4dbb8dddc093a, type: 2}

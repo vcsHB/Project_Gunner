@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Item_PlayerWeapon_Burster
   m_EditorClassIdentifier: Assembly-CSharp::PlayerWeaponDataSO
   _id: 1000
-  <ItemGrade>k__BackingField: 1
+  <ItemGrade>k__BackingField: 3
   <ItemCategory>k__BackingField: 3
   <IconSprite>k__BackingField: {fileID: -4961289352516149365, guid: 6b20b914aa1e8cc4589280e68ee7e8a1, type: 3}
   _worldSprite: {fileID: -4961289352516149365, guid: 6b20b914aa1e8cc4589280e68ee7e8a1, type: 3}
@@ -25,10 +25,10 @@ MonoBehaviour:
 '
   _localizationKey: Item_Weapon_Burster
   _composition:
-  - item: {fileID: 11400000, guid: 49db8533c24518a42a91c1a950097705, type: 2}
-    count: 8
-  - item: {fileID: 11400000, guid: ec2ab48fc9c0f9640a03ed765b2b0e9d, type: 2}
-    count: 4
+  - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+    count: 6
+  - item: {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
+    count: 2
   _disassemblable: 0
   _allowedSlots: 0100000002000000
   _partHealth: 150

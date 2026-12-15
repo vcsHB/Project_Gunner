@@ -4,9 +4,9 @@
 /// | 창고 | 무엇 | 누구 것 |
 /// |---|---|---|
 /// | 기지 창고 <see cref="BaseState.Storage"/> | 기지 물자 — 재료·탄약·수리 키트(<see cref="ItemDataSO.IsBaseStock"/>) | 공용. 커맨더 코어(맵에 하나)의 창고 |
-/// | 개인 창고 <see cref="PlayerProfile.Storage"/> | 장비·모듈·(나중에) 특수 부품 | 플레이어 |
+/// | 개인 창고 <see cref="PlayerProfile.Storage"/> | 장비·모듈·특수 부품 | 플레이어 |
 ///
-/// 벨트·출고함 받기·귀환한 짐·시작 구성이 전부 여기를 거친다. 비용은 기지 물자라 기지 창고에서 낸다(<see cref="Payer"/>).
+/// 벨트·출고함 받기·귀환한 짐·시작 구성이 전부 여기를 거친다. 비용은 두 창고를 함께 보는 지갑(<see cref="CostWallet"/>, <see cref="WalletOf"/>)으로 낸다.
 /// 손으로 옮길 때는 두 창고가 서로의 것을 받지 않는다(<see cref="Inventory.Filter"/>).
 /// </summary>
 public static class StorageRoute
@@ -21,11 +21,12 @@ public static class StorageRoute
     public static Inventory For(uint itemId, PlayerProfile owner)
         => IsBaseStock(itemId) ? BaseState.Current.Storage : owner?.Storage;
 
-    /// <summary>
-    /// 비용을 내는 창고. 지금 비용은 전부 기지 물자라 기지 창고 하나다.
-    /// 특수 부품(개인)이 비용에 들어오면 두 창고를 함께 보는 지갑으로 바꾼다(PLAN 단계 2).
-    /// </summary>
-    public static Inventory Payer => BaseState.Current.Storage;
+    /// <summary>비용 지갑 — 기지 창고 + 그 사람의 개인 창고(2026-12-16). 기지 물자는 기지 창고에서, 특수 부품 등은 개인 창고에서 낸다.</summary>
+    public static CostWallet WalletOf(PlayerProfile owner)
+        => new(BaseState.Current.Storage, owner?.Storage, owner != null ? owner.Id : 0);
+
+    /// <summary>이 화면 주인의 지갑. 조종권이 없으면 기지 창고만.</summary>
+    public static CostWallet LocalWallet => WalletOf(PlayerPilot.Local != null ? PlayerPilot.Local.Profile : null);
 
     /// <summary>
     /// 맞는 창고에 넣는다. 넣지 못하고 <b>남은 것</b>을 돌려준다(빈 스택 = 전부 들어감). 들어간 것에 새 아이템 표시.
