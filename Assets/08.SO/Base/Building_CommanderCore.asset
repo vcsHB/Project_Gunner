@@ -10,12 +10,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c052dc6671da9984fbd031026d3a864a, type: 3}
-  m_Name: Building_SortieCore
+  m_Name: Building_CommanderCore
   m_EditorClassIdentifier: Assembly-CSharp::BuildingDataSO
   _id: 5
-  _displayName: "\uCD9C\uACA9 \uCF54\uC5B4"
+  _displayName: "\uCEE4\uB9E8\uB354 \uCF54\uC5B4"
   _category: 3
-  _size: 2
+  _size: 6
   _prefab: {fileID: 272394764919311018, guid: 5f25eb1fc2d8ea64bb3e2f14a6ea74f6, type: 3}
   _levels:
   - cost: []
@@ -27,5 +27,5 @@ MonoBehaviour:
   _removable: 0
   _requires: {fileID: 0}
   _requiresLevel: 1
-  _unique: 0
-  _perPlayer: 1
+  _unique: 1
+  _perPlayer: 0

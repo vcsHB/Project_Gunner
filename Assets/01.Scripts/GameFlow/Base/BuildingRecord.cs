@@ -26,7 +26,7 @@ public sealed class BuildingRecord
     public int dataId;
 
     /// <summary>
-    /// 주인(<see cref="PlayerProfile.Id"/>). 0 = 기지 것(함께 쓴다). 출격 코어처럼 플레이어마다 하나인 건물만 주인이 있다(2026-12-06).
+    /// 주인(<see cref="PlayerProfile.Id"/>). 0 = 기지 것(함께 쓴다). 플레이어마다 하나인 건물만 주인이 있다(2026-12-06). 지금은 없다 — 커맨더 코어도 기지 것.
     /// </summary>
     public int ownerId;
 

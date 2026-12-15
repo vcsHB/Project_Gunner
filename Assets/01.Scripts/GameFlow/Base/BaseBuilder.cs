@@ -37,7 +37,7 @@ public class BaseBuilder : MonoBehaviour
         public Transform at;
     }
 
-    [Tooltip("기지가 처음 생길 때부터 서 있는 건물(조립기·출격 코어). 다 지은 레벨 1로 적는다. 기록에 이미 있으면 다시 만들지 않는다. 플레이어마다 하나인 것(출격 코어)은 이 플레이어 것으로.")]
+    [Tooltip("기지가 처음 생길 때부터 서 있는 건물(조립기·커맨더 코어). 다 지은 레벨 1로 적는다. 기록에 이미 있으면 다시 만들지 않는다. 플레이어마다 하나인 것은 이 플레이어 것으로.")]
     [SerializeField] private List<Preplaced> _preplaced = new();
 
     [Header("건설 드론")]
@@ -169,7 +169,7 @@ public class BaseBuilder : MonoBehaviour
     }
 
     /// <summary>
-    /// [시작 구성] 다 지은 건물을 바로 세운다 — 비용·드론·조건 없이. 하나만인 건물(조립기·내 출격 코어)이 이미 있으면 레벨만 올린다.
+    /// [시작 구성] 다 지은 건물을 바로 세운다 — 비용·드론·조건 없이. 하나만인 건물(조립기·커맨더 코어)이 이미 있으면 레벨만 올린다.
     /// 자리가 막혀 있으면 둘레로 비켜 찾는다. <see cref="GarrisonBootstrap"/>이 쓴다.
     /// </summary>
     public bool AddBuilt(BuildingDataSO data, Vector2 position, int level, out string reason)
@@ -224,7 +224,7 @@ public class BaseBuilder : MonoBehaviour
 
         if (data.Unique && State.Has(data.Id)) { reason = Localization.Get("ui.base.unique", "이미 있습니다"); return false; }
 
-        // 출격 코어 — 처음부터 하나 서 있다. 다시 짓기·옮기기는 멀티(M8)에서 자리 정하기와 같이.
+        // 플레이어마다 하나 — 처음부터 서 있다. 다시 짓기·옮기기는 멀티(M8)에서 자리 정하기와 같이.
         if (data.PerPlayer) { reason = Localization.Get("ui.base.perPlayer", "플레이어마다 하나 — 이미 있습니다"); return false; }
 
         if (data.Requires != null && State.HighestLevel(data.Requires.Id) < data.RequiresLevel)

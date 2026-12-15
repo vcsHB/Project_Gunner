@@ -246,10 +246,10 @@ public class PopupBuildingInfo : UIPanelBase
         }
         else if (builder.Find(_record) is Building tileBuilding && tileBuilding.GetComponent<Conveyor>() != null)
         {
-            _sb.Append("\n\n").Append(Localization.Get("ui.belt.broken", "이어지지 않음 — 채굴기·제작소 옆에서 출격 코어까지"));
+            _sb.Append("\n\n").Append(Localization.Get("ui.belt.broken", "이어지지 않음 — 채굴기·제작소 옆에서 커맨더 코어까지"));
         }
 
-        // 출고함은 건물 공통(제작소·출격 코어·채굴기).
+        // 출고함은 건물 공통(제작소·커맨더 코어·채굴기).
         OutputBin output = BaseState.Current.FindOutput(_record.id);
         if (output != null && !output.IsEmpty)
             _sb.Append(fab != null || (miner != null && _record.IsOperational) ? "  ·  " : "\n\n").Append(Localization.Get("ui.fab.output", "출고함")).Append(' ').Append(output.Count);

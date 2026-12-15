@@ -30,7 +30,7 @@ public sealed class FabricationJob
 ///
 /// 시간 규칙은 건설과 같다(<see cref="BaseState"/>): 끝 시각을 적고, <b>한 줄이 끝난 그 시각에 다음 것을 시작</b>한다.
 /// 꺼져 있던 동안 여러 개가 줄줄이 끝나도 시각만으로 맞다. 동시에 만드는 수 = 제작소 레벨.
-/// 완성품은 <b>출고함</b>(<see cref="OutputBin"/>, 기지 상태가 건물 번호로 드는 공통 출고함)에 쌓인다 — 플레이어가 와서 받는다. 나중에 벨트가 꺼내 출격 코어로 옮긴다.
+/// 완성품은 <b>출고함</b>(<see cref="OutputBin"/>, 기지 상태가 건물 번호로 드는 공통 출고함)에 쌓인다 — 플레이어가 와서 받는다. 나중에 벨트가 꺼내 커맨더 코어로 옮긴다.
 /// </summary>
 public sealed class FabricatorState
 {

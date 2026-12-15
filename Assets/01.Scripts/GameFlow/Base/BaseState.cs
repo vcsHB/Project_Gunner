@@ -14,10 +14,10 @@ using UnityEngine;
 /// | <see cref="DroneCount"/> | 건설 드론 수 = 한 번에 할 수 있는 공사 수 |
 /// | <see cref="LastSeenMs"/> | 마지막으로 본 시각. 다시 들어올 때 꺼진 동안을 잰다(<see cref="WorldClock"/>) |
 /// | <see cref="Fabricators"/> | 제작소의 대기열 |
-/// | <see cref="Outputs"/> | 출고함(건물 번호 →) — 제작소·출격 코어·채굴기가 같이 쓴다 |
+/// | <see cref="Outputs"/> | 출고함(건물 번호 →) — 제작소·커맨더 코어·채굴기가 같이 쓴다 |
 /// | <see cref="Repairs"/> | 수리 시설에 걸린 수리(시설마다 한 대) |
 /// | <see cref="Miners"/> | 자동 채굴기 — 캘 블록과 마지막으로 거둔 시각 |
-/// | <see cref="BeltLines"/> | 벨트 줄 — 출고함 → 출격 코어. 실은 것과 닿을 시각 |
+/// | <see cref="BeltLines"/> | 벨트 줄 — 출고함 → 커맨더 코어. 실은 것과 닿을 시각 |
 ///
 /// <b>공사 = 계획 → 드론.</b> 짓기·업그레이드·헐기 모두 계획(<see cref="Plan"/>)으로 줄을 서고, 빈 드론이 계획 순서대로 맡는다.
 /// 드론이 끝낸 <b>그 시각</b>에 다음 것을 시작한다(지금이 아니라) — 꺼져 있던 동안 여러 공사가 줄줄이 끝났어도 시각만으로 정확히 따라잡는다.
@@ -143,9 +143,9 @@ public sealed class BaseState
 
     #endregion
 
-    #region 출격 코어
+    #region 코어
 
-    /// <summary>그 플레이어의 그 종류 건물(출격 코어). 없으면 null.</summary>
+    /// <summary>그 플레이어의 그 종류 건물(플레이어마다 하나인 것). 없으면 null.</summary>
     public BuildingRecord FindOwned(int dataId, int ownerId)
     {
         for (int i = 0; i < Buildings.Count; i++)
@@ -156,7 +156,7 @@ public sealed class BaseState
 
     /// <summary>
     /// 코어에 넣는다 — 기지 물자는 <b>기지 창고</b>, 장비는 <b>주인의 개인 창고</b>(<see cref="StorageRoute"/>, 2026-12-14).
-    /// 창고가 차거나 개인 것인데 주인이 없으면(접속 안 함) 남은 것은 코어의 출고함에 쌓인다.
+    /// 창고가 차거나 개인 것인데 주인이 없으면 남은 것은 코어의 출고함에 쌓인다 — 커맨더 코어는 주인이 없어 장비는 늘 출고함으로.
     /// 벨트가 코어에 닿으면 이 길로 들어온다.
     /// </summary>
     public void Deposit(BuildingRecord core, ItemStack stack)
@@ -558,7 +558,7 @@ public sealed class BaseState
 
     #region 계획
 
-    /// <summary>처음부터 서 있는 건물(조립기·출격 코어 등)을 다 지은 채로 적는다. 공사 없음. 내구도는 가득. <paramref name="ownerId"/> = 주인(0 = 기지 것).</summary>
+    /// <summary>처음부터 서 있는 건물(조립기·커맨더 코어 등)을 다 지은 채로 적는다. 공사 없음. 내구도는 가득. <paramref name="ownerId"/> = 주인(0 = 기지 것).</summary>
     public BuildingRecord AddBuilt(int dataId, Vector2Int cell, int level, int maxHealth, int ownerId = 0)
     {
         BuildingRecord record = new() { id = _nextBuildingId++, dataId = dataId, ownerId = ownerId, cell = cell, level = Mathf.Max(1, level), maxHealth = maxHealth, health = maxHealth };

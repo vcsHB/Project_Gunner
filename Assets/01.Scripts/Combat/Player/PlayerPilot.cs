@@ -100,7 +100,7 @@ public class PlayerPilot : MonoBehaviour
 
         if (!s_all.Contains(this)) s_all.Add(this);
 
-        // 기지 것(출격 코어)이 주인을 번호로 찾는다. 번호는 지금 전부 LocalId라 로컬만 — 멀티(M8)에서 세션이 번호를 주면 모두.
+        // 기지 것(주인이 있는 건물)이 주인을 번호로 찾는다. 번호는 지금 전부 LocalId라 로컬만 — 멀티(M8)에서 세션이 번호를 주면 모두.
         if (_isLocal) PlayerDirectory.Register(Profile);
 
         if (_isLocal)

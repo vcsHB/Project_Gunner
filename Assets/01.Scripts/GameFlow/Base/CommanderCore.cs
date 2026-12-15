@@ -1,0 +1,85 @@
+using UnityEngine;
+
+/// <summary>
+/// <b>커맨더 코어</b>의 기능 — 건물 프리팹에 <see cref="Building"/>과 같이 붙는다. <b>맵에 하나</b>, 6×6, 철거 불가, 처음부터 서 있다(2026-12-14).
+/// 플레이어마다 하나이던 출격 코어(2×2, 2026-12-06)를 대체했다 — 주인이 없다(기지 것, <see cref="BuildingRecord.ownerId"/> = 0).
+///
+/// | 하는 일 | |
+/// |---|---|
+/// | 창고의 입구 | 벨트로 들어온 것 → 기지 물자는 기지 창고(<see cref="BaseState.Deposit"/>). 장비·파츠(개인 것)는 주인이 없어 <b>코어 출고함</b>에 쌓인다 — 누군가 받아 간다 |
+/// | 받기 | 건물 창의 "출고함 받기"(지휘 모드) 또는 타고 있으면 E. 받는 사람의 개인 창고로 |
+/// | 도착 자리 | 주둔지에 들어온 기체가 여기(<see cref="ArrivalPosition"/>)에 선다(<see cref="MechaSpawner.ArrivalPosition"/>) |
+///
+/// 들어오는 일은 기지 상태가 한다 — 씬이 없어도(필드에 있어도) 쌓인다. 이건 창구와 찾기다.
+/// </summary>
+[RequireComponent(typeof(Building))]
+public class CommanderCore : MonoBehaviour, IInteractable
+{
+    [Tooltip("들어온 기체가 서는 자리. 비우면 건물 가운데 아래.")]
+    [SerializeField] private Transform _arrivalPoint;
+
+    [Tooltip("받기 거리를 재는 곳. 비우면 건물 가운데.")]
+    [SerializeField] private Transform _interactPoint;
+
+    /// <summary>이 씬의 커맨더 코어. 없으면 null.</summary>
+    public static CommanderCore Current { get; private set; }
+
+    private Building _building;
+
+    public Building Building => _building;
+
+    /// <summary>코어의 출고함(개인 것·창고가 차서 남은 것). 없으면 null.</summary>
+    public OutputBin Output => _building != null && _building.Record != null ? BaseState.Current.FindOutput(_building.Record.id) : null;
+
+    public Vector2 ArrivalPosition => _arrivalPoint != null ? (Vector2)_arrivalPoint.position : (Vector2)transform.position + Vector2.down * 4f;
+
+    public Vector2 InteractPosition => _interactPoint != null ? (Vector2)_interactPoint.position : (Vector2)transform.position;
+
+    public string InteractLabel
+    {
+        get
+        {
+            OutputBin bin = Output;
+            return Localization.Format("ui.core.collect", "받기 ({0})", bin != null ? bin.Count : 0);
+        }
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() => Current = null;
+
+    private void Awake() => _building = GetComponent<Building>();
+
+    private void OnEnable()
+    {
+        if (Current != null && Current != this)
+            Debug.LogWarning("[CommanderCore] 커맨더 코어가 둘입니다. 나중 것을 씁니다.", this);
+
+        Current = this;
+        InteractableRegistry.Register(this);
+    }
+
+    private void OnDisable()
+    {
+        if (Current == this) Current = null;
+        InteractableRegistry.Unregister(this);
+    }
+
+    // 받을 것이 있을 때만 뜬다 — 평소에는 지나가도 안내가 안 뜬다.
+    public bool CanInteract(Agent who)
+    {
+        if (who is not Player mecha || mecha.Pilot == null || mecha.Pilot != PlayerPilot.Local) return false;
+
+        OutputBin bin = Output;
+        return bin != null && !bin.IsEmpty;
+    }
+
+    public void Interact(Agent who)
+    {
+        if (!CanInteract(who)) return;
+
+        PlayerPilot pilot = ((Player)who).Pilot;
+        OutputBin bin = Output;
+        if (bin != null && !bin.TakeInto(pilot.Profile))
+            Debug.Log("[CommanderCore] 창고가 가득 차 일부만 받았다.", this);
+    }
+}
