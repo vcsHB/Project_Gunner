@@ -14,6 +14,8 @@ using UnityEngine;
 /// | 지휘 모드에서 커맨더 코어를 처음 누름 | <see cref="PopupCommanderCore"/> | 씬 동안 둔다 |
 /// | 건설 모드 처음 켜짐 | <see cref="PanelBuild"/> + <see cref="PopupBuildingInfo"/> | 씬 동안 둔다 |
 /// | 제작소 처음 열기(E·건물 창 버튼) | <see cref="PanelFabricator"/> | 씬 동안 둔다 |
+/// | 주둔지에 들어옴 | HUD — <see cref="HudBaseResources"/>·<see cref="HudMinimap"/>(창이 아님, <c>Resources/UI/Base/Hud*</c>) | 씬 동안 |
+/// | 미니맵 누름·M | <see cref="PanelBaseMap"/> | 씬 동안 둔다 |
 ///
 /// <b>메모리</b> —
 /// <list type="bullet">
@@ -37,10 +39,13 @@ public class GarrisonUILoader : MonoBehaviour
     [SerializeField] private RectTransform _parent;
 
     private readonly Dictionary<Type, UIPanelBase> _loaded = new();
+
+    public static GarrisonUILoader Current { get; private set; }
     private BuildPlacementController _controller;
 
     private void Awake()
     {
+        Current = this;
         Fabricator.OnOpenRequestedEvent += HandleFabricatorOpen;
         AssemblyStation.OnOpenRequestedEvent += HandleAssemblyOpen;
     }
@@ -55,6 +60,12 @@ public class GarrisonUILoader : MonoBehaviour
             _controller.OnRecordSelectedEvent += HandleRecordSelected;
         }
 
+        if (SceneFlow.IsInGarrison)
+        {
+            SpawnHud("HudBaseResources");
+            SpawnHud("HudMinimap");
+        }
+
         if (SceneFlow.IsInGarrison && PanelRunResult.HasPending)
         {
             PanelRunResult result = Get<PanelRunResult>();
@@ -62,8 +73,19 @@ public class GarrisonUILoader : MonoBehaviour
         }
     }
 
+    private void SpawnHud(string name)
+    {
+        GameObject prefab = Resources.Load<GameObject>(Folder + name);
+        if (prefab == null) { Debug.LogWarning($"[GarrisonUILoader] Resources/{Folder}{name} 프리팹이 없습니다.", this); return; }
+
+        GameObject hud = Instantiate(prefab, _parent != null ? _parent : transform, false);
+        hud.name = prefab.name;
+        hud.transform.SetAsFirstSibling(); // 창들 뒤에
+    }
+
     private void OnDestroy()
     {
+        if (Current == this) Current = null;
         Fabricator.OnOpenRequestedEvent -= HandleFabricatorOpen;
         AssemblyStation.OnOpenRequestedEvent -= HandleAssemblyOpen;
         if (_controller != null)

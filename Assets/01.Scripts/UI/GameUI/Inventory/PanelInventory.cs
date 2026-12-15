@@ -13,6 +13,9 @@ using UnityEngine;
 /// </summary>
 public class PanelInventory : UIPanelBase
 {
+    /// <summary>(열림). 건설 창이 듣고 비킨다(2026-12-16).</summary>
+    public static event System.Action<bool> OnShownChangedEvent;
+
     [SerializeField] private SectionPlayerInventory _playerInventory;
     [SerializeField] private SectionLootingInventory _lootingInventory;
     [SerializeField] private SectionStorageInventory _storage;
@@ -134,6 +137,8 @@ public class PanelInventory : UIPanelBase
     // 칸에서 띄운 작은 창들은 이 패널 안에 있다. 패널이 투명해져도 저들은 "떠 있는" 채로 남아 ESC 한 번을 먹는다.
     protected override void OnShow()
     {
+        OnShownChangedEvent?.Invoke(true);
+
         PlayerPilot pilot = PlayerPilot.Local;
         if (_storage != null && pilot != null && SceneFlow.IsInGarrison)
             _storage.Open(BaseState.Current.Storage, pilot.Profile.Storage);
@@ -141,6 +146,7 @@ public class PanelInventory : UIPanelBase
 
     protected override void OnHide()
     {
+        OnShownChangedEvent?.Invoke(false);
         PopupItemContext.HideIfOpen();
         PopupItemSplit.HideIfOpen();
 

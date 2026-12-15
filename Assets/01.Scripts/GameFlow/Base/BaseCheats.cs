@@ -84,6 +84,37 @@ internal static class BaseCheats
         BaseState.Current.SettleBelts();
     }
 
+    [Cheat(Category, "스냅샷 저장", Order = 2, Tooltip = "기지 + 개인 창고·격납고를 슬롯(1~3)에. persistentDataPath/DevSaves")]
+    private static void SaveSnapshot(int slot = 1)
+    {
+        if (!SceneFlow.IsInGarrison) { Debug.LogWarning("[Cheat] 주둔지에서만."); return; }
+
+        BaseState.Current.SettleAllMiners();
+        BaseState.Current.SettleBelts();
+        PlayerPilot pilot = PlayerPilot.Local;
+
+        // 씬에 서 있는 기체(탄 것 포함)는 떠날 때에야 격납고에 적힌다 — 여기서 같이 담는다.
+        System.Collections.Generic.List<MechaRecord> parked = new();
+        foreach (Player mecha in Object.FindObjectsByType<Player>(FindObjectsSortMode.None))
+            if (mecha != null && !mecha.IsDead) parked.Add(MechaRecord.Capture(mecha));
+
+        BaseState.Current.Capture(pilot != null ? pilot.Profile : null, parked).Write(slot);
+        Toast.Show($"스냅샷 {slot} 저장");
+        Debug.Log($"[Cheat] 스냅샷 저장: {BaseSnapshot.PathOf(slot)}");
+    }
+
+    [Cheat(Category, "스냅샷 불러오기", Order = 3, Tooltip = "저장한 순간 그대로 이어진다(그 사이 시간은 흐르지 않은 것). 주둔지를 다시 연다")]
+    private static void LoadSnapshot(int slot = 1)
+    {
+        if (!SceneFlow.IsInGarrison) { Debug.LogWarning("[Cheat] 주둔지에서만."); return; }
+
+        BaseSnapshot snapshot = BaseSnapshot.Read(slot);
+        if (snapshot == null) { Toast.Warn($"스냅샷 {slot} 없음"); return; }
+
+        PlayerPilot pilot = PlayerPilot.Local;
+        SceneFlow.ReloadGarrison(() => BaseState.Restore(snapshot, pilot != null ? pilot.Profile : null));
+    }
+
     [Cheat(Category, "드론 수", Order = 1, Tooltip = "덮어쓴다. -1 = 코어 레벨대로")]
     private static void SetDrones(int count = -1) => BaseState.Current.SetDroneCount(count);
 

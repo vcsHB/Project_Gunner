@@ -17,7 +17,7 @@ using UnityEngine;
 /// 짓는 중(레벨 0)에는 열리지 않는다. 동시 제작 수 = 레벨.
 /// </summary>
 [RequireComponent(typeof(Building))]
-public class Fabricator : MonoBehaviour, IInteractable
+public class Fabricator : MonoBehaviour, IInteractable, IBeltSource
 {
     /// <summary>창을 열어 달라.</summary>
     public static event Action<Fabricator> OnOpenRequestedEvent;

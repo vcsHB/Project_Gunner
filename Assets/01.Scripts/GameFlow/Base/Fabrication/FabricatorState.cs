@@ -236,6 +236,17 @@ public sealed class FabricatorState
         if (_timers.Remove(job, out TimerHandle handle)) WorldClock.Cancel(handle);
     }
 
+    /// <summary>[스냅샷] 다음 순번.</summary>
+    internal long NextOrder { get => _nextOrder; set => _nextOrder = value; }
+
+    /// <summary>[스냅샷] 반복 상태를 그대로(알림 없이).</summary>
+    internal void RestoreRepeat(int recipeId, int ownerId, bool stalled)
+    {
+        RepeatRecipeId = recipeId;
+        RepeatOwnerId = ownerId;
+        RepeatStalled = stalled;
+    }
+
     internal void CancelAllTimers()
     {
         foreach (TimerHandle handle in _timers.Values) WorldClock.Cancel(handle);

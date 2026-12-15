@@ -80,7 +80,7 @@ public class BaseBuilder : MonoBehaviour
             for (int r = 0; r < State.Buildings.Count && record == null; r++)
                 if (State.Buildings[r].dataId == entry.data.Id && State.Buildings[r].ownerId == owner) record = State.Buildings[r];
 
-            record ??= State.AddBuilt(entry.data.Id, Grid.FootprintAt(entry.at.position, entry.data.Size), 1, MaxHealthOf(entry.data, 1), owner, DronesOf(entry.data, 1));
+            record ??= State.AddBuilt(entry.data.Id, Grid.FootprintAt(entry.at.position, entry.data.Size), 1, MaxHealthOf(entry.data, 1), owner, DronesOf(entry.data, 1), entry.data.Size);
             record.drones = DronesOf(entry.data, record.level); // 밸런스 조정이 이미 선 건물에도 닿게
             Spawn(record);
         }
@@ -108,7 +108,7 @@ public class BaseBuilder : MonoBehaviour
     // 드론 수는 치트·업그레이드로 바뀐다 — 이벤트가 따로 없어 수만 본다.
     private void Update()
     {
-        if (_dronePrefab != null && _drones.Count != State.DroneCount) SyncDrones(snap: false);
+        if (_dronePrefab != null && _drones.Count != State.Drones.Count) SyncDrones(snap: false);
     }
 
     /// <summary>이 기기 플레이어의 번호. 조종권이 아직 없으면(씬의 Awake 순서) 1인 플레이 번호.</summary>
@@ -214,7 +214,7 @@ public class BaseBuilder : MonoBehaviour
             Vector2Int cell = origin + new Vector2Int(dx, dy);
             if (!Grid.CanPlace(cell, data.Size, BuildGrid.Empty, data.OverReserved)) continue;
 
-            BuildingRecord record = State.AddBuilt(data.Id, cell, level, MaxHealthOf(data, level), owner, DronesOf(data, level));
+            BuildingRecord record = State.AddBuilt(data.Id, cell, level, MaxHealthOf(data, level), owner, DronesOf(data, level), data.Size);
             PrepareState(data, record);
             Spawn(record);
             return true;
@@ -299,7 +299,7 @@ public class BaseBuilder : MonoBehaviour
         Pay(payer, first);
 
         // 칸은 계획 이벤트에서 Spawn이 채운다. 프리팹이 없어 Spawn이 건너뛰어도 자리는 잡히게 한 번 더.
-        BuildingRecord record = State.PlanBuild(data.Id, cell, WorldClock.SecondsToMs(first.buildSeconds), first.maxHealth, data.Rotatable ? dir : 0, first.drones);
+        BuildingRecord record = State.PlanBuild(data.Id, cell, WorldClock.SecondsToMs(first.buildSeconds), first.maxHealth, data.Rotatable ? dir : 0, first.drones, data.Size);
         Grid.Fill(cell, data.Size, record.id);
         PrepareState(data, record);
 
@@ -394,6 +394,8 @@ public class BaseBuilder : MonoBehaviour
             return;
         }
 
+        record.size = data.Size;
+
         // 불러온 기지 — 격자에 다시 적는다(계획할 때는 이미 적었다).
         if (Grid != null && Grid[record.cell] != record.id) Grid.Fill(record.cell, data.Size, record.id);
 
@@ -420,26 +422,25 @@ public class BaseBuilder : MonoBehaviour
 
         if (_spawned.Remove(record.id, out Building building) && building != null)
         {
-            ReleaseDronesOf(building);
             Destroy(building.gameObject);
         }
 
         SyncDrones(snap: false);
     }
 
-    /// <summary>하는 중인 공사 하나에 드론 하나. 맡은 게 끝난 드론은 놓아주고, 빈 드론에 새 공사를 준다.</summary>
+    /// <summary>상태의 드론(<see cref="BaseState.Drones"/>)마다 그림 하나. 그림은 상태를 따라 그린다(2026-12-16).</summary>
     private void SyncDrones(bool snap)
     {
         if (_dronePrefab == null) return;
 
-        int want = State.DroneCount;
+        int want = State.Drones.Count;
         Transform dock = _droneDock != null ? _droneDock : transform;
 
         while (_drones.Count < want)
         {
             ConstructionDrone drone = Instantiate(_dronePrefab, dock.position, Quaternion.identity, _root != null ? _root : transform);
             drone.name = $"ConstructionDrone_{_drones.Count}";
-            drone.Setup(dock, _drones.Count * 2.399f); // 황금각 — 서로 겹치지 않게
+            drone.Setup(this, _drones.Count, _drones.Count * 2.399f); // 황금각 — 서로 겹치지 않게
             _drones.Add(drone);
         }
 
@@ -450,46 +451,14 @@ public class BaseBuilder : MonoBehaviour
             if (last != null) Destroy(last.gameObject);
         }
 
-        // 끝났거나 사라진 공사에서 놓아준다.
-        for (int i = 0; i < _drones.Count; i++)
-        {
-            Building target = _drones[i].Target;
-            if (target != null && !target.IsWorking) _drones[i].Release();
-        }
-
-        // 아직 드론이 없는 공사에 빈 드론을.
-        foreach (Building building in _spawned.Values)
-        {
-            if (!building.IsWorking || HasDrone(building)) continue;
-
-            ConstructionDrone free = FreeDrone();
-            if (free == null) break;
-
-            free.Assign(building, snap);
-        }
+        if (snap)
+            for (int i = 0; i < _drones.Count; i++) _drones[i].Snap();
     }
 
-    private bool HasDrone(Building building)
-    {
-        for (int i = 0; i < _drones.Count; i++)
-            if (_drones[i].Target == building) return true;
+    /// <summary>반 칸 단위 정수 → 월드.</summary>
+    public Vector3 HalfCellToWorld(int x, int y) => Grid != null ? (Vector3)(Grid.Origin + new Vector2(x, y) * (Grid.CellSize * 0.5f)) : transform.position;
 
-        return false;
-    }
-
-    private ConstructionDrone FreeDrone()
-    {
-        for (int i = 0; i < _drones.Count; i++)
-            if (!_drones[i].IsBusy) return _drones[i];
-
-        return null;
-    }
-
-    private void ReleaseDronesOf(Building building)
-    {
-        for (int i = 0; i < _drones.Count; i++)
-            if (_drones[i].Target == building) _drones[i].Release();
-    }
+    public Building FindSpawned(int id) => _spawned.TryGetValue(id, out Building b) ? b : null;
 
     #endregion
 }

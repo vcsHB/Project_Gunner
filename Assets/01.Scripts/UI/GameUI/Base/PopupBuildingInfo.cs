@@ -186,7 +186,10 @@ public class PopupBuildingInfo : UIPanelBase
 
     private void AppendJob()
     {
-        if (_record.IsWorking)
+        if (_record.IsDroneFlying)
+            _sb.Append(JobName(_record.job)).Append(" — ").Append(Localization.Get("ui.build.droneFlying", "드론 이동 중")).Append(' ')
+               .Append(PanelBuild.FormatSeconds(WorldClock.RemainingSeconds(_record.jobStartMs)));
+        else if (_record.IsWorking)
             _sb.Append(JobName(_record.job)).Append("  ").Append((_record.Progress * 100f).ToString("0")).Append("%  · ")
                .Append(PanelBuild.FormatSeconds(WorldClock.RemainingSeconds(_record.jobEndMs))).Append(' ').Append(Localization.Get("ui.build.left", "남음"));
         else if (_record.IsWaiting)

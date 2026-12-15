@@ -130,6 +130,14 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 
 목록에서 고르면 카메라가 그 기체로 미끄러져 간다(`CameraFollowEffector.CenterBuildView`).
 
+## 주둔지 HUD·지도 (2026-12-16)
+- `GarrisonUILoader.Start`(주둔지) → `SpawnHud("HudBaseResources"|"HudMinimap")` — `Resources/UI/Base/`, 창 아님, 맨 뒤 형제. `GarrisonUILoader.Current`
+- `HudBaseResources` — 위 가운데. `_items` 10개(광석 6 | 가공재 4, `_groupBreakAfter` 6), 기지 창고 0.25초마다. 0 흐림(textDim·아이콘 α), 바뀌면 accent 0.6초, `Short`(1.2k). 호버 이름 = 칸에 EventTrigger로 `_tooltip`
+- `HudMinimap` — 오른쪽 위. 격자 1칸=1px `Texture2D`(점 필터) ×4. 색: 바닥·예약·블록(`ResourceNode.Color`, 다 캠 흐림)·건물 분류색·코어 강조·미완성 반반. 건물·블록 이벤트 + 1초마다 다시 칠함. 클릭·M → `PanelBaseMap.Toggle`
+- `MapOverlay`(HudMinimap.cs) — 카메라 사각형(뷰포트 네 모서리 → 돌아간 사각형), 기체 점, 드론 점. toLocal = 칸 → 부모 왼쪽 아래 기준
+- `PanelBaseMap` — 가운데 1200×860, 틀·ESC. 휠 4~32px/칸(커서 고정), 끌기 이동, 클릭 = `CenterBuildView` + 닫기. 열 때 = min(맞춤, 문턱×0.75). **≥16px/칸 = 지도 카메라(main CopyFrom, 정북) → RenderTexture**(그때만 켬)
+- 인벤토리 열림 → `PanelInventory.OnShownChangedEvent` → `PanelBuild`가 그림·입력만 숨김(건설 모드 유지) + `UIPanelBase.HideSlot(Info|Work)` + 고르던 건물 해제
+
 ## 비용 칸 — `CostStrip` (2026-12-06)
 
 요구 자원 표기 규칙([CONVENTIONS](../CONVENTIONS.md#요구-자원은-비용-칸으로-2026-12-06)). 보유 수는 지갑(`CostWallet` — 아이템마다 기지/개인 창고)으로 센다. 칸 견본 하나를 늘려 쓰고(남는 것은 끔), 칸 너비 = 아이콘 + 글 길이. 쓰는 곳: 건설 창 줄 · 제작 창 제작법 줄(대기열·출고함 줄은 비움) · 건물 창 다음 레벨 · 상호작용 안내(`PartInteractPrompt._cost`, 0.25초마다 다시 셈).

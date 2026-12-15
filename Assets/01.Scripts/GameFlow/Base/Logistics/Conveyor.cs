@@ -17,3 +17,6 @@ public class Conveyor : MonoBehaviour
     public long MsPerTile => WorldClock.SecondsToMs(_secondsPerTile);
     public long PeriodMs => WorldClock.SecondsToMs(_secondsPerItem);
 }
+
+/// <summary>출고함을 가진 건물(벨트 출발점) 표시. 옆에 벨트 칸이 닿으면 줄이 시작된다(2026-12-16). 채굴기·제작소·가공소.</summary>
+public interface IBeltSource { }

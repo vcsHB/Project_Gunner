@@ -127,6 +127,31 @@ public class MechaRecord
         for (int i = 0; i < _safeSlot.Count; i++) AddId(_safeSlot[i], into);
     }
 
+    /// <summary>[스냅샷] 값만 담는다.</summary>
+    public MechaSnapshot ToSnapshot()
+    {
+        MechaSnapshot s = new() { position = Position };
+        foreach (KeyValuePair<EquipSlotType, ItemStack> kv in _equipped)
+        {
+            s.slots.Add((int)kv.Key);
+            s.equipped.Add(kv.Value);
+        }
+
+        s.cargo.AddRange(_cargo);
+        s.safe.AddRange(_safeSlot);
+        return s;
+    }
+
+    /// <summary>[스냅샷] 되살린다. <paramref name="remap"/> = 개체 번호 바꿔 끼우기.</summary>
+    public static MechaRecord FromSnapshot(MechaSnapshot s, System.Func<ItemStack, ItemStack> remap)
+    {
+        MechaRecord record = new() { Position = s.position };
+        for (int i = 0; i < s.slots.Count && i < s.equipped.Count; i++) record._equipped[(EquipSlotType)s.slots[i]] = remap(s.equipped[i]);
+        for (int i = 0; i < s.cargo.Count; i++) record._cargo.Add(remap(s.cargo[i]));
+        for (int i = 0; i < s.safe.Count; i++) record._safeSlot.Add(remap(s.safe[i]));
+        return record;
+    }
+
     private static void CopyNonEmpty(Inventory from, List<ItemStack> into)
     {
         if (from == null) return;

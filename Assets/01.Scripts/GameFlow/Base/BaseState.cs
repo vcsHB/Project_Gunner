@@ -26,7 +26,7 @@ using UnityEngine;
 /// 지금은 프로세스에 하나(<see cref="Current"/>). 멀티에서는 호스트가 들고 손님은 받아 본다 — 플레이어별 상태가 아니라 정적이어도 된다(RULES).
 /// 저장은 M7 — 모양은 그대로 저장할 수 있게 둔다(값과 시각만).
 /// </summary>
-public sealed class BaseState
+public sealed partial class BaseState
 {
     /// <summary>드론을 주는 건물이 하나도 없을 때의 드론 수. 보통은 커맨더 코어 레벨이 정한다(<see cref="BuildingRecord.drones"/>, 2026-12-16).</summary>
     public const int StartDroneCount = 2;
@@ -480,10 +480,20 @@ public sealed class BaseState
                 if (prev.sourceId != line.sourceId || prev.tileIds.Count == 0 || line.tileIds.Count == 0 || prev.tileIds[0] != line.tileIds[0]) continue;
 
                 line.nextPullMs = prev.nextPullMs;
+                long now = WorldClock.NowMs;
                 for (int c = 0; c < prev.cargo.Count; c++)
                 {
                     BeltCargo cargo = prev.cargo[c];
+
+                    // 막혀 서 있던 것 — 선 자리(칸)에서 다시 출발한 것으로 시각을 고친다(한꺼번에 쏟아지지 않게).
+                    if (prev.IsDeadEnd && prev.msPerTile > 0 && line.msPerTile > 0)
+                    {
+                        double moved = Math.Min((double)(now - cargo.departMs) / prev.msPerTile, prev.tileIds.Count - c - 0.5);
+                        cargo.departMs = now - (long)Math.Round(Math.Max(0.0, moved) * line.msPerTile);
+                    }
+
                     cargo.arriveMs = cargo.departMs + line.TransitMs;
+                    if (line.IsDeadEnd && c >= line.tileIds.Count) { ReturnOne(line.sourceId, cargo.stack); continue; }
                     line.cargo.Add(cargo);
                 }
 
@@ -525,13 +535,15 @@ public sealed class BaseState
         OutputBin bin = FindOutput(line.sourceId);
         long period = Math.Max(1L, line.periodMs);
 
-        while (line.nextPullMs <= now && bin != null && bin.TakeOne(out ItemStack stack))
+        while (line.nextPullMs <= now && (!line.IsDeadEnd || line.cargo.Count < line.tileIds.Count) && bin != null && bin.TakeOne(out ItemStack stack))
         {
             line.cargo.Add(new BeltCargo { stack = stack, departMs = line.nextPullMs, arriveMs = line.nextPullMs + line.TransitMs });
             line.nextPullMs += period;
         }
 
-        if (bin == null || bin.IsEmpty) line.nextPullMs = Math.Max(line.nextPullMs, now);
+        if (bin == null || bin.IsEmpty || (line.IsDeadEnd && line.cargo.Count >= line.tileIds.Count)) line.nextPullMs = Math.Max(line.nextPullMs, now);
+
+        if (line.IsDeadEnd) return; // 닿을 곳이 없다 — 쌓여 있는다
 
         for (int c = 0; c < line.cargo.Count; c++)
         {
@@ -544,7 +556,7 @@ public sealed class BaseState
 
     private bool IsBeltActive(BeltLine line, BuildingRecord sink)
     {
-        if (sink == null || !sink.IsOperational) return false;
+        if (!line.IsDeadEnd && (sink == null || !sink.IsOperational)) return false;
 
         BuildingRecord source = Find(line.sourceId);
         if (source == null || !source.IsOperational) return false;
@@ -556,6 +568,12 @@ public sealed class BaseState
         }
 
         return true;
+    }
+
+    private void ReturnOne(int sourceId, ItemStack stack)
+    {
+        if (Find(sourceId) != null) GetOutput(sourceId).Add(stack);
+        else Debug.LogWarning($"[BaseState] 벨트에 실린 것이 갈 곳이 없어 사라졌다: {stack.itemId} ×{stack.count}");
     }
 
     private void ReturnCargo(BeltLine line)
@@ -621,9 +639,9 @@ public sealed class BaseState
     #region 계획
 
     /// <summary>처음부터 서 있는 건물(조립기·커맨더 코어 등)을 다 지은 채로 적는다. 공사 없음. 내구도는 가득. <paramref name="ownerId"/> = 주인(0 = 기지 것).</summary>
-    public BuildingRecord AddBuilt(int dataId, Vector2Int cell, int level, int maxHealth, int ownerId = 0, int drones = 0)
+    public BuildingRecord AddBuilt(int dataId, Vector2Int cell, int level, int maxHealth, int ownerId = 0, int drones = 0, int size = 1)
     {
-        BuildingRecord record = new() { id = _nextBuildingId++, dataId = dataId, ownerId = ownerId, cell = cell, level = Mathf.Max(1, level), maxHealth = maxHealth, health = maxHealth, drones = drones };
+        BuildingRecord record = new() { id = _nextBuildingId++, dataId = dataId, ownerId = ownerId, cell = cell, size = Math.Max(1, size), level = Mathf.Max(1, level), maxHealth = maxHealth, health = maxHealth, drones = drones };
         Buildings.Add(record);
         Dispatch(WorldClock.NowMs);
         return record;
@@ -646,9 +664,9 @@ public sealed class BaseState
     }
 
     /// <summary>새 건물의 짓기 계획. 값 확인·지불·격자는 부르는 쪽(<see cref="BaseBuilder"/>).</summary>
-    public BuildingRecord PlanBuild(int dataId, Vector2Int cell, long durationMs, int maxHealth, int dir = 0, int drones = 0)
+    public BuildingRecord PlanBuild(int dataId, Vector2Int cell, long durationMs, int maxHealth, int dir = 0, int drones = 0, int size = 1)
     {
-        BuildingRecord record = new() { id = _nextBuildingId++, dataId = dataId, cell = cell, dir = dir & 3 };
+        BuildingRecord record = new() { id = _nextBuildingId++, dataId = dataId, cell = cell, dir = dir & 3, size = Math.Max(1, size) };
         Buildings.Add(record);
 
         Plan(record, BuildJobType.Build, durationMs, maxHealth, drones);
@@ -681,6 +699,7 @@ public sealed class BaseState
 
         BuildJobType job = record.job;
         CancelTimer(record.id);
+        FreeDrone(record, cancelled: true, WorldClock.NowMs);
         ClearJob(record);
 
         // 헐기 계획 동안 멈춰 있던 채굴기 — 지금부터 다시 센다(멈춘 동안 몫은 없다).
@@ -699,24 +718,104 @@ public sealed class BaseState
 
     #region 드론
 
-    /// <summary>빈 드론에 기다리는 공사를 맡긴다. <paramref name="startMs"/>는 드론이 빈 시각 — 끝난 공사의 끝 시각이 다음 공사의 시작이다.</summary>
-    private void Dispatch(long startMs)
-    {
-        int free = DroneCount - WorkingCount;
+    /// <summary>드론 비행 속도 — 초당 반 칸 수(= 8칸/초, 임시).</summary>
+    public const int DroneHalfCellsPerSecond = 16;
 
-        while (free > 0)
+    /// <summary>건설 드론(2026-12-16) — 드론마다 위치·비는 시각. 공사 시간은 <b>도착부터</b> 흐른다.</summary>
+    public List<DroneState> Drones { get; } = new();
+
+    /// <summary>새 드론이 나오는 자리 = 드론을 주는 건물(커맨더 코어)의 가운데. 없으면 첫 건물, 그것도 없으면 false.</summary>
+    private bool TryDroneHome(out Vector2Int home)
+    {
+        for (int i = 0; i < Buildings.Count; i++)
+            if (Buildings[i].drones > 0) { home = Buildings[i].CenterHalf; return true; }
+
+        home = Buildings.Count > 0 ? Buildings[0].CenterHalf : Vector2Int.zero;
+        return false;
+    }
+
+    /// <summary>드론 수를 맞춘다. 는 드론은 <paramref name="atMs"/>에 집에서 나온다. 줄 때는 쉬는 드론만 끝에서 뺀다.</summary>
+    private void EnsureDrones(long atMs)
+    {
+        int want = DroneCount;
+
+        // 집(코어)이 아직 적히지 않았다(시작 구성이 건물을 하나씩 적는 중) — 그 전에는 만들지 않는다.
+        if (!TryDroneHome(out Vector2Int home) && Drones.Count == 0 && _droneOverride < 0) return;
+
+        while (Drones.Count < want)
+            Drones.Add(new DroneState { x = home.x, y = home.y, fromX = home.x, fromY = home.y, freeMs = atMs });
+
+        while (Drones.Count > want && !Drones[^1].IsBusy) Drones.RemoveAt(Drones.Count - 1);
+    }
+
+    public static long DroneTravelMs(int fromX, int fromY, int toX, int toY)
+    {
+        long dx = toX - fromX, dy = toY - fromY;
+        return (long)Math.Round(Math.Sqrt(dx * dx + dy * dy) * 1000.0 / DroneHalfCellsPerSecond);
+    }
+
+    /// <summary>그 건물을 맡은 드론. 없으면 null.</summary>
+    public DroneState DroneOf(int buildingId)
+    {
+        for (int i = 0; i < Drones.Count; i++)
+            if (Drones[i].jobId == buildingId) return Drones[i];
+        return null;
+    }
+
+    /// <summary>
+    /// 쉬는 드론에 기다리는 공사를 계획 순서대로 맡긴다 — 가장 먼저 빈 드론부터.
+    /// 떠남 = max(드론이 빈 시각, 계획한 시각), 도착 = 떠남 + 거리 ÷ 속도, 끝 = 도착 + 공사 시간. 꺼진 동안도 같은 식.
+    /// </summary>
+    private void Dispatch(long atMs)
+    {
+        EnsureDrones(atMs);
+        int limit = Math.Min(DroneCount, Drones.Count);
+
+        for (int guard = 0; guard < 10000; guard++)
         {
             BuildingRecord next = NextWaiting();
             if (next == null) return;
 
-            // 드론이 빈 시각과 계획한 시각 중 늦은 쪽 — 계획하기 전으로 거슬러 시작하지 않는다.
-            next.jobStartMs = Math.Max(startMs, next.jobPlannedMs);
-            next.jobEndMs = next.jobStartMs + next.jobMs;
-            free--;
+            DroneState drone = null;
+            for (int i = 0; i < limit; i++)
+                if (!Drones[i].IsBusy && (drone == null || Drones[i].freeMs < drone.freeMs)) drone = Drones[i];
+            if (drone == null) return;
+
+            Vector2Int to = next.CenterHalf;
+            long depart = Math.Max(drone.freeMs, next.jobPlannedMs);
+            long arrive = depart + DroneTravelMs(drone.x, drone.y, to.x, to.y);
+
+            drone.fromX = drone.x;
+            drone.fromY = drone.y;
+            drone.x = to.x;
+            drone.y = to.y;
+            drone.departMs = depart;
+            drone.arriveMs = arrive;
+            drone.jobId = next.id;
+
+            next.jobDepartMs = depart;
+            next.jobStartMs = arrive;
+            next.jobEndMs = arrive + next.jobMs;
 
             OnBuildingChangedEvent?.Invoke(next);
             Arm(next);
         }
+    }
+
+    /// <summary>그 공사를 맡은 드론을 놓아준다. 날아가던 중에 취소되면 떠난 자리에 남은 것으로 친다.</summary>
+    private void FreeDrone(BuildingRecord record, bool cancelled, long atMs)
+    {
+        DroneState drone = DroneOf(record.id);
+        if (drone == null) return;
+
+        if (cancelled && atMs < drone.arriveMs)
+        {
+            drone.x = drone.fromX;
+            drone.y = drone.fromY;
+        }
+
+        drone.jobId = 0;
+        drone.freeMs = atMs;
     }
 
     private BuildingRecord NextWaiting()
@@ -801,6 +900,7 @@ public sealed class BaseState
         BuildJobType job = record.job;
         int jobMaxHealth = record.jobMaxHealth; // ClearJob이 지우기 전에 받아 둔다.
         int jobDrones = record.jobDrones;
+        FreeDrone(record, cancelled: false, freedAt);
 
         // 채굴기 — 레벨이 바뀌기 전에 끝난 시각까지 이전 레벨로 거둔다.
         Miners.TryGetValue(record.id, out MinerState miner);
@@ -854,6 +954,7 @@ public sealed class BaseState
         record.jobOrder = 0;
         record.jobMaxHealth = 0;
         record.jobDrones = 0;
+        record.jobDepartMs = 0;
         record.jobPlannedMs = 0;
     }
 
@@ -862,6 +963,7 @@ public sealed class BaseState
         if (!Buildings.Remove(record)) return;
 
         CancelTimer(record.id);
+        FreeDrone(record, cancelled: true, WorldClock.NowMs);
 
         // 헐기 계획은 제작소가 비어 있어야 걸린다(BaseBuilder). 짓기 계획 취소는 레벨 0이라 제작이 없다 — 여기서는 타이머만 거둔다.
         if (Fabricators.TryGetValue(record.id, out FabricatorState fab))

@@ -39,6 +39,9 @@ public class ResourceNode : MonoBehaviour
     private Vector3 _visualHome;
 
     public MaterialDataSO Ore => _ore;
+
+    /// <summary>블록 색(생성기가 정한 광석 색). 지도가 쓴다.</summary>
+    public Color Color { get; private set; } = Color.white;
     public int Remaining { get; private set; }
     public int Total { get; private set; }
     public bool IsDepleted => Remaining <= 0;
@@ -80,6 +83,7 @@ public class ResourceNode : MonoBehaviour
         Total = Mathf.Max(1, total);
         Remaining = Mathf.Clamp(remaining, 0, Total);
 
+        Color = color;
         if (_renderer != null) _renderer.color = color;
 
         if (IsDepleted) ApplyDepleted();

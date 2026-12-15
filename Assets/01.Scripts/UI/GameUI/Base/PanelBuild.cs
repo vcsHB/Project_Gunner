@@ -58,10 +58,12 @@ public class PanelBuild : UIPanelBase
         _controller.OnModeChangedEvent += HandleModeChanged;
         _controller.OnSelectionChangedEvent += HandleSelectionChanged;
         _controller.OnMessageEvent += HandleMessage;
+        PanelInventory.OnShownChangedEvent += HandleInventory;
     }
 
     private void OnDestroy()
     {
+        PanelInventory.OnShownChangedEvent -= HandleInventory;
         if (_controller == null) return;
 
         _controller.OnModeChangedEvent -= HandleModeChanged;
@@ -77,10 +79,38 @@ public class PanelBuild : UIPanelBase
 
     private void HandleSelectionChanged(BuildingDataSO _) => Render();
 
+    // 인벤토리가 열리면 비킨다(2026-12-16) — 건설 모드는 켠 채로 그림·입력만. 정보·작업 창도 닫고 고르던 건물은 거둔다.
+    private bool _hiddenByInventory;
+
+    private void HandleInventory(bool open)
+    {
+        _hiddenByInventory = open;
+        if (open)
+        {
+            HideSlot(UIWindowSlot.Info);
+            HideSlot(UIWindowSlot.Work);
+            if (_controller != null && _controller.Selected != null) _controller.Select(null);
+        }
+
+        ApplyInventoryHide();
+    }
+
+    private void ApplyInventoryHide()
+    {
+        if (canvasGroup == null || !IsShown) return;
+        canvasGroup.alpha = _hiddenByInventory ? 0f : 1f;
+        canvasGroup.blocksRaycasts = !_hiddenByInventory;
+        canvasGroup.interactable = !_hiddenByInventory;
+    }
+
     // 까닭은 토스트가 띄운다(컨트롤러가 직접). 여기는 듣기만 남겨 둔다.
     private void HandleMessage(string message) { }
 
-    protected override void OnShow() => Render();
+    protected override void OnShow()
+    {
+        Render();
+        ApplyInventoryHide();
+    }
 
     // ESC로 닫혔다 — 건설 모드도 끈다.
     protected override void OnHide()

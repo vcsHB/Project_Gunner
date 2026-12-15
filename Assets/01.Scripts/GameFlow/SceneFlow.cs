@@ -40,6 +40,18 @@ public static class SceneFlow
     /// <summary>주둔지로. <paramref name="withMecha"/>가 false면 기체를 잃은 채로 돌아온다(조립기에서 새로 만든다).</summary>
     public static void ReturnToGarrison(bool withMecha) => Go(GarrisonScene, withMecha);
 
+    /// <summary>[개발] 주둔지를 다시 연다. 기체를 세워 둔 뒤(격납고에 적힌 뒤) <paramref name="beforeLoad"/>를 부르고 연다 — 스냅샷 불러오기가 격납고를 덮어쓸 자리.</summary>
+    public static void ReloadGarrison(System.Action beforeLoad)
+    {
+        if (IsLoading) return;
+
+        LeaveAll(carryMecha: false, endsRun: false, startsRun: false);
+        beforeLoad?.Invoke();
+
+        IsLoading = true;
+        SceneManager.LoadScene(GarrisonScene);
+    }
+
     private static void Go(string scene, bool carryMecha)
     {
         if (IsLoading) return;

@@ -36,6 +36,9 @@ public sealed class BuildingRecord
     /// <summary>방향(돌릴 수 있는 건물 — 벨트, 2026-12-08). 0 = 위(+Y), 1 = 오른쪽, 2 = 아래, 3 = 왼쪽. 격자 축 기준.</summary>
     public int dir;
 
+    /// <summary>한 변 칸 수(<see cref="BuildingDataSO.Size"/>). 드론 비행 거리를 상태만으로 재려고 적어 둔다(2026-12-16).</summary>
+    public int size = 1;
+
     /// <summary>다 지은 레벨. 0 = 아직 처음 짓기 전(계획·공사 중).</summary>
     public int level;
 
@@ -60,7 +63,10 @@ public sealed class BuildingRecord
     /// <summary>공사에 드는 실제 시간(밀리초). 계획할 때 정한다.</summary>
     public long jobMs;
 
-    /// <summary>드론이 시작·끝낼 시각(UTC 밀리초, <see cref="WorldClock"/>). 기다리는 중이면 0.</summary>
+    /// <summary>드론이 떠난 시각(UTC 밀리초). 기다리는 중이면 0.</summary>
+    public long jobDepartMs;
+
+    /// <summary>드론이 <b>도착해</b> 공사를 시작·끝낼 시각(UTC 밀리초, <see cref="WorldClock"/>). 기다리는 중이면 0. 떠난 뒤 도착 전 = 날아가는 중.</summary>
     public long jobStartMs;
     public long jobEndMs;
 
@@ -73,6 +79,12 @@ public sealed class BuildingRecord
     public bool HasJob => job != BuildJobType.None;
     public bool IsWorking => HasJob && jobEndMs > 0;
     public bool IsWaiting => HasJob && jobEndMs <= 0;
+
+    /// <summary>드론이 맡았지만 아직 날아오는 중.</summary>
+    public bool IsDroneFlying => IsWorking && WorldClock.NowMs < jobStartMs;
+
+    /// <summary>가운데(반 칸 단위 정수). 칸 (x, y)·크기 s → (2x + s, 2y + s).</summary>
+    public Vector2Int CenterHalf => new(cell.x * 2 + size, cell.y * 2 + size);
     public bool IsOperational => level > 0;
 
     public float Progress => IsWorking ? WorldClock.Progress(jobStartMs, jobEndMs) : 0f;
@@ -95,4 +107,23 @@ public sealed class BuildingRecord
         if (step == Vector2Int.left) return 3;
         return -1;
     }
+}
+
+/// <summary>
+/// 건설 드론 하나(2026-12-16) — 값과 시각만. 위치는 반 칸 단위 정수(<see cref="BuildingRecord.CenterHalf"/>).
+/// 맡으면 from = 지금 자리, (x, y) = 목적지. 공사가 끝나면 그 자리에 남는다. 날아가다 취소되면 from으로 되돌린다.
+/// </summary>
+[System.Serializable]
+public sealed class DroneState
+{
+    public int x, y;
+    public long freeMs;
+
+    /// <summary>맡은 건물 번호. 0 = 쉰다.</summary>
+    public int jobId;
+
+    public int fromX, fromY;
+    public long departMs, arriveMs;
+
+    public bool IsBusy => jobId != 0;
 }

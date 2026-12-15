@@ -126,7 +126,7 @@ public class ConveyorNetwork : MonoBehaviour
                 break;
             }
 
-            if (line.sinkId != 0) lines.Add(line);
+            lines.Add(line); // 코어에 닿지 않아도 줄 — 끝에 쌓인다(2026-12-16)
         }
 
         State.SetBeltLines(lines);
@@ -165,7 +165,7 @@ public class ConveyorNetwork : MonoBehaviour
     private bool IsSource(BuildingRecord record)
     {
         Building prefab = PrefabOf(record);
-        return prefab != null && (prefab.GetComponent<AutoMiner>() != null || prefab.GetComponent<Fabricator>() != null);
+        return prefab != null && prefab.GetComponent<IBeltSource>() != null;
     }
 
     private bool IsSink(BuildingRecord record)
@@ -198,6 +198,9 @@ public class ConveyorNetwork : MonoBehaviour
             {
                 BeltCargo cargo = line.cargo[c];
                 float t = Mathf.Clamp01((float)(now - cargo.departMs) / Mathf.Max(1f, cargo.arriveMs - cargo.departMs));
+
+                // 막힌 줄 — 앞(먼저 실은 것)부터 끝 칸, 그 뒤 칸 … 가운데에 멈춰 선다.
+                if (line.IsDeadEnd) t = Mathf.Min(t, (line.tileIds.Count - c - 0.5f) / Mathf.Max(1, line.tileIds.Count));
                 if (!TryPointOn(grid, line, t, out Vector2 point)) continue;
 
                 SpriteRenderer r = Get(used++);

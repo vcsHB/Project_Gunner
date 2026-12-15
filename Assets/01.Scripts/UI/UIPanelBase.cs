@@ -208,6 +208,17 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
         }
     }
 
+    /// <summary>그 자리에 떠 있는 창을 닫는다.</summary>
+    public static void HideSlot(UIWindowSlot slot)
+    {
+        for (int i = s_slotted.Count - 1; i >= 0; i--)
+        {
+            if (i >= s_slotted.Count) continue;
+            UIPanelBase other = s_slotted[i];
+            if (other != null && other._windowSlot == slot && other.IsShown) other.Hide();
+        }
+    }
+
     /// <summary>ESC로 닫히는 창이 하나라도 떠 있는가.</summary>
     public static bool HasCancelable => s_cancelStack.Count > 0;
 

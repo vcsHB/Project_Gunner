@@ -37,7 +37,10 @@
 
 - 시간은 **상태가 잰다**(`WorldClock.Schedule`). 기지 씬이 없어도(필드에 있어도) 끝난다. 씬 쪽은 `OnBuildingChangedEvent`/`OnBuildingRemovedEvent`만 듣는다
 - **드론이 빈 그 시각에 다음 공사를 시작한다**(지금이 아니라, `Dispatch(끝난 공사의 끝 시각)`). 꺼져 있던 동안 여러 공사가 줄줄이 끝나도 시각만으로 정확히 따라잡는다. 다만 계획한 시각보다 먼저 시작하지는 않는다(`jobPlannedMs`)
-- `ConstructionDrone`은 **표현** — 정박지에서 떠돌다 맡은 건물 위를 돌며 빔(LineRenderer). 날아가는 시간이 공사 시간을 늘리지 않는다(꺼진 동안과 같은 규칙이어야 해서). 씬을 다시 열면 하는 중인 공사 자리에 바로 선다
+- **드론 비행 = 상태(2026-12-16)** — `BaseState.Drones`(`DroneState`: x·y 반 칸 정수, freeMs, jobId, from·depart·arrive). 맡기기 = 계획 순서대로 **가장 먼저 빈 드론**. depart = max(freeMs, plannedMs), arrive = depart + 거리 ÷ 16반칸/s(`DroneTravelMs`), **record.jobStartMs = arrive**(공사는 도착부터), end = arrive + jobMs. `record.jobDepartMs`, `IsDroneFlying`
+- 위치 = `record.CenterHalf`(2·cell + size, `record.size`는 계획·AddBuilt·Spawn에서 적음). 새 드론 = 코어(drones>0 건물) 가운데, 코어 적히기 전엔 안 만듦. 끝나면 그 자리. 취소·RemoveRecord 중 비행이면 from으로 되돌림(`FreeDrone`)
+- `ConstructionDrone` = 상태 그림 — Setup(builder, index). 비행 중 from→to 선형, 도착 후 `WorkPoint` 궤도+빔, 쉬면 제자리. 튐은 지수 추종(`_follow`). `BaseBuilder.SyncDrones` = 개수만 맞춤, `HalfCellToWorld`, `FindSpawned`
+- 건물 창: 비행 중 "드론 이동 중 n초"
 - 헐기는 끝나면 기록째 사라지고 칸이 빈다
 
 | 계획 (`BaseBuilder`) | 비용 | 취소(`CancelPlan`) |

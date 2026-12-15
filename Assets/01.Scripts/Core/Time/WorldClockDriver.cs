@@ -7,7 +7,19 @@ using UnityEngine;
 [DefaultExecutionOrder(-500)]
 internal sealed class WorldClockDriver : MonoBehaviour
 {
-    private void Update() => WorldClock.Tick();
+    private void Update()
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // [개발] F1 = 1분 감기(2026-12-16).
+        UnityEngine.InputSystem.Keyboard kb = UnityEngine.InputSystem.Keyboard.current;
+        if (kb != null && kb.f1Key.wasPressedThisFrame)
+        {
+            WorldClock.Skip(60_000);
+            Toast.Show("+1분");
+        }
+#endif
+        WorldClock.Tick();
+    }
 
     private void OnApplicationPause(bool paused)
     {
