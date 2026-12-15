@@ -15,12 +15,12 @@ MonoBehaviour:
   _id: 7
   _inputs:
   - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
-    count: 6
+    count: 12
   - item: {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
-    count: 4
+    count: 8
   - item: {fileID: 11400000, guid: d6a9f2bf14a7bcc4ba68454e0b4992db, type: 2}
     count: 2
   _output: {fileID: 11400000, guid: e38f35e9d5a8c9549925ca76862f2a9e, type: 2}
   _outputCount: 1
-  _seconds: 120
+  _seconds: 60
   _requiredLevel: 2

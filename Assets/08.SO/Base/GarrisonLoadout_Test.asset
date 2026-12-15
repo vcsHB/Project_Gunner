@@ -62,4 +62,4 @@ MonoBehaviour:
   - data: {fileID: 11400000, guid: da4d6e62776a68246af5ea6d264834f5, type: 2}
     level: 1
     position: {x: 6, y: -4}
-  _droneCount: 3
+  _droneCount: 0

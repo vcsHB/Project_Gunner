@@ -28,7 +28,7 @@ using UnityEngine;
 /// </summary>
 public sealed class BaseState
 {
-    /// <summary>처음 드론 수. 늘리는 방법(건물·업그레이드)은 나중에 — 임시값.</summary>
+    /// <summary>드론을 주는 건물이 하나도 없을 때의 드론 수. 보통은 커맨더 코어 레벨이 정한다(<see cref="BuildingRecord.drones"/>, 2026-12-16).</summary>
     public const int StartDroneCount = 2;
 
     /// <summary>건물이 바뀌었다 — 계획됨·공사 시작·레벨 오름·계획 취소.</summary>
@@ -90,14 +90,30 @@ public sealed class BaseState
     /// <b>기지 창고</b> — 공용(2026-12-14). 재료·탄약 같은 기지 물자(<see cref="ItemDataSO.IsBaseStock"/>)만. 장비는 개인 창고(<see cref="PlayerProfile.Storage"/>).
     /// 어디로 갈지는 <see cref="StorageRoute"/>가 정한다.
     /// </summary>
-    public Inventory Storage { get; } = new(StorageCapacity) { Filter = StorageRoute.BaseOnly };
+    public Inventory Storage { get; } = new(StorageCapacity) { Filter = StorageRoute.BaseOnly, StackScale = StorageStackScale };
+
+    /// <summary>기지 창고 한 칸 배율 — 재료 50 → 1000(2026-12-16). 채굴 10배·꺼진 동안 쌓기 때문.</summary>
+    public const int StorageStackScale = 20;
 
     /// <summary>캔 자원 블록(생성 순번 → 남은 개수). 캔 것만 적힌다. 다 캔 것은 0 — 잔해로 다시 선다.</summary>
     public Dictionary<int, int> Nodes { get; } = new();
 
     public List<BuildingRecord> Buildings { get; } = new();
 
-    public int DroneCount { get; private set; } = StartDroneCount;
+    /// <summary>건설 드론 수 = 다 지은 건물의 <see cref="BuildingRecord.drones"/> 합(커맨더 코어 레벨). 없으면 <see cref="StartDroneCount"/>. 치트가 덮어쓸 수 있다.</summary>
+    public int DroneCount
+    {
+        get
+        {
+            if (_droneOverride >= 0) return _droneOverride;
+
+            int sum = 0;
+            for (int i = 0; i < Buildings.Count; i++) sum += Buildings[i].drones;
+            return sum > 0 ? sum : StartDroneCount;
+        }
+    }
+
+    private int _droneOverride = -1;
 
     public long LastSeenMs { get; set; }
 
@@ -281,6 +297,52 @@ public sealed class BaseState
     private void CancelRepairTimer(int buildingId)
     {
         if (_repairTimers.Remove(buildingId, out TimerHandle handle)) WorldClock.Cancel(handle);
+    }
+
+    #endregion
+
+    #region 코어 기본 채굴
+
+    /// <summary>
+    /// 커맨더 코어의 바닥 보장(2026-12-16). 광석마다 한 개 시간·상한. 창고에 상한 이상 있으면 쌓지 않는다.
+    /// 타이머 없음 — 채굴기와 같이 마지막 시각만. 수치는 씬의 코어(<see cref="CommanderCore"/>)가 들어올 때 맞춘다.
+    /// </summary>
+    public List<CoreExtractState> CoreExtracts { get; } = new();
+
+    public void ConfigureCoreExtract(uint itemId, long periodMs, int cap)
+    {
+        for (int i = 0; i < CoreExtracts.Count; i++)
+        {
+            if (CoreExtracts[i].itemId != itemId) continue;
+            CoreExtracts[i].periodMs = Math.Max(1L, periodMs);
+            CoreExtracts[i].cap = Math.Max(0, cap);
+            return;
+        }
+
+        CoreExtracts.Add(new CoreExtractState { itemId = itemId, periodMs = Math.Max(1L, periodMs), cap = Math.Max(0, cap), lastMs = WorldClock.NowMs });
+    }
+
+    /// <summary>지금 시각까지 거둔다. 몇 번 불러도 같다. 상한·창고에 막힌 몫은 버린다(마지막 시각을 지금으로).</summary>
+    public void SettleCoreExtract()
+    {
+        long now = WorldClock.NowMs;
+
+        for (int i = 0; i < CoreExtracts.Count; i++)
+        {
+            CoreExtractState e = CoreExtracts[i];
+            if (now <= e.lastMs) continue;
+
+            long made = (now - e.lastMs) / e.periodMs;
+            if (made <= 0) continue;
+
+            int room = Math.Max(0, e.cap - Storage.CountOf(e.itemId));
+            int add = (int)Math.Min(made, room);
+            int left = add > 0 ? Storage.Add(e.itemId, add) : 0;
+
+            // 다 넣었으면 남은 시간 보존, 막혔으면(상한·창고) 쌓지 않는다.
+            if (made <= room && left == 0) e.lastMs += made * e.periodMs;
+            else e.lastMs = now;
+        }
     }
 
     #endregion
@@ -559,10 +621,11 @@ public sealed class BaseState
     #region 계획
 
     /// <summary>처음부터 서 있는 건물(조립기·커맨더 코어 등)을 다 지은 채로 적는다. 공사 없음. 내구도는 가득. <paramref name="ownerId"/> = 주인(0 = 기지 것).</summary>
-    public BuildingRecord AddBuilt(int dataId, Vector2Int cell, int level, int maxHealth, int ownerId = 0)
+    public BuildingRecord AddBuilt(int dataId, Vector2Int cell, int level, int maxHealth, int ownerId = 0, int drones = 0)
     {
-        BuildingRecord record = new() { id = _nextBuildingId++, dataId = dataId, ownerId = ownerId, cell = cell, level = Mathf.Max(1, level), maxHealth = maxHealth, health = maxHealth };
+        BuildingRecord record = new() { id = _nextBuildingId++, dataId = dataId, ownerId = ownerId, cell = cell, level = Mathf.Max(1, level), maxHealth = maxHealth, health = maxHealth, drones = drones };
         Buildings.Add(record);
+        Dispatch(WorldClock.NowMs);
         return record;
     }
 
@@ -583,22 +646,23 @@ public sealed class BaseState
     }
 
     /// <summary>새 건물의 짓기 계획. 값 확인·지불·격자는 부르는 쪽(<see cref="BaseBuilder"/>).</summary>
-    public BuildingRecord PlanBuild(int dataId, Vector2Int cell, long durationMs, int maxHealth, int dir = 0)
+    public BuildingRecord PlanBuild(int dataId, Vector2Int cell, long durationMs, int maxHealth, int dir = 0, int drones = 0)
     {
         BuildingRecord record = new() { id = _nextBuildingId++, dataId = dataId, cell = cell, dir = dir & 3 };
         Buildings.Add(record);
 
-        Plan(record, BuildJobType.Build, durationMs, maxHealth);
+        Plan(record, BuildJobType.Build, durationMs, maxHealth, drones);
         return record;
     }
 
     /// <summary>있는 건물에 공사를 건다(업그레이드·헐기). 이미 공사가 걸려 있으면 false. <paramref name="targetMaxHealth"/> = 끝나면 될 최대 내구도(0이면 그대로).</summary>
-    public bool Plan(BuildingRecord record, BuildJobType job, long durationMs, int targetMaxHealth = 0)
+    public bool Plan(BuildingRecord record, BuildJobType job, long durationMs, int targetMaxHealth = 0, int targetDrones = 0)
     {
         if (record == null || job == BuildJobType.None || record.HasJob) return false;
 
         record.job = job;
         record.jobMaxHealth = Math.Max(0, targetMaxHealth);
+        record.jobDrones = Math.Max(0, targetDrones);
         record.jobMs = Math.Max(0L, durationMs);
         record.jobStartMs = 0;
         record.jobEndMs = 0;
@@ -682,10 +746,10 @@ public sealed class BaseState
             ArmRepair(job);
     }
 
-    /// <summary>[치트] 드론 수를 바꾼다.</summary>
+    /// <summary>[치트·시작 구성] 드론 수를 덮어쓴다. 음수면 덮어쓰기를 풀고 건물(코어 레벨)대로.</summary>
     public void SetDroneCount(int count)
     {
-        DroneCount = Mathf.Max(0, count);
+        _droneOverride = count < 0 ? -1 : count;
         Dispatch(WorldClock.NowMs);
     }
 
@@ -736,6 +800,7 @@ public sealed class BaseState
         long freedAt = record.jobEndMs;
         BuildJobType job = record.job;
         int jobMaxHealth = record.jobMaxHealth; // ClearJob이 지우기 전에 받아 둔다.
+        int jobDrones = record.jobDrones;
 
         // 채굴기 — 레벨이 바뀌기 전에 끝난 시각까지 이전 레벨로 거둔다.
         Miners.TryGetValue(record.id, out MinerState miner);
@@ -750,6 +815,7 @@ public sealed class BaseState
         else
         {
             record.level++;
+            record.drones = jobDrones; // 코어가 올랐으면 드론이 는다 — 아래 Dispatch(freedAt)가 그 시각부터 맡긴다.
 
             // 최대 내구도가 는 만큼 지금 내구도도 는다(처음 짓기면 0 → 가득).
             if (jobMaxHealth > 0)
@@ -787,6 +853,7 @@ public sealed class BaseState
         record.jobEndMs = 0;
         record.jobOrder = 0;
         record.jobMaxHealth = 0;
+        record.jobDrones = 0;
         record.jobPlannedMs = 0;
     }
 

@@ -21,6 +21,29 @@ MonoBehaviour:
   - cost: []
     buildSeconds: 0
     maxHealth: 1000
+    drones: 2
+  - cost:
+    - item: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
+      count: 200
+    - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+      count: 40
+    - item: {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
+      count: 20
+    buildSeconds: 90
+    maxHealth: 1500
+    drones: 3
+  - cost:
+    - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+      count: 100
+    - item: {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
+      count: 50
+    - item: {fileID: 11400000, guid: e33b253691234ca4db3188b78704e6ab, type: 2}
+      count: 30
+    - item: {fileID: 11400000, guid: 6fc0e61d371dd8643adeb3a156b5cf91, type: 2}
+      count: 2
+    buildSeconds: 180
+    maxHealth: 2000
+    drones: 4
   _demolishSeconds: 5
   _rotatable: 0
   _overReserved: 0

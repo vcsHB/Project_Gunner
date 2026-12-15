@@ -36,6 +36,9 @@ public class Inventory : IItemSlotContainer
     /// </summary>
     public Func<ItemStack, string> Filter { get; set; }
 
+    /// <summary>한 칸에 겹치는 수 배율(겹치는 아이템만). 기지 창고 = 20(재료 50 → 1000, 2026-12-16). 적재함 등은 1.</summary>
+    public int StackScale { get; set; } = 1;
+
     /// <summary>이 아이템을 받는 칸인가(<see cref="Filter"/>).</summary>
     public bool Accepts(ItemStack stack, out string reason)
     {
@@ -365,11 +368,11 @@ public class Inventory : IItemSlotContainer
     private bool IsValidIndex(int index) => index >= 0 && index < _slots.Length;
 
     // 등록되지 않은 아이템은 겹치지 않는 것으로 본다.
-    private static int GetMaxStack(uint itemId)
+    private int GetMaxStack(uint itemId)
     {
-        if (ItemDatabaseSO.Instance == null) return 1;
+        if (ItemDatabaseSO.Instance == null || !ItemDatabaseSO.Instance.TryGet(itemId, out ItemDataSO data)) return 1;
 
-        return ItemDatabaseSO.Instance.TryGet(itemId, out ItemDataSO data) ? data.MaxStackCount : 1;
+        return data.MaxStackCount > 1 ? data.MaxStackCount * Mathf.Max(1, StackScale) : data.MaxStackCount;
     }
 
     private static bool RequiresInstance(uint itemId)

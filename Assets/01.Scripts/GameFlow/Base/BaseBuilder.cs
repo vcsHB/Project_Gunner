@@ -80,7 +80,8 @@ public class BaseBuilder : MonoBehaviour
             for (int r = 0; r < State.Buildings.Count && record == null; r++)
                 if (State.Buildings[r].dataId == entry.data.Id && State.Buildings[r].ownerId == owner) record = State.Buildings[r];
 
-            record ??= State.AddBuilt(entry.data.Id, Grid.FootprintAt(entry.at.position, entry.data.Size), 1, MaxHealthOf(entry.data, 1), owner);
+            record ??= State.AddBuilt(entry.data.Id, Grid.FootprintAt(entry.at.position, entry.data.Size), 1, MaxHealthOf(entry.data, 1), owner, DronesOf(entry.data, 1));
+            record.drones = DronesOf(entry.data, record.level); // 밸런스 조정이 이미 선 건물에도 닿게
             Spawn(record);
         }
     }
@@ -114,6 +115,12 @@ public class BaseBuilder : MonoBehaviour
     public static int LocalOwnerId => PlayerPilot.Local != null ? PlayerPilot.Local.Profile.Id : PlayerProfile.LocalId;
 
     /// <summary>그 레벨의 최대 내구도. 레벨 값이 없으면 1.</summary>
+    public static int DronesOf(BuildingDataSO data, int level)
+    {
+        BuildingDataSO.Level l = data != null ? data.GetLevel(level) : null;
+        return l != null ? l.drones : 0;
+    }
+
     public static int MaxHealthOf(BuildingDataSO data, int level)
     {
         BuildingDataSO.Level value = data != null ? data.GetLevel(level) : null;
@@ -190,6 +197,7 @@ public class BaseBuilder : MonoBehaviour
 
                 existing.level = Mathf.Max(existing.level, level);
                 existing.maxHealth = MaxHealthOf(data, existing.level);
+                existing.drones = DronesOf(data, existing.level);
                 existing.health = existing.maxHealth;
                 if (_spawned.TryGetValue(existing.id, out Building b)) b.Refresh();
                 return true;
@@ -206,7 +214,7 @@ public class BaseBuilder : MonoBehaviour
             Vector2Int cell = origin + new Vector2Int(dx, dy);
             if (!Grid.CanPlace(cell, data.Size, BuildGrid.Empty, data.OverReserved)) continue;
 
-            BuildingRecord record = State.AddBuilt(data.Id, cell, level, MaxHealthOf(data, level), owner);
+            BuildingRecord record = State.AddBuilt(data.Id, cell, level, MaxHealthOf(data, level), owner, DronesOf(data, level));
             PrepareState(data, record);
             Spawn(record);
             return true;
@@ -291,7 +299,7 @@ public class BaseBuilder : MonoBehaviour
         Pay(payer, first);
 
         // 칸은 계획 이벤트에서 Spawn이 채운다. 프리팹이 없어 Spawn이 건너뛰어도 자리는 잡히게 한 번 더.
-        BuildingRecord record = State.PlanBuild(data.Id, cell, WorldClock.SecondsToMs(first.buildSeconds), first.maxHealth, data.Rotatable ? dir : 0);
+        BuildingRecord record = State.PlanBuild(data.Id, cell, WorldClock.SecondsToMs(first.buildSeconds), first.maxHealth, data.Rotatable ? dir : 0, first.drones);
         Grid.Fill(cell, data.Size, record.id);
         PrepareState(data, record);
 
@@ -310,7 +318,7 @@ public class BaseBuilder : MonoBehaviour
         if (!CanAfford(payer, next)) { reason = Localization.Get("ui.base.cost", "재료가 모자랍니다"); return false; }
 
         Pay(payer, next);
-        return State.Plan(record, BuildJobType.Upgrade, WorldClock.SecondsToMs(next.buildSeconds), next.maxHealth);
+        return State.Plan(record, BuildJobType.Upgrade, WorldClock.SecondsToMs(next.buildSeconds), next.maxHealth, next.drones);
     }
 
     public bool PlanDemolish(BuildingRecord record, out string reason)

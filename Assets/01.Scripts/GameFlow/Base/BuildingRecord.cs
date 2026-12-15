@@ -46,10 +46,16 @@ public sealed class BuildingRecord
     public int health;
     public int maxHealth;
 
+    /// <summary>이 건물이 주는 건설 드론 수(<see cref="BuildingDataSO.Level.drones"/>, 지금 레벨). 기지 드론 수 = 합.</summary>
+    public int drones;
+
     public BuildJobType job;
 
     /// <summary>공사가 끝나면 될 최대 내구도(짓기·업그레이드). 계획할 때 데이터에서 적는다. 0이면 그대로.</summary>
     public int jobMaxHealth;
+
+    /// <summary>공사가 끝나면 될 드론 수(짓기·업그레이드). 계획할 때 데이터에서 적는다.</summary>
+    public int jobDrones;
 
     /// <summary>공사에 드는 실제 시간(밀리초). 계획할 때 정한다.</summary>
     public long jobMs;

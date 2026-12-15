@@ -9,12 +9,31 @@ using UnityEngine;
 /// | 창고의 입구 | 벨트로 들어온 것 → 기지 물자는 기지 창고(<see cref="BaseState.Deposit"/>). 장비·파츠(개인 것)는 주인이 없어 <b>코어 출고함</b>에 쌓인다 — 누군가 받아 간다 |
 /// | 받기 | 건물 창의 "출고함 받기"(지휘 모드) 또는 타고 있으면 E. 받는 사람의 개인 창고로 |
 /// | 도착 자리 | 주둔지에 들어온 기체가 여기(<see cref="ArrivalPosition"/>)에 선다(<see cref="MechaSpawner.ArrivalPosition"/>) |
+/// | 기본 채굴 | 바닥 보장(2026-12-16) — 구리·납·주석을 느리게, 기지 창고에 상한 미만일 때만(<see cref="BaseState.SettleCoreExtract"/>). 수치는 여기 → 들어올 때 상태에 맞춘다 |
+/// | 드론 | 레벨 = 건설 드론 수(<see cref="BuildingDataSO.Level.drones"/>) |
 ///
 /// 들어오는 일은 기지 상태가 한다 — 씬이 없어도(필드에 있어도) 쌓인다. 이건 창구와 찾기다.
 /// </summary>
 [RequireComponent(typeof(Building))]
 public class CommanderCore : MonoBehaviour, IInteractable
 {
+    [System.Serializable]
+    public class ExtractEntry
+    {
+        public MaterialDataSO ore;
+        [Min(0.1f)] public float seconds = 10f;
+        [Min(0)] public int cap = 200;
+    }
+
+    [Tooltip("기본 채굴 — 광석마다 한 개 시간(초)·상한(기지 창고에 이만큼 있으면 멈춤).")]
+    [SerializeField] private System.Collections.Generic.List<ExtractEntry> _extract = new();
+
+    [SerializeField, Min(0.1f)] private float _settleInterval = 1f;
+
+    private float _nextSettle;
+
+    public System.Collections.Generic.IReadOnlyList<ExtractEntry> Extract => _extract;
+
     [Tooltip("들어온 기체가 서는 자리. 비우면 건물 가운데 아래.")]
     [SerializeField] private Transform _arrivalPoint;
 
@@ -48,6 +67,22 @@ public class CommanderCore : MonoBehaviour, IInteractable
     private static void ResetOnPlay() => Current = null;
 
     private void Awake() => _building = GetComponent<Building>();
+
+    private void Start()
+    {
+        BaseState state = BaseState.Current;
+        for (int i = 0; i < _extract.Count; i++)
+            if (_extract[i].ore != null) state.ConfigureCoreExtract(_extract[i].ore.Id, WorldClock.SecondsToMs(_extract[i].seconds), _extract[i].cap);
+
+        state.SettleCoreExtract();
+    }
+
+    private void Update()
+    {
+        if (Time.unscaledTime < _nextSettle) return;
+        _nextSettle = Time.unscaledTime + _settleInterval;
+        BaseState.Current.SettleCoreExtract();
+    }
 
     private void OnEnable()
     {

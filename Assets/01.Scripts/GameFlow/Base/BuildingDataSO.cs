@@ -31,6 +31,9 @@ public class BuildingDataSO : ScriptableObject
 
         [Tooltip("이 레벨의 최대 내구도(정수). 습격·방어(단계 3)에서 깎인다.")]
         [Min(1)] public int maxHealth = 500;
+
+        [Tooltip("이 레벨이 주는 건설 드론 수(커맨더 코어). 기지 드론 수 = 다 지은 건물의 합.")]
+        [Min(0)] public int drones;
     }
 
     [Tooltip("재사용 금지. 1부터.")]

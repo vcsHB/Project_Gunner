@@ -84,8 +84,8 @@ internal static class BaseCheats
         BaseState.Current.SettleBelts();
     }
 
-    [Cheat(Category, "드론 수", Order = 1)]
-    private static void SetDrones(int count = 2) => BaseState.Current.SetDroneCount(count);
+    [Cheat(Category, "드론 수", Order = 1, Tooltip = "덮어쓴다. -1 = 코어 레벨대로")]
+    private static void SetDrones(int count = -1) => BaseState.Current.SetDroneCount(count);
 
     [Cheat(Category, "기체 앞에 짓기 계획", Order = 10, Tooltip = "카탈로그 순번의 건물을 기체 앞 빈 자리에 계획한다. free면 비용 없이")]
     private static void PlanNearMecha(int catalogIndex = 0, bool free = true)

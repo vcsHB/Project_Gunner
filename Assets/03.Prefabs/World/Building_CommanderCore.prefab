@@ -65,6 +65,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8bd8a41d528af8f41b510808399548b4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SortieCore
+  _extract:
+  - ore: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
+    seconds: 10
+    cap: 200
+  - ore: {fileID: 11400000, guid: 49db8533c24518a42a91c1a950097705, type: 2}
+    seconds: 20
+    cap: 200
+  - ore: {fileID: 11400000, guid: c932fd583d6a31945b3cc76a92005a64, type: 2}
+    seconds: 20
+    cap: 200
+  _settleInterval: 1
   _arrivalPoint: {fileID: 3217861229151737800}
   _interactPoint: {fileID: 7968091536458735502}
 --- !u!1 &4128893837544737932

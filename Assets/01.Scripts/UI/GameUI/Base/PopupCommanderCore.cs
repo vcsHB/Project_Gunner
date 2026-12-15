@@ -10,6 +10,8 @@ using UnityEngine;
 /// | 왼쪽 목록 | 격납고 기체(세워 둔 것 전부) — 코어 이름 · 코어 체력 · 상태(대기 / 수리 중 남은 시간 / 손상). <see cref="UIListRow"/> |
 /// | 오른쪽 상세 | 고른 기체 — <see cref="MechaDetailView"/>(맵에서 기체를 눌렀을 때와 같은 부품: 출격·탑승·수리) |
 /// | 목적지 | "목적지: 기본 구역" 한 줄 — 자리만(PLAN 단계 6) |
+/// | 코어 줄 | 레벨 · 건설 드론 수 · 기본 채굴(광석 n/상한) |
+/// | 업그레이드 | 다음 레벨 시간·드론 + 비용 칸 + 버튼(코어 레벨 = 드론 수, 2026-12-16) |
 /// | 아래 | 코어 출고함 받기 |
 ///
 /// 목록에서 고르면 카메라가 그 기체로 간다. 정보 창 자리(<see cref="UIWindowSlot.Info"/>)라 건물·기체 창과 함께 뜨지 않는다.
@@ -25,6 +27,11 @@ public class PopupCommanderCore : UIPanelBase
 
     [SerializeField] private MechaDetailView _detail;
     [SerializeField] private TextMeshProUGUI _textDestination;
+
+    [SerializeField] private TextMeshProUGUI _textCore;
+    [SerializeField] private TextMeshProUGUI _textNext;
+    [SerializeField] private CostStrip _nextCost;
+    [SerializeField] private UnityEngine.UI.Button _buttonUpgrade;
 
     [SerializeField] private TextMeshProUGUI _textOutput;
     [SerializeField] private UnityEngine.UI.Button _buttonCollect;
@@ -46,6 +53,7 @@ public class PopupCommanderCore : UIPanelBase
         if (_controller != null) _controller.OnRecordSelectedEvent += HandleRecordSelected;
 
         if (_buttonCollect != null) _buttonCollect.onClick.AddListener(Collect);
+        if (_buttonUpgrade != null) _buttonUpgrade.onClick.AddListener(Upgrade);
     }
 
     private void OnDestroy()
@@ -72,13 +80,13 @@ public class PopupCommanderCore : UIPanelBase
         _record = record;
         Show();
 
-        if (_frame != null) _frame.Title = CommanderCore.Current.Building.Data.DisplayName;
         if (_textDestination != null)
             _textDestination.text = Localization.Get("ui.hangar.destination", "목적지: 기본 구역");
 
         RenderList();
         if (_detail != null && !MechaDetailView.IsShowable(_detail.Mecha)) Pick(_mechas.Count > 0 ? _mechas[0] : null, moveCamera: false);
         RenderOutput();
+        RenderCore();
     }
 
     protected override void OnHide()
@@ -108,7 +116,60 @@ public class PopupCommanderCore : UIPanelBase
         {
             RenderList();
             RenderOutput();
+            RenderCore();
         }
+    }
+
+    private void RenderCore()
+    {
+        BuildingDataSO data = CommanderCore.Current.Building.Data;
+        BaseState state = BaseState.Current;
+
+        if (_frame != null) _frame.Title = $"{data.DisplayName}  Lv{_record.level}";
+
+        if (_textCore != null)
+        {
+            System.Text.StringBuilder sb = new();
+            sb.Append(Localization.Get("ui.core.drones", "건설 드론")).Append(' ').Append(state.WorkingCount).Append(" / ").Append(state.DroneCount);
+
+            IReadOnlyList<CommanderCore.ExtractEntry> extract = CommanderCore.Current.Extract;
+            if (extract.Count > 0) sb.Append("   ·   ").Append(Localization.Get("ui.core.extract", "기본 채굴"));
+            for (int i = 0; i < extract.Count; i++)
+            {
+                if (extract[i].ore == null) continue;
+                sb.Append("  ").Append(extract[i].ore.DisplayName).Append(' ')
+                  .Append(Mathf.Min(state.Storage.CountOf(extract[i].ore.Id), extract[i].cap)).Append('/').Append(extract[i].cap);
+            }
+
+            _textCore.text = sb.ToString();
+        }
+
+        BuildingDataSO.Level next = data.GetLevel(_record.level + 1);
+        bool show = next != null && !_record.HasJob;
+
+        if (_textNext != null)
+        {
+            _textNext.text = _record.HasJob
+                ? $"{Localization.Get("ui.build.job.upgrade", "업그레이드")} {PanelBuild.FormatSeconds(_record.IsWorking ? WorldClock.RemainingSeconds(_record.jobEndMs) : _record.jobMs * 0.001)}"
+                : next == null
+                    ? Localization.Get("ui.base.maxlevel", "최고 레벨입니다")
+                    : $"{Localization.Get("ui.build.nextLevel", "다음 레벨")}  {PanelBuild.FormatSeconds(next.buildSeconds)}  ·  {Localization.Get("ui.core.drones", "건설 드론")} {next.drones}";
+        }
+
+        if (_nextCost != null)
+        {
+            if (show) _nextCost.Set(next.cost, StorageRoute.LocalWallet);
+            else _nextCost.Clear();
+        }
+
+        if (_buttonUpgrade != null) _buttonUpgrade.interactable = show;
+    }
+
+    private void Upgrade()
+    {
+        BaseBuilder builder = BaseBuilder.Current;
+        if (builder != null && !builder.PlanUpgrade(_record, StorageRoute.LocalWallet, out string reason)) Toast.Warn(reason);
+        RenderCore();
     }
 
     private void RenderList()

@@ -20,9 +20,10 @@ MonoBehaviour:
   _levels:
   - cost:
     - item: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
-      count: 1
-    buildSeconds: 2
+      count: 2
+    buildSeconds: 1
     maxHealth: 100
+    drones: 0
   _demolishSeconds: 1
   _rotatable: 1
   _overReserved: 1

@@ -44,3 +44,16 @@ public sealed class MinerState
         return periodMs[Math.Min(level, periodMs.Length) - 1];
     }
 }
+
+/// <summary>코어 기본 채굴 한 줄(<see cref="BaseState.CoreExtracts"/>) — 값과 시각만.</summary>
+[Serializable]
+public sealed class CoreExtractState
+{
+    public uint itemId;
+    public long periodMs;
+
+    /// <summary>기지 창고에 이만큼 있으면 쌓지 않는다.</summary>
+    public int cap;
+
+    public long lastMs;
+}

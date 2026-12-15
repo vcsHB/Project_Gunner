@@ -522,8 +522,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AutoMiner
   _secondsPerItem:
-  - 60
-  - 40
+  - 6
+  - 4
   _settleInterval: 1
   _beam: {fileID: 7678354850349897830}
   _interactPoint: {fileID: 0}

@@ -15,10 +15,10 @@ MonoBehaviour:
   _id: 4
   _inputs:
   - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
-    count: 5
+    count: 10
   - item: {fileID: 11400000, guid: ec2ab48fc9c0f9640a03ed765b2b0e9d, type: 2}
-    count: 2
+    count: 4
   _output: {fileID: 11400000, guid: 9e9a6ba3451602e439eb77bc2f17547a, type: 2}
   _outputCount: 1
-  _seconds: 60
+  _seconds: 30
   _requiredLevel: 1
