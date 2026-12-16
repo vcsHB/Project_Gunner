@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>창의 자리(2026-12-16, UI 틀). 같은 자리에는 하나만 뜬다 — 새로 열면 떠 있던 것이 닫힌다.</summary>
+/// <summary>창의 자리(UI 틀). 같은 자리에는 하나만 뜬다 — 새로 열면 떠 있던 것이 닫힌다.</summary>
 public enum UIWindowSlot
 {
     /// <summary>자리 규칙 없음(HUD·도구 막대·전체 화면).</summary>
@@ -25,7 +25,7 @@ public enum UIWindowSlot
 /// 닫힘은 <b>논리가 먼저</b>다: <see cref="IsShown"/>·입력 막기·클릭은 바로 꺼지고, 화면(alpha)만 클립이 끝난 뒤에 사라진다.
 /// 닫히는 중에 다시 열면 Hide를 끊고 Show를 튼다.
 ///
-/// <b>자리</b>(<see cref="UIWindowSlot"/>, 2026-12-16) — 정보 창·작업 창은 같은 자리에 하나만 뜬다. 열 때 같은 자리의 다른 창을 닫는다.
+/// <b>자리</b>(<see cref="UIWindowSlot"/>) — 정보 창·작업 창은 같은 자리에 하나만 뜬다. 열 때 같은 자리의 다른 창을 닫는다.
 /// </summary>
 [RequireComponent(typeof(CanvasGroup))]
 public class UIPanelBase : MonoBehaviour, IWindowPanel

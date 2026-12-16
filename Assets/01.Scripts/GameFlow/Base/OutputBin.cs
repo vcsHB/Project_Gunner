@@ -2,15 +2,15 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// <b>출고함</b> — 건물이 내놓은 것이 쌓이는 곳(2026-12-06 공통화). 기지 상태(<see cref="BaseState.Outputs"/>)가 건물 번호로 든다.
+/// <b>출고함</b> — 건물이 내놓은 것이 쌓이는 곳. 기지 상태(<see cref="BaseState.Outputs"/>)가 건물 번호로 든다.
 ///
 /// | 쓰는 건물 | 넣는 것 |
 /// |---|---|
 /// | 제작소 | 다 만든 것 |
 /// | 커맨더 코어 | 장비·파츠(주인 없음) · 기지 창고가 차서 못 들어간 것 |
-/// | 자동 채굴기(다음) | 캔 자원 |
+/// | 자동 채굴기 | 캔 자원 |
 ///
-/// 꺼내는 길은 둘 — 플레이어가 와서 받기(<see cref="TakeInto"/>), 벨트가 꺼내 가기(다음). 둘 다 여기만 본다.
+/// 꺼내는 길은 둘 — 플레이어가 와서 받기(<see cref="TakeInto"/>), 벨트가 꺼내 가기(<see cref="TakeOne"/>). 둘 다 여기만 본다.
 /// 값만 든다(저장 단위). 개체 상태가 있는 것(파츠)은 하나씩 따로, 나머지는 같은 아이템끼리 합친다.
 /// </summary>
 public sealed class OutputBin

@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// <b>목록 줄</b>(2026-12-16, UI 틀) — 아이콘 · 이름 · 보조 글 · 오른쪽 상태. 누르면 고른다(<see cref="OnClickedEvent"/>).
+/// <b>목록 줄</b>(UI 틀) — 아이콘 · 이름 · 보조 글 · 오른쪽 상태. 누르면 고른다(<see cref="OnClickedEvent"/>).
 /// 고른 줄은 팔레트의 <see cref="UIPaletteSO.rowSelected"/> 바탕. 견본 하나를 복제해 쓴다(<see cref="EnsureRows"/>).
 /// </summary>
 [RequireComponent(typeof(UnityEngine.UI.Button))]

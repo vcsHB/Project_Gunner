@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 자원 블록. 도구(<see cref="ToolHandAction"/>)로 캐면 자원이 하나씩 나온다. 다 캐면 <b>잔해로 남는다</b>(2026-11-29) — 사라지지 않고, 더는 캐지지 않는다.
+/// 자원 블록. 도구(<see cref="ToolHandAction"/>)로 캐면 자원이 하나씩 나온다. 다 캐면 <b>잔해로 남는다</b> — 사라지지 않고, 더는 캐지지 않는다.
 ///
 /// | 값 | 뜻 |
 /// |---|---|
@@ -11,7 +11,7 @@ using UnityEngine;
 /// | 단단함 | 하나를 캐는 데 드는 양 — 도구의 초당 캐는 양으로 나눈 만큼 걸린다 |
 ///
 /// 캔 것은 캔 기체의 적재함으로, 꽉 차면 그 자리에 떨어진다. 자원 아이템은 재료(<see cref="MaterialDataSO"/>)다.
-/// 놓는 쪽은 <see cref="ResourceFieldGenerator"/> — 지금은 블록에 충돌체가 없다(지나갈 수 있다). 지형 충돌은 맵(M6)과 같이.
+/// 놓는 쪽은 <see cref="ResourceFieldGenerator"/> — 지금은 블록에 충돌체가 없다(지나갈 수 있다). 지형 충돌은 맵 생성과 같이.
 /// 판정은 무기와 따로다 — 탄은 블록을 보지 않는다.
 /// </summary>
 public class ResourceNode : MonoBehaviour

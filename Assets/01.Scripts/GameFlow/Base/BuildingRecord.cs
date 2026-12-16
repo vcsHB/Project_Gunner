@@ -11,7 +11,7 @@ public enum BuildJobType
 }
 
 /// <summary>
-/// 지은(또는 지으려고 계획한) 건물 하나의 기록 — 값과 시각만. 저장 단위(M7)이고, 멀티에서 호스트가 보낼 단위다.
+/// 지은(또는 지으려고 계획한) 건물 하나의 기록 — 값과 시각만. 저장 단위이고, 멀티에서 호스트가 보낼 단위다.
 /// 모양·기능은 데이터(<see cref="BuildingDataSO"/>, <see cref="dataId"/>로 찾는다)에, 씬의 오브젝트는 <see cref="Building"/>.
 ///
 /// 공사는 셋 중 하나 — 계획만 됨(드론 기다림) / 드론이 하는 중(시작·끝 시각 있음) / 없음.
@@ -26,25 +26,25 @@ public sealed class BuildingRecord
     public int dataId;
 
     /// <summary>
-    /// 주인(<see cref="PlayerProfile.Id"/>). 0 = 기지 것(함께 쓴다). 플레이어마다 하나인 건물만 주인이 있다(2026-12-06). 지금은 없다 — 커맨더 코어도 기지 것.
+    /// 주인(<see cref="PlayerProfile.Id"/>). 0 = 기지 것(함께 쓴다). 플레이어마다 하나인 건물만 주인이 있다. 지금은 없다 — 커맨더 코어도 기지 것.
     /// </summary>
     public int ownerId;
 
     /// <summary>차지한 영역의 왼쪽 아래 칸.</summary>
     public Vector2Int cell;
 
-    /// <summary>방향(돌릴 수 있는 건물 — 벨트, 2026-12-08). 0 = 위(+Y), 1 = 오른쪽, 2 = 아래, 3 = 왼쪽. 격자 축 기준.</summary>
+    /// <summary>방향(돌릴 수 있는 건물 — 벨트). 0 = 위(+Y), 1 = 오른쪽, 2 = 아래, 3 = 왼쪽. 격자 축 기준.</summary>
     public int dir;
 
-    /// <summary>한 변 칸 수(<see cref="BuildingDataSO.Size"/>). 드론 비행 거리를 상태만으로 재려고 적어 둔다(2026-12-16).</summary>
+    /// <summary>한 변 칸 수(<see cref="BuildingDataSO.Size"/>). 드론 비행 거리를 상태만으로 재려고 적어 둔다.</summary>
     public int size = 1;
 
     /// <summary>다 지은 레벨. 0 = 아직 처음 짓기 전(계획·공사 중).</summary>
     public int level;
 
     /// <summary>
-    /// 내구도(정수, 2026-12-06). 최대는 지은 레벨의 값(<see cref="BuildingDataSO.Level.maxHealth"/>)을 기록에 적어 둔다 —
-    /// 기지 상태가 데이터 없이도 레벨업을 끝낼 수 있게. 레벨이 오르면 최대가 는 만큼 같이 는다. 깎는 쪽(습격)은 단계 3.
+    /// 내구도(정수). 최대는 지은 레벨의 값(<see cref="BuildingDataSO.Level.maxHealth"/>)을 기록에 적어 둔다
+    /// 기지 상태가 데이터 없이도 레벨업을 끝낼 수 있게. 레벨이 오르면 최대가 는 만큼 같이 는다. 깎는 쪽은 습격.
     /// </summary>
     public int health;
     public int maxHealth;
@@ -110,7 +110,7 @@ public sealed class BuildingRecord
 }
 
 /// <summary>
-/// 건설 드론 하나(2026-12-16) — 값과 시각만. 위치는 반 칸 단위 정수(<see cref="BuildingRecord.CenterHalf"/>).
+/// 건설 드론 하나 — 값과 시각만. 위치는 반 칸 단위 정수(<see cref="BuildingRecord.CenterHalf"/>).
 /// 맡으면 from = 지금 자리, (x, y) = 목적지. 공사가 끝나면 그 자리에 남는다. 날아가다 취소되면 from으로 되돌린다.
 /// </summary>
 [System.Serializable]

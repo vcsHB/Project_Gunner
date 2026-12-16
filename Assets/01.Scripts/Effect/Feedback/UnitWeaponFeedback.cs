@@ -12,7 +12,7 @@ using UnityEngine;
 /// | 연발 (정밀 연발 — 드론) | 고정 색 그대로 남는다. 탄이 선 위로 나간다 |
 /// | 그 밖 | 끈다 |
 ///
-/// 선은 총구에서 사거리 끝까지 그린다. 벽에서 끊기지 않는다(벽이 아직 없다, M2).
+/// 선은 총구에서 사거리 끝까지 그린다. 벽에서 끊기지 않는다(벽이 아직 없다).
 /// </summary>
 [RequireComponent(typeof(LineRenderer))]
 public class UnitWeaponFeedback : MonoBehaviour

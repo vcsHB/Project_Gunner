@@ -51,7 +51,7 @@ public class GarrisonZone : MonoBehaviour
             StorageRoute.Store(leftover[i], pilot.Profile, markNew: false);
     }
 
-    // 기체 없음은 이제 보통 상태다 — 지휘 모드(BuildPlacementController, 2026-12-14). 조립기는 건물을 눌러 연다.
+    // 기체 없음은 이제 보통 상태다 — 지휘 모드(BuildPlacementController). 조립기는 건물을 눌러 연다.
     private static void HandleMechaChanged(Player mecha)
     {
         if (mecha != null) ApplyEquipmentRules(mecha);

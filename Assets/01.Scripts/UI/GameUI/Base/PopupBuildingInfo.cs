@@ -4,17 +4,17 @@ using UnityEngine;
 
 
 /// <summary>
-/// 건설 모드에서 고른 건물의 창(UI 임시, 2026-12-01 → 12-06 정리).
+/// 건설 모드에서 고른 건물의 창(UI 임시).
 ///
 /// | 구역 | 내용 |
 /// |---|---|
 /// | 머리 | 이름 · 레벨 |
 /// | 내구도 | 막대 + 현재/최대(정수). 짓는 중이면 "건설 중" |
-/// | 진행 | 기능의 진행 막대(2026-12-08) — 채굴기(다음 하나까지, 제목에 속도 "1/m"), 제작소(맨 앞 제작), 수리 시설. 없으면 숨김 |
+/// | 진행 | 기능의 진행 막대 — 채굴기(다음 하나까지, 제목에 속도 "1/m"), 제작소(맨 앞 제작), 수리 시설. 없으면 숨김 |
 /// | 공사 | 하는 중(진행률·남은 시간) / 드론 기다림 / 없음 |
 /// | 시설 | 건물 기능별 상태 — 수리 시설(수리 중인 기체·진행률·남은 시간·건 사람), 제작소(대기열·출고함) |
 /// | 다음 레벨 | 시간 + 재료 칸(<see cref="CostStrip"/>) |
-/// | 버튼 | 업그레이드 · 철거 · 계획 취소 · 수리 중단(건 사람만) · 열기(제작소·조립기) · 출고함 받기(2026-12-14 지휘 모드) |
+/// | 버튼 | 업그레이드 · 철거 · 계획 취소 · 수리 중단(건 사람만) · 열기(제작소·조립기) · 출고함 받기(지휘 모드) |
 ///
 /// 계획은 드론이 와서 한다(<see cref="BaseBuilder"/>). 고른 건물이 없어지거나 건설 모드가 꺼지면 닫힌다.
 /// 처음 쓸 때 만들어진다(<see cref="GarrisonUILoader"/>) — 구독은 Awake에서.
@@ -80,7 +80,7 @@ public class PopupBuildingInfo : UIPanelBase
 
     private void HandleSelected(BuildingRecord record)
     {
-        // 커맨더 코어는 코어 창(격납고)이 맡는다(2026-12-16).
+        // 커맨더 코어는 코어 창(격납고)이 맡는다.
         if (PopupCommanderCore.IsCore(record)) record = null;
 
         _record = record;
@@ -106,7 +106,7 @@ public class PopupBuildingInfo : UIPanelBase
         if (IsShown) Render();
     }
 
-    // 비용 = 기지 창고 + 내 개인 창고(StorageRoute.LocalWallet, 2026-12-16).
+    // 비용 = 기지 창고 + 내 개인 창고(StorageRoute.LocalWallet).
     private static CostWallet Storage => StorageRoute.LocalWallet;
 
     private void Render()
@@ -320,7 +320,7 @@ public class PopupBuildingInfo : UIPanelBase
     }
 
     /// <summary>
-    /// 한 개 시간 → 속도 글. 초당 1개 이상이면 "/s", 분당 1개 이상이면 "/m", 아니면 "/h". 소수는 한 자리까지(2026-12-08 표기 규칙).
+    /// 한 개 시간 → 속도 글. 초당 1개 이상이면 "/s", 분당 1개 이상이면 "/m", 아니면 "/h". 소수는 한 자리까지(CONVENTIONS).
     /// 예: 1초 → "1/s", 40초 → "1.5/m", 60초 → "1/m", 2시간 → "0.5/h".
     /// </summary>
     public static string FormatRate(long periodMs)

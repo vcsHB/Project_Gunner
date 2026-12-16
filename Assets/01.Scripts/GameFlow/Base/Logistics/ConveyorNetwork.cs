@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 기지 씬의 <b>벨트 줄 찾기 + 표현</b>(2026-12-08, 1차). 기지 오브젝트에 <see cref="BaseBuilder"/>와 같이 둔다.
+/// 기지 씬의 <b>벨트 줄 찾기 + 표현</b>(1차). 기지 오브젝트에 <see cref="BaseBuilder"/>와 같이 둔다.
 ///
 /// | 하는 일 | |
 /// |---|---|
@@ -126,7 +126,7 @@ public class ConveyorNetwork : MonoBehaviour
                 break;
             }
 
-            lines.Add(line); // 코어에 닿지 않아도 줄 — 끝에 쌓인다(2026-12-16)
+            lines.Add(line); // 코어에 닿지 않아도 줄 — 끝에 쌓인다
         }
 
         State.SetBeltLines(lines);

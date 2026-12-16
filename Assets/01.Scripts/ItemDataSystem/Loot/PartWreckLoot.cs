@@ -2,9 +2,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 부서져 떨어져 나간 <b>부위 조각</b>에 적재함(<see cref="LootContainer"/>)을 단다 (2026-12-06). 유닛 루트(<see cref="PartBreakFeedback"/>와 같은 오브젝트)에 붙인다. 적·플레이어 공통.
+/// 부서져 떨어져 나간 <b>부위 조각</b>에 적재함(<see cref="LootContainer"/>)을 단다. 유닛 루트(<see cref="PartBreakFeedback"/>와 같은 오브젝트)에 붙인다. 적·플레이어 공통.
 ///
-/// 부서진 파츠는 사라진다(<see cref="MechaPartHealth"/>). 대신 그 자리에 잔해가 남고, <b>그 부위 계열의 특수 부품</b>(<see cref="SalvageDataSO"/>)이 확률로 들어 있다(2026-12-16) —
+/// 부서진 파츠는 사라진다(<see cref="MechaPartHealth"/>). 대신 그 자리에 잔해가 남고, <b>그 부위 계열의 특수 부품</b>(<see cref="SalvageDataSO"/>)이 확률로 들어 있다
 /// 팔(무기 슬롯) = 무기, 추진체 = 추진, 코어 = 코어. 부위를 노려 부수는 이유다. 파츠가 통째로 돌아오지는 않는다.
 /// <b>적의 부위만</b> — 플레이어 기체의 부위 잔해는 비어 있다(자기 파츠를 부숴 특수 부품을 만드는 길을 막는다).
 /// 비지 않은 동안 남고, 비면 <see cref="LootContainer"/>의 규칙대로 흐려져 사라진다. 아무것도 안 나오면 조각은 원래대로 흐려진다.

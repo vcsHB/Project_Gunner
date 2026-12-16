@@ -49,12 +49,12 @@ public class ItemDatabaseSO : ScriptableObject
         // 재료(강철·회로 등)와 고철. 예약해 둔 "자원" 대역을 쓴다.
         new(nameof(MaterialDataSO), "재료", 7000, 7999),
 
-        // 적 잔해에서만 나오는 특수 부품(2026-12-16).
+        // 적 잔해에서만 나오는 특수 부품.
         new(nameof(SalvageDataSO), "특수 부품", 11000, 11999),
 
         // 아직 타입이 없는 예약 대역. 클래스를 만들면 typeName만 채우면 된다.
         new(string.Empty, "(폐기) 소모품", 4000, 4999),
-        // 드릴 등 팔에 다는 도구(2026-11-29). 예약해 둔 대역을 쓴다.
+        // 드릴 등 팔에 다는 도구. 예약해 둔 대역을 쓴다.
         new(nameof(ToolDataSO), "도구", 5000, 5999),
         new(string.Empty, "블럭", 8000, 8999),
         new(string.Empty, "유닛", 9000, 9999),

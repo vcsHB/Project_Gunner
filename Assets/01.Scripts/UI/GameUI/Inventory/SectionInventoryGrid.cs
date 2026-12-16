@@ -156,7 +156,7 @@ public class SectionInventoryGrid : MonoBehaviour
 
     /// <summary>
     /// 가려진 칸과 지금 뒤지는 칸의 진행을 칸에 입힌다. 루팅 구역이 매 프레임 부른다.
-    /// 진행은 쿨타임 막대(<see cref="CellInventorySlot.SetCooldownRatio"/>)를 빌려 쓴다 — 줄어드는 막대가 "곧 보인다".
+    /// 진행은 칸 막대(<see cref="CellInventorySlot.SetCooldownRatio"/>)를 빌려 쓴다 — 줄어드는 막대가 "곧 보인다".
     /// </summary>
     public void ApplyConcealment(System.Func<int, bool> isConcealed, int searchingSlot, float progress01)
     {

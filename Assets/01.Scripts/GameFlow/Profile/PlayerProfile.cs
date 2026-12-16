@@ -10,24 +10,24 @@ using System.Collections.Generic;
 /// | <see cref="Sortie"/> | 씬을 건너는 동안의 탄 기체. 떠나는 씬에서 적고 도착한 씬에서 다시 세운다(씬 분리 단계) |
 ///
 /// 손상·개량은 아이템 인스턴스에 있다. 이 안의 스택이 가리키는 인스턴스는 새 판에 지우지 않는다(<see cref="CollectInstanceIds"/>).
-/// 저장은 M7 — 지금은 게임을 끄면 사라진다. 모양은 그대로 저장할 수 있게 둔다(스택 + 인스턴스).
-/// 플레이어마다 하나다. 싱글턴에 두지 않는다(RULES). 기지 것(자원 블록·건물)은 <see cref="BaseState"/>에 — 기지는 함께 쓴다(2026-11-30).
+/// 저장은 아직 없다 — 지금은 게임을 끄면 사라진다. 모양은 그대로 저장할 수 있게 둔다(스택 + 인스턴스).
+/// 플레이어마다 하나다. 싱글턴에 두지 않는다(RULES). 기지 것(자원 블록·건물)은 <see cref="BaseState"/>에 — 기지는 함께 쓴다.
 /// </summary>
 public class PlayerProfile
 {
-    /// <summary>창고 칸 수. 확장은 나중에 정한다(2026-11-27).</summary>
+    /// <summary>창고 칸 수. 확장은 나중에 정한다.</summary>
     public const int StorageCapacity = 60;
 
-    /// <summary>1인 플레이의 플레이어 번호. 멀티(M8)에서는 세션이 정한다.</summary>
+    /// <summary>1인 플레이의 플레이어 번호. 멀티에서는 세션이 정한다.</summary>
     public const int LocalId = 1;
 
     /// <summary>
-    /// 플레이어 번호 — 기지 것에 "누구 것"을 적을 때(수리 기록의 주인 등, 2026-12-06). 0은 주인 없음.
+    /// 플레이어 번호 — 기지 것에 "누구 것"을 적을 때(수리 기록의 주인 등). 0은 주인 없음.
     /// 저장·동기화되는 값이라 정수다.
     /// </summary>
     public int Id { get; set; } = LocalId;
 
-    /// <summary>개인 창고 — 장비·모듈(·특수 부품). 재료·탄약은 기지 창고(<see cref="BaseState.Storage"/>, 공용 — 2026-12-14). <see cref="StorageRoute"/>.</summary>
+    /// <summary>개인 창고 — 장비·모듈(·특수 부품). 재료·탄약은 기지 창고(<see cref="BaseState.Storage"/>, 공용). <see cref="StorageRoute"/>.</summary>
     public Inventory Storage { get; } = new(StorageCapacity) { Filter = StorageRoute.PersonalOnly };
 
     public List<MechaRecord> Hangar { get; } = new();

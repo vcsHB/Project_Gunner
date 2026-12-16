@@ -9,7 +9,7 @@ public enum ToastType
 }
 
 /// <summary>
-/// <b>토스트</b> — 화면 가운데 위에 잠깐 뜨는 한 줄 알림(2026-12-08). 어디서나 <see cref="Show"/> 하나.
+/// <b>토스트</b> — 화면 가운데 위에 잠깐 뜨는 한 줄 알림. 어디서나 <see cref="Show"/> 하나.
 /// 받는 쪽은 캔버스 프리팹의 <see cref="ToastView"/>. 뷰가 없으면(씬에 캔버스가 없을 때) 로그로만 남는다.
 /// </summary>
 public static class Toast

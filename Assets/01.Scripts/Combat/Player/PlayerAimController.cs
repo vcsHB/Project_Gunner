@@ -6,7 +6,7 @@ using UnityEngine;
 ///
 /// | 방식 | 조준 | 카메라 |
 /// |---|---|---|
-/// | <b>마우스 시점</b>(기본, 2026-12-06) | 마우스 <b>좌우 이동량 = 조준 회전</b>(<see cref="ViewYaw"/>, 부드럽게 따라간다). 차체(<see cref="HullYaw"/>)가 정해진 속도로 쫓고, 조준은 차체에서 최대 비틀림까지만 벌어진다(2026-12-14). 거리 = 코어 조준 거리. 조준점 대신 보조선·타게팅 마크(<see cref="PlayerAimPoint"/>) | <b>차체</b> 정면이 화면 위로 오게 돈다 |
+/// | <b>마우스 시점</b>(기본) | 마우스 <b>좌우 이동량 = 조준 회전</b>(<see cref="ViewYaw"/>, 부드럽게 따라간다). 차체(<see cref="HullYaw"/>)가 정해진 속도로 쫓고, 조준은 차체에서 최대 비틀림까지만 벌어진다. 거리 = 코어 조준 거리. 조준점 대신 보조선·타게팅 마크(<see cref="PlayerAimPoint"/>) | <b>차체</b> 정면이 화면 위로 오게 돈다 |
 /// | 커서 | 커서 위치가 곧 조준점 | 돌지 않는다 |
 ///
 /// 마우스 시점은 커서를 잠근다(<see cref="CursorMode"/>). 커서 위치로 조준하면서 카메라를 조준에 맞춰 돌리면
@@ -103,7 +103,7 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
 
     /// <summary>
     /// 차체 방향(도, 월드). 조준(<see cref="ViewYaw"/>)을 <see cref="_hullTurnSpeed"/>로 쫓는다 — 조준은 차체에서 <see cref="_maxTwist"/>까지만 벌어진다.
-    /// 카메라·이동(WASD)·하체 그림의 기준(2026-12-14). 판정(기체의 것)이다.
+    /// 카메라·이동(WASD)·하체 그림의 기준. 판정(기체의 것)이다.
     /// </summary>
     public float HullYaw { get; private set; } = 90f;
 
@@ -124,7 +124,7 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
     public bool IsAiming { get; private set; }
 
     /// <summary>
-    /// 자동 조준(휠 클릭으로 켜고 끔, 2026-12-14). 켜져 있으면 마우스가 가리키는 쪽의 적대 대상을 잡아(<see cref="AimTargeting"/>)
+    /// 자동 조준(휠 클릭으로 켜고 끔). 켜져 있으면 마우스가 가리키는 쪽의 적대 대상을 잡아(<see cref="AimTargeting"/>)
     /// 조준이 그 대상에 붙고, 잡고 있는 동안 무기가 저절로 쏜다(<see cref="PlayerHandController"/>). 마우스를 돌려 다른 대상으로 넘긴다.
     /// </summary>
     public bool AutoAim { get; private set; }
@@ -247,7 +247,7 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
     }
 
     // 시점 회전은 카메라(LateUpdate)보다 먼저 — 같은 프레임에 돌린다.
-    // 마우스는 목표 각도를 밀고, 시점은 그쪽으로 부드럽게 따라간다(2026-12-06).
+    // 마우스는 목표 각도를 밀고, 시점은 그쪽으로 부드럽게 따라간다.
     private void Update()
     {
         if (!_mouseLook || _player == null || _player.Input == null) return;
@@ -414,8 +414,7 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
     }
 
     /// <summary>
-    /// 손에 든 것이 켜고 끈다. 총은 정조준에 쓰고, 투척무기는 안전핀을 뽑을 때 같이 켠다.
-    /// 입력을 여기서 직접 받지 않는 이유는 우클릭의 의미가 든 것마다 다르기 때문이다.
+    /// 켜는 쪽이 지금 없다(정조준은 빠졌다, 우클릭 = 우무기). 카메라 줌·반동 배율이 아직 읽는다.
     /// </summary>
     public void SetAiming(bool value)
     {

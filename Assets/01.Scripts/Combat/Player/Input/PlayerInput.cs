@@ -19,7 +19,7 @@ public class PlayerInput : ScriptableObject, Controls.IPlayerActions
     /// </summary>
     public event Action<bool> OnPrimaryEvent;   // true=누름, false=뗌
 
-    /// <summary>보조 동작(우클릭). 정조준·아이템 사용·안전핀 제거가 전부 여기로 온다.</summary>
+    /// <summary>보조 동작(우클릭). 타고 있으면 우무기, 건설 모드면 철거 끌기.</summary>
     public event Action<bool> OnSecondaryEvent;
 
     public event Action<bool> OnSprintEvent;

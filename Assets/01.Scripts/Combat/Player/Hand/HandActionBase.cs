@@ -9,7 +9,6 @@ using UnityEngine;
 /// | 달린 것 | Use |
 /// |---|---|
 /// | 총 | 발사 |
-/// | 근접 | 휘두르기 |
 /// | 도구 | 채굴 |
 ///
 /// 배분은 <see cref="PlayerHandController"/>가 슬롯별로 고정해서 넘긴다.

@@ -8,12 +8,12 @@ using UnityEngine;
 /// <b>루팅</b> — 잔해에서 E를 누르면(<see cref="LootContainer.OnOpenRequestedEvent"/>) 이 패널이 열리며 오른쪽에 잔해 구역이 붙는다.
 /// Tab으로 열면 내 것만. 패널을 닫으면 잔해 구역도 닫힌다. Shift+클릭의 "반대편"도 여기서 정한다(<see cref="ItemQuickMove"/>).
 ///
-/// <b>창고</b> — 주둔지에서 열면 오른쪽에 창고가 같이 열린다(2026-11-29). 기지 창고(공용)·개인 창고 둘을 제목으로 바꿔 본다(2026-12-14). Shift+클릭은 적재함 ↔ 창고.
+/// <b>창고</b> — 주둔지에서 열면 오른쪽에 창고가 같이 열린다. 기지 창고(공용)·개인 창고 둘을 제목으로 바꿔 본다. Shift+클릭은 적재함 ↔ 창고.
 /// 기체가 없어도(조립 전) 열린다 — 창고만 보인다.
 /// </summary>
 public class PanelInventory : UIPanelBase
 {
-    /// <summary>(열림). 건설 창이 듣고 비킨다(2026-12-16).</summary>
+    /// <summary>(열림). 건설 창이 듣고 비킨다.</summary>
     public static event System.Action<bool> OnShownChangedEvent;
 
     [SerializeField] private SectionPlayerInventory _playerInventory;

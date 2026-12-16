@@ -4,7 +4,7 @@ using UnityEngine;
 /// 다른 씬으로 넘어가는 문. 주둔지의 <b>출격구</b>가 쓴다 — 탄 기체를 그대로 들고 필드로.
 /// E로 쓴다(<see cref="IInteractable"/>). 씬을 바꾸는 일은 <see cref="SceneFlow"/>가 한다.
 ///
-/// 필드에서 돌아오는 길은 탈출 지점(버티기)이다. 이 문의 <see cref="Destination.Garrison"/>은 그 전까지의 <b>임시 귀환</b>이다.
+/// 필드에서 돌아오는 길은 탈출 지점(버티기)이다. 이 문의 <see cref="Destination.Garrison"/>은 시험용 <b>지름길</b>이다(정식 길이 아니다).
 /// </summary>
 public class SceneGate : MonoBehaviour, IInteractable
 {

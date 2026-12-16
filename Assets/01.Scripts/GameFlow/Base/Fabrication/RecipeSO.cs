@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 제작법 하나 — 재료 → 결과, 걸리는 실제 시간, 필요한 제작소 레벨(2026-12-01).
+/// 제작법 하나 — 재료 → 결과, 걸리는 실제 시간, 필요한 제작소 레벨.
 /// 재료 구성(<see cref="ItemDataSO.Composition"/>)과 따로다 — 그쪽은 분해할 때 나오는 것, 이쪽은 만들 때 드는 것.
 ///
 /// <b>Id는 재사용 금지</b>(RULES 식별자). 제작 대기열은 결과 아이템 Id를 같이 적어 두므로 제작법을 지워도 걸린 제작은 끝난다.

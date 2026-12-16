@@ -67,13 +67,13 @@ public abstract class ItemDataSO : ScriptableObject
     public virtual bool RequiresInstance => false;
 
     /// <summary>
-    /// <b>기지 물자</b>인지 — 커맨더 코어의 공용 창고(<see cref="BaseState.Storage"/>)에 쌓인다(2026-12-14). 아니면 플레이어 개인 창고(장비·특수 부품).
+    /// <b>기지 물자</b>인지 — 커맨더 코어의 공용 창고(<see cref="BaseState.Storage"/>)에 쌓인다. 아니면 플레이어 개인 창고(장비·특수 부품).
     /// 타입이 정한다(재료·탄약·수리 키트). <see cref="ItemCategoryType"/>으로 판정하지 않는다(RULES). 어디로 가는지는 <see cref="StorageRoute"/>.
     /// </summary>
     public virtual bool IsBaseStock => false;
 
     /// <summary>
-    /// 출격 보급품인지 — 필드에서 적재함에서 꺼내 쓰는 것(탄약·수리 키트). 귀환해도 창고로 내리지 않고 적재함에 남긴다(<see cref="StorageRoute.UnloadCargo"/>, 2026-12-14).
+    /// 출격 보급품인지 — 필드에서 적재함에서 꺼내 쓰는 것(탄약·수리 키트). 귀환해도 창고로 내리지 않고 적재함에 남긴다(<see cref="StorageRoute.UnloadCargo"/>).
     /// </summary>
     public virtual bool StaysInCargo => false;
 

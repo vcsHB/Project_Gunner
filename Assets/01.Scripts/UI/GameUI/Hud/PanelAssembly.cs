@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// 조립기 화면. <see cref="AssemblyStation"/>이 모은 고를 것을 줄로 늘어놓고, 누르면 실행한다 — 새 기체가 선다(타지 않는다, 2026-12-14).
+/// 조립기 화면. <see cref="AssemblyStation"/>이 모은 고를 것을 줄로 늘어놓고, 누르면 실행한다 — 새 기체가 선다(타지 않는다).
 ///
 /// 지휘 모드에서는 조립기를 눌러 열고 ESC로 닫는다. 타고 있으면(시험 운전) E로 열고, 조립기에서 멀어지면 닫힌다.
 /// 타고 있을 때 떠 있는 동안 카메라는 조립기를 본다(<see cref="CameraFollowEffector.Focus"/>). 지휘 시점은 그대로 둔다.

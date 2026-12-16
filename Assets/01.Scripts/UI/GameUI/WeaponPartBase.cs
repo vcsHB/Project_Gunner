@@ -83,7 +83,7 @@ public abstract class WeaponPartBase : UIPanelBase
             Weapon = null;
         }
 
-        // 근접 무기나 소모품은 PlayerRangedWeapon이 아니라 여기서 걸러진다.
+        // 도구(드릴 등)는 PlayerRangedWeapon이 아니라 여기서 걸러진다.
         Weapon = hand as PlayerRangedWeapon;
 
         if (Weapon != null)

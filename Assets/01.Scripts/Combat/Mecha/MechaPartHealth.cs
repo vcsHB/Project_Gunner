@@ -16,11 +16,11 @@ using UnityEngine;
 /// <item>추진체: <see cref="OnPartDestroyedEvent"/>를 이동이 듣는다(활공·부스터 불가 + 감속).</item>
 /// </list>
 ///
-/// <b>부위 체력 = 아이템 내구도</b>(<see cref="ItemInstance.Durability"/>, 2026-12-06). 바뀔 때마다 써 넣고, 끼울 때 읽는다 —
+/// <b>부위 체력 = 아이템 내구도</b>(<see cref="ItemInstance.Durability"/>). 바뀔 때마다 써 넣고, 끼울 때 읽는다
 /// 깎인 팔을 떼었다 다시 끼워도 깎인 채고, 탈출하면 그대로 다음 판에 간다. <b>코어</b>도 같다 — 기체 체력(<see cref="Health"/>)을 코어 아이템에 써 넣는다.
 /// 새 파츠(새 인스턴스)는 가득 찬 채다.
 ///
-/// <b>부서지면 그 파츠는 사라진다</b>(2026-12-06) — <see cref="OnPartDestroyedEvent"/>(아직 슬롯에 있다: 연출·잔해가 읽는다) 다음
+/// <b>부서지면 그 파츠는 사라진다</b> — <see cref="OnPartDestroyedEvent"/>(아직 슬롯에 있다: 연출·잔해가 읽는다) 다음
 /// 슬롯에서 빼고 개체를 지운다. 수리로 되살아나지 않는다. 수리(<see cref="Repair"/>)는 부서지지 않은 부위만 채운다.
 /// </summary>
 [RequireAgentComponent(typeof(EquipmentController))]

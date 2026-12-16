@@ -2,13 +2,13 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// <b>자동 채굴기</b>의 기능 — 건물 프리팹에 <see cref="Building"/>과 같이 붙는다(2026-12-07).
+/// <b>자동 채굴기</b>의 기능 — 건물 프리팹에 <see cref="Building"/>과 같이 붙는다.
 ///
 /// | 하는 일 | |
 /// |---|---|
 /// | 자리 | 자원 블록 <b>옆</b>(변이 맞닿게)에 짓는다. 남은 블록이 하나도 안 닿으면 계획이 안 걸린다(<see cref="BaseBuilder.CanPlace"/>) |
 /// | 캐기 | 닿은 블록을 순서대로, 레벨별 한 개 시간(<see cref="_secondsPerItem"/>)마다 하나. <b>타이머 없이</b> 마지막으로 거둔 시각으로 계산(<see cref="MinerState"/>) |
-/// | 받기 [E] | 출고함 → 창고. 기지 것이라 누구나. 벨트(다음)도 같은 출고함에서 꺼낸다 |
+/// | 받기 [E] | 출고함 → 창고. 기지 것이라 누구나. 벨트도 같은 출고함에서 꺼낸다 |
 ///
 /// 상태는 기지 상태(<see cref="BaseState.Miners"/>)에 있다 — 씬이 없어도(필드·꺼짐) 보는 순간 그만큼 캐져 있다. 이건 창구와 표현이다.
 /// 씬에 있는 동안은 <see cref="_settleInterval"/>마다 거둬 블록이 눈앞에서 줄게 한다.

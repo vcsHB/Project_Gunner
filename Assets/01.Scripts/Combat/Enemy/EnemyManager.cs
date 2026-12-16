@@ -5,12 +5,12 @@ using UnityEngine;
 /// 적을 찍어낸다. <b>스폰만 한다</b> — 어떤 적이 무엇을 하는지는 적 자신이 안다.
 ///
 /// 플레이어 주위의 <b>고리</b>에 놓는다. 너무 가까우면 눈앞에 튀어나오고,
-/// 너무 멀면 영영 안 만난다. 화면 밖인지까지 보는 것은 맵이 생긴 뒤다(M2) —
+/// 너무 멀면 영영 안 만난다. 화면 밖인지까지 보는 것은 맵이 생긴 뒤다 —
 /// 지금은 벽이 없어서 "화면 밖"이 곧 "아무것도 없는 곳"이다.
 ///
 /// <b>풀링하지 않는다.</b> <see cref="Agent"/>와 <see cref="PoolableMono"/>가 둘 다
 /// MonoBehaviour 직계라 <see cref="Enemy"/>가 양쪽을 상속할 수 없다. 스폰이 잦아지는
-/// 시점(M6)에 다시 본다. (docs/MILESTONE.md)
+/// 시점(맵 생성)에 다시 본다. (docs/MILESTONE.md)
 /// </summary>
 public class EnemyManager : MonoBehaviour
 {

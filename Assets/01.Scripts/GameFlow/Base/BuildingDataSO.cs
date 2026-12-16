@@ -8,14 +8,14 @@ using UnityEngine;
 /// <b>Id는 재사용 금지</b>(RULES 식별자) — 저장된 기지(<see cref="BuildingRecord.dataId"/>)가 이 값으로 찾는다. 아이템 Id와는 따로 센다.
 /// 크기는 정사각형 한 변(칸). 레벨 1 = 처음 짓기, 2부터 업그레이드.
 /// </summary>
-/// <summary>건설 창의 탭(2026-12-08). 값은 저장되지 않지만 에셋에 박히니 재사용 금지·뒤에만 추가.</summary>
+/// <summary>건설 창의 탭. 값은 저장되지 않지만 에셋에 박히니 재사용 금지·뒤에만 추가.</summary>
 public enum BuildingCategoryType
 {
     Etc = 0,
     Production = 1,   // 생산 — 채굴기·제작소
     Logistics = 2,    // 운반 — 벨트
     Facility = 3,     // 시설 — 조립기·수리·커맨더 코어
-    Defense = 4,      // 방어 — 단계 3
+    Defense = 4,      // 방어 — 디펜스·습격에서
 }
 
 [CreateAssetMenu(menuName = "SO/Base/BuildingData")]

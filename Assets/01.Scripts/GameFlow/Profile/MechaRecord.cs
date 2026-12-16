@@ -8,7 +8,7 @@ using System.Collections.Generic;
 /// <see cref="CollectInstanceIds"/>가 지키는 목록에 넣는다.
 ///
 /// 실드·전력·연료·상태이상은 적지 않는다 — 판마다 차서 시작한다.
-/// 세이브(M7)도 이 모양을 그대로 쓴다: (슬롯, itemId, instanceId) + 인스턴스 상태.
+/// 세이브도 이 모양을 그대로 쓴다: (슬롯, itemId, instanceId) + 인스턴스 상태.
 /// </summary>
 public class MechaRecord
 {

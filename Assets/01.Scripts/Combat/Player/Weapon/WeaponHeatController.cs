@@ -62,7 +62,7 @@ public class WeaponHeatController
     /// <summary>과열로 잠겨 있는가. 기다리면 풀린다 — 손을 써야 풀리는 상태가 아니다.</summary>
     public bool IsLocked => _lockLeft > 0f;
 
-    /// <summary>락이 얼마나 남았는가. 1에서 0으로 간다. 소모품 쿨타임 UI가 그대로 읽는다.</summary>
+    /// <summary>락이 얼마나 남았는가. 1에서 0으로 간다. HUD 과열 게이지가 읽는다.</summary>
     public float LockRatio01 => _lockDuration > 0f ? Mathf.Clamp01(_lockLeft / _lockDuration) : 0f;
 
     /// <summary>한 발 나갔다. 실제로 탄이 나간 뒤에만 부를 것 — 빈 격발로 달아오르면 억울하다.</summary>

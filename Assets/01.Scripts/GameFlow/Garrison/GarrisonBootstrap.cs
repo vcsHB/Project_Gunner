@@ -8,7 +8,7 @@ using UnityEngine;
 /// 필드에서 돌아오거나 씬을 다시 열어도 다시 입히지 않는다.
 ///
 /// 순서: <see cref="BaseBuilder"/>의 Awake(조립기) 뒤, 자원 블록(Start)과 주둔지 규칙(<see cref="GarrisonZone"/>.Start) 앞.
-/// 건물이 블록보다 먼저 칸을 잡는다. 기체는 세우기만 한다(지휘 모드, 2026-12-14).
+/// 건물이 블록보다 먼저 칸을 잡는다. 기체는 세우기만 한다(지휘 모드).
 /// </summary>
 [DefaultExecutionOrder(-100)]
 public class GarrisonBootstrap : MonoBehaviour
@@ -56,7 +56,7 @@ public class GarrisonBootstrap : MonoBehaviour
         return true;
     }
 
-    // 재료·탄약은 기지 창고, 장비는 개인 창고(StorageRoute, 2026-12-14).
+    // 재료·탄약은 기지 창고, 장비는 개인 창고(StorageRoute).
     private void ApplyStorage(PlayerProfile profile)
     {
         foreach (GarrisonLoadoutSO.ItemEntry entry in _loadout.Storage)

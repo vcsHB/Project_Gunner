@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-// [개발] 스냅샷 담기·풀기(2026-12-16). 형식은 BaseSnapshot.
+// [개발] 스냅샷 담기·풀기. 형식은 BaseSnapshot.
 public sealed partial class BaseState
 {
     /// <summary>지금 기지 + <paramref name="profile"/>의 개인 창고·격납고를 담는다. <paramref name="parked"/> = 씬에 세워 둔 기체(아직 격납고에 안 적힌 것).</summary>

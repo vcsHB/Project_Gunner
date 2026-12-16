@@ -23,7 +23,7 @@ public class RunResult
     public List<ItemStack> Kept { get; } = new();
 
     /// <summary>
-    /// 탈출했을 때, 들고 나온 것 중 <b>이번 판에 얻은 것</b>. 출격할 때의 적재함(<paramref name="departure"/>)과 비교한다 —
+    /// 탈출했을 때, 들고 나온 것 중 <b>이번 판에 얻은 것</b>. 출격할 때의 적재함(<see cref="Capture"/>의 departure)과 비교한다 —
     /// 개체는 출격 때 없던 개체, 겹치는 것은 출격 때보다 늘어난 만큼. 새 아이템 강조(<see cref="HighlightType.NewItem"/>)가 이걸 찍는다.
     /// </summary>
     public List<ItemStack> Gained { get; } = new();

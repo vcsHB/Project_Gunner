@@ -180,7 +180,7 @@ public class PlayerRangedWeapon : PlayerWeaponBase
     {
         base.Update();
 
-        // Initialize 전에는 스탯도 탄창도 없다. 프리팹을 씬에 직접 놓고 켜두면 여기로 들어온다.
+        // Initialize 전에는 스탯도 급탄도 없다. 프리팹을 씬에 직접 놓고 켜두면 여기로 들어온다.
         if (Ammo == null) return;
 
         float deltaTime = Time.deltaTime;

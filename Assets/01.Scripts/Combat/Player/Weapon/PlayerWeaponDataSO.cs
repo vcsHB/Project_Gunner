@@ -41,7 +41,7 @@ public class PlayerWeaponDataSO : EquipableItemDataSO, IHandItemData
     public IReadOnlyList<AmmoCaliberType> Calibers => _calibers;
     public PoolType DefaultProjectile => _defaultProjectile;
 
-    /// <summary>탄창·재장전을 쓰는 무기인지. 허용 구경이 하나도 없으면 탄약 개념이 없는 무기다.</summary>
+    /// <summary>탄약을 쓰는 무기인지. 허용 구경이 하나도 없으면 탄약 개념이 없는 무기다.</summary>
     public bool UsesAmmo => _calibers.Count > 0;
 
     public WeaponFireMode DefaultFireMode

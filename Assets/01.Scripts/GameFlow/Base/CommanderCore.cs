@@ -1,15 +1,15 @@
 using UnityEngine;
 
 /// <summary>
-/// <b>커맨더 코어</b>의 기능 — 건물 프리팹에 <see cref="Building"/>과 같이 붙는다. <b>맵에 하나</b>, 6×6, 철거 불가, 처음부터 서 있다(2026-12-14).
-/// 플레이어마다 하나이던 출격 코어(2×2, 2026-12-06)를 대체했다 — 주인이 없다(기지 것, <see cref="BuildingRecord.ownerId"/> = 0).
+/// <b>커맨더 코어</b>의 기능 — 건물 프리팹에 <see cref="Building"/>과 같이 붙는다. <b>맵에 하나</b>, 6×6, 철거 불가, 처음부터 서 있다.
+/// 주인이 없다(기지 것, <see cref="BuildingRecord.ownerId"/> = 0).
 ///
 /// | 하는 일 | |
 /// |---|---|
 /// | 창고의 입구 | 벨트로 들어온 것 → 기지 물자는 기지 창고(<see cref="BaseState.Deposit"/>). 장비·파츠(개인 것)는 주인이 없어 <b>코어 출고함</b>에 쌓인다 — 누군가 받아 간다 |
 /// | 받기 | 건물 창의 "출고함 받기"(지휘 모드) 또는 타고 있으면 E. 받는 사람의 개인 창고로 |
 /// | 도착 자리 | 주둔지에 들어온 기체가 여기(<see cref="ArrivalPosition"/>)에 선다(<see cref="MechaSpawner.ArrivalPosition"/>) |
-/// | 기본 채굴 | 바닥 보장(2026-12-16) — 구리·납·주석을 느리게, 기지 창고에 상한 미만일 때만(<see cref="BaseState.SettleCoreExtract"/>). 수치는 여기 → 들어올 때 상태에 맞춘다 |
+/// | 기본 채굴 | 바닥 보장 — 구리·납·주석을 느리게, 기지 창고에 상한 미만일 때만(<see cref="BaseState.SettleCoreExtract"/>). 수치는 여기 → 들어올 때 상태에 맞춘다 |
 /// | 드론 | 레벨 = 건설 드론 수(<see cref="BuildingDataSO.Level.drones"/>) |
 ///
 /// 들어오는 일은 기지 상태가 한다 — 씬이 없어도(필드에 있어도) 쌓인다. 이건 창구와 찾기다.

@@ -5,10 +5,10 @@ using UnityEngine;
 
 /// <summary>
 /// 건설 창 — 건설 모드(<see cref="BuildPlacementController"/>)가 켜져 있는 동안 뜬다. 지을 수 있는 건물을 줄로 늘어놓고, 누르면 고른다.
-/// 위에 <b>분류 탭</b>(<see cref="BuildingCategoryType"/>, 2026-12-08) — 카탈로그에 있는 분류만 탭이 된다. 고른 건물이 있으면 그 탭이 열린다.
+/// 위에 <b>분류 탭</b>(<see cref="BuildingCategoryType"/>) — 카탈로그에 있는 분류만 탭이 된다. 고른 건물이 있으면 그 탭이 열린다.
 /// 줄마다 크기·짓는 시간 + 재료 칸(<see cref="CostStrip"/>). 고른 줄은 강조. 아래 줄에 드론 상태. 못 한 까닭은 토스트(<see cref="Toast"/>).
-/// 조건이 안 되는 건물 줄은 검은 덮개(줄 견본의 자식 "Blocked") 위에 까닭, 재료만 모자라면 재료 칸이 붉다(2026-12-08).
-/// 건설 모드는 B로만 꺼진다 — ESC로 이 창이 닫히지 않는다(<c>_closesOnCancel</c> 끔). UI 임시(2026-12-01).
+/// 조건이 안 되는 건물 줄은 검은 덮개(줄 견본의 자식 "Blocked") 위에 까닭, 재료만 모자라면 재료 칸이 붉다.
+/// 건설 모드는 B로만 꺼진다 — ESC로 이 창이 닫히지 않는다(<c>_closesOnCancel</c> 끔). UI 임시.
 /// </summary>
 public class PanelBuild : UIPanelBase
 {
@@ -79,7 +79,7 @@ public class PanelBuild : UIPanelBase
 
     private void HandleSelectionChanged(BuildingDataSO _) => Render();
 
-    // 인벤토리가 열리면 비킨다(2026-12-16) — 건설 모드는 켠 채로 그림·입력만. 정보·작업 창도 닫고 고르던 건물은 거둔다.
+    // 인벤토리가 열리면 비킨다 — 건설 모드는 켠 채로 그림·입력만. 정보·작업 창도 닫고 고르던 건물은 거둔다.
     private bool _hiddenByInventory;
 
     private void HandleInventory(bool open)

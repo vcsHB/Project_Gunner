@@ -17,7 +17,7 @@ public class MechaSpawner : MonoBehaviour
 
     public static MechaSpawner Current { get; private set; }
 
-    /// <summary>주둔지에 들어온 기체가 서는 자리 — <b>커맨더 코어 앞</b>(2026-12-14). 코어가 없으면 이 씬의 도착 지점.</summary>
+    /// <summary>주둔지에 들어온 기체가 서는 자리 — <b>커맨더 코어 앞</b>. 코어가 없으면 이 씬의 도착 지점.</summary>
     public Vector2 ArrivalPosition
     {
         get

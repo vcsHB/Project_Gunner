@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 주둔지 전용 창을 <b>처음 쓸 때 만든다</b>(2026-12-06). 씬·캔버스 프리팹에 미리 두지 않는다.
+/// 주둔지 전용 창을 <b>처음 쓸 때 만든다</b>. 씬·캔버스 프리팹에 미리 두지 않는다.
 /// 프리팹은 <c>Resources/UI/Base/{타입 이름}</c>. 캔버스 프리팹(MainCanvas/GameCanvas)에 하나 — 필드에서는 계기가 없어 아무것도 만들지 않는다.
 ///
 /// | 계기 | 만드는 것 | 놓아주기 |

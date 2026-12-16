@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// <b>주둔지 상태</b> — 플레이어 한 명의 것이 아니라 <b>기지 하나의 것</b>(2026-11-30, 공유 기지).
+/// <b>주둔지 상태</b> — 플레이어 한 명의 것이 아니라 <b>기지 하나의 것</b>(공유 기지).
 /// 판 밖 상태(<see cref="PlayerProfile"/>)에서 떼어 냈다. 플레이어마다 다른 것(창고·격납고·탄 기체)은 그쪽에 남는다.
 ///
 /// | | 무엇 |
@@ -24,11 +24,11 @@ using UnityEngine;
 /// 드론의 비행·빔은 표현(<see cref="ConstructionDrone"/>)이다. 시간은 여기가 잰다 — 기지 씬이 없어도(필드에 있어도) 공사는 끝난다.
 ///
 /// 지금은 프로세스에 하나(<see cref="Current"/>). 멀티에서는 호스트가 들고 손님은 받아 본다 — 플레이어별 상태가 아니라 정적이어도 된다(RULES).
-/// 저장은 M7 — 모양은 그대로 저장할 수 있게 둔다(값과 시각만).
+/// 저장은 아직 없다 — 모양은 그대로 저장할 수 있게 둔다(값과 시각만).
 /// </summary>
 public sealed partial class BaseState
 {
-    /// <summary>드론을 주는 건물이 하나도 없을 때의 드론 수. 보통은 커맨더 코어 레벨이 정한다(<see cref="BuildingRecord.drones"/>, 2026-12-16).</summary>
+    /// <summary>드론을 주는 건물이 하나도 없을 때의 드론 수. 보통은 커맨더 코어 레벨이 정한다(<see cref="BuildingRecord.drones"/>).</summary>
     public const int StartDroneCount = 2;
 
     /// <summary>건물이 바뀌었다 — 계획됨·공사 시작·레벨 오름·계획 취소.</summary>
@@ -87,12 +87,12 @@ public sealed partial class BaseState
     public const int StorageCapacity = 120;
 
     /// <summary>
-    /// <b>기지 창고</b> — 공용(2026-12-14). 재료·탄약 같은 기지 물자(<see cref="ItemDataSO.IsBaseStock"/>)만. 장비는 개인 창고(<see cref="PlayerProfile.Storage"/>).
+    /// <b>기지 창고</b> — 공용. 재료·탄약 같은 기지 물자(<see cref="ItemDataSO.IsBaseStock"/>)만. 장비는 개인 창고(<see cref="PlayerProfile.Storage"/>).
     /// 어디로 갈지는 <see cref="StorageRoute"/>가 정한다.
     /// </summary>
     public Inventory Storage { get; } = new(StorageCapacity) { Filter = StorageRoute.BaseOnly, StackScale = StorageStackScale };
 
-    /// <summary>기지 창고 한 칸 배율 — 재료 50 → 1000(2026-12-16). 채굴 10배·꺼진 동안 쌓기 때문.</summary>
+    /// <summary>기지 창고 한 칸 배율 — 재료 50 → 1000. 채굴 10배·꺼진 동안 쌓기 때문.</summary>
     public const int StorageStackScale = 20;
 
     /// <summary>캔 자원 블록(생성 순번 → 남은 개수). 캔 것만 적힌다. 다 캔 것은 0 — 잔해로 다시 선다.</summary>
@@ -171,7 +171,7 @@ public sealed partial class BaseState
     }
 
     /// <summary>
-    /// 코어에 넣는다 — 기지 물자는 <b>기지 창고</b>, 장비는 <b>주인의 개인 창고</b>(<see cref="StorageRoute"/>, 2026-12-14).
+    /// 코어에 넣는다 — 기지 물자는 <b>기지 창고</b>, 장비는 <b>주인의 개인 창고</b>(<see cref="StorageRoute"/>).
     /// 창고가 차거나 개인 것인데 주인이 없으면 남은 것은 코어의 출고함에 쌓인다 — 커맨더 코어는 주인이 없어 장비는 늘 출고함으로.
     /// 벨트가 코어에 닿으면 이 길로 들어온다.
     /// </summary>
@@ -221,7 +221,7 @@ public sealed partial class BaseState
     }
 
     /// <summary>
-    /// 수리를 중단한다 — <b>흐른 만큼 채우고, 남은 비율의 재료를 돌려준다</b>(2026-12-06). 전부 정수:
+    /// 수리를 중단한다 — <b>흐른 만큼 채우고, 남은 비율의 재료를 돌려준다</b>. 전부 정수:
     /// 파츠마다 <c>걸 때 내구도 + 잃은 만큼 × 흐른 ÷ 전체</c>(내림), 재료마다 <c>낸 수 × 남은 ÷ 전체</c>(내림).
     /// 돌려줄 것은 <paramref name="refund"/>에 담는다 — 누구 창고로 갈지는 부르는 쪽(<see cref="RepairJob.ownerId"/>).
     /// </summary>
@@ -304,7 +304,7 @@ public sealed partial class BaseState
     #region 코어 기본 채굴
 
     /// <summary>
-    /// 커맨더 코어의 바닥 보장(2026-12-16). 광석마다 한 개 시간·상한. 창고에 상한 이상 있으면 쌓지 않는다.
+    /// 커맨더 코어의 바닥 보장. 광석마다 한 개 시간·상한. 창고에 상한 이상 있으면 쌓지 않는다.
     /// 타이머 없음 — 채굴기와 같이 마지막 시각만. 수치는 씬의 코어(<see cref="CommanderCore"/>)가 들어올 때 맞춘다.
     /// </summary>
     public List<CoreExtractState> CoreExtracts { get; } = new();
@@ -721,7 +721,7 @@ public sealed partial class BaseState
     /// <summary>드론 비행 속도 — 초당 반 칸 수(= 8칸/초, 임시).</summary>
     public const int DroneHalfCellsPerSecond = 16;
 
-    /// <summary>건설 드론(2026-12-16) — 드론마다 위치·비는 시각. 공사 시간은 <b>도착부터</b> 흐른다.</summary>
+    /// <summary>건설 드론 — 드론마다 위치·비는 시각. 공사 시간은 <b>도착부터</b> 흐른다.</summary>
     public List<DroneState> Drones { get; } = new();
 
     /// <summary>새 드론이 나오는 자리 = 드론을 주는 건물(커맨더 코어)의 가운데. 없으면 첫 건물, 그것도 없으면 false.</summary>
@@ -830,7 +830,7 @@ public sealed partial class BaseState
         return best;
     }
 
-    /// <summary>불러온 뒤(M7) 공사 타이머를 다시 건다. 끝 시각이 지난 것은 다음 프레임에 끝나고, 그 시각부터 다음 공사가 이어진다.</summary>
+    /// <summary>불러온 뒤 공사 타이머를 다시 건다. 끝 시각이 지난 것은 다음 프레임에 끝나고, 그 시각부터 다음 공사가 이어진다.</summary>
     public void ResumeTimers()
     {
         for (int i = 0; i < Buildings.Count; i++)

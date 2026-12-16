@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 장착할 수 있는 아이템의 베이스. 무기·도구·방어구가 여기서 파생된다.
+/// 장착할 수 있는 아이템의 베이스. 무기·도구·파츠가 여기서 파생된다.
 /// EquipmentController는 이 타입만 알면 되므로, 새 장비 종류가 생겨도 컨트롤러를 고치지 않는다.
 /// </summary>
 public abstract class EquipableItemDataSO : ItemDataSO

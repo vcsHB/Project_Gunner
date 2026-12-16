@@ -10,7 +10,7 @@ internal sealed class WorldClockDriver : MonoBehaviour
     private void Update()
     {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        // [개발] F1 = 1분 감기(2026-12-16).
+        // [개발] F1 = 1분 감기.
         UnityEngine.InputSystem.Keyboard kb = UnityEngine.InputSystem.Keyboard.current;
         if (kb != null && kb.f1Key.wasPressedThisFrame)
         {

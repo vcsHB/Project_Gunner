@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// TargetType <-> 물리 레이어 대응표. 이 대응이 정의되는 유일한 곳이다.
+/// TargetType ↔ 물리 레이어 대응표. 이 대응이 정의되는 유일한 곳이다.
 /// Resources 폴더에 "TargetLayerTable" 이름으로 하나만 두고 전역으로 쓴다.
 /// (캐스터/타겟마다 참조를 물리면 하나만 빠뜨려도 조용히 안 맞기 때문)
 /// </summary>

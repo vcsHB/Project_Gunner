@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// 주둔지 위쪽 자원 막대(2026-12-16) — 광석 6 + 가공재 4, 고정 순서, 기지 창고 수량. 0은 흐리게, 바뀌면 잠깐 강조, 1000 이상은 "1.2k".
+/// 주둔지 위쪽 자원 막대 — 광석 6 + 가공재 4, 고정 순서, 기지 창고 수량. 0은 흐리게, 바뀌면 잠깐 강조, 1000 이상은 "1.2k".
 /// 칸에 마우스를 올리면 이름(<see cref="_tooltip"/>). 칸은 견본(<see cref="_cellTemplate"/>: 자식 Icon(Image)·Count(TMP))을 복제.
 /// <see cref="GarrisonUILoader"/>가 주둔지에 들어올 때 만든다.
 /// </summary>

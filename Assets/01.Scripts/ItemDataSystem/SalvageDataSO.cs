@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>특수 부품의 계열 — 어디에 쓰이나(2026-12-16). 값 재사용 금지, 뒤에만 추가.</summary>
+/// <summary>특수 부품의 계열 — 어디에 쓰이나. 값 재사용 금지, 뒤에만 추가.</summary>
 public enum SalvageFamilyType
 {
     Weapon = 0,
@@ -9,7 +9,7 @@ public enum SalvageFamilyType
 }
 
 /// <summary>
-/// <b>특수 부품</b>(2026-12-16) — 적 잔해에서만 나온다. 기지(공장)에서는 만들 수 없다. 강한 장비 제작법·건물 업그레이드의 비용으로 든다.
+/// <b>특수 부품</b> — 적 잔해에서만 나온다. 기지(공장)에서는 만들 수 없다. 강한 장비 제작법·건물 업그레이드의 비용으로 든다.
 /// "강한 장비 = 공장 재료(양) + 특수 부품(질)"의 질 쪽이다(PLAN 게임의 고리).
 ///
 /// | | |
@@ -33,7 +33,7 @@ public class SalvageDataSO : ItemDataSO
 
     public override bool RequiresInstance => false;
 
-    /// <summary>특수 부품은 개인 것이다(2026-12-14 결정).</summary>
+    /// <summary>특수 부품은 개인 것이다.</summary>
     public override bool IsBaseStock => false;
 
     /// <summary>이 계열·등급의 부품. 없으면 null.</summary>

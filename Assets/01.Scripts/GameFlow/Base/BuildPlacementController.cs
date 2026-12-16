@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 
 /// <summary>
-/// <b>지휘 모드</b>(2026-12-14, 건설 모드를 넓힌 것) — 주둔지의 기본 시점. 주둔지 씬에 하나.
+/// <b>지휘 모드</b>(건설 모드를 넓힌 것) — 주둔지의 기본 시점. 주둔지 씬에 하나.
 /// 기체에 타 있지 않으면 늘 켜져 있고, 타면(시험 운전) 꺼진다. 타고 있을 때 B = 내려서 지휘로.
 ///
 /// | 하는 일 | 입력 |
@@ -36,7 +36,7 @@ public class BuildPlacementController : MonoBehaviour
     /// <summary>알릴 말 — 계획 실패 까닭 등.</summary>
     public event Action<string> OnMessageEvent;
 
-    // 못 한 까닭 — 화면 가운데 위 토스트로(2026-12-08).
+    // 못 한 까닭 — 화면 가운데 위 토스트로.
     private void Notify(string message)
     {
         if (string.IsNullOrEmpty(message)) return;
@@ -135,7 +135,7 @@ public class BuildPlacementController : MonoBehaviour
     #region 입력
 
     // 입력은 조종권의 것 — 씬보다 먼저 생겨 있을 수도, 나중일 수도 있다. 기체가 바뀔 때마다 다시 붙는다.
-    // 지휘 모드(2026-12-14) — 기체에 타 있지 않으면 켜지고, 타면(시험 운전) 꺼진다.
+    // 지휘 모드 — 기체에 타 있지 않으면 켜지고, 타면(시험 운전) 꺼진다.
     private void HandleMechaChanged(Player mecha)
     {
         Bind(PlayerPilot.Local != null ? PlayerPilot.Local.Input : null);
@@ -428,7 +428,7 @@ public class BuildPlacementController : MonoBehaviour
 
     #endregion
 
-    private static CostWallet Payer => StorageRoute.LocalWallet; // 비용 = 기지 창고 + 내 개인 창고(2026-12-16)
+    private static CostWallet Payer => StorageRoute.LocalWallet; // 비용 = 기지 창고 + 내 개인 창고
 
     private void HandleRotate()
     {

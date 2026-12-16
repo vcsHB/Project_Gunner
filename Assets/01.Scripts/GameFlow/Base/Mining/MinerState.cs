@@ -12,14 +12,14 @@ public struct MinerTarget
 }
 
 /// <summary>
-/// 자동 채굴기 하나의 상태(2026-12-07) — <b>값과 시각만</b>. 기지 상태(<see cref="BaseState.Miners"/>)가 건물 번호로 든다.
+/// 자동 채굴기 하나의 상태 — <b>값과 시각만</b>. 기지 상태(<see cref="BaseState.Miners"/>)가 건물 번호로 든다.
 ///
 /// <b>타이머가 없다.</b> "마지막으로 거둔 시각"(<see cref="lastMs"/>)만 적고, 누가 볼 때(<see cref="BaseState.SettleMiner"/>)
 /// <c>(지금 − 그때) ÷ 한 개 시간</c>만큼 한 번에 캔다. 꺼진 동안·필드에 나가 있던 동안도 같은 식 — 따라잡기 코드가 없다.
 /// 나머지 시간은 버리지 않는다(<see cref="lastMs"/>를 캔 개수 × 한 개 시간만큼만 민다).
 ///
-/// 옆에 붙은 블록(<see cref="targets"/>)을 순서대로 캔다. 다 캐면 블록은 잔해가 되고 채굴기는 멈춘다(2026-12-06 결정).
-/// 캔 것은 출고함(<see cref="OutputBin"/>)으로 — 받기 [E] 또는 벨트(다음).
+/// 옆에 붙은 블록(<see cref="targets"/>)을 순서대로 캔다. 다 캐면 블록은 잔해가 되고 채굴기는 멈춘다.
+/// 캔 것은 출고함(<see cref="OutputBin"/>)으로 — 받기 [E] 또는 벨트.
 /// </summary>
 [Serializable]
 public sealed class MinerState

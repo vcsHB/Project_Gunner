@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// 기지 씬의 건물 담당 — <b>건설 계획</b>(짓기·업그레이드·헐기)의 확인과 지불, 기록을 씬 오브젝트로 세우기, 건설 드론 배치.
 ///
-/// 공사는 전부 계획으로 줄을 서고 <b>건설 드론</b>이 맡는다(2026-11-30). 시간은 상태가 잰다(<see cref="BaseState"/>) —
+/// 공사는 전부 계획으로 줄을 서고 <b>건설 드론</b>이 맡는다. 시간은 상태가 잰다(<see cref="BaseState"/>)
 /// 이 씬이 없어도(필드에 나가 있어도) 공사는 끝난다. 여기는 <see cref="BaseState.OnBuildingChangedEvent"/>를 듣고 오브젝트·드론을 맞춘다.
 ///
 /// | 계획 | 비용 | 취소하면 |
@@ -14,7 +14,7 @@ using UnityEngine;
 /// | 헐기(<see cref="PlanDemolish"/>) | 없음 | 그대로 남는다 |
 ///
 /// 순서 — 자원 블록 다음에 건물을 세운다(<see cref="DefaultExecutionOrder"/>). 블록은 시드로 늘 같은 칸이라 먼저 차지한다.
-/// 비용은 부르는 쪽이 건넨 지갑(<see cref="CostWallet"/> — 기지 창고 + 건 사람의 개인 창고, 2026-12-16)에서 낸다. 건물은 기지의 것이다.
+/// 비용은 부르는 쪽이 건넨 지갑(<see cref="CostWallet"/> — 기지 창고 + 건 사람의 개인 창고)에서 낸다. 건물은 기지의 것이다.
 /// </summary>
 [DefaultExecutionOrder(100)]
 public class BaseBuilder : MonoBehaviour
@@ -73,7 +73,7 @@ public class BaseBuilder : MonoBehaviour
             Preplaced entry = _preplaced[i];
             if (entry == null || entry.data == null || entry.at == null || Grid == null) continue;
 
-            // 플레이어마다 하나인 것은 이 플레이어 것을 찾는다. 자리 정하기(여럿일 때)는 멀티(M8) — 지금은 놓인 자리 하나.
+            // 플레이어마다 하나인 것은 이 플레이어 것을 찾는다. 자리 정하기(여럿일 때)는 멀티 — 지금은 놓인 자리 하나.
             int owner = entry.data.PerPlayer ? LocalOwnerId : 0;
 
             BuildingRecord record = null;
@@ -232,7 +232,7 @@ public class BaseBuilder : MonoBehaviour
 
         if (data.Unique && State.Has(data.Id)) { reason = Localization.Get("ui.base.unique", "이미 있습니다"); return false; }
 
-        // 플레이어마다 하나 — 처음부터 서 있다. 다시 짓기·옮기기는 멀티(M8)에서 자리 정하기와 같이.
+        // 플레이어마다 하나 — 처음부터 서 있다. 다시 짓기·옮기기는 멀티에서 자리 정하기와 같이.
         if (data.PerPlayer) { reason = Localization.Get("ui.base.perPlayer", "플레이어마다 하나 — 이미 있습니다"); return false; }
 
         if (data.Requires != null && State.HighestLevel(data.Requires.Id) < data.RequiresLevel)
@@ -428,7 +428,7 @@ public class BaseBuilder : MonoBehaviour
         SyncDrones(snap: false);
     }
 
-    /// <summary>상태의 드론(<see cref="BaseState.Drones"/>)마다 그림 하나. 그림은 상태를 따라 그린다(2026-12-16).</summary>
+    /// <summary>상태의 드론(<see cref="BaseState.Drones"/>)마다 그림 하나. 그림은 상태를 따라 그린다.</summary>
     private void SyncDrones(bool snap)
     {
         if (_dronePrefab == null) return;

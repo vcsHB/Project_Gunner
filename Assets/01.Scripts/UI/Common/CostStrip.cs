@@ -4,14 +4,14 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// <b>자원 표기 — 가로 칸</b>(2026-12-06 규칙, 2026-12-08 고침). 칸마다 아이콘 + 개수.
+/// <b>자원 표기 — 가로 칸</b>(CONVENTIONS). 칸마다 아이콘 + 개수.
 /// 요구량(가진 쪽 <c>have</c>을 넘김)은 늘 "가진/필요", 모자라면 붉게. 단순 표시(<c>have</c> = null)는 "×개수".
 /// 건설 창·건물 창·제작 창·상호작용 안내(수리 시설)가 모두 이걸 쓴다 — <b>요구 자원을 글로 늘어놓지 않는다.</b>
 ///
 /// 칸 견본(<see cref="_cellTemplate"/>)은 자식으로 두고 꺼 둔다. 견본 아래에 Image(아이콘)와 TextMeshProUGUI(개수).
 /// 프리팹: <c>03.Prefabs/UI/Common/CostStrip</c> — 쓰는 곳에 중첩 프리팹으로 넣는다.
 /// 칸은 필요한 만큼 늘리고 남는 것은 끈다(다시 만들지 않는다). 레이아웃은 이 오브젝트의 HorizontalLayoutGroup.
-/// 아이콘을 누르면 그 아이템의 코덱스가 뜬다(<see cref="ItemIconLink"/>, 2026-12-08).
+/// 아이콘을 누르면 그 아이템의 코덱스가 뜬다(<see cref="ItemIconLink"/>).
 /// </summary>
 public class CostStrip : MonoBehaviour
 {

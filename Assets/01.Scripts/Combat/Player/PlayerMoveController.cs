@@ -107,7 +107,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     private Vector2 _moveInput;
     private PlayerAimController _aim;
 
-    // WASD는 화면 기준이다(2026-12-06) — 마우스 시점에서 화면이 돌면 W도 같이 돈다. 판정용 회전은 기체의 차체(HullYaw)이지 카메라가 아니다.
+    // WASD는 화면 기준이다 — 마우스 시점에서 화면이 돌면 W도 같이 돈다. 판정용 회전은 기체의 차체(HullYaw)이지 카메라가 아니다.
     // 건설 모드에서는 WASD가 카메라를 옮긴다 — 기체는 선다(UIInputBlocker.IsMoveBlocked). 붙잡힌 기체(수리 중)도 선다(IsHeld).
     private Vector2 MoveWorld => UIInputBlocker.IsMoveBlocked || IsHeld ? Vector2.zero : _aim != null ? _aim.ViewToWorld(_moveInput) : _moveInput;
 
@@ -171,7 +171,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     public bool IsOverNoLandingZone => NoLandingZone.Contains(transform.position);
 
     /// <summary>
-    /// 추진체가 없다(부서지면 슬롯에서 빠진다 — 2026-12-06). 활공·부스터가 막히고 느려진다.
+    /// 추진체가 없다(부서지면 슬롯에서 빠진다). 활공·부스터가 막히고 느려진다.
     /// 부서지는 그 순간(아직 슬롯에 있을 때)도 포함한다.
     /// </summary>
     public bool IsBoosterBroken

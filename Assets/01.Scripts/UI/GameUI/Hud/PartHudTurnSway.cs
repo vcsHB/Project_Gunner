@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// 돌 때 HUD 묶음(<c>PartHud/CenterGroup</c>)을 도는 쪽으로 조금 기울인다(2026-12-14) — 조준이 차체보다 앞서 비틀린 만큼(<see cref="PlayerAimController.HullYaw"/> → <see cref="PlayerAimController.ViewYaw"/>)의 일부.
+/// 돌 때 HUD 묶음(<c>PartHud/CenterGroup</c>)을 도는 쪽으로 조금 기울인다 — 조준이 차체보다 앞서 비틀린 만큼(<see cref="PlayerAimController.HullYaw"/> → <see cref="PlayerAimController.ViewYaw"/>)의 일부.
 /// 차체가 따라와 비틀림이 풀리면 제자리로 돌아온다. 표현 전용 — 판정은 읽기만 한다.
 /// </summary>
 public class PartHudTurnSway : MonoBehaviour

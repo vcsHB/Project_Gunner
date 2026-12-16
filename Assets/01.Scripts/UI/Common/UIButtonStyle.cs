@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>버튼의 종류(2026-12-16, UI 틀).</summary>
+/// <summary>버튼의 종류(UI 틀).</summary>
 public enum UIButtonKind
 {
     /// <summary>주 — 그 창에서 가장 하려는 일(출격·제작·받기).</summary>
@@ -16,7 +16,7 @@ public enum UIButtonKind
 }
 
 /// <summary>
-/// 버튼 3종(주·보조·위험)의 색을 팔레트(<see cref="UIPaletteSO"/>)에서 입힌다(2026-12-16, UI 틀). 버튼 오브젝트에 붙인다.
+/// 버튼 3종(주·보조·위험)의 색을 팔레트(<see cref="UIPaletteSO"/>)에서 입힌다(UI 틀). 버튼 오브젝트에 붙인다.
 /// 꺼진 버튼(interactable false)은 <see cref="Selectable"/>의 색 틴트가 흐리게 한다 — 여기서는 바탕색만 정한다.
 /// </summary>
 [RequireComponent(typeof(UnityEngine.UI.Button))]

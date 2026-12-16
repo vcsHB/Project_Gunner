@@ -91,7 +91,7 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
     [Tooltip("때린 뒤 다음 공격까지.")]
     [SerializeField, Min(0.05f)] private float _attackCooltime = 1.2f;
 
-    /// <summary>휘두르기 시작했다. 선딜 연출이 여기에 붙는다. (M3)</summary>
+    /// <summary>휘두르기 시작했다. 선딜 연출이 여기에 붙는다.</summary>
     public event Action OnWindupEvent;
 
     /// <summary>판정이 실제로 나갔다.</summary>
@@ -336,7 +336,7 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
     /// <summary>
     /// 노릴 대상을 고른다. 지금은 플레이어 하나뿐이다.
     ///
-    /// 씬에서 직접 찾는 것은 <b>임시</b>다. 스폰 흐름이 생기면(M2) 스포너가 넣어주는 쪽으로
+    /// 씬에서 직접 찾는 것은 <b>임시</b>다. 스폰 흐름이 생기면(맵) 스포너가 넣어주는 쪽으로
     /// 바꾼다 — 멀티에서는 "플레이어 하나"라는 전제가 깨진다.
     /// </summary>
     private void AcquireTarget()

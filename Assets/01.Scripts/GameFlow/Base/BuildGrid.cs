@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// 기지의 격자 — <b>칸마다 int 하나</b>(주인 번호). 오브젝트·충돌체·타일을 칸마다 만들지 않는다(2026-11-30, 경량).
+/// 기지의 격자 — <b>칸마다 int 하나</b>(주인 번호). 오브젝트·충돌체·타일을 칸마다 만들지 않는다(경량).
 ///
 /// | 주인 값 | 뜻 |
 /// |---|---|
@@ -11,7 +11,7 @@ using UnityEngine;
 /// | 그 밖의 음수 | 자원 블록(<see cref="NodeOccupant"/>) |
 ///
 /// 건물은 <b>정사각형</b>(2×2, 3×3 …). 자리는 왼쪽 아래 칸. 놓기·확인은 차지할 칸 수(size²)만큼 — 50×36 기지 전체가 int 1800개.
-/// 블록 설치(M6)도 같은 배열에 1×1 주인으로 들어간다. 넓은 필드 맵에서 칸이 수십만이 되면 그때 덩어리(청크)로 나눈다.
+/// 블록 설치도 같은 배열에 1×1 주인으로 들어간다. 넓은 필드 맵에서 칸이 수십만이 되면 그때 덩어리(청크)로 나눈다.
 /// 순수 데이터라 씬과 무관하다 — 씬에서 쓰는 쪽은 <see cref="BaseGrid"/>.
 /// </summary>
 public sealed class BuildGrid
@@ -66,7 +66,7 @@ public sealed class BuildGrid
 
     /// <summary>
     /// 영역이 전부 안이고 비었나. <paramref name="ignore"/>는 비었다고 본다(옮기기).
-    /// <paramref name="overReserved"/>면 비워 둘 자리도 빈 칸으로 본다 — 지나다닐 수 있는 것(벨트, 2026-12-08).
+    /// <paramref name="overReserved"/>면 비워 둘 자리도 빈 칸으로 본다 — 지나다닐 수 있는 것(벨트).
     /// </summary>
     public bool CanPlace(Vector2Int cell, int size, int ignore = Empty, bool overReserved = false)
     {

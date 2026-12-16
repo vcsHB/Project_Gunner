@@ -33,7 +33,7 @@ public sealed class FabricationJob
 ///
 /// 시간 규칙은 건설과 같다(<see cref="BaseState"/>): 끝 시각을 적고, <b>한 줄이 끝난 그 시각에 다음 것을 시작</b>한다.
 /// 꺼져 있던 동안 여러 개가 줄줄이 끝나도 시각만으로 맞다. 동시에 만드는 수 = 제작소 레벨.
-/// 완성품은 <b>출고함</b>(<see cref="OutputBin"/>, 기지 상태가 건물 번호로 드는 공통 출고함)에 쌓인다 — 플레이어가 와서 받는다. 나중에 벨트가 꺼내 커맨더 코어로 옮긴다.
+/// 완성품은 <b>출고함</b>(<see cref="OutputBin"/>, 기지 상태가 건물 번호로 드는 공통 출고함)에 쌓인다 — 플레이어가 와서 받거나 벨트가 꺼내 커맨더 코어로 옮긴다.
 /// </summary>
 public sealed class FabricatorState
 {
@@ -62,7 +62,7 @@ public sealed class FabricatorState
 
     public bool IsEmpty => Queue.Count == 0 && Output.IsEmpty;
 
-    /// <summary>반복 중인 제작법(0 = 끔, 2026-12-16). 그 제작법이 끝나면 같은 것을 다시 건다 — 비용은 <see cref="RepeatOwnerId"/>의 지갑에서.</summary>
+    /// <summary>반복 중인 제작법(0 = 끔). 그 제작법이 끝나면 같은 것을 다시 건다 — 비용은 <see cref="RepeatOwnerId"/>의 지갑에서.</summary>
     public int RepeatRecipeId { get; private set; }
     public int RepeatOwnerId { get; private set; }
 
@@ -141,7 +141,7 @@ public sealed class FabricatorState
         }
     }
 
-    /// <summary>불러온 뒤(M7). 하는 중인 것의 타이머를 다시 건다.</summary>
+    /// <summary>불러온 뒤. 하는 중인 것의 타이머를 다시 건다.</summary>
     internal void ResumeTimers()
     {
         for (int i = 0; i < Queue.Count; i++)

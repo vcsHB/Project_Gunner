@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// 아이템 한 칸. 인벤토리 칸이든 장비 칸이든 핫바 칸이든 같은 프리팹을 쓴다.
+/// 아이템 한 칸. 인벤토리 칸이든 장비 칸이든 같은 프리팹을 쓴다.
 /// 무엇을 받을 수 있는지는 이 셀이 아니라 컨테이너가 판단한다.
 /// </summary>
 public class CellInventorySlot : MonoBehaviour,
@@ -37,7 +37,7 @@ public class CellInventorySlot : MonoBehaviour,
     [Tooltip("강조 표시(새 아이템 점 등). 칸의 아이템이 대상이 된다. 커서를 올리면 확인한 것으로 친다.")]
     [SerializeField] private HighlighterBase _highlighter;
 
-    /// <summary>왼쪽 클릭됐을 때. 핫바처럼 클릭에 다른 의미를 더할 때 쓴다.</summary>
+    /// <summary>왼쪽 클릭됐을 때. 클릭에 다른 의미를 더할 때 쓴다.</summary>
     public event Action<CellInventorySlot> OnClickedEvent;
 
     public IItemSlotContainer Container { get; private set; }
@@ -101,7 +101,7 @@ public class CellInventorySlot : MonoBehaviour,
         RefreshAmountText();
         OnStackChanged();
 
-        // 쿨타임은 핫바만 밀어 넣는다. 프리팹에 켜진 채로 저장돼 있으면 아무도 끄지 않아 칸이 회색으로 덮인다.
+        // 막대는 쓰는 쪽(적재함 찾기 진행)만 밀어 넣는다. 프리팹에 켜진 채로 저장돼 있으면 아무도 끄지 않아 칸이 회색으로 덮인다.
         SetCooldownRatio(0f);
 
 #if UNITY_EDITOR
@@ -166,7 +166,7 @@ public class CellInventorySlot : MonoBehaviour,
         else popup.ShowFor(Stack, Container);
     }
 
-    /// <summary>쿨타임 표시. 핫바가 매 프레임 밀어 넣는다. 0이면 꺼진다.</summary>
+    /// <summary>칸을 덮는 막대(적재함 찾기 진행이 빌려 쓴다). 0이면 꺼진다.</summary>
     public void SetCooldownRatio(float ratio)
     {
         if (_cooldownFill == null) return;

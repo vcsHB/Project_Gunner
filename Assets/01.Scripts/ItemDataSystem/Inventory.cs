@@ -36,7 +36,7 @@ public class Inventory : IItemSlotContainer
     /// </summary>
     public Func<ItemStack, string> Filter { get; set; }
 
-    /// <summary>한 칸에 겹치는 수 배율(겹치는 아이템만). 기지 창고 = 20(재료 50 → 1000, 2026-12-16). 적재함 등은 1.</summary>
+    /// <summary>한 칸에 겹치는 수 배율(겹치는 아이템만). 기지 창고 = 20(재료 50 → 1000). 적재함 등은 1.</summary>
     public int StackScale { get; set; } = 1;
 
     /// <summary>이 아이템을 받는 칸인가(<see cref="Filter"/>).</summary>

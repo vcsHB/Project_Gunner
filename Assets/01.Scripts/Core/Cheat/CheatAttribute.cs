@@ -1,7 +1,7 @@
 using System;
 
 /// <summary>
-/// 치트 하나. <b>정적 메서드에 붙이면</b> 치트 창(<c>Tools > Cheats</c>)에 버튼으로 뜬다 — 등록 코드가 없다(2026-11-30).
+/// 치트 하나. <b>정적 메서드에 붙이면</b> 치트 창(<c>Tools > Cheats</c>)에 버튼으로 뜬다 — 등록 코드가 없다.
 ///
 /// 인자는 없거나, 기본형(int·float·double·bool·string) 몇 개. 창이 입력 칸을 만든다. 기본값은 메서드의 기본 인자.
 /// 같은 <see cref="Category"/>끼리 한 묶음, <see cref="Order"/> 순.

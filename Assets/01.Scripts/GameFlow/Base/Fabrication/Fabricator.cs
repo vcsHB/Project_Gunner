@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 제작 건물의 기능 — 건물 프리팹에 <see cref="Building"/>과 같이 붙는다(2026-12-01). 건물 창의 "열기"로 제작 창(<see cref="PanelFabricator"/>)을 연다.
-/// <b>파츠 제작소와 가공소(2026-12-16)가 같은 코드</b>다 — 제작법 목록(<see cref="_recipes"/>)만 다르다.
+/// 제작 건물의 기능 — 건물 프리팹에 <see cref="Building"/>과 같이 붙는다. 건물 창의 "열기"로 제작 창(<see cref="PanelFabricator"/>)을 연다.
+/// <b>파츠 제작소와 가공소가 같은 코드</b>다 — 제작법 목록(<see cref="_recipes"/>)만 다르다.
 ///
 /// | 하는 일 | |
 /// |---|---|
@@ -107,7 +107,7 @@ public class Fabricator : MonoBehaviour, IInteractable, IBeltSource
     }
 
     /// <summary>
-    /// 반복 켜기/끄기(2026-12-16). 같은 제작법이면 끈다. 켜면 대기열에 없을 때 하나 바로 건다.
+    /// 반복 켜기/끄기. 같은 제작법이면 끈다. 켜면 대기열에 없을 때 하나 바로 건다.
     /// 반복은 끝날 때마다 같은 것을 다시 걸고(<see cref="FabricatorState"/>), 재료가 모자라 멈추면 이 건물이 1초마다 다시 시도한다.
     /// </summary>
     public void ToggleRepeat(RecipeSO recipe, CostWallet payer)

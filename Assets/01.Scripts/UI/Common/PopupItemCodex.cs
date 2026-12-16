@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// <b>아이템 코덱스</b> — 아이템 하나의 정보 창(2026-12-08). 자원 아이콘(<see cref="ItemIconLink"/>)을 누르면 뜬다.
+/// <b>아이템 코덱스</b> — 아이템 하나의 정보 창. 자원 아이콘(<see cref="ItemIconLink"/>)을 누르면 뜬다.
 ///
 /// | 칸 | |
 /// |---|---|

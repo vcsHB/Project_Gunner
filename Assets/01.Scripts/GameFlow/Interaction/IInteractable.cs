@@ -22,7 +22,7 @@ public interface IInteractable
 
 /// <summary>
 /// 상호작용에 재료가 드는 대상(수리 시설 등). 안내 문구 아래에 비용 칸(<see cref="CostStrip"/>)으로 보인다 —
-/// 요구 자원을 글로 늘어놓지 않는다(2026-12-06 규칙). 비어 있으면 칸을 숨긴다.
+/// 요구 자원을 글로 늘어놓지 않는다(CONVENTIONS). 비어 있으면 칸을 숨긴다.
 /// </summary>
 public interface IInteractCost
 {

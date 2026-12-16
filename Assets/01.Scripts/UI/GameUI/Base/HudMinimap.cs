@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// 주둔지 미니맵(2026-12-16) — 오른쪽 위. <b>격자 한 칸 = 1픽셀</b> 텍스처(<see cref="Texture"/>)를 점 필터로 키워 그린다.
+/// 주둔지 미니맵 — 오른쪽 위. <b>격자 한 칸 = 1픽셀</b> 텍스처(<see cref="Texture"/>)를 점 필터로 키워 그린다.
 /// 텍스처는 칸이 바뀔 때만 다시 칠한다(건물·블록 이벤트 → 더러움 표시 → LateUpdate). 카메라 사각형·기체·드론 점은 매 프레임(<see cref="MapOverlay"/>).
 /// 누르거나 M → 전체 지도(<see cref="PanelBaseMap"/>). 전체 지도도 이 텍스처를 쓴다.
 /// <see cref="GarrisonUILoader"/>가 주둔지에 들어올 때 만든다.
@@ -154,7 +154,7 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
 }
 
 /// <summary>
-/// 지도 위에 겹치는 것(2026-12-16) — 카메라가 보는 영역(돌아간 사각형), 기체 점, 드론 점. 미니맵·전체 지도가 같이 쓴다.
+/// 지도 위에 겹치는 것 — 카메라가 보는 영역(돌아간 사각형), 기체 점, 드론 점. 미니맵·전체 지도가 같이 쓴다.
 /// <c>toLocal</c> = 칸 좌표(실수) → 부모 안의 UI 좌표.
 /// </summary>
 public sealed class MapOverlay

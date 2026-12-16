@@ -11,7 +11,7 @@ public sealed class BeltCargo
 }
 
 /// <summary>
-/// <b>벨트 한 줄</b>(2026-12-08, 1차) — 출고함이 있는 건물(채굴기·제작소) → 벨트 칸들 → 커맨더 코어. 한 방향, 분기·합류 없음.
+/// <b>벨트 한 줄</b>(1차) — 출고함이 있는 건물(채굴기·제작소) → 벨트 칸들 → 커맨더 코어. 한 방향, 분기·합류 없음.
 ///
 /// <b>속도 그래프 + 사건 시각.</b> 아이템을 칸마다 옮기지 않는다:
 /// | 값 | 뜻 |
@@ -40,7 +40,7 @@ public sealed class BeltLine
 
     public long TransitMs => Math.Max(1L, tileIds.Count * msPerTile);
 
-    /// <summary>코어에 닿지 않은 줄(2026-12-16) — 실은 것은 끝 칸부터 한 칸에 하나씩 쌓이고, 칸 수만큼 차면 싣기를 멈춘다.</summary>
+    /// <summary>코어에 닿지 않은 줄 — 실은 것은 끝 칸부터 한 칸에 하나씩 쌓이고, 칸 수만큼 차면 싣기를 멈춘다.</summary>
     public bool IsDeadEnd => sinkId == 0;
 
     public bool Contains(int buildingId) => sourceId == buildingId || sinkId == buildingId || tileIds.Contains(buildingId);

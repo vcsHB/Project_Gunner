@@ -2,14 +2,14 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 수리 시설의 기능 — 건물 프리팹에 <see cref="Building"/>과 같이 붙는다(2026-12-06). <b>지금 타고 있는 기체</b>를 고친다.
+/// 수리 시설의 기능 — 건물 프리팹에 <see cref="Building"/>과 같이 붙는다. <b>지금 타고 있는 기체</b>를 고친다.
 ///
 /// | 상황 | [E] |
 /// |---|---|
-/// | 깎인 기체로 다가옴 | 드는 재료·시간이 뜨고, E → 개인 창고에서 내고 수리를 건다 |
+/// | 깎인 기체로 다가옴 | 드는 재료·시간이 뜨고, E → 지갑(기지 창고 + 개인 창고)에서 내고 수리를 건다 |
 /// | 수리 중인 기체에 타고 있음 | 내린다 — 지휘 모드로 |
 ///
-/// <b>지휘 모드</b>(2026-12-14) — 기체 창(<see cref="PopupMechaInfo"/>)의 수리 버튼이 빈 시설을 찾아(<see cref="NearestFree"/>) 건다.
+/// <b>지휘 모드</b> — 기체 창(<see cref="PopupMechaInfo"/>)의 수리 버튼이 빈 시설을 찾아(<see cref="NearestFree"/>) 건다.
 ///
 /// <b>수리 중인 기체는 시설에 묶인다</b> — 자리(<see cref="_dock"/>)로 끌려가 움직이지 못하고(<see cref="PlayerMoveController.Hold"/>),
 /// 장비도 잠긴다(<see cref="GarrisonZone.ApplyEquipmentRules"/>). 끝나면 풀린다.

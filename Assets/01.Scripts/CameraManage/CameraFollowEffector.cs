@@ -10,7 +10,7 @@ using UnityEngine;
 /// 흔들림(CameraShakeEffector)과 겹치지 않도록 이 컴포넌트는 <b>리그의 위치·회전만</b> 옮긴다.
 /// 흔들림은 그 아래 카메라의 로컬 좌표를 건드린다.
 ///
-/// <b>회전</b>(2026-12-06) — 마우스 시점이면 기체의 차체 방향(<see cref="PlayerAimController.HullYaw"/>)이 화면 위로 오게 리그를 돌린다.
+/// <b>회전</b> — 마우스 시점이면 기체의 차체 방향(<see cref="PlayerAimController.HullYaw"/>)이 화면 위로 오게 리그를 돌린다.
 /// 카메라는 읽어서 돌기만 한다 — 시점은 기체의 것(판정)이다. 조립기 등을 보는 동안(<see cref="Focus"/>)은 지금 각도를 유지한다.
 /// 치우침 상한은 화면 축 기준이라 돌린 좌표계에서 자른다.
 /// </summary>
@@ -129,7 +129,7 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
         if (_buildView) _buildPosition += (Vector3)delta;
     }
 
-    /// <summary>건설 시점을 그곳으로 미끄러져 옮긴다(코어 창에서 기체를 고를 때, 2026-12-16).</summary>
+    /// <summary>건설 시점을 그곳으로 미끄러져 옮긴다(코어 창에서 기체를 고를 때).</summary>
     public void CenterBuildView(Vector2 at)
     {
         if (_buildView) _buildPosition = new Vector3(at.x, at.y, _buildPosition.z);
@@ -238,7 +238,7 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
     // 이동이 FixedUpdate에서 끝난 뒤에 따라가야 캐릭터가 떨리지 않는다.
     private void LateUpdate()
     {
-        // 지휘 시점(주둔지, 기체 없음 — 2026-12-14)은 따라갈 것이 없어도 돈다.
+        // 지휘 시점(주둔지, 기체 없음)은 따라갈 것이 없어도 돈다.
         if (_target == null && !_buildView) return;
 
         if (_buildView)
@@ -320,7 +320,7 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
     {
         if (!_rotateWithView || _focusing || _aim == null || !_aim.MouseLook) return;
 
-        // 차체 방향(도)이 화면 위(+Y, 90도)로 오게. 조준이 아니라 차체 — 조준은 화면 안에서 비틀려 보인다(2026-12-14).
+        // 차체 방향(도)이 화면 위(+Y, 90도)로 오게. 조준이 아니라 차체 — 조준은 화면 안에서 비틀려 보인다.
         float desired = _aim.HullYaw - 90f;
         float current = _rig.eulerAngles.z;
 

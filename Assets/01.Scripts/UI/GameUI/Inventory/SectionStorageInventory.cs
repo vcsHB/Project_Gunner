@@ -5,7 +5,7 @@ using UnityEngine;
 /// 인벤토리 화면 오른쪽, <b>창고</b> 구역. 주둔지에서 인벤토리를 열면 같이 열린다(<see cref="PanelInventory"/>).
 /// 잔해 구역(<see cref="SectionLootingInventory"/>)과 같은 자리·같은 격자를 쓰되 탐색·거리 제한이 없다.
 ///
-/// 창고는 둘이다(2026-12-14, <see cref="StorageRoute"/>) — <b>기지 창고</b>(공용, 재료·탄약)와 <b>개인 창고</b>(장비). 한 번에 하나를 보여 주고
+/// 창고는 둘이다(<see cref="StorageRoute"/>) — <b>기지 창고</b>(공용, 재료·탄약)와 <b>개인 창고</b>(장비). 한 번에 하나를 보여 주고
 /// 제목(버튼)을 누르면 바꾼다. 둘 다 판 밖 상태라 기체가 없어도 열린다.
 /// </summary>
 public class SectionStorageInventory : MonoBehaviour

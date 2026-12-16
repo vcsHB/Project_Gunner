@@ -52,11 +52,8 @@ public class MechaPartController : MonoBehaviour, IAgentComponent
     }
 
     /// <summary>
-    /// 격납고가 정한 구성. 있으면 에셋 기본값보다 우선한다.
-    ///
-    /// 정적인 것은 <b>임시다.</b> 로컬 1인 기준이라 지금은 문제가 없지만,
-    /// 플레이어별 상태를 전역에 두면 서버 권한 구조로 못 옮긴다. (RULES.md 멀티플레이 대비)
-    /// 플레이어 스폰 흐름이 생기면 스폰하는 쪽이 SetLoadout으로 넘기도록 바꿀 것.
+    /// 에디터 테스트 출격 구성(<c>LoadoutBootstrap</c>만 넣는다). 있으면 플레이어 기체의 에셋 기본값보다 우선한다.
+    /// 빌드에서는 늘 null — 정적이어도 플레이어별 상태가 아니다.
     /// </summary>
     public static MechaLoadoutSO PendingLoadout { get; set; }
 

@@ -4,12 +4,12 @@ using UnityEngine;
 /// <summary>
 /// 적이 부서지면 그 잔해에 <b>적재함</b>(<see cref="LootContainer"/>)을 단다. 적 유닛 루트(<see cref="PartBreakFeedback"/>와 같은 오브젝트)에 붙인다.
 ///
-/// 무엇이 들어가나 (2026-12-16 — 자원 분리)
+/// 무엇이 들어가나 (자원 분리)
 /// <list type="bullet">
 /// <item>유닛 데이터의 전리품 표(<see cref="UnitDataSO.RollLoot"/>) — <b>특수 부품</b>(<see cref="SalvageDataSO"/>)을 준다.</item>
 /// <item><b>고철</b> 조금.</item>
 /// </list>
-/// 가공재(강철·회로…)는 나오지 않는다 — 기지(가공소)에서만 만든다. 예전의 "코어 재료 구성 25~60%"는 뺐다(PLAN 게임의 고리: 필드 = 질, 기지 = 양).
+/// 가공재(강철·회로…)는 나오지 않는다 — 기지(가공소)에서만 만든다(PLAN 게임의 고리: 필드 = 질, 기지 = 양).
 /// 달고 있던 파츠·무기가 통째로 나오지도 않는다.
 ///
 /// 굴림은 <see cref="GameRandom.World"/>다(전리품은 월드를 만드는 판정).

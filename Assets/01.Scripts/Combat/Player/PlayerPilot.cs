@@ -100,7 +100,7 @@ public class PlayerPilot : MonoBehaviour
 
         if (!s_all.Contains(this)) s_all.Add(this);
 
-        // 기지 것(주인이 있는 건물)이 주인을 번호로 찾는다. 번호는 지금 전부 LocalId라 로컬만 — 멀티(M8)에서 세션이 번호를 주면 모두.
+        // 기지 것(주인이 있는 건물)이 주인을 번호로 찾는다. 번호는 지금 전부 LocalId라 로컬만 — 멀티에서 세션이 번호를 주면 모두.
         if (_isLocal) PlayerDirectory.Register(Profile);
 
         if (_isLocal)
@@ -276,7 +276,7 @@ public class PlayerPilot : MonoBehaviour
     /// </summary>
     private void EnterScene(Player mecha)
     {
-        // 주둔지는 지휘 모드(2026-12-14) — 씬의 기체에 저절로 타지 않는다.
+        // 주둔지는 지휘 모드 — 씬의 기체에 저절로 타지 않는다.
         bool command = SceneFlow.IsInGarrison;
         if (command) mecha = null;
         else if (mecha == null) mecha = FindAnyObjectByType<Player>();
@@ -292,7 +292,7 @@ public class PlayerPilot : MonoBehaviour
         else if (mecha == null && sortie != null && MechaSpawner.Current != null)
         {
             // 씬에 놓인 기체가 없다(주둔지) — 들고 온 기록으로 도착 지점에 세운다. 이 씬에 들어온 기체라 월드를 되돌린다.
-            // 지휘 모드(2026-12-14) — 세우기만 하고 타지 않는다. 들고 온 짐은 창고로 내린다(탄약은 다음 출격용으로 남긴다).
+            // 지휘 모드 — 세우기만 하고 타지 않는다. 들고 온 짐은 창고로 내린다(탄약은 다음 출격용으로 남긴다).
             Player parked = MechaSpawner.Current.Spawn(sortie, MechaSpawner.Current.ArrivalPosition, leftover, resetWorld: true);
             if (parked != null) StorageRoute.UnloadCargo(parked, Profile);
             mecha = null;

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 기체 조립기. 주둔지 건물. <b>코어를 골라 새 기체를 세운다</b>(타지 않는다 — 지휘 모드, 2026-12-14) — 코어 교체는 여기서만(2026-11-29).
+/// 기체 조립기. 주둔지 건물. <b>코어를 골라 새 기체를 세운다</b>(타지 않는다 — 지휘 모드) — 코어 교체는 여기서만.
 ///
 /// | 고르는 것 | 대가 |
 /// |---|---|
@@ -184,11 +184,11 @@ public class AssemblyStation : MonoBehaviour, IInteractable
             return false;
         }
 
-        // 지휘 모드(2026-12-14) — 세우기만 한다. 타는 건 기체를 눌러서(PopupMechaInfo).
+        // 지휘 모드 — 세우기만 한다. 타는 건 기체를 눌러서(PopupMechaInfo).
         return spawner.Spawn(MechaRecord.WithCore(core), FindBuildPosition()) != null;
     }
 
-    // 창고의 코어는 개인 창고에서, 제작 비용은 지갑(기지 창고 + 개인 창고)에서(2026-12-16).
+    // 창고의 코어는 개인 창고에서, 제작 비용은 지갑(기지 창고 + 개인 창고)에서.
     private static ItemStack TakeCore(Inventory storage, CostWallet payer, Option option)
     {
         switch (option.kind)

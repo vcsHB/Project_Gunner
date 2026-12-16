@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// <b>주둔지 시작 구성</b>(개발용, 2026-12-06) — 주둔지에서 바로 플레이를 켰을 때 빈 손이라 테스트가 불편해서.
+/// <b>주둔지 시작 구성</b>(개발용) — 주둔지에서 바로 플레이를 켰을 때 빈 손이라 테스트가 불편해서.
 /// 판 밖 상태가 처음 생긴 그 한 번만 입힌다(<see cref="GarrisonBootstrap"/>). 필드에서 돌아왔을 때는 건드리지 않는다.
 ///
 /// | 칸 | 무엇 |
@@ -13,7 +13,7 @@ using UnityEngine;
 /// | <see cref="Buildings"/> | 처음부터 서 있을 건물(다 지은 레벨). 조립기처럼 하나만인 것은 레벨만 올린다 |
 /// | <see cref="DroneCount"/> | 건설 드론 수. 0이면 기본 |
 ///
-/// 정식 시작(새 게임) 구성은 저장(M7)과 같이 정한다 — 이건 그 전까지의 시험대다.
+/// 정식 시작(새 게임) 구성은 저장과 같이 정한다 — 이건 그 전까지의 시험대다.
 /// </summary>
 [CreateAssetMenu(menuName = "SO/Base/GarrisonLoadout")]
 public class GarrisonLoadoutSO : ScriptableObject

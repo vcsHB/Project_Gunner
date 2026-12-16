@@ -11,7 +11,7 @@ using UnityEngine;
 /// <b>필드에서는 잠겨 있다</b>(<see cref="IsLocked"/>). 무장은 진입할 때 들고 간 것만 쓰고, 교체는 안전지대에서만 한다.
 /// 잠금은 <b>UI 경로(<see cref="IItemSlotContainer"/>)만</b> 막는다 — 드래그로 빼거나 끼우지 못한다.
 /// 코드가 부르는 <see cref="Equip(EquipSlotType, ItemStack)"/> / <see cref="Unequip"/>(출격 로드아웃, 죽음, 툴)는 그대로 통한다.
-/// 주둔지(<see cref="GarrisonZone"/>)가 풀고(<see cref="SetLocked"/>(false)) <b>코어만</b> 따로 잠근다(<see cref="SetSlotLocked"/>) — 코어 교체는 조립기에서만(2026-11-29).
+/// 주둔지(<see cref="GarrisonZone"/>)가 풀고(<see cref="SetLocked"/>(false)) <b>코어만</b> 따로 잠근다(<see cref="SetSlotLocked"/>) — 코어 교체는 조립기에서만.
 /// </summary>
 public class EquipmentController : MonoBehaviour, IAgentComponent, IItemSlotContainer
 {

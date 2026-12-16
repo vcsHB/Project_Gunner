@@ -1,5 +1,5 @@
 /// <summary>
-/// <b>어느 창고로 가나</b>(2026-12-14). 창고는 둘이다.
+/// <b>어느 창고로 가나</b>. 창고는 둘이다.
 ///
 /// | 창고 | 무엇 | 누구 것 |
 /// |---|---|---|
@@ -21,7 +21,7 @@ public static class StorageRoute
     public static Inventory For(uint itemId, PlayerProfile owner)
         => IsBaseStock(itemId) ? BaseState.Current.Storage : owner?.Storage;
 
-    /// <summary>비용 지갑 — 기지 창고 + 그 사람의 개인 창고(2026-12-16). 기지 물자는 기지 창고에서, 특수 부품 등은 개인 창고에서 낸다.</summary>
+    /// <summary>비용 지갑 — 기지 창고 + 그 사람의 개인 창고. 기지 물자는 기지 창고에서, 특수 부품 등은 개인 창고에서 낸다.</summary>
     public static CostWallet WalletOf(PlayerProfile owner)
         => new(BaseState.Current.Storage, owner?.Storage, owner != null ? owner.Id : 0);
 
@@ -51,7 +51,7 @@ public static class StorageRoute
     }
 
     /// <summary>
-    /// 귀환한 기체의 적재함을 창고로 내린다(지휘 모드, 2026-12-14). <b>출격 보급품(탄약·수리 키트, <see cref="ItemDataSO.StaysInCargo"/>)은 남긴다</b> — 필드에서 적재함에서 쓰고, 다음 출격에 그대로 들고 간다.
+    /// 귀환한 기체의 적재함을 창고로 내린다(지휘 모드). <b>출격 보급품(탄약·수리 키트, <see cref="ItemDataSO.StaysInCargo"/>)은 남긴다</b> — 필드에서 적재함에서 쓰고, 다음 출격에 그대로 들고 간다.
     /// 창고가 차서 못 내린 것은 적재함에 그대로 둔다.
     /// </summary>
     public static void UnloadCargo(Player mecha, PlayerProfile owner)

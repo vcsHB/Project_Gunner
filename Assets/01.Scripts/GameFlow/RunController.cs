@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 한 판의 끝. <b>죽음 → (연출) → 주둔지</b>(<see cref="SceneFlow.ReturnToGarrison"/>, 2026-11-27)를 이끈다. 필드 씬에 하나(Managers 아래).
-/// 주둔지로 못 가면(<see cref="_returnToGarrisonOnDeath"/> 끔) 예전처럼 그 자리에서 새 판.
+/// 한 판의 끝. <b>죽음 → (연출) → 주둔지</b>(<see cref="SceneFlow.ReturnToGarrison"/>)를 이끈다. 필드 씬에 하나(Managers 아래).
+/// 주둔지로 못 가면(<see cref="_returnToGarrisonOnDeath"/> 끔) 그 자리에서 새 판.
 ///
 /// <b>기체가 부서지면 비상탈출한다</b> — 기체(장착 파츠)도 적재함도 전부 잃는다. 안전 슬롯(<see cref="InventoryController.SafeSlot"/>)만 남는다.
 /// 잃는 순간은 <b>새 판이 시작될 때</b>다. 죽은 직후에는 기체가 잔해로 남아 보여야 해서(사망 연출) 바로 걷어내지 않는다.

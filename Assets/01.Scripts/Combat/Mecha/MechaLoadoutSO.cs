@@ -11,8 +11,8 @@ using UnityEngine;
 /// 출격 구성의 일부다. 따로 두면 "무장은 로드아웃, 탄약은 다른 데"가 되어 한 판을
 /// 세팅하는 데 두 곳을 봐야 한다.
 ///
-/// 지금은 디버그용 기본값으로만 쓰인다. 격납고가 생기면 거기서 만든 구성이
-/// <see cref="MechaPartController"/>를 통해 이걸 덮는다.
+/// 쓰는 곳 — 적 구성, 씬 기체의 기본값, 에디터 테스트 출격(<c>LoadoutBootstrap</c>).
+/// 격납고 기체는 이걸 거치지 않고 기록(<see cref="MechaRecord"/>)을 입힌다(<see cref="PlayerPilot"/>).
 /// </summary>
 [CreateAssetMenu(menuName = "SO/Mecha/Loadout")]
 public class MechaLoadoutSO : ScriptableObject

@@ -8,6 +8,9 @@
 - 이벤트는 `On___Event` (`OnDeadEvent`, `OnCastEvent`, `OnTargetLostEvent`)
 - 접미사 — `___Base`(상속용 베이스), `___Type`(enum), `___SO`(ScriptableObject), `___Manager`(싱글턴), `___Controller`(Agent 컴포넌트)
 - 주석은 한국어. **무엇이 아니라 왜**를 씁니다
+  - 지금 상태만 — 날짜·경과("예전에는 …였다", "…를 대체했다") 안 씀. git이 든다
+  - 계획 번호(M7·단계 3) 대신 주제어(저장·멀티·맵 생성·습격). 번호는 계획이 바뀌면 틀린다. 문서 절을 가리킬 때만 문서 이름(`INCIDENTS`·`RULES 식별자`)
+  - 점검은 `/comment-review` 스킬
 
 ### UI 클래스 (2026-11-24)
 

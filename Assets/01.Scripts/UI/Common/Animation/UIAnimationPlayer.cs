@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// UI 애니메이션 재생기 — <b>레거시 <see cref="Animation"/> 컴포넌트</b> 위에서 클립을 튼다(2026-11-30).
+/// UI 애니메이션 재생기 — <b>레거시 <see cref="Animation"/> 컴포넌트</b> 위에서 클립을 튼다.
 /// Animator(상태 머신)를 UI마다 만들지 않으려고 — 클립 하나 끼우면 끝이다.
 ///
 /// | 칸 | 언제 |

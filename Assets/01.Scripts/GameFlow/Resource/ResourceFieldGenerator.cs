@@ -7,7 +7,7 @@ using UnityEngine.Serialization;
 /// 자원 블록을 흩어 놓는다. 씬에 하나(필드·주둔지 각각).
 ///
 /// <b>시드</b>로 정한다 — 같은 시드면 같은 자리, 같은 양. 개수는 시드에 따라 조금씩 다르고(<see cref="_countVariance"/>),
-/// <b>종류별 비율은 무게(<see cref="Entry.weight"/>)로 일정</b>하다(2026-11-27 결정).
+/// <b>종류별 비율은 무게(<see cref="Entry.weight"/>)로 일정</b>하다.
 ///
 /// | | 시드 | 캔 상태 |
 /// |---|---|---|
@@ -16,7 +16,7 @@ using UnityEngine.Serialization;
 ///
 /// 격자(<see cref="_grid"/>)가 있으면 칸에 맞춰 놓고 칸을 차지한다(<see cref="BuildGrid.NodeOccupant"/>) — 건물이 블록 위에 못 선다.
 /// 잔해도 칸을 계속 차지한다. 격자는 블록이 건물보다 먼저 차지해야 같은 시드에서 같은 칸이 나온다(<see cref="BaseBuilder"/>가 뒤에 돈다).
-/// 맵 생성(M6)이 생기면 이 자리를 맵 생성기가 대신한다 — 같은 시드 규칙으로.
+/// 맵 생성이 생기면 이 자리를 맵 생성기가 대신한다 — 같은 시드 규칙으로.
 /// </summary>
 public class ResourceFieldGenerator : MonoBehaviour
 {

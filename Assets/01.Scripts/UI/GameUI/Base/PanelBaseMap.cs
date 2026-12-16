@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// 주둔지 전체 지도(2026-12-16). 미니맵을 누르거나 M. 같은 틀(<see cref="UIWindowFrame"/>), ESC로 닫힌다.
+/// 주둔지 전체 지도. 미니맵을 누르거나 M. 같은 틀(<see cref="UIWindowFrame"/>), ESC로 닫힌다.
 ///
 /// | 조작 | |
 /// |---|---|

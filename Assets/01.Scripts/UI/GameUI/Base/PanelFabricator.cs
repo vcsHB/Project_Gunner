@@ -4,11 +4,11 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// 제작 창 — 제작소(<see cref="Fabricator"/>)에서 E. 세 구역(2026-12-01, UI 임시 — 리스트형):
+/// 제작 창 — 제작소(<see cref="Fabricator"/>)에서 E. 세 구역(UI 임시 — 리스트형):
 ///
 /// | 구역 | 줄 | 누르면 |
 /// |---|---|---|
-/// | 제작법 | 결과 · 시간 · 필요 레벨 + 재료 칸(<see cref="CostStrip"/>) | 제작을 건다. 줄의 "반복" = 끝날 때마다 다시 건다(2026-12-16) |
+/// | 제작법 | 결과 · 시간 · 필요 레벨 + 재료 칸(<see cref="CostStrip"/>) | 제작을 건다. 줄의 "반복" = 끝날 때마다 다시 건다 |
 /// | 대기열 | 결과 · 진행률·남은 시간 / 대기 | 취소(재료 돌려받음) |
 /// | 출고함 | 다 만든 것 | 그 하나를 창고로. "모두 받기" 버튼 |
 ///
@@ -40,7 +40,7 @@ public class PanelFabricator : UIPanelBase
     private Color _textColor = Color.white;
     private string _message;
 
-    // 비용 = 기지 창고 + 내 개인 창고(StorageRoute.LocalWallet, 2026-12-16).
+    // 비용 = 기지 창고 + 내 개인 창고(StorageRoute.LocalWallet).
     private static CostWallet Storage => StorageRoute.LocalWallet;
 
     // 줄 견본 안의 반복 버튼 이름. 대기열·출고함 줄에서는 끈다.
@@ -90,7 +90,7 @@ public class PanelFabricator : UIPanelBase
     {
         if (!IsShown) return;
 
-        // 지휘 모드(기체 없음)에서는 거리를 재지 않는다 — 건물 창에서 연다(2026-12-14).
+        // 지휘 모드(기체 없음)에서는 거리를 재지 않는다 — 건물 창에서 연다.
         Player mecha = PlayerPilot.LocalMecha;
         if (_fabricator == null || !_fabricator.Building.IsOperational
             || (mecha != null && ((Vector2)mecha.transform.position - _fabricator.InteractPosition).sqrMagnitude > _closeDistance * _closeDistance))

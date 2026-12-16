@@ -26,7 +26,7 @@ public enum PlayerAimPointStateType
 /// <summary>
 /// 월드에 그려지는 조준점. 커서를 따라가고, 든 무기에 맞는 모양으로 바뀐다.
 ///
-/// 마우스 시점(<see cref="PlayerAimController.MouseLook"/>, 2026-12-06)에서는 조준점을 숨기고
+/// 마우스 시점(<see cref="PlayerAimController.MouseLook"/>)에서는 조준점을 숨기고
 /// <b>조준 보조선 + 정면 목표의 타게팅 마크</b>(<see cref="AimGuide"/>)를 그린다 — 조준이 늘 화면 위 정면이라 점은 정보가 없다.
 ///
 /// 조준 로직은 갖지 않는다. <see cref="PlayerAimController"/>가 계산해 둔 값을 읽어 오기만 한다.

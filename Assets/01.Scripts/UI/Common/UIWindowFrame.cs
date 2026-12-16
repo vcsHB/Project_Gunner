@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// <b>창 틀</b>(2026-12-16, UI 틀) — 모든 창이 같은 머리(제목·닫기 X)와 바탕을 쓴다. 창 루트(<see cref="UIPanelBase"/>)에 붙인다.
+/// <b>창 틀</b>(UI 틀) — 모든 창이 같은 머리(제목·닫기 X)와 바탕을 쓴다. 창 루트(<see cref="UIPanelBase"/>)에 붙인다.
 ///
 /// | 부분 | |
 /// |---|---|
@@ -51,7 +51,7 @@ public class UIWindowFrame : MonoBehaviour
     }
 }
 
-/// <summary>창 크기 셋(2026-12-16). 프리팹을 만들 때 기준 — 런타임에 바꾸지 않는다.</summary>
+/// <summary>창 크기 셋. 프리팹을 만들 때 기준 — 런타임에 바꾸지 않는다.</summary>
 public enum UIWindowSize
 {
     /// <summary>480 × 내용 — 확인·작은 정보.</summary>
