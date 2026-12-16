@@ -191,6 +191,7 @@ public class PlayerPilot : MonoBehaviour
         if (recordResult)
         {
             Profile.LastResult = RunResult.Capture(Mecha, carried, Time.timeSinceLevelLoad, Profile.DepartureCargo);
+            if (carried) ConsumePrototype(Mecha, Profile.LastResult);
             Profile.DepartureCargo.Clear();
 
             // 강조는 표시 상태다 — 이 화면의 것만.
@@ -225,6 +226,28 @@ public class PlayerPilot : MonoBehaviour
             MoveSafeSlotToStorage(Mecha);
 
         Disembark();
+    }
+
+    /// <summary>
+    /// 출격에서 돌아온다 — 프로토타입 모듈의 출격 수를 하나 쓴다. 0이면 칸에서 뺀다(사라진다).
+    /// 파괴되면 부르지 않는다 — 장착 파츠와 함께 잃는다(<see cref="RunResult"/>).
+    /// </summary>
+    private static void ConsumePrototype(Player mecha, RunResult result)
+    {
+        EquipmentController equipment = mecha != null ? mecha.GetCompo<EquipmentController>() : null;
+        if (equipment == null) return;
+
+        ItemStack stack = equipment.GetStack(EquipSlotType.Prototype);
+        if (stack.IsEmpty || stack.ResolveInstance() is not PrototypeItemInstance proto) return;
+
+        bool spent = proto.ConsumeSortie();
+        result.PrototypeName = stack.Resolve() != null ? stack.Resolve().DisplayName : "?";
+        result.PrototypeLeft = proto.RemainingSorties;
+
+        if (!spent) return;
+
+        equipment.Unequip(EquipSlotType.Prototype);
+        ItemInstanceRegistry.Release(stack.instanceId);
     }
 
     /// <summary>주둔지를 떠난다 — 세워 둔 기체(탄 것 빼고)를 격납고에 적는다. 돌아오면 GarrisonZone이 다시 세운다.</summary>

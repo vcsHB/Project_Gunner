@@ -51,6 +51,7 @@ public static class ItemStatSheet
 
         if (data is PlayerWeaponDataSO weapon) CollectWeapon(weapon, stack.ResolveInstance() as WeaponItemInstance, lines);
         else if (data is PartDataSO part) CollectPart(part, lines);
+        if (data is PrototypeModuleDataSO proto) CollectPrototype(proto, stack.ResolveInstance() as PrototypeItemInstance, lines);
         else if (data is AmmoDataSO ammo) CollectAmmo(ammo, lines);
         else if (data is ModuleDataSO module) AddWeaponDeltas(module.Deltas, lines);
         else if (data is RepairKitDataSO kit) CollectRepairKit(kit, lines);
@@ -63,6 +64,32 @@ public static class ItemStatSheet
         WeaponStatus status = instance != null ? WeaponStatusBuilder.Build(instance) : null;
         if (status == null) status = new WeaponStatus(data.Stats);
 
+        CollectWeaponStatus(data, status, lines);
+
+        string upgrades = UpgradeSummary(instance);
+        if (!string.IsNullOrEmpty(upgrades))
+            AddText("upgrades", ItemText.Label("upgrades", "개량"), upgrades, lines);
+    }
+
+    /// <summary>"화력 2 · 냉각 1". 개량이 없으면 빈 문자열.</summary>
+    public static string UpgradeSummary(WeaponItemInstance instance)
+    {
+        if (instance == null || instance.Upgrades.Count == 0) return string.Empty;
+
+        StringBuilder sb = new();
+        foreach (KeyValuePair<UpgradeSO, int> pair in instance.Upgrades)
+        {
+            if (pair.Key == null || pair.Value <= 0) continue;
+            if (sb.Length > 0) sb.Append(" · ");
+            sb.Append(pair.Key.DisplayName).Append(' ').Append(pair.Value);
+        }
+
+        return sb.ToString();
+    }
+
+    /// <summary>무기 스탯 줄 — 툴팁과 작업장 미리보기가 같이 쓴다(같은 줄·같은 키라 비교가 된다).</summary>
+    public static void CollectWeaponStatus(PlayerWeaponDataSO data, WeaponStatus status, List<ItemStatLine> lines)
+    {
         AddWeapon(status, WeaponStatType.Damage, ItemStatFormat.Number, true, lines, always: true);
         AddWeapon(status, WeaponStatType.AttackCooltime, ItemStatFormat.Seconds, false, lines, always: true);
         AddWeapon(status, WeaponStatType.Range, ItemStatFormat.Number, true, lines, always: true);
@@ -120,6 +147,15 @@ public static class ItemStatSheet
             Add("booster.multiplier", ItemText.Label("boostMultiplier", "부스트 배율"), booster.BoostMultiplier, ItemStatFormat.Multiplier, true, lines);
             Add("booster.fuel", ItemText.Label("boostFuel", "부스트 연료/초"), booster.FuelPerSecond, ItemStatFormat.Number, false, lines);
         }
+    }
+
+    // 기체 수치는 CollectPart가 넣었다 — 여기는 무기 수치와 남은 출격.
+    private static void CollectPrototype(PrototypeModuleDataSO proto, PrototypeItemInstance instance, List<ItemStatLine> lines)
+    {
+        AddWeaponDeltas(proto.WeaponDeltas, lines);
+
+        int left = instance != null ? instance.RemainingSorties : proto.MaxSorties;
+        AddText("proto.sorties", ItemText.Label("sortiesLeft", "남은 출격"), $"{left} / {proto.MaxSorties}", lines);
     }
 
     private static void CollectAmmo(AmmoDataSO ammo, List<ItemStatLine> lines)

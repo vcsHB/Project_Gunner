@@ -131,13 +131,15 @@ public class PanelFabricator : UIPanelBase
             if (!row.gameObject.activeSelf) continue;
 
             bool can = _fabricator.CanEnqueue(recipe, storage, out _);
-            bool locked = _fabricator.Level < recipe.RequiredLevel;
+            bool researchLocked = TechEffects.IsLocked(recipe, out TechNodeSO tech);
+            bool locked = researchLocked || _fabricator.Level < recipe.RequiredLevel;
 
             _sb.Clear();
             _sb.Append(recipe.Output.DisplayName);
             if (recipe.OutputCount > 1) _sb.Append(" ×").Append(recipe.OutputCount);
-            _sb.Append("  ").Append(PanelBuild.FormatSeconds(recipe.Seconds));
-            if (locked) _sb.Append("  ").Append(string.Format(Localization.Get("ui.fab.needLevel", "{0} 레벨 {1} 필요"), _fabricator.Building.Data.DisplayName, recipe.RequiredLevel));
+            _sb.Append("  ").Append(PanelBuild.FormatSeconds(TechEffects.ApplyCraftTime(WorldClock.SecondsToMs(recipe.Seconds)) * 0.001));
+            if (researchLocked) _sb.Append("  ").Append(TechEffects.NeedText(tech));
+            else if (locked) _sb.Append("  ").Append(string.Format(Localization.Get("ui.fab.needLevel", "{0} 레벨 {1} 필요"), _fabricator.Building.Data.DisplayName, recipe.RequiredLevel));
 
             FabricatorState state = _fabricator.State;
             bool repeating = state.RepeatRecipeId == recipe.Id;

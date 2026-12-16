@@ -76,7 +76,7 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 
 ## 주둔지 창은 처음 쓸 때 만든다 — `GarrisonUILoader` (2026-12-06)
 
-`PanelAssembly`·`PanelRunResult`·`PanelBuild`·`PopupBuildingInfo`·`PopupMechaInfo`·`PopupCommanderCore`·`PanelFabricator`는 **`Resources/UI/Base/{타입 이름}`** 프리팹이고 캔버스에 없다. `MainCanvas/GameCanvas`의 `GarrisonUILoader`가 처음 필요할 때 `Resources.Load` + `Instantiate`(GameCanvas 맨 뒤 = 맨 위).
+`PanelAssembly`·`PanelRunResult`·`PanelBuild`·`PopupBuildingInfo`·`PopupMechaInfo`·`PopupCommanderCore`·`PanelFabricator`·`PanelWorkshop`·`PanelResearch`는 **`Resources/UI/Base/{타입 이름}`** 프리팹이고 캔버스에 없다. `MainCanvas/GameCanvas`의 `GarrisonUILoader`가 처음 필요할 때 `Resources.Load` + `Instantiate`(GameCanvas 맨 뒤 = 맨 위).
 
 | 계기 | 만드는 것 | 놓아주기 |
 |---|---|---|
@@ -84,6 +84,8 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 | 조립기 열기(E·기체 없음) | 조립 창 — `PanelAssembly.Open(station)` | 닫혔고 탄 기체가 있으면(없으면 닫혀도 다시 떠야 해서 둔다) |
 | 건설 모드가 처음 켜질 때 | 건설 창 + 건물 창(건물 고르기 이벤트를 들어야 해서 같이) | 씬 동안 둔다 |
 | 제작소에서 처음 E | 제작 창 — `PanelFabricator.Open(fabricator)` | 씬 동안 둔다 |
+| 작업장 처음 열기 | 작업장 창 — `PanelWorkshop.Open(workshop)` | 씬 동안 둔다 |
+| 연구소 처음 열기 | 연구 창 — `PanelResearch.Open(lab)`([research](research.md)) | 씬 동안 둔다 |
 | 지휘 모드에서 기체를 처음 누름 | 기체 창 `PopupMechaInfo` | 씬 동안 둔다 |
 | 지휘 모드에서 커맨더 코어를 처음 누름 | 코어 창 `PopupCommanderCore` | 씬 동안 둔다 |
 
@@ -137,6 +139,14 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 - `MapOverlay`(HudMinimap.cs) — 카메라 사각형(뷰포트 네 모서리 → 돌아간 사각형), 기체 점, 드론 점. toLocal = 칸 → 부모 왼쪽 아래 기준
 - `PanelBaseMap` — 가운데 1200×860, 틀·ESC. 휠 4~32px/칸(커서 고정), 끌기 이동, 클릭 = `CenterBuildView` + 닫기. 열 때 = min(맞춤, 문턱×0.75). **≥16px/칸 = 지도 카메라(main CopyFrom, 정북) → RenderTexture**(그때만 켬)
 - 인벤토리 열림 → `PanelInventory.OnShownChangedEvent` → `PanelBuild`가 그림·입력만 숨김(건설 모드 유지) + `UIPanelBase.HideSlot(Info|Work)` + 고르던 건물 해제
+
+## 작업장 창 — `PanelWorkshop` (2026-12-17)
+- 프리팹 = `PanelFabricator` 복사 → 1480×880, 세 칸(무기 0.8 / 모듈·개량 1.25 / 수치·진행 중·출고함 1, `LayoutElement.flexibleWidth`)
+- 줄 견본 하나(Button + Text + `CostStrip` + `UIHover`)를 모든 구역이 씀. 줄 → `RowInfo`(종류·무기·칸·모듈·개량·작업) 사전
+- 무기 목록 = 개인 창고 + 세워 둔 기체(`MechaDetailView.IsShowable`) 팔. 고른 것 = 개체 번호(`_selected`)
+- 모듈: 빈 칸 누름 → 같은 칸 후보(개인 창고, 종류당 한 줄) 펼침 → 누르면 `Workshop.AttachModule`. 찬 칸 누름 → `DetachModule`
+- 미리보기: 후보·찬 칸·개량 줄에 마우스(`UIHover`) → `WeaponStatusBuilder.BuildPreview` → `ItemStatSheet.CollectWeaponStatus` 두 벌을 키로 맞춰 "지금 → 뒤"(좋음/나쁨 색)
+- `UIHover`(UI/Common) — 범용 마우스 올림/떠남 이벤트. 꺼질 때 떠남
 
 ## 비용 칸 — `CostStrip` (2026-12-06)
 

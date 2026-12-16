@@ -17,10 +17,28 @@ public static class ItemText
             case EquipSlotType.ArmRight: fallback = "우무기"; break;
             case EquipSlotType.Core: fallback = "코어"; break;
             case EquipSlotType.Booster: fallback = "추진체"; break;
+            case EquipSlotType.Prototype: fallback = "프로토타입"; break;
             default: fallback = slot.ToString(); break;
         }
 
         return Localization.Get("ui.slot." + slot, fallback);
+    }
+
+    public static string ModuleSlotName(ModuleSlotType slot)
+    {
+        string fallback;
+        switch (slot)
+        {
+            case ModuleSlotType.Scope: fallback = "조준경"; break;
+            case ModuleSlotType.Barrel: fallback = "총열"; break;
+            case ModuleSlotType.Muzzle: fallback = "총구"; break;
+            case ModuleSlotType.Coolant: fallback = "냉각재"; break;
+            case ModuleSlotType.Grip: fallback = "손잡이"; break;
+            case ModuleSlotType.Stock: fallback = "개머리"; break;
+            default: fallback = slot.ToString(); break;
+        }
+
+        return Localization.Get("ui.moduleSlot." + slot, fallback);
     }
 
     public static string StatName(StatusType type)
@@ -41,6 +59,8 @@ public static class ItemText
             case StatusType.MaxShield: fallback = "실드"; break;
             case StatusType.ShieldRegenDelay: fallback = "실드 재충전 대기"; break;
             case StatusType.ShieldRegenRate: fallback = "실드 재충전 속도"; break;
+            case StatusType.HullTurnSpeed: fallback = "차체 회전"; break;
+            case StatusType.MaxTwist: fallback = "최대 비틀림"; break;
             default: fallback = type.ToString(); break;
         }
 

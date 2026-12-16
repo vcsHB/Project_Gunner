@@ -235,6 +235,8 @@ public class BaseBuilder : MonoBehaviour
         // 플레이어마다 하나 — 처음부터 서 있다. 다시 짓기·옮기기는 멀티에서 자리 정하기와 같이.
         if (data.PerPlayer) { reason = Localization.Get("ui.base.perPlayer", "플레이어마다 하나 — 이미 있습니다"); return false; }
 
+        if (TechEffects.IsLocked(data, 1, out TechNodeSO tech)) { reason = TechEffects.NeedText(tech); return false; }
+
         if (data.Requires != null && State.HighestLevel(data.Requires.Id) < data.RequiresLevel)
         {
             reason = string.Format(Localization.Get("ui.base.requires", "{0} Lv{1} 필요"), data.Requires.DisplayName, data.RequiresLevel);
@@ -315,6 +317,7 @@ public class BaseBuilder : MonoBehaviour
 
         BuildingDataSO.Level next = data.GetLevel(record.level + 1);
         if (next == null) { reason = Localization.Get("ui.base.maxlevel", "최고 레벨입니다"); return false; }
+        if (TechEffects.IsLocked(data, record.level + 1, out TechNodeSO tech)) { reason = TechEffects.NeedText(tech); return false; }
         if (!CanAfford(payer, next)) { reason = Localization.Get("ui.base.cost", "재료가 모자랍니다"); return false; }
 
         Pay(payer, next);
@@ -333,8 +336,13 @@ public class BaseBuilder : MonoBehaviour
         State.SettleMiner(record.id);
 
         FabricatorState fab = State.FindFabricator(record.id);
-        if ((fab != null && !fab.IsEmpty) || State.HasOutput(record.id)) { reason = Localization.Get("ui.base.fabNotEmpty", "제작 중이거나 받지 않은 물건이 있습니다"); return false; }
+        WorkshopState shop = State.FindWorkshop(record.id);
+        if ((fab != null && !fab.IsEmpty) || (shop != null && !shop.IsEmpty) || State.HasOutput(record.id)) { reason = Localization.Get("ui.base.fabNotEmpty", "제작 중이거나 받지 않은 물건이 있습니다"); return false; }
         if (State.FindRepair(record.id) != null) { reason = Localization.Get("ui.base.repairing", "수리 중입니다"); return false; }
+
+        // 연구소 — 연 단계는 남지만, 진행 중인 연구가 자리를 잃는다.
+        if (data.Prefab != null && data.Prefab.GetComponent<ResearchLab>() != null && State.Research.Jobs.Count > 0)
+        { reason = Localization.Get("ui.base.researching", "연구 중입니다"); return false; }
 
         return State.Plan(record, BuildJobType.Demolish, WorldClock.SecondsToMs(data.DemolishSeconds));
     }

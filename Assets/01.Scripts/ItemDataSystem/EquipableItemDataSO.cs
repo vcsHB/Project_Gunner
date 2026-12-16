@@ -26,6 +26,9 @@ public abstract class EquipableItemDataSO : ItemDataSO
     /// </summary>
     public override bool RequiresInstance => true;
 
+    /// <summary>내구도(= 부위 체력)가 있는가. 부위가 아닌 장비(프로토타입 모듈)는 끈다.</summary>
+    public virtual bool HasDurability => true;
+
     public bool CanEquipTo(EquipSlotType slot)
         => slot != EquipSlotType.None && _allowedSlots.Contains(slot);
 

@@ -20,6 +20,10 @@ public enum StatusType
     MaxShield,
     ShieldRegenDelay,
     ShieldRegenRate,
+
+    // 회전 무게(2026-12-17). 추진체·코어가 Deltas로 준다. PlayerAimController가 읽는다.
+    HullTurnSpeed,
+    MaxTwist,
 }
 
 public class AgentStatus : MonoBehaviour, IAgentComponent
@@ -48,6 +52,9 @@ public class AgentStatus : MonoBehaviour, IAgentComponent
     [SerializeField] private Status<float> shieldRegenDelay = new(20f);
     [Tooltip("회복 중 초당 차는 양.")]
     [SerializeField] private Status<float> shieldRegenRate = new(10f);
+    // 차체 회전 속도(도/초)와 최대 비틀림(도) — 조준이 차체 정면에서 이만큼 벌어지면 차체가 최고 속도로 돈다.
+    [SerializeField] private Status<float> hullTurnSpeed = new(250f);
+    [SerializeField] private Status<float> maxTwist = new(60f);
 
     public Status<float> Damage => damage;
     public Status<float> Health => health;
@@ -62,6 +69,8 @@ public class AgentStatus : MonoBehaviour, IAgentComponent
     public Status<float> MaxShield => maxShield;
     public Status<float> ShieldRegenDelay => shieldRegenDelay;
     public Status<float> ShieldRegenRate => shieldRegenRate;
+    public Status<float> HullTurnSpeed => hullTurnSpeed;
+    public Status<float> MaxTwist => maxTwist;
 
     /// <summary>VitalStatus가 종류로 최대값을 찾을 때 쓴다.</summary>
     public Status<float> GetMaxVital(VitalType type)
@@ -98,6 +107,8 @@ public class AgentStatus : MonoBehaviour, IAgentComponent
             { StatusType.MaxShield, maxShield },
             { StatusType.ShieldRegenDelay, shieldRegenDelay },
             { StatusType.ShieldRegenRate, shieldRegenRate },
+            { StatusType.HullTurnSpeed, hullTurnSpeed },
+            { StatusType.MaxTwist, maxTwist },
         };
     }
 

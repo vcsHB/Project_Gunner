@@ -38,9 +38,13 @@
 | 드릴 | 구리 12·납 8 | 15초 | 1 |
 | Scatter | 강철 8·구리 8 | 22초 | 1 |
 | Hunter | 강철 10·티타늄 4 | 30초 | 1 |
-| 부스터 1 (Rare) | 강철 8·연료 전지 4·**추진 1등급 3** | 30초 | 2 |
-| Burster (Rare) | 강철 12·회로 4·**무기 1등급 3** | 45초 | 2 |
-| IronSpear (Rare) | 강철 12·회로 8·**무기 2등급 2** | 60초 | 2 |
+| 부스터 1 (Rare) | 강철 8·연료 전지 4·**추진 1등급 3** | 30초 | 1 + 연구 |
+| Burster (Rare) | 강철 12·회로 4·**무기 1등급 3** | 45초 | 1 + 연구 |
+| IronSpear (Rare) | 강철 12·회로 8·**무기 2등급 2** | 60초 | 1 + 연구 |
+| 탄 NormalSmall ×40 (14) / NormalHeavy270 ×20 (15) | 가공재 | 15·20초 | 1 |
+| 프로토타입 과부하·냉각·과급기 (16~18) / 융합 (19) | 가공재 + 특수 부품 | 60 / 120초 | 1 + 연구 |
+
+연구(2026-12-17): 강한 제작법의 잠금은 레벨 2 → 연구 노드(`TechEffects.IsLocked(RecipeSO)`). 제작 시간 단축(‰)은 **걸 때** 적용(`ApplyCraftTime`) — 반복은 처음 건 시간 그대로. [research](research.md)
 
 아이템 재료 구성(분해)은 제작 비용의 가공재 부분과 같다 — 특수 부품은 넣지 않는다(분해로 복제되면 안 된다).
 
@@ -49,6 +53,21 @@
 주둔지: `Base/BaseBuilder/BuildPlacementController`. 창은 처음 쓸 때 만든다(`GarrisonUILoader`, `Resources/UI/Base/`) — `PanelBuild`(왼쪽 도구 막대) · 정보 창(`PopupBuildingInfo`·`PopupMechaInfo`·`PopupCommanderCore`, 오른쪽 아래) · 작업 창(`PanelFabricator`·`PanelAssembly`, 가운데, 게임플레이 입력 막음). 전부 같은 창 틀([ui](ui.md#ui-틀--창-틀자리팔레트-2026-12-16)).
 
 확인(2026-12-16, 플레이·코드로): 가공소 계획 → 완성 → 강철 반복 켜기 → 35초 감기 → 강철 8(4번)·납 8 소모, 대기열에 다음 것 / 제작소 L1에서 Burster 거절("파츠 제작소 레벨 2 필요") → L2 업그레이드(코어 1등급 2 개인 창고에서) → Burster 걸기: 무기 1등급 −3(개인)·강철 −6(기지), 건 사람 1 → 취소: 둘 다 제 창고로.
+
+## 작업장 — `Workshop` (2026-12-17)
+
+| | |
+|---|---|
+| `Workshop` | 건물 기능(`IBeltSource`). 모듈 즉시(`AttachModule`/`DetachModule` 정적 — 개인 창고 ↔ 무기 개체, 기체 팔 무기도), 개량 걸기 `StartUpgrade(개인 창고, 칸, UpgradeSO, 지갑)` / `Cancel` / `Collect`. 못 거는 까닭 `UpgradeBlockReason` |
+| `WorkshopState` | `BaseState.Workshops`(건물 번호 →). `Jobs`(대기열 없음, 자리 = 레벨, 건 즉시 시작), 출고함 공통 `OutputBin`. 끝 = `SetUpgradeLevel(target)` → 출고함. 타이머·`ResumeTimers`·`CancelAllTimers`·`FinishAll`(치트 "제작 전부 끝내기"에 같이) |
+| `UpgradeJob` | 무기 개체 스택(창고에서 빠진 채)·upgradeId·targetLevel·시각·ownerId·paid |
+
+- 무기는 **개인 창고에서만** 개량 걸림 — 기체 팔 무기는 "기체에서 내려야 개량". 묶임 검사 퍼뜨리지 않으려고
+- 단계 비용·시간·작업장 레벨 = `UpgradeSO` 단계(`WeaponUpgradeLevel.cost/seconds/requiredLevel`)
+- 헐기 막기: 개량 중·출고함 있음(`BaseBuilder.PlanDemolish`). 건물 업그레이드 끝 → `Slots` = 레벨
+- 개체 보존: `BaseState.CollectInstanceIds`가 작업 중 무기를 남김. 스냅샷 = `WorkshopSnapshot`(작업 그대로, 시각 민다)
+- 에셋: `08.SO/Base/Building_Workshop`(Id 9, 시설), 프리팹 `03.Prefabs/World/Building_Workshop`(가공소 복사, 보라, Fabricator → Workshop). 모듈 제작법 `Recipe_ScopeReddot`(12)·`Recipe_HeavyCoolant`(13) 제작소에
+- 확인(2026-12-17, 코드): 모듈 끼움(창고 −1) → 화력 1 미리보기 피해 10→11 → 걸기(강철 −10, 창고에서 빠짐) → Hunter "자리가 없습니다" / Burster 3단계 "작업장 레벨 2 필요" → 61초 감기 → 출고함 "화력 1" → 받기. 취소 = 강철 돌아옴·무기 출고함. 스냅샷 저장 → 모듈·개량 지움 → 불러오기 → 돌아옴
 
 ## 수리 시설 (2026-12-06)
 

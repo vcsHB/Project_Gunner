@@ -4,11 +4,11 @@ using System.IO;
 using UnityEngine;
 
 /// <summary>
-/// [개발] 주둔지 스냅샷 — 기지 상태 전부 + 로컬 플레이어의 개인 창고·격납고 + 거기 든 아이템 개체(내구도).
+/// [개발] 주둔지 스냅샷 — 기지 상태 전부 + 로컬 플레이어의 개인 창고·격납고 + 거기 든 아이템 개체(내구도·무기 모듈·개량·탄종).
 /// JSON 파일 하나(<see cref="PathOf"/>). 버전 호환 없음 — 코드가 바뀌면 깨질 수 있다. 정식 저장의 바탕.
 ///
 /// 불러오면 <b>저장한 순간 그대로</b> 이어진다 — 모든 시각을 (지금 − 저장 시각)만큼 민다(그 사이 흐른 실제 시간은 없던 것).
-/// 개체는 새 번호로 다시 만들고 스택의 번호를 바꿔 끼운다. 무기의 모듈·개량은 담지 않는다(내구도만).
+/// 개체는 새 번호로 다시 만들고 스택의 번호를 바꿔 끼운다. 모듈 = 아이템 Id, 개량 = <see cref="UpgradeSO.Id"/> → 단계.
 /// 담고 푸는 코드는 <see cref="BaseState"/>(BaseState.Snapshot.cs).
 /// </summary>
 [Serializable]
@@ -26,6 +26,10 @@ public sealed class BaseSnapshot
     public List<int> nodeValues = new();
     public List<SlotSnapshot> storage = new();
     public List<FabricatorSnapshot> fabricators = new();
+    public List<WorkshopSnapshot> workshops = new();
+    public List<int> researchKeys = new();
+    public List<int> researchValues = new();
+    public List<ResearchJob> research = new();
     public List<OutputSnapshot> outputs = new();
     public List<MinerState> miners = new();
     public List<RepairJob> repairs = new();
@@ -74,6 +78,13 @@ public sealed class FabricatorSnapshot
 }
 
 [Serializable]
+public sealed class WorkshopSnapshot
+{
+    public int buildingId;
+    public List<UpgradeJob> jobs = new();
+}
+
+[Serializable]
 public sealed class OutputSnapshot
 {
     public int buildingId;
@@ -96,4 +107,44 @@ public sealed class InstanceSnapshot
     public uint id;
     public uint itemId;
     public int durability;
+
+    // 무기만.
+    public List<uint> modules = new();
+    public List<int> upgradeIds = new();
+    public List<int> upgradeLevels = new();
+    public uint loadedAmmoId;
+
+    // 프로토타입 모듈만.
+    public int remainingSorties;
+
+    public static InstanceSnapshot Of(uint id, ItemInstance inst)
+    {
+        InstanceSnapshot s = new() { id = id, itemId = inst.ItemId, durability = inst.Durability };
+        if (inst is PrototypeItemInstance proto) s.remainingSorties = proto.RemainingSorties;
+        if (inst is not WeaponItemInstance weapon) return s;
+
+        foreach (KeyValuePair<ModuleSlotType, ModuleDataSO> kv in weapon.Modules)
+            if (kv.Value != null) s.modules.Add(kv.Value.Id);
+        foreach (KeyValuePair<UpgradeSO, int> kv in weapon.Upgrades)
+            if (kv.Key != null) { s.upgradeIds.Add(kv.Key.Id); s.upgradeLevels.Add(kv.Value); }
+        s.loadedAmmoId = weapon.LoadedAmmoId;
+        return s;
+    }
+
+    /// <summary>다시 만든 개체에 모듈·개량·탄종을 입힌다.</summary>
+    public void ApplyTo(ItemInstance inst)
+    {
+        inst.SetDurability(durability);
+        if (inst is PrototypeItemInstance proto) proto.RemainingSorties = remainingSorties;
+        if (inst is not WeaponItemInstance weapon) return;
+
+        for (int i = 0; i < modules.Count; i++)
+            if (ItemDatabaseSO.Instance != null && ItemDatabaseSO.Instance.Get(modules[i]) is ModuleDataSO module) weapon.AttachModule(module);
+        for (int i = 0; i < upgradeIds.Count && i < upgradeLevels.Count; i++)
+        {
+            UpgradeSO upgrade = UpgradeSO.Find(upgradeIds[i]);
+            if (upgrade != null) weapon.SetUpgradeLevel(upgrade, upgradeLevels[i]);
+        }
+        weapon.SetLoadedAmmo(loadedAmmoId);
+    }
 }

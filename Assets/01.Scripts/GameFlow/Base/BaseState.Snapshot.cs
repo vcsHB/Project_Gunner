@@ -35,12 +35,22 @@ public sealed partial class BaseState
             s.fabricators.Add(f);
         }
 
+        foreach (WorkshopState shop in Workshops.Values)
+        {
+            WorkshopSnapshot w = new() { buildingId = shop.BuildingId };
+            w.jobs.AddRange(shop.Jobs);
+            s.workshops.Add(w);
+        }
+
         foreach (OutputBin bin in Outputs.Values)
         {
             OutputSnapshot o = new() { buildingId = bin.BuildingId };
             o.items.AddRange(bin.Items);
             s.outputs.Add(o);
         }
+
+        foreach (KeyValuePair<int, int> kv in Research.Levels) { s.researchKeys.Add(kv.Key); s.researchValues.Add(kv.Value); }
+        s.research.AddRange(Research.Jobs);
 
         s.miners.AddRange(Miners.Values);
         s.repairs.AddRange(Repairs.Values);
@@ -57,7 +67,7 @@ public sealed partial class BaseState
         if (parked != null)
             for (int i = 0; i < parked.Count; i++) s.hangar.Add(parked[i].ToSnapshot());
 
-        // 든 개체 — 내구도만.
+        // 든 개체 — 내구도 + 무기의 모듈·개량.
         HashSet<uint> ids = new();
         void Add(ItemStack stack) { if (stack.instanceId != 0) ids.Add(stack.instanceId); }
         foreach (SlotSnapshot slot in s.storage) Add(slot.stack);
@@ -65,6 +75,7 @@ public sealed partial class BaseState
         foreach (OutputSnapshot o in s.outputs) foreach (ItemStack st in o.items) Add(st);
         foreach (FabricatorSnapshot f in s.fabricators) foreach (FabricationJob j in f.queue) foreach (ItemStack st in j.paid) Add(st);
         foreach (BeltLine line in s.belts) foreach (BeltCargo c in line.cargo) Add(c.stack);
+        foreach (WorkshopSnapshot w in s.workshops) foreach (UpgradeJob j in w.jobs) Add(j.weapon);
         foreach (MechaSnapshot m in s.hangar)
         {
             foreach (ItemStack st in m.equipped) Add(st);
@@ -79,7 +90,7 @@ public sealed partial class BaseState
 
         foreach (uint id in ids)
             if (ItemInstanceRegistry.TryGet(id, out ItemInstance inst))
-                s.instances.Add(new InstanceSnapshot { id = id, itemId = inst.ItemId, durability = inst.Durability });
+                s.instances.Add(InstanceSnapshot.Of(id, inst));
 
         return s;
     }
@@ -110,7 +121,7 @@ public sealed partial class BaseState
             if (ItemDatabaseSO.Instance == null || !ItemDatabaseSO.Instance.TryGet(inst.itemId, out ItemDataSO data)) continue;
             ItemInstance created = ItemInstanceRegistry.Create(data);
             if (created == null) continue;
-            created.SetDurability(inst.durability);
+            inst.ApplyTo(created);
             map[inst.id] = created.InstanceId;
         }
 
@@ -164,6 +175,28 @@ public sealed partial class BaseState
             fab.RestoreRepeat(f.repeatRecipeId, f.repeatOwnerId, f.repeatStalled);
         }
 
+        foreach (WorkshopSnapshot w in s.workshops)
+        {
+            WorkshopState shop = st.GetWorkshop(w.buildingId);
+            foreach (UpgradeJob j in w.jobs)
+            {
+                j.startMs = Shift(j.startMs);
+                j.endMs = Shift(j.endMs);
+                j.weapon = Remap(j.weapon);
+                for (int k = 0; k < j.paid.Count; k++) j.paid[k] = Remap(j.paid[k]);
+                shop.Jobs.Add(j);
+            }
+        }
+
+        for (int i = 0; i < s.researchKeys.Count && i < s.researchValues.Count; i++) st.Research.SetLevel(s.researchKeys[i], s.researchValues[i], notify: false);
+        foreach (ResearchJob j in s.research)
+        {
+            j.startMs = Shift(j.startMs);
+            j.endMs = Shift(j.endMs);
+            for (int k = 0; k < j.paid.Count; k++) j.paid[k] = Remap(j.paid[k]);
+            st.Research.Jobs.Add(j);
+        }
+
         foreach (MinerState m in s.miners) { m.lastMs = Shift(m.lastMs); st.Miners[m.buildingId] = m; }
 
         foreach (RepairJob r in s.repairs)
@@ -200,6 +233,7 @@ public sealed partial class BaseState
 
         s_current = st;
         st.ResumeTimers();
+        st.Research.NotifyLevels();
 
         if (profile == null) return;
 
@@ -219,5 +253,7 @@ public sealed partial class BaseState
         foreach (TimerHandle h in _repairTimers.Values) WorldClock.Cancel(h);
         _repairTimers.Clear();
         foreach (FabricatorState fab in Fabricators.Values) fab.CancelAllTimers();
+        foreach (WorkshopState shop in Workshops.Values) shop.CancelAllTimers();
+        Research.CancelAllTimers();
     }
 }

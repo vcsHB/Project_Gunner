@@ -22,6 +22,30 @@ public static class WeaponStatusBuilder
         return status;
     }
 
+    /// <summary>
+    /// 미리보기 — 개량 하나의 단계를 바꾸거나(<paramref name="upgrade"/>, <paramref name="upgradeLevel"/>) 모듈 칸 하나를 바꿨을 때(<paramref name="moduleSlot"/>, <paramref name="module"/> — null이면 뺀 것).
+    /// 개체는 건드리지 않는다. 계산 규칙은 <see cref="ApplyAll"/>와 같다.
+    /// </summary>
+    public static WeaponStatus BuildPreview(WeaponItemInstance instance, UpgradeSO upgrade, int upgradeLevel,
+        ModuleSlotType moduleSlot = ModuleSlotType.None, ModuleDataSO module = null)
+    {
+        PlayerWeaponDataSO data = instance != null ? instance.WeaponData : null;
+        if (data == null) return null;
+
+        WeaponStatus status = new(data.Stats);
+
+        foreach (KeyValuePair<UpgradeSO, int> pair in instance.Upgrades)
+            if (pair.Key != upgrade) ApplyUpgrade(status, pair.Key, pair.Value);
+        if (upgrade != null) ApplyUpgrade(status, upgrade, upgradeLevel);
+
+        foreach (KeyValuePair<ModuleSlotType, ModuleDataSO> pair in instance.Modules)
+            if (moduleSlot == ModuleSlotType.None || pair.Key != moduleSlot) ApplyModule(status, pair.Value);
+        if (moduleSlot != ModuleSlotType.None) ApplyModule(status, module);
+
+        ApplyAmmo(status, instance.LoadedAmmo);
+        return status;
+    }
+
     public static void ApplyAll(WeaponStatus status, WeaponItemInstance instance)
     {
         if (status == null || instance == null) return;

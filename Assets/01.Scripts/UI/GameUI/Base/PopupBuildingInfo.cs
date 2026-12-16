@@ -130,11 +130,11 @@ public class PopupBuildingInfo : UIPanelBase
         if (_textBody != null) _textBody.text = _sb.ToString();
 
         BuildingDataSO.Level next = data.GetLevel(_record.level + 1);
-        RenderNext(next);
+        RenderNext(data, next);
 
         RepairJob repair = BaseState.Current.FindRepair(_record.id);
 
-        if (_buttonUpgrade != null) _buttonUpgrade.interactable = !_record.HasJob && _record.IsOperational && next != null;
+        if (_buttonUpgrade != null) _buttonUpgrade.interactable = !_record.HasJob && _record.IsOperational && next != null && !TechEffects.IsLocked(data, _record.level + 1, out _);
         if (_buttonDemolish != null) _buttonDemolish.interactable = !_record.HasJob && data.Removable && repair == null;
         if (_buttonCancel != null) _buttonCancel.interactable = _record.HasJob;
         if (_buttonStopRepair != null)
@@ -157,7 +157,7 @@ public class PopupBuildingInfo : UIPanelBase
         }
     }
 
-    // 기능 창이 있는 건물 — 제작소·조립기. 늘면 여기와 OpenFacility에 더한다.
+    // 기능 창이 있는 건물 — 제작소·작업장·조립기. 늘면 여기와 OpenFacility에 더한다.
     private static Building BuildingOf(BuildingRecord record)
     {
         BaseBuilder builder = BaseBuilder.Current;
@@ -167,7 +167,7 @@ public class PopupBuildingInfo : UIPanelBase
     private static bool HasFacility(BuildingRecord record)
     {
         Building building = BuildingOf(record);
-        return building != null && (building.GetComponent<Fabricator>() != null || building.GetComponent<AssemblyStation>() != null);
+        return building != null && (building.GetComponent<Fabricator>() != null || building.GetComponent<Workshop>() != null || building.GetComponent<ResearchLab>() != null || building.GetComponent<AssemblyStation>() != null);
     }
 
     private void RenderHealth()
@@ -216,6 +216,10 @@ public class PopupBuildingInfo : UIPanelBase
         {
             _sb.Append("\n\n").Append(Localization.Get("ui.repair.idleCommand", "비어 있음 — 깎인 기체를 눌러 수리"));
         }
+
+        WorkshopState shop = BaseState.Current.FindWorkshop(_record.id);
+        if (shop != null && shop.Jobs.Count > 0)
+            _sb.Append("\n\n").Append(Localization.Get("ui.workshop.slots", "동시 개량")).Append(' ').Append(shop.Jobs.Count).Append('/').Append(shop.Slots);
 
         FabricatorState fab = BaseState.Current.FindFabricator(_record.id);
         if (fab != null)
@@ -354,13 +358,17 @@ public class PopupBuildingInfo : UIPanelBase
         return sum;
     }
 
-    private void RenderNext(BuildingDataSO.Level next)
+    private void RenderNext(BuildingDataSO data, BuildingDataSO.Level next)
     {
         bool show = next != null && _record.IsOperational;
+        TechNodeSO tech = null;
+        bool locked = next != null && TechEffects.IsLocked(data, _record.level + 1, out tech);
 
         if (_textNext != null)
         {
-            _textNext.text = next == null
+            _textNext.text = locked && show
+                ? TechEffects.NeedText(tech)
+                : next == null
                 ? Localization.Get("ui.base.maxlevel", "최고 레벨입니다")
                 : show
                     ? $"{Localization.Get("ui.build.nextLevel", "다음 레벨")}  {PanelBuild.FormatSeconds(next.buildSeconds)}  ·  {Localization.Get("ui.build.health", "내구도")} {next.maxHealth}"
@@ -409,11 +417,15 @@ public class PopupBuildingInfo : UIPanelBase
         if (building == null || !_record.IsOperational) return;
 
         Fabricator fabricator = building.GetComponent<Fabricator>();
+        Workshop workshop = building.GetComponent<Workshop>();
+        ResearchLab lab = building.GetComponent<ResearchLab>();
         AssemblyStation station = building.GetComponent<AssemblyStation>();
-        if (fabricator == null && station == null) return;
+        if (fabricator == null && workshop == null && lab == null && station == null) return;
 
         if (_controller != null) _controller.SelectRecord(null);
         if (fabricator != null) fabricator.Open();
+        else if (workshop != null) workshop.Open();
+        else if (lab != null) lab.Open();
         else station.Open();
     }
 

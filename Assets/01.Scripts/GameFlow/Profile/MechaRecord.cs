@@ -19,6 +19,7 @@ public class MechaRecord
         EquipSlotType.ArmLeft,
         EquipSlotType.ArmRight,
         EquipSlotType.Booster,
+        EquipSlotType.Prototype,
     };
 
     private readonly Dictionary<EquipSlotType, ItemStack> _equipped = new();

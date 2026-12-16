@@ -59,7 +59,21 @@ internal static class BaseCheats
     {
         foreach (FabricatorState fab in BaseState.Current.Fabricators.Values)
             fab.FinishAll();
+        foreach (WorkshopState shop in BaseState.Current.Workshops.Values)
+            shop.FinishAll();
+        BaseState.Current.Research.FinishAll();
     }
+
+    [Cheat(Category, "연구 전부 열기", Order = 6, Tooltip = "모든 노드를 최대 단계로(비용 없이)")]
+    private static void UnlockAllResearch()
+    {
+        ResearchState research = BaseState.Current.Research;
+        foreach (TechNodeSO node in TechNodeSO.All) research.SetLevel(node.Id, node.MaxLevel, notify: false);
+        research.NotifyLevels();
+    }
+
+    [Cheat(Category, "연구 초기화", Order = 7, Tooltip = "연 단계와 진행 중 연구를 전부 지운다(환불 없음)")]
+    private static void ResetResearch() => BaseState.Current.Research.Clear();
 
     [Cheat(Category, "수리 전부 끝내기", Order = 3)]
     private static void FinishRepairs() => BaseState.Current.FinishRepairsNow();

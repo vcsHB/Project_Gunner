@@ -15,6 +15,8 @@ using UnityEngine;
 /// | <see cref="LastSeenMs"/> | 마지막으로 본 시각. 다시 들어올 때 꺼진 동안을 잰다(<see cref="WorldClock"/>) |
 /// | <see cref="Fabricators"/> | 제작소의 대기열 |
 /// | <see cref="Outputs"/> | 출고함(건물 번호 →) — 제작소·커맨더 코어·채굴기가 같이 쓴다 |
+/// | <see cref="Workshops"/> | 작업장의 개량(건물 번호 →) |
+/// | <see cref="Research"/> | 연구 — 노드 단계·진행 중 작업(기지 공용) |
 /// | <see cref="Repairs"/> | 수리 시설에 걸린 수리(시설마다 한 대) |
 /// | <see cref="Miners"/> | 자동 채굴기 — 캘 블록과 마지막으로 거둔 시각 |
 /// | <see cref="BeltLines"/> | 벨트 줄 — 출고함 → 커맨더 코어. 실은 것과 닿을 시각 |
@@ -43,6 +45,9 @@ public sealed partial class BaseState
     /// <summary>출고함이 바뀌었다 — 들어옴·받음(건물 번호).</summary>
     public static event Action<int> OnOutputChangedEvent;
 
+    /// <summary>작업장의 개량이 바뀌었다(건물 번호).</summary>
+    public static event Action<int> OnWorkshopChangedEvent;
+
     /// <summary>수리가 걸렸다.</summary>
     public static event Action<RepairJob> OnRepairStartedEvent;
 
@@ -64,6 +69,7 @@ public sealed partial class BaseState
         OnBuildingRemovedEvent = null;
         OnFabricationChangedEvent = null;
         OnOutputChangedEvent = null;
+        OnWorkshopChangedEvent = null;
         OnRepairStartedEvent = null;
         OnRepairEndedEvent = null;
         OnNodeChangedEvent = null;
@@ -136,6 +142,40 @@ public sealed partial class BaseState
     }
 
     public FabricatorState FindFabricator(int buildingId) => Fabricators.TryGetValue(buildingId, out FabricatorState fab) ? fab : null;
+
+    /// <summary>연구(기지 공용) — 노드 단계·진행 중 작업. 연구소를 헐어도 남는다.</summary>
+    public ResearchState Research { get; private set; } = new();
+
+    #region 작업장
+
+    /// <summary>작업장 상태(건물 번호 → 개량들). 처음 쓰일 때 생긴다.</summary>
+    public Dictionary<int, WorkshopState> Workshops { get; } = new();
+
+    public WorkshopState GetWorkshop(int buildingId)
+    {
+        if (Workshops.TryGetValue(buildingId, out WorkshopState shop)) return shop;
+
+        BuildingRecord record = Find(buildingId);
+        shop = new WorkshopState(buildingId, GetOutput(buildingId), () => OnWorkshopChangedEvent?.Invoke(buildingId))
+        {
+            Slots = record != null ? record.level : 0,
+        };
+
+        Workshops[buildingId] = shop;
+        return shop;
+    }
+
+    public WorkshopState FindWorkshop(int buildingId) => Workshops.TryGetValue(buildingId, out WorkshopState shop) ? shop : null;
+
+    /// <summary>이 무기 개체가 어느 작업장에서든 개량 중인가.</summary>
+    public bool IsUpgrading(uint instanceId)
+    {
+        foreach (WorkshopState shop in Workshops.Values)
+            if (shop.IsUpgrading(instanceId)) return true;
+        return false;
+    }
+
+    #endregion
 
     #region 출고함
 
@@ -600,6 +640,9 @@ public sealed partial class BaseState
         foreach (OutputBin bin in Outputs.Values)
             bin.CollectInstanceIds(into);
 
+        foreach (WorkshopState shop in Workshops.Values)
+            shop.CollectInstanceIds(into);
+
         // 벨트에 실린 파츠도.
         for (int i = 0; i < BeltLines.Count; i++)
             for (int c = 0; c < BeltLines[i].cargo.Count; c++)
@@ -648,6 +691,15 @@ public sealed partial class BaseState
     }
 
     /// <summary>그 종류의 건물 중 다 지은 가장 높은 레벨. 없으면 0.</summary>
+    /// <summary>그 종류 건물 레벨의 합(짓는 중 = 0). 연구소 자리 수.</summary>
+    public int SumLevels(int dataId)
+    {
+        int sum = 0;
+        for (int i = 0; i < Buildings.Count; i++)
+            if (Buildings[i].dataId == dataId) sum += Buildings[i].level;
+        return sum;
+    }
+
     public int HighestLevel(int dataId)
     {
         int best = 0;
@@ -841,6 +893,11 @@ public sealed partial class BaseState
         foreach (FabricatorState fab in Fabricators.Values)
             fab.ResumeTimers();
 
+        foreach (WorkshopState shop in Workshops.Values)
+            shop.ResumeTimers();
+
+        Research.ResumeTimers();
+
         foreach (RepairJob job in Repairs.Values)
             ArmRepair(job);
     }
@@ -937,6 +994,12 @@ public sealed partial class BaseState
                 OnFabricationChangedEvent?.Invoke(record.id);
             }
 
+            if (Workshops.TryGetValue(record.id, out WorkshopState shop))
+            {
+                shop.Slots = record.level;
+                OnWorkshopChangedEvent?.Invoke(record.id);
+            }
+
             OnBuildingChangedEvent?.Invoke(record);
         }
 
@@ -970,6 +1033,13 @@ public sealed partial class BaseState
         {
             fab.CancelAllTimers();
             Fabricators.Remove(record.id);
+        }
+
+        // 헐기는 작업장이 비어 있어야 걸린다(BaseBuilder). 짓기 취소는 레벨 0이라 개량이 없다 — 타이머만 거둔다.
+        if (Workshops.TryGetValue(record.id, out WorkshopState shop))
+        {
+            shop.CancelAllTimers();
+            Workshops.Remove(record.id);
         }
 
         // 받지 않은 것이 있으면 헐기 계획이 안 걸린다(BaseBuilder).

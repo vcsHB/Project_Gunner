@@ -30,7 +30,10 @@ MonoBehaviour:
   _disassemblable: 0
   _allowedSlots: 0c000000
   _partHealth: 120
-  _deltas: []
+  _deltas:
+  - type: 13
+    mode: 0
+    value: 30
   _viewPrefab: {fileID: 4219316179201598320, guid: 82fa8a326885c9e4d8eb3e744819def9, type: 3}
   _boostMultiplier: 1.6
   _fuelPerSecond: 5

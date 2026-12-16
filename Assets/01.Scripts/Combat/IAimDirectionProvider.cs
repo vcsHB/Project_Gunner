@@ -16,6 +16,27 @@ public interface IAimDirectionProvider
 }
 
 /// <summary>
+/// 겨누는 <b>점</b>까지 아는 쪽(플레이어). 팔마다 총구 → 조준점으로 쏘고(<see cref="PlayerRangedWeapon.FireDirection"/>) 팔을 그쪽으로 돌린다(<see cref="MechaArmAim"/>).
+/// 조준점이 몸에서 <see cref="AimPointRule.MinDistance"/> 안이면 점을 쓰지 않고 방향(<see cref="IAimDirectionProvider.AimDirection"/>)만 쓴다 — 가까우면 좌우 팔이 안쪽으로 꺾여 엇갈린다.
+/// </summary>
+public interface IAimPointProvider
+{
+    /// <summary>조준점(월드, 반동 포함).</summary>
+    Vector2 AimPosition { get; }
+
+    /// <summary>조준선의 시작점(몸).</summary>
+    Vector2 Origin { get; }
+}
+
+public static class AimPointRule
+{
+    public const float MinDistance = 2f;
+
+    /// <summary>조준점을 쓸 만큼 몸에서 떨어져 있나.</summary>
+    public static bool UsesPoint(IAimPointProvider p) => p != null && (p.AimPosition - p.Origin).sqrMagnitude > MinDistance * MinDistance;
+}
+
+/// <summary>
 /// 지금 노리는 <b>대상</b>. 방향(<see cref="IAimDirectionProvider"/>)만으로 모자란 무기 — 유도탄이 쫓을 대상을 실어 보낸다.
 /// 적은 AI가 고른 대상, 플레이어는 아직 없다(락온이 생기면 그쪽).
 /// </summary>

@@ -98,6 +98,14 @@ public class PanelRunResult : UIPanelBase
         int total = Mathf.FloorToInt(result.Duration);
         _builder.AppendFormat(_durationFormat, total / 60, total % 60).Append("\n\n");
 
+        if (!string.IsNullOrEmpty(result.PrototypeName))
+        {
+            _builder.Append(result.PrototypeLeft <= 0
+                    ? string.Format(Localization.Get("ui.result.protoSpent", "프로토타입 소진: {0}"), result.PrototypeName)
+                    : string.Format(Localization.Get("ui.result.protoLeft", "프로토타입 {0} — 남은 출격 {1}"), result.PrototypeName, result.PrototypeLeft))
+                .Append("\n\n");
+        }
+
         AppendList(result.Extracted ? _broughtHeader : _lostHeader, result.Items);
 
         if (!result.Extracted)

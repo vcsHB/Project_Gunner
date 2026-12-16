@@ -33,7 +33,7 @@ public abstract class ItemInstance
     /// 장착 중에는 <see cref="MechaPartHealth"/>가 계속 써 넣는다 — 깎인 팔을 떼었다 다른 기체에 끼워도 깎인 채고, 탈출하면 그대로 다음 판에 간다.
     /// 0이 되면 그 파츠는 부서져 <b>사라진다</b>(되살아나지 않는다). 세이브 복원에도 이걸 쓴다.
     /// </summary>
-    public bool HasDurability => Data is EquipableItemDataSO;
+    public bool HasDurability => Data is EquipableItemDataSO equip && equip.HasDurability;
 
     public int MaxDurability => DurabilityMax;
 

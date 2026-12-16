@@ -33,7 +33,10 @@ MonoBehaviour:
   playerWeaponPrefab: {fileID: 1014361397215951198, guid: 835e3b106ccc51643881cb33d0c8da5d, type: 3}
   _category: 4
   _moduleSlots: 0200000001000000030000000500000006000000
-  _allowedUpgrades: []
+  _allowedUpgrades:
+  - {fileID: 11400000, guid: f92f5232fb03b364db8cf099afcf8fb9, type: 2}
+  - {fileID: 11400000, guid: 5dcb53bbb1478dd40b6ab7f52a7f04b9, type: 2}
+  - {fileID: 11400000, guid: b52e2ee9efb230849a7c1135dc5251c1, type: 2}
   _fireModes: 01000000
   _calibers: 03000000
   _defaultProjectile: 1

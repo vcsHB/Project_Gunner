@@ -23,4 +23,7 @@ public enum EquipSlotType
 
     /// <summary>이동과 연료.</summary>
     Booster = 12,
+
+    /// <summary>프로토타입 모듈(2026-12-17) — 기체 전체 효과, 출격 수만큼 쓰고 사라진다. 부위가 아니다(체력·잔해 없음).</summary>
+    Prototype = 13,
 }

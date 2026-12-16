@@ -28,6 +28,10 @@ public class RunResult
     /// </summary>
     public List<ItemStack> Gained { get; } = new();
 
+    /// <summary>이번 출격에 쓴 프로토타입 모듈 이름(없으면 null)과 남은 출격 수(0 = 소진되어 사라짐).</summary>
+    public string PrototypeName { get; set; }
+    public int PrototypeLeft { get; set; }
+
     /// <param name="departure">출격할 때의 적재함. 없으면(필드에서 바로 시작) 전부 얻은 것으로 본다.</param>
     public static RunResult Capture(Agent mecha, bool extracted, float duration, IReadOnlyList<ItemStack> departure = null)
     {

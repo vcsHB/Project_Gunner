@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c052dc6671da9984fbd031026d3a864a, type: 3}
+  m_Name: Building_Workshop
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingDataSO
+  _id: 9
+  _displayName: "\uC791\uC5C5\uC7A5"
+  _category: 3
+  _size: 3
+  _prefab: {fileID: 4789235009332562386, guid: 2a3065a14bca3d941b0a80f3310ea714, type: 3}
+  _levels:
+  - cost:
+    - item: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
+      count: 80
+    - item: {fileID: 11400000, guid: 49db8533c24518a42a91c1a950097705, type: 2}
+      count: 40
+    - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+      count: 20
+    buildSeconds: 40
+    maxHealth: 500
+    drones: 0
+  - cost:
+    - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+      count: 60
+    - item: {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
+      count: 30
+    - item: {fileID: 11400000, guid: 4f5afc375243769488308d4cc06f99a0, type: 2}
+      count: 3
+    buildSeconds: 90
+    maxHealth: 500
+    drones: 0
+  _demolishSeconds: 10
+  _rotatable: 0
+  _overReserved: 0
+  _removable: 1
+  _requires: {fileID: 0}
+  _requiresLevel: 1
+  _unique: 0
+  _perPlayer: 0

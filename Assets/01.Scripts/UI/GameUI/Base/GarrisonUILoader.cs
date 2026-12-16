@@ -14,6 +14,8 @@ using UnityEngine;
 /// | 지휘 모드에서 커맨더 코어를 처음 누름 | <see cref="PopupCommanderCore"/> | 씬 동안 둔다 |
 /// | 건설 모드 처음 켜짐 | <see cref="PanelBuild"/> + <see cref="PopupBuildingInfo"/> | 씬 동안 둔다 |
 /// | 제작소 처음 열기(E·건물 창 버튼) | <see cref="PanelFabricator"/> | 씬 동안 둔다 |
+/// | 작업장 처음 열기 | <see cref="PanelWorkshop"/> | 씬 동안 둔다 |
+/// | 연구소 처음 열기 | <see cref="PanelResearch"/> | 씬 동안 둔다 |
 /// | 주둔지에 들어옴 | HUD — <see cref="HudBaseResources"/>·<see cref="HudMinimap"/>(창이 아님, <c>Resources/UI/Base/Hud*</c>) | 씬 동안 |
 /// | 미니맵 누름·M | <see cref="PanelBaseMap"/> | 씬 동안 둔다 |
 ///
@@ -47,6 +49,8 @@ public class GarrisonUILoader : MonoBehaviour
     {
         Current = this;
         Fabricator.OnOpenRequestedEvent += HandleFabricatorOpen;
+        Workshop.OnOpenRequestedEvent += HandleWorkshopOpen;
+        ResearchLab.OnOpenRequestedEvent += HandleResearchOpen;
         AssemblyStation.OnOpenRequestedEvent += HandleAssemblyOpen;
     }
 
@@ -87,6 +91,8 @@ public class GarrisonUILoader : MonoBehaviour
     {
         if (Current == this) Current = null;
         Fabricator.OnOpenRequestedEvent -= HandleFabricatorOpen;
+        Workshop.OnOpenRequestedEvent -= HandleWorkshopOpen;
+        ResearchLab.OnOpenRequestedEvent -= HandleResearchOpen;
         AssemblyStation.OnOpenRequestedEvent -= HandleAssemblyOpen;
         if (_controller != null)
         {
@@ -105,6 +111,18 @@ public class GarrisonUILoader : MonoBehaviour
     {
         PanelFabricator panel = Get<PanelFabricator>();
         if (panel != null) panel.Open(fabricator);
+    }
+
+    private void HandleWorkshopOpen(Workshop workshop)
+    {
+        PanelWorkshop panel = Get<PanelWorkshop>();
+        if (panel != null) panel.Open(workshop);
+    }
+
+    private void HandleResearchOpen(ResearchLab lab)
+    {
+        PanelResearch panel = Get<PanelResearch>();
+        if (panel != null) panel.Open(lab);
     }
 
     private void HandleAssemblyOpen(AssemblyStation station)

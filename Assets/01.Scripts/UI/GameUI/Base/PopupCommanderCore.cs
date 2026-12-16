@@ -146,10 +146,12 @@ public class PopupCommanderCore : UIPanelBase
 
         BuildingDataSO.Level next = data.GetLevel(_record.level + 1);
         bool show = next != null && !_record.HasJob;
+        TechNodeSO tech = null;
+        bool locked = show && TechEffects.IsLocked(data, _record.level + 1, out tech);
 
         if (_textNext != null)
         {
-            _textNext.text = _record.HasJob
+            _textNext.text = locked ? TechEffects.NeedText(tech) : _record.HasJob
                 ? $"{Localization.Get("ui.build.job.upgrade", "업그레이드")} {PanelBuild.FormatSeconds(_record.IsWorking ? WorldClock.RemainingSeconds(_record.jobEndMs) : _record.jobMs * 0.001)}"
                 : next == null
                     ? Localization.Get("ui.base.maxlevel", "최고 레벨입니다")
@@ -162,7 +164,7 @@ public class PopupCommanderCore : UIPanelBase
             else _nextCost.Clear();
         }
 
-        if (_buttonUpgrade != null) _buttonUpgrade.interactable = show;
+        if (_buttonUpgrade != null) _buttonUpgrade.interactable = show && !locked;
     }
 
     private void Upgrade()

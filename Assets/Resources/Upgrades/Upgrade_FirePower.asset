@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 013899168bfe5e348bcc3b11391320fd, type: 3}
+  m_Name: Upgrade_FirePower
+  m_EditorClassIdentifier: Assembly-CSharp::UpgradeSO
+  _id: 1
+  _upgradeName: "\uD654\uB825"
+  _nameKey: upgrade.firepower
+  _description: 
+  _levels:
+  - deltas:
+    - type: 1
+      mode: 1
+      value: 0.1
+    - type: 19
+      mode: 1
+      value: 0.1
+    cost:
+    - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+      count: 10
+    - item: {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
+      count: 4
+    seconds: 60
+    requiredLevel: 1
+  - deltas:
+    - type: 1
+      mode: 1
+      value: 0.2
+    - type: 19
+      mode: 1
+      value: 0.2
+    cost:
+    - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+      count: 20
+    - item: {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
+      count: 10
+    - item: {fileID: 11400000, guid: 4f5afc375243769488308d4cc06f99a0, type: 2}
+      count: 2
+    seconds: 120
+    requiredLevel: 1
+  - deltas:
+    - type: 1
+      mode: 1
+      value: 0.3
+    - type: 19
+      mode: 1
+      value: 0.3
+    cost:
+    - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+      count: 30
+    - item: {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
+      count: 20
+    - item: {fileID: 11400000, guid: e33b253691234ca4db3188b78704e6ab, type: 2}
+      count: 10
+    - item: {fileID: 11400000, guid: d6a9f2bf14a7bcc4ba68454e0b4992db, type: 2}
+      count: 2
+    seconds: 240
+    requiredLevel: 1
+  _freeLevel: 2

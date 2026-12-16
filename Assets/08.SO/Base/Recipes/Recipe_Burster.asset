@@ -23,4 +23,4 @@ MonoBehaviour:
   _output: {fileID: 11400000, guid: aa993fe814cf6eb439e0ae645664510d, type: 2}
   _outputCount: 1
   _seconds: 45
-  _requiredLevel: 2
+  _requiredLevel: 1

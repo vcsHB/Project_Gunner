@@ -49,7 +49,14 @@ ModdingController  ← 살아있는 무기에 반영 (스탯 modifier, 모듈 �
 
 장착하지 않은 무기의 최종 스탯은 `WeaponStatusBuilder.Build(instance)`로 계산합니다. 살아있는 무기와 UI 미리보기가 같은 결과를 내도록 계산 규칙을 한 곳에 모았습니다.
 
-**미해결** — 모듈은 `ItemDataSO`라 Id가 있지만 `UpgradeSO`에는 Id가 없습니다. 저장 시스템을 붙일 때 개량을 `ItemDataSO` 파생으로 올리거나(도감에도 뜸) 별도 Id 체계를 두어야 합니다.
+### 개량 에셋 (2026-12-17)
+- `UpgradeSO._id`(1부터, 재사용 금지) + 전역 조회 `UpgradeSO.Find(id)` = `Resources/Upgrades` 전부 읽음(중복 Id 경고). 저장·스냅샷은 Id → 단계
+- 단계(`WeaponUpgradeLevel`) = deltas + cost + seconds + requiredLevel(작업장). 거는 곳 = 작업장([production](production.md#작업장--workshop-2026-12-17))
+- 4종: 화력(1) 피해·발열 +10/20/30% / 냉각(2) 냉각 +20/35/50%·피해 −3/5/8% / 연사(3) 간격 −8/15/22%·퍼짐 +10/20/30% / 정밀(4) 퍼짐 −15/25/35%·반동 −10/20/30%·간격 +5/5/10%. 비용 1단계 강철 10·회로 4 60초, 2단계 + 무기 1등급 2 120초, 3단계 + 고분자 10·무기 2등급 2 240초(작업장 Lv2)
+- 허용: 화력·냉각 전부, 연사 Scatter·Burster, 정밀 Hunter·IronSpear·Burster(`PlayerWeaponDataSO._allowedUpgrades`)
+- 연구 상한(2026-12-17): `UpgradeSO._freeLevel`(화력·냉각 2, 정밀·연사 0) 위는 연구 효과가 연다(`TechEffects.UpgradeCap`). 작업장 레벨 요구는 전부 1 — 위 "3단계(작업장 Lv2)"는 연구 "개량 심화"로 바뀜. [research](research.md)
+- 미리보기 `WeaponStatusBuilder.BuildPreview(instance, upgrade, level, slot, module)` — 개체 안 건드림
+- 툴팁: 무기 줄에 "개량 화력 2 · 냉각 1"(`ItemStatSheet.UpgradeSummary`)
 
 ## 탄약
 

@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 500631b4c6248e04c95c6b79d6845f7d, type: 3}
+  m_Name: Tech_012
+  m_EditorClassIdentifier: Assembly-CSharp::TechNodeSO
+  _id: 12
+  _displayName: "\uAC1C\uB7C9 \uC2EC\uD654"
+  _description: "\uBAA8\uB4E0 \uAC1C\uB7C9 \uACBD\uB85C\uC758 3\uB2E8\uACC4\uB97C
+    \uC5F0\uB2E4."
+  _page: 1
+  _tier: 2
+  _position: {x: 330, y: 280}
+  _prereqs:
+  - node: {fileID: 11400000, guid: ff7a1cdb4c0833844acb773076737c14, type: 2}
+    level: 1
+  - node: {fileID: 11400000, guid: 42f59e59c87dbe9488a8b87f2bfdbe7d, type: 2}
+    level: 1
+  _barrierCount: 0
+  _levels:
+  - cost:
+    - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+      count: 40
+    - item: {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
+      count: 25
+    - item: {fileID: 11400000, guid: e33b253691234ca4db3188b78704e6ab, type: 2}
+      count: 10
+    - item: {fileID: 11400000, guid: d6a9f2bf14a7bcc4ba68454e0b4992db, type: 2}
+      count: 3
+    seconds: 180
+    requiredLabLevel: 2
+    effects:
+    - type: 3
+      recipe: {fileID: 0}
+      building: {fileID: 0}
+      buildingLevel: 1
+      upgrade: {fileID: 0}
+      upgradeLevel: 3
+      agent:
+        type: 0
+        mode: 0
+        value: 0
+      weapon:
+        type: 0
+        mode: 0
+        value: 0
+      permille: 0

@@ -66,6 +66,7 @@ public class Fabricator : MonoBehaviour, IInteractable, IBeltSource
         FabricatorState state = State;
 
         if (recipe == null || recipe.Output == null || state == null) { reason = Localization.Get("ui.fab.unavailable", "만들 수 없습니다"); return false; }
+        if (TechEffects.IsLocked(recipe, out TechNodeSO tech)) { reason = TechEffects.NeedText(tech); return false; }
         if (Level < recipe.RequiredLevel) { reason = string.Format(Localization.Get("ui.fab.needLevel", "{0} 레벨 {1} 필요"), _building.Data.DisplayName, recipe.RequiredLevel); return false; }
         if (state.Queue.Count >= FabricatorState.QueueCapacity) { reason = Localization.Get("ui.fab.queueFull", "대기열이 가득 찼습니다"); return false; }
 
@@ -89,7 +90,7 @@ public class Fabricator : MonoBehaviour, IInteractable, IBeltSource
             recipeId = recipe.Id,
             outputItemId = recipe.Output.Id,
             outputCount = recipe.OutputCount,
-            durationMs = WorldClock.SecondsToMs(recipe.Seconds),
+            durationMs = TechEffects.ApplyCraftTime(WorldClock.SecondsToMs(recipe.Seconds)), // 연구 감소는 걸 때(진행 중인 것은 그대로)
             ownerId = payer.OwnerId,
         };
 

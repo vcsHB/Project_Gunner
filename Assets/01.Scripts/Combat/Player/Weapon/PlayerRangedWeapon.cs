@@ -51,10 +51,25 @@ public class PlayerRangedWeapon : PlayerWeaponBase
     public Transform Muzzle => _muzzle != null ? _muzzle : transform;
 
     /// <summary>
-    /// 탄이 나가는 방향(퍼짐 적용 전). 겨누는 쪽이 없으면 무기가 보고 있는 쪽이다.
+    /// 탄이 나가는 방향(퍼짐 적용 전). 조준점을 아는 쪽(<see cref="IAimPointProvider"/>, 플레이어)이면 <b>총구 → 조준점</b>(2026-12-17 — 보이는 팔 방향과 맞는 방향을 같게),
+    /// 조준점이 몸 가까이면 겨누는 방향. 겨누는 쪽이 없으면 무기가 보고 있는 쪽이다.
     /// 팔에 달린 것은 아트 공간에 살아서 +Y가 앞이다(HandActionBase) — right를 쓰면 90도 틀어진다.
     /// </summary>
-    public Vector2 FireDirection => _aim != null ? _aim.AimDirection : (Vector2)transform.up;
+    public Vector2 FireDirection
+    {
+        get
+        {
+            if (_aim == null) return transform.up;
+
+            if (_aim is IAimPointProvider point && AimPointRule.UsesPoint(point))
+            {
+                Vector2 toPoint = point.AimPosition - (Vector2)Muzzle.position;
+                if (toPoint.sqrMagnitude > 0.01f && Vector2.Dot(toPoint, _aim.AimDirection) > 0f) return toPoint.normalized;
+            }
+
+            return _aim.AimDirection;
+        }
+    }
 
     /// <summary>0~1. 차지 무기 UI가 그대로 쓴다.</summary>
     public float ChargeRatio01 => _isCharging ? ChargeRatio() : 0f;

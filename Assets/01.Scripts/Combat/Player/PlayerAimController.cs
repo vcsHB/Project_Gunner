@@ -11,6 +11,8 @@ using UnityEngine;
 ///
 /// 마우스 시점은 커서를 잠근다(<see cref="CursorMode"/>). 커서 위치로 조준하면서 카메라를 조준에 맞춰 돌리면
 /// 커서가 옆에 있는 한 화면이 끝없이 돈다 — 그래서 이동량으로 바꿨다. 창이 열리면 잠금이 풀리고 회전도 멈춘다.
+/// (2026-12-17 화면 안 커서 + 차체가 커서를 쫓는 혼합을 해 봤다 — 가만히 둬도 돌고 조작이 어려워 되돌렸다.)
+/// 회전 속도·최대 비틀림은 기체 스탯(<see cref="StatusType.HullTurnSpeed"/>·<see cref="StatusType.MaxTwist"/>). 조준 보정(<see cref="_assistAngle"/>)이 정면 가까운 적으로 조금 끈다.
 /// 이동(WASD)은 <see cref="HullYaw"/> 기준이다(<see cref="PlayerMoveController"/>) — W = 화면 위 = 차체 정면.
 ///
 /// 그래서 반동은 조준점에 <b>덧붙는 오프셋</b>으로 준다. AimPosition에 직접 써넣으면
@@ -20,7 +22,7 @@ using UnityEngine;
 [DefaultExecutionOrder(AimExecutionOrder.Aim)]
 [RequireAgentComponent(typeof(PlayerHandController), optional: true)]
 [RequireAgentComponent(typeof(MechaPartController), optional: true)]
-public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirectionProvider
+public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirectionProvider, IAimPointProvider
 {
     [Header("조준 거리")]
     [Tooltip("코어가 없을 때 쓸 조준 가능 거리. 코어를 달면 그쪽 값을 쓴다.")]
@@ -36,16 +38,17 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
     [SerializeField] private bool _mouseLook = true;
 
     [Tooltip("마우스 1픽셀당 회전(도).")]
-    [SerializeField, Min(0.001f)] private float _yawSensitivity = 0.12f;
+    [SerializeField, Min(0.001f)] private float _yawSensitivity = 0.14f;
 
     [Tooltip("시점이 마우스를 따라가는 부드러움(초). 0이면 바로 붙는다.")]
     [SerializeField, Min(0f)] private float _yawSmoothTime = 0.08f;
 
-    [Tooltip("차체가 조준을 쫓아 도는 속도(도/초). 카메라는 차체를 따라 돈다 — 느릴수록 무겁다.")]
-    [SerializeField, Min(1f)] private float _hullTurnSpeed = 200f;
+    [Header("조준 보정")]
+    [Tooltip("정면(마우스 조준)에서 이 각도 안의 적대 대상으로 조준이 끌린다. 0이면 끈다.")]
+    [SerializeField, Range(0f, 30f)] private float _assistAngle = 8f;
 
-    [Tooltip("조준이 차체 정면에서 벌어질 수 있는 최대 각도(도). 마우스를 더 밀어도 여기서 멈추고 차체가 따라오길 기다린다.")]
-    [SerializeField, Range(5f, 180f)] private float _maxTwist = 60f;
+    [Tooltip("끌리는 정도. 1이면 대상에 딱 붙는다(자동 조준과 같다).")]
+    [SerializeField, Range(0f, 1f)] private float _assistStrength = 0.6f;
 
     [Header("자동 조준 (휠 클릭)")]
     [Tooltip("새 대상을 잡는 범위 — 조준(마우스) 정면에서 이 각도 안.")]
@@ -102,7 +105,7 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
     public Vector2 ViewForward => new(Mathf.Cos(ViewYaw * Mathf.Deg2Rad), Mathf.Sin(ViewYaw * Mathf.Deg2Rad));
 
     /// <summary>
-    /// 차체 방향(도, 월드). 조준(<see cref="ViewYaw"/>)을 <see cref="_hullTurnSpeed"/>로 쫓는다 — 조준은 차체에서 <see cref="_maxTwist"/>까지만 벌어진다.
+    /// 차체 방향(도, 월드). 조준(<see cref="ViewYaw"/>)을 회전 속도 스탯으로 쫓는다 — 조준은 차체에서 최대 비틀림 스탯까지만 벌어진다.
     /// 카메라·이동(WASD)·하체 그림의 기준. 판정(기체의 것)이다.
     /// </summary>
     public float HullYaw { get; private set; } = 90f;
@@ -246,6 +249,10 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
         }
     }
 
+    // 회전 무게 — 기체 스탯(추진체·코어 Deltas).
+    private float HullTurnSpeed => _player != null && _player.AgentStatus != null ? Mathf.Max(1f, _player.AgentStatus.HullTurnSpeed.TotalValue) : 250f;
+    private float MaxTwist => _player != null && _player.AgentStatus != null ? Mathf.Clamp(_player.AgentStatus.MaxTwist.TotalValue, 5f, 180f) : 60f;
+
     // 시점 회전은 카메라(LateUpdate)보다 먼저 — 같은 프레임에 돌린다.
     // 마우스는 목표 각도를 밀고, 시점은 그쪽으로 부드럽게 따라간다.
     private void Update()
@@ -260,8 +267,9 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
 
         // 차체는 마우스가 가리키는 쪽을 정해진 속도로 쫓는다. 그다음 조준이 차체에서 벌어질 수 있는 만큼만 남긴다 —
         // 더 민 마우스는 버린다(쌓아 두면 차체가 다 돈 뒤에도 조준이 혼자 더 간다).
-        HullYaw = Mathf.Repeat(Mathf.MoveTowardsAngle(HullYaw, _targetYaw, _hullTurnSpeed * Time.deltaTime), 360f);
-        _targetYaw = HullYaw + Mathf.Clamp(Mathf.DeltaAngle(HullYaw, _targetYaw), -_maxTwist, _maxTwist);
+        HullYaw = Mathf.Repeat(Mathf.MoveTowardsAngle(HullYaw, _targetYaw, HullTurnSpeed * Time.deltaTime), 360f);
+        float twist = MaxTwist;
+        _targetYaw = HullYaw + Mathf.Clamp(Mathf.DeltaAngle(HullYaw, _targetYaw), -twist, twist);
 
         float yaw = _yawSmoothTime > 0f
             ? Mathf.SmoothDampAngle(ViewYaw, _targetYaw, ref _yawVelocity, _yawSmoothTime)
@@ -333,13 +341,33 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
     {
         Vector2 origin = AimOrigin;
         PointerPosition = origin + ViewForward * AimRange;
-        AimPosition = PointerPosition + _recoilOffset;
+        AimPosition = ApplyAssist(origin, PointerPosition) + _recoilOffset;
 
         Vector2 delta = AimPosition - origin;
         if (delta.sqrMagnitude > 0.0001f)
             AimDirection = delta.normalized;
 
         ApplyAutoAim(origin, ViewForward);
+    }
+
+    /// <summary>
+    /// 조준 보정 — 정면 <see cref="_assistAngle"/> 안의 적대 대상(<see cref="AimTargeting"/>, 자동 조준과 같은 규칙) 쪽으로 조준을 <see cref="_assistStrength"/>만큼 돌리고,
+    /// 조준점 거리를 대상 거리로 맞춘다(팔·탄이 그 점으로 모인다). 자동 조준이 켜져 있으면 그쪽이 덮는다.
+    /// </summary>
+    private Vector2 ApplyAssist(Vector2 origin, Vector2 point)
+    {
+        if (_assistAngle <= 0f || _assistStrength <= 0f || AutoAim) return point;
+
+        TargetBase target = AimTargeting.Find(origin, ViewForward, AimRange, _assistAngle, _player);
+        if (target == null) return point;
+
+        Vector2 to = target.AimPosition - origin;
+        float distance = to.magnitude;
+        if (distance < 0.01f) return point;
+
+        float angle = Vector2.SignedAngle(ViewForward, to) * _assistStrength;
+        Vector2 direction = Quaternion.Euler(0f, 0f, angle) * ViewForward;
+        return origin + direction * distance;
     }
 
     /// <summary>조준선의 시작점 — 활공 고도만큼 화면 위로 올린 몸체 자리.</summary>

@@ -37,6 +37,18 @@ MechaPartController  ← PartDataSO.Deltas 를 AgentStatus modifier 로
 
 무기처럼 `RequiresInstance`인 아이템은 `ItemInstanceRegistry.CreateStack`으로 만듭니다. 그냥 `ItemStack`을 만들면 모딩·내구도가 붙을 자리가 없습니다.
 
+### 프로토타입 칸·기체 밖 보너스 (2026-12-17)
+
+| | |
+|---|---|
+| `EquipSlotType.Prototype` = 13 | `MechaRecord.Slots` 끝. 인벤토리 장비 칸 `CellEquipmentSlot_Prototype`(MainCanvas, 추진체 오른쪽) |
+| `PrototypeModuleDataSO : PartDataSO` | 기체 수치 = `Deltas`(→ `MechaPartController`, 파츠와 같은 길) + `WeaponDeltas` + `MaxSorties`. `HasDurability` false(`EquipableItemDataSO.HasDurability` 가상 — 부위 아님, 수리·내구도 없음). 프리팹 없음 |
+| `PrototypeItemInstance` | `RemainingSorties`. 스냅샷 `InstanceSnapshot.remainingSorties` |
+| 닳기 | `PlayerPilot.LeaveScene`(결과 기록, 탈출) → `ConsumePrototype` −1, 0이면 `Unequip` + 레지스트리 `Release`. `RunResult.PrototypeName/Left` → 결과 화면 한 줄. 파괴 = 장착 파츠와 함께 잃음 |
+| `MechaBonusController` | PlayerMecha. 연구 기체 수치(origin `Bonus:Research`) + 두 팔 무기 `Status`에 연구·프로토타입 무기 수치(origin 둘). 다시 걸기 = 손 바뀜·Prototype 칸 바뀜·`ResearchState.OnLevelsChangedEvent`. 미리보기·툴팁엔 없음 |
+
+에셋 `08.SO/Items/Prototype/Item_Prototype_{Overload|Cryo|Thruster|Fusion}`(12000~12003), 제작법 16~19(제작소). 확인(코드): 과부하 장착 → Scatter 피해 10.9 → 13.4, 과급기 → 차체 +60, 융합 2회 → 1 → 0 칸에서 사라짐.
+
 ## 기체 자원 — 전력과 연료
 
 `AgentStatus`가 **최대값**을, `VitalStatus`가 **현재값**을 갖습니다. `Health`와 같은 구조입니다 — 스탯은 "얼마까지 찰 수 있나"고, 컴포넌트는 "지금 얼마인가"입니다.

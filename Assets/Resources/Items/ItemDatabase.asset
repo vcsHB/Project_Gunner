@@ -73,6 +73,11 @@ MonoBehaviour:
     start: 11000
     end: 11999
     nextId: 11009
+  - typeName: PrototypeModuleDataSO
+    label: "\uD504\uB85C\uD1A0\uD0C0\uC785 \uBAA8\uB4C8"
+    start: 12000
+    end: 12999
+    nextId: 12004
   _nextId: 1
   _items:
   - {fileID: 11400000, guid: aa993fe814cf6eb439e0ae645664510d, type: 2}
@@ -118,3 +123,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4f5afc375243769488308d4cc06f99a0, type: 2}
   - {fileID: 11400000, guid: d6a9f2bf14a7bcc4ba68454e0b4992db, type: 2}
   - {fileID: 11400000, guid: 2b5a1a37f825b8940be4dbb8dddc093a, type: 2}
+  - {fileID: 11400000, guid: 4d2619c814ffbf04a9b474047fb394a7, type: 2}
+  - {fileID: 11400000, guid: ddb4ee56e4c851449be15062da9a8dc7, type: 2}
+  - {fileID: 11400000, guid: 069f5d58b38193c44a30776d86844dd7, type: 2}
+  - {fileID: 11400000, guid: 40de1213fa5456c48a1fb20c453e61bb, type: 2}

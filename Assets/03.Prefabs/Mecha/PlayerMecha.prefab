@@ -131,6 +131,8 @@ GameObject:
   - component: {fileID: 8756644292111339359}
   - component: {fileID: 958139569592688664}
   - component: {fileID: 2945607322650577287}
+  - component: {fileID: 3977535672812992282}
+  - component: {fileID: 7342504399150854}
   m_Layer: 9
   m_Name: PlayerMecha
   m_TagString: Untagged
@@ -248,6 +250,10 @@ MonoBehaviour:
     _defaultValue: 20
   shieldRegenRate:
     _defaultValue: 10
+  hullTurnSpeed:
+    _defaultValue: 250
+  maxTwist:
+    _defaultValue: 60
 --- !u!114 &8009650973948766116
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -369,10 +375,10 @@ MonoBehaviour:
   _defaultAimRange: 15
   _viewPadding: {x: 0.3, y: 0.3}
   _mouseLook: 1
-  _yawSensitivity: 0.12
+  _yawSensitivity: 0.14
   _yawSmoothTime: 0.08
-  _hullTurnSpeed: 200
-  _maxTwist: 60
+  _assistAngle: 8
+  _assistStrength: 0.6
   _autoAcquireAngle: 30
   _autoKeepAngle: 50
   _recoilKickPerLevel: 0.25
@@ -627,6 +633,35 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PartWreckLoot
   _salvageChance: 0.5
   _salvageTier: 1
+--- !u!114 &3977535672812992282
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7643926397799580967}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 639f7068225352b4aa34a5b7fef12c57, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MechaArmAim
+  _maxAngle: 20
+  _followSpeed: 240
+  _kickPerRecoil: 4
+  _maxKick: 12
+  _kickRecover: 60
+--- !u!114 &7342504399150854
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7643926397799580967}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4e34d6ae2cee0a439b914e2286ee10a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MechaBonusController
 --- !u!1001 &957217901641185565
 PrefabInstance:
   m_ObjectHideFlags: 0
