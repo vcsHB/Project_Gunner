@@ -9,7 +9,8 @@ using UnityEngine;
 /// | 조작 | |
 /// |---|---|
 /// | 빈 곳 우클릭 | 노드 생성(<c>Resources/Tech/{페이지}/</c>, Id = 가장 큰 것 + 1) |
-/// | 노드 끌기 | 옮김. 놓을 때 10칸에 맞추고 줄(tier) = y / <see cref="RowHeight"/> |
+/// | 노드 끌기 | 옮김. y는 줄(<see cref="RowHeight"/>)에 붙고(줄 = tier), x는 다른 노드 가운데에 가까우면 붙는다(보조선) — 아니면 10칸 |
+/// | 자동 정렬 | 이 페이지 — 줄마다 선행 평균 x 순으로 겹치지 않게 늘어놓는다 |
 /// | 노드 아래 점 → 다른 노드 | 선행 추가(아래 노드가 위 노드를 선행으로) |
 /// | 노드 우클릭 | 삭제(다른 노드의 선행에서도 뺀다) |
 /// | 선 우클릭 | 끊기 |
@@ -22,7 +23,10 @@ public class TechTreeWindow : EditorWindow
 {
     private const string Root = "Assets/Resources/Tech";
     public const float RowHeight = 140f;
-    private static readonly Vector2 NodeSize = new(170f, 60f);
+    // 연구 창 노드 견본(PanelResearch NodeTemplate)과 같은 크기 — 편집기에서 맞춘 간격이 게임에서도 같다.
+    private static readonly Vector2 NodeSize = new(180f, 68f);
+    private const float SnapDistance = 14f;
+    private const float LayoutGap = 40f;
     private const float InspectorWidth = 380f;
 
     private TechPageType _page;
@@ -35,6 +39,7 @@ public class TechTreeWindow : EditorWindow
     private Vector2 _dragOffset;
     private TechNodeSO _linkFrom;
     private bool _panning;
+    private float? _guideX; // 끄는 중 맞춘 가운데 x(캔버스 좌표)
 
     private Editor _inspector;
     private Vector2 _inspectorScroll;
@@ -110,6 +115,7 @@ public class TechTreeWindow : EditorWindow
             }
 
             GUILayout.FlexibleSpace();
+            if (GUILayout.Button("자동 정렬", EditorStyles.toolbarButton, GUILayout.Width(70f))) AutoLayout();
             if (GUILayout.Button("검사", EditorStyles.toolbarButton, GUILayout.Width(60f))) Validate();
             if (GUILayout.Button("새로고침", EditorStyles.toolbarButton, GUILayout.Width(70f))) Reload();
             if (GUILayout.Button("가운데로", EditorStyles.toolbarButton, GUILayout.Width(70f))) { _pan = new Vector2(40f, 40f); _zoom = 1f; }
@@ -156,7 +162,14 @@ public class TechTreeWindow : EditorWindow
             GUI.Label(new Rect(4f, y + 2f, 80f, 16f), $"줄 {t}", EditorStyles.miniLabel);
         }
 
-        // 선.
+        // 보조선 — 끄는 노드의 가운데가 다른 노드 가운데에 붙었을 때.
+        if (_dragging != null && _guideX.HasValue)
+        {
+            float gx = ToScreen(new Vector2(_guideX.Value, 0f), local).x;
+            EditorGUI.DrawRect(new Rect(gx - 0.5f, 0f, 1f, local.height), new Color(0.4f, 0.9f, 1f, 0.7f));
+        }
+
+        // 선 — 게임 연구 창과 같은 꺾인 선(아래 가운데 → 가운데 높이 → 위 가운데).
         Handles.BeginGUI();
         for (int i = 0; i < _nodes.Count; i++)
         {
@@ -166,11 +179,14 @@ public class TechTreeWindow : EditorWindow
             foreach (TechPrereq p in node.Prereqs)
             {
                 if (p.node == null || p.node.Page != _page) continue;
-                Vector2 a = PortOf(p.node, local);
-                Vector2 b = new(NodeRect(node, local).center.x, NodeRect(node, local).yMin);
-                Handles.color = p.level > 1 ? new Color(1f, 0.8f, 0.3f) : new Color(0.7f, 0.75f, 0.8f);
-                Handles.DrawAAPolyLine(3f, a, b);
-                if (p.level > 1) GUI.Label(new Rect((a + b) * 0.5f, new Vector2(30f, 16f)), $"≥{p.level}", EditorStyles.miniBoldLabel);
+                Vector3[] path = EdgePath(p.node, node, local);
+                bool related = _selected != null && (node == _selected || p.node == _selected);
+                Handles.color = related ? new Color(1f, 0.85f, 0.4f)
+                    : p.level > 1 ? new Color(1f, 0.6f, 0.3f) : new Color(0.7f, 0.75f, 0.8f, _selected != null ? 0.45f : 1f);
+                Handles.DrawAAPolyLine(related ? 4f : 3f, path);
+                Vector3 tip = path[path.Length - 1];
+                Handles.DrawAAConvexPolygon(tip, tip + new Vector3(-5f, -8f), tip + new Vector3(5f, -8f));
+                if (p.level > 1) GUI.Label(new Rect((Vector2)path[2] + new Vector2(4f, -16f), new Vector2(30f, 16f)), $"≥{p.level}", EditorStyles.miniBoldLabel);
             }
         }
 
@@ -192,6 +208,15 @@ public class TechTreeWindow : EditorWindow
 
         HandleCanvasEvents(local);
         GUI.EndClip();
+    }
+
+    private Vector3[] EdgePath(TechNodeSO from, TechNodeSO to, Rect canvas)
+    {
+        Vector2 a = PortOf(from, canvas);
+        Rect r = NodeRect(to, canvas);
+        Vector2 b = new(r.center.x, r.yMin);
+        float midY = (a.y + b.y) * 0.5f;
+        return new Vector3[] { a, new Vector2(a.x, midY), new Vector2(b.x, midY), b };
     }
 
     private void DrawNode(TechNodeSO node, Rect canvas)
@@ -287,7 +312,7 @@ public class TechTreeWindow : EditorWindow
                 if (_panning) { _pan += e.delta; e.Use(); Repaint(); break; }
                 if (_dragging != null)
                 {
-                    _dragging.EditorSetPosition(ToCanvas(e.mousePosition, canvas) + _dragOffset);
+                    _dragging.EditorSetPosition(Snap(_dragging, ToCanvas(e.mousePosition, canvas) + _dragOffset));
                     e.Use();
                     Repaint();
                 }
@@ -298,13 +323,12 @@ public class TechTreeWindow : EditorWindow
 
                 if (_dragging != null)
                 {
-                    Vector2 p = _dragging.Position;
-                    p = new Vector2(Mathf.Round(p.x / 10f) * 10f, Mathf.Max(0f, Mathf.Round(p.y / 10f) * 10f));
-                    _dragging.EditorSetPosition(p);
-                    SetTier(_dragging, Mathf.Max(0, Mathf.RoundToInt(p.y / RowHeight)));
+                    SetTier(_dragging, Mathf.Max(0, Mathf.RoundToInt(_dragging.Position.y / RowHeight)));
                     EditorUtility.SetDirty(_dragging);
                     _dragging = null;
+                    _guideX = null;
                     e.Use();
+                    Repaint();
                 }
 
                 if (_linkFrom != null)
@@ -317,6 +341,85 @@ public class TechTreeWindow : EditorWindow
                 }
                 break;
         }
+    }
+
+    // y = 줄에 붙인다. x = 다른 노드 가운데에 SnapDistance 안이면 그 가운데, 아니면 10칸.
+    private Vector2 Snap(TechNodeSO node, Vector2 p)
+    {
+        float y = Mathf.Max(0, Mathf.RoundToInt(p.y / RowHeight)) * RowHeight;
+        float center = p.x + NodeSize.x * 0.5f;
+
+        _guideX = null;
+        float best = SnapDistance;
+        for (int i = 0; i < _nodes.Count; i++)
+        {
+            TechNodeSO other = _nodes[i];
+            if (other == null || other == node || other.Page != _page) continue;
+            float c = other.Position.x + NodeSize.x * 0.5f;
+            if (Mathf.Abs(c - center) < best) { best = Mathf.Abs(c - center); _guideX = c; }
+        }
+
+        float x = _guideX.HasValue ? _guideX.Value - NodeSize.x * 0.5f : Mathf.Round(p.x / 10f) * 10f;
+        return new Vector2(Mathf.Max(0f, x), y);
+    }
+
+    /// <summary>
+    /// 이 페이지만. 줄(tier)마다 — 0줄은 지금 x 순, 그 뒤 줄은 같은 페이지 선행 가운데의 평균(없으면 지금 x) 순.
+    /// 원하는 x에 놓되 앞 노드와 <see cref="LayoutGap"/>만큼 띄운다. 끝에 왼쪽 끝을 0에 맞춘다.
+    /// </summary>
+    private void AutoLayout()
+    {
+        List<TechNodeSO> page = new();
+        int maxTier = 0;
+        for (int i = 0; i < _nodes.Count; i++)
+        {
+            if (_nodes[i] == null || _nodes[i].Page != _page) continue;
+            page.Add(_nodes[i]);
+            maxTier = Mathf.Max(maxTier, _nodes[i].Tier);
+        }
+        if (page.Count == 0) return;
+
+        Undo.RecordObjects(page.ToArray(), "Auto Layout Tech Tree");
+
+        float step = NodeSize.x + LayoutGap;
+        Dictionary<TechNodeSO, float> x = new();
+        for (int t = 0; t <= maxTier; t++)
+        {
+            List<(TechNodeSO node, float want)> row = new();
+            foreach (TechNodeSO node in page)
+            {
+                if (node.Tier != t) continue;
+
+                float sum = 0f; int n = 0;
+                foreach (TechPrereq p in node.Prereqs)
+                    if (p.node != null && x.TryGetValue(p.node, out float px)) { sum += px; n++; }
+                row.Add((node, n > 0 ? sum / n : node.Position.x));
+            }
+
+            row.Sort((a, b) => a.want != b.want ? a.want.CompareTo(b.want) : a.node.Id.CompareTo(b.node.Id));
+
+            // 겹치지 않게 밀고, 민 만큼 줄 전체를 되돌려 원하는 자리 평균에 맞춘다.
+            float[] placed = new float[row.Count];
+            float drift = 0f;
+            for (int i = 0; i < row.Count; i++)
+            {
+                placed[i] = i == 0 ? row[i].want : Mathf.Max(row[i].want, placed[i - 1] + step);
+                drift += placed[i] - row[i].want;
+            }
+            drift /= Mathf.Max(1, row.Count);
+            for (int i = 0; i < row.Count; i++) x[row[i].node] = Mathf.Round((placed[i] - drift) / 10f) * 10f;
+        }
+
+        float min = float.MaxValue;
+        foreach (float v in x.Values) min = Mathf.Min(min, v);
+        foreach (TechNodeSO node in page)
+        {
+            node.EditorSetPosition(new Vector2(x[node] - min, node.Tier * RowHeight));
+            EditorUtility.SetDirty(node);
+        }
+
+        AssetDatabase.SaveAssets();
+        Repaint();
     }
 
     private static void SetTier(TechNodeSO node, int tier)
@@ -373,9 +476,10 @@ public class TechTreeWindow : EditorWindow
                 TechNodeSO from = node.Prereqs[k].node;
                 if (from == null || from.Page != _page) continue;
 
-                Vector2 a = PortOf(from, canvas);
-                Vector2 b = new(NodeRect(node, canvas).center.x, NodeRect(node, canvas).yMin);
-                if (HandleUtility.DistancePointLine(mouse, a, b) > 6f) continue;
+                Vector3[] path = EdgePath(from, node, canvas);
+                bool near = false;
+                for (int s = 0; s < path.Length - 1; s++) near |= HandleUtility.DistancePointLine(mouse, path[s], path[s + 1]) <= 6f;
+                if (!near) continue;
 
                 int index = k;
                 GenericMenu menu = new();
@@ -413,7 +517,7 @@ public class TechTreeWindow : EditorWindow
 
         TechNodeSO node = CreateInstance<TechNodeSO>();
         node.EditorSetId(id);
-        Vector2 p = new(Mathf.Round(at.x / 10f) * 10f, Mathf.Max(0f, Mathf.Round(at.y / 10f) * 10f));
+        Vector2 p = new(Mathf.Round(at.x / 10f) * 10f, Mathf.Max(0, Mathf.RoundToInt(at.y / RowHeight)) * RowHeight);
         node.EditorSetPosition(p);
 
         string path = AssetDatabase.GenerateUniqueAssetPath($"{folder}/Tech_{id:000}.asset");

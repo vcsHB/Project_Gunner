@@ -9,7 +9,7 @@ using UnityEngine;
 /// | 구역 | 내용 |
 /// |---|---|
 /// | 탭 | 페이지 셋(<see cref="TechPageType"/>) |
-/// | 트리 | 노드 = 편집기에서 놓은 자리(<see cref="TechNodeSO.Position"/>), 같은 페이지 선행 = 선. 끌어서 움직인다(ScrollRect) |
+/// | 트리 | 노드 = 편집기에서 놓은 자리(<see cref="TechNodeSO.Position"/>), 같은 페이지 선행 = 꺾인 선, 다른 페이지 선행 = 노드 안 꼬리표. 고른 노드의 선행·후행은 테두리. 끌어서 움직인다(ScrollRect) |
 /// | 오른쪽 | 고른 노드 — 설명·다음 단계 효과·선행(✓/✗)·"연구" 줄(비용) + 진행 중 연구(취소) |
 ///
 /// 노드 색 = 상태(잠김·걸 수 있음·연구 중·열림·최대). 줄 견본(<see cref="_rowTemplate"/>)은 탭·연구 줄·진행 줄이 같이 쓴다.
@@ -174,6 +174,20 @@ public class PanelResearch : UIPanelBase
         }
     }
 
+    // 선행 하나 = 꺾인 선 세 토막 + 받는 쪽 머리. 색은 RenderNodes에서(충족·고른 노드와의 관계).
+    private struct Edge
+    {
+        public TechNodeSO from;
+        public TechNodeSO to;
+        public int level;
+        public UnityEngine.UI.Image[] parts;
+    }
+
+    private readonly List<Edge> _edges = new();
+    private readonly Dictionary<TechNodeSO, Vector2> _nodeSizes = new();
+
+    private Vector2 Offset => new(_treeMargin.x * 0.5f, -_treeMargin.y * 0.5f);
+
     private void BuildTree()
     {
         _builtPage = _page;
@@ -182,26 +196,37 @@ public class PanelResearch : UIPanelBase
         _nodes.Clear();
         for (int i = 0; i < _lines.Count; i++) if (_lines[i] != null) Destroy(_lines[i].gameObject);
         _lines.Clear();
+        _edges.Clear();
+        _nodeSizes.Clear();
 
         if (_treeContent == null || _nodeTemplate == null) return;
 
-        Vector2 size = (_nodeTemplate.transform as RectTransform).sizeDelta;
+        Vector2 baseSize = (_nodeTemplate.transform as RectTransform).sizeDelta;
         Vector2 max = Vector2.zero;
 
+        // 크기 먼저 — 다른 페이지 선행 꼬리표만큼 키가 크다. 선 끝이 크기를 쓴다.
         IReadOnlyList<TechNodeSO> all = TechNodeSO.All;
         for (int i = 0; i < all.Count; i++)
         {
             TechNodeSO node = all[i];
             if (node.Page != _page) continue;
 
-            // 선을 먼저(노드 밑에 깔린다).
+            Vector2 size = baseSize + new Vector2(0f, CrossPageCount(node) * CrossLineHeight);
+            _nodeSizes[node] = size;
+            max = Vector2.Max(max, node.Position + size);
+        }
+
+        // 선을 먼저(노드 밑에 깔린다).
+        for (int i = 0; i < all.Count; i++)
+        {
+            TechNodeSO node = all[i];
+            if (node.Page != _page) continue;
+
             for (int p = 0; p < node.Prereqs.Count; p++)
             {
                 TechNodeSO from = node.Prereqs[p].node;
-                if (from != null && from.Page == _page) AddLine(Center(from), Center(node));
+                if (from != null && from.Page == _page) AddEdge(from, node, Mathf.Max(1, node.Prereqs[p].level));
             }
-
-            max = Vector2.Max(max, node.Position + size);
         }
 
         for (int i = 0; i < all.Count; i++)
@@ -215,7 +240,15 @@ public class PanelResearch : UIPanelBase
             RectTransform rt = button.transform as RectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
             rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = new Vector2(node.Position.x, -node.Position.y) + new Vector2(_treeMargin.x * 0.5f, -_treeMargin.y * 0.5f);
+            rt.anchoredPosition = new Vector2(node.Position.x, -node.Position.y) + Offset;
+            rt.sizeDelta = _nodeSizes[node];
+
+            // 테두리 — 고른 노드의 선행·후행 표시.
+            UnityEngine.UI.Outline outline = button.GetComponent<UnityEngine.UI.Outline>();
+            if (outline == null) outline = button.gameObject.AddComponent<UnityEngine.UI.Outline>();
+            outline.effectDistance = new Vector2(3f, -3f);
+            outline.enabled = false;
+
             button.onClick.AddListener(() => Select(node));
             _nodes[node] = button;
         }
@@ -224,34 +257,105 @@ public class PanelResearch : UIPanelBase
         _treeContent.anchoredPosition = Vector2.zero;
     }
 
-    private Vector2 Center(TechNodeSO node)
+    private const float CrossLineHeight = 18f;
+    private const float LineWidth = 3f;
+
+    private static int CrossPageCount(TechNodeSO node)
     {
-        Vector2 size = (_nodeTemplate.transform as RectTransform).sizeDelta;
-        return new Vector2(node.Position.x + size.x * 0.5f, -(node.Position.y + size.y * 0.5f)) + new Vector2(_treeMargin.x * 0.5f, -_treeMargin.y * 0.5f);
+        int n = 0;
+        for (int i = 0; i < node.Prereqs.Count; i++)
+            if (node.Prereqs[i].node != null && node.Prereqs[i].node.Page != node.Page) n++;
+        return n;
     }
 
-    private void AddLine(Vector2 a, Vector2 b)
+    // 위 노드 아래 가운데 → 가운데 높이에서 꺾어 → 아래 노드 위 가운데.
+    private void AddEdge(TechNodeSO from, TechNodeSO to, int level)
     {
         if (_lineTemplate == null) return;
 
+        Vector2 fromSize = _nodeSizes[from], toSize = _nodeSizes[to];
+        Vector2 a = new Vector2(from.Position.x + fromSize.x * 0.5f, -(from.Position.y + fromSize.y)) + Offset;
+        Vector2 b = new Vector2(to.Position.x + toSize.x * 0.5f, -to.Position.y) + Offset;
+        float midY = (a.y + b.y) * 0.5f;
+
+        Edge edge = new() { from = from, to = to, level = level, parts = new UnityEngine.UI.Image[4] };
+        edge.parts[0] = AddSegment(a, new Vector2(a.x, midY));
+        edge.parts[1] = AddSegment(new Vector2(a.x, midY), new Vector2(b.x, midY));
+        edge.parts[2] = AddSegment(new Vector2(b.x, midY), b);
+
+        // 받는 쪽 머리 — 45° 돌린 작은 네모(◆)가 노드 위 가장자리에 걸친다.
+        UnityEngine.UI.Image head = NewLineImage();
+        head.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        head.rectTransform.anchoredPosition = b + new Vector2(0f, 2f);
+        head.rectTransform.sizeDelta = new Vector2(10f, 10f);
+        head.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+        edge.parts[3] = head;
+
+        _edges.Add(edge);
+    }
+
+    private UnityEngine.UI.Image AddSegment(Vector2 a, Vector2 b)
+    {
+        UnityEngine.UI.Image line = NewLineImage();
+        RectTransform rt = line.rectTransform;
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = (a + b) * 0.5f;
+        // 꺾이는 곳이 비지 않게 두께만큼 늘린다.
+        rt.sizeDelta = new Vector2(Mathf.Abs(b.x - a.x) + LineWidth, Mathf.Abs(b.y - a.y) + LineWidth);
+        return line;
+    }
+
+    private UnityEngine.UI.Image NewLineImage()
+    {
         UnityEngine.UI.Image line = Instantiate(_lineTemplate, _treeContent);
         line.gameObject.SetActive(true);
         line.color = _colorLine;
         line.raycastTarget = false;
-
         RectTransform rt = line.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
-        rt.pivot = new Vector2(0f, 0.5f);
-        rt.anchoredPosition = a;
-        Vector2 d = b - a;
-        rt.sizeDelta = new Vector2(d.magnitude, 4f);
-        rt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+        rt.localRotation = Quaternion.identity;
         rt.SetAsFirstSibling();
         _lines.Add(line);
+        return line;
     }
 
     private void RenderNodes()
     {
+        Color accent = UIPaletteSO.Current.accent;
+        Color good = UIPaletteSO.Current.good;
+
+        // 고른 노드의 선행(바로 위)·후행(바로 아래).
+        foreach (KeyValuePair<TechNodeSO, UnityEngine.UI.Button> pair in _nodes)
+        {
+            UnityEngine.UI.Outline outline = pair.Value.GetComponent<UnityEngine.UI.Outline>();
+            if (outline == null) continue;
+
+            bool isPrereq = false, isNext = false;
+            for (int i = 0; i < _edges.Count; i++)
+            {
+                if (_edges[i].to == _selected && _edges[i].from == pair.Key) isPrereq = true;
+                if (_edges[i].from == _selected && _edges[i].to == pair.Key) isNext = true;
+            }
+
+            outline.enabled = pair.Key == _selected || isPrereq || isNext;
+            outline.effectColor = pair.Key == _selected ? accent
+                : isPrereq ? accent * new Color(1f, 1f, 1f, 0.8f)
+                : new Color(accent.r, accent.g, accent.b, 0.35f);
+        }
+
+        // 선 — 고른 노드로 들어오는 것 = 강조, 나가는 것 = 옅은 강조, 그 밖은 충족(초록)/미충족(회색).
+        for (int i = 0; i < _edges.Count; i++)
+        {
+            Edge e = _edges[i];
+            bool met = State.LevelOf(e.from) >= e.level;
+            Color c = e.to == _selected ? accent
+                : e.from == _selected ? Color.Lerp(_colorLine, accent, 0.5f)
+                : met ? Color.Lerp(_colorLine, good, 0.6f)
+                : _colorLine;
+            if (_selected != null && e.to != _selected && e.from != _selected) c.a *= 0.45f;
+            for (int p = 0; p < e.parts.Length; p++) if (e.parts[p] != null) e.parts[p].color = c;
+        }
+
         foreach (KeyValuePair<TechNodeSO, UnityEngine.UI.Button> pair in _nodes)
         {
             TechNodeSO node = pair.Key;
@@ -267,19 +371,33 @@ public class PanelResearch : UIPanelBase
             else color = _colorLocked;
 
             UnityEngine.UI.Image image = button.targetGraphic as UnityEngine.UI.Image;
-            if (image != null) image.color = node == _selected ? Color.Lerp(color, UIPaletteSO.Current.accent, 0.35f) : color;
+            if (image != null) image.color = node == _selected ? Color.Lerp(color, accent, 0.35f) : color;
 
             _sb.Clear();
-            _sb.Append(node.DisplayName).Append('\n').Append("<size=80%>");
+            if (node.IsBarrier) _sb.Append("◆ ");
+            _sb.Append("<b>").Append(node.DisplayName).Append("</b>\n<size=80%>");
             if (job != null) _sb.Append((job.Progress * 100f).ToString("0")).Append("%  ").Append(PanelBuild.FormatSeconds(WorldClock.RemainingSeconds(job.endMs)));
             else if (node.IsBarrier && level == 0) _sb.Append(Localization.Get("ui.research.barrierShort", "앞 줄")).Append(' ').Append(TechEffects.CountOpenedBefore(node)).Append('/').Append(node.BarrierCount);
             else _sb.Append(level).Append(" / ").Append(node.MaxLevel);
             _sb.Append("</size>");
 
+            // 다른 페이지 선행 — 노드 안 꼬리표. 충족이면 초록, 아니면 흐리게.
+            for (int p = 0; p < node.Prereqs.Count; p++)
+            {
+                TechPrereq pr = node.Prereqs[p];
+                if (pr.node == null || pr.node.Page == node.Page) continue;
+                int need = Mathf.Max(1, pr.level);
+                bool met = State.LevelOf(pr.node) >= need;
+                _sb.Append("\n<size=72%><color=#").Append(ColorUtility.ToHtmlStringRGB(met ? good : UIPaletteSO.Current.textDim)).Append('>')
+                   .Append(Mark(met)).Append(' ').Append(PageName(pr.node.Page)).Append(" · ").Append(pr.node.DisplayName);
+                if (need > 1) _sb.Append(' ').Append(need);
+                _sb.Append("</color></size>");
+            }
+
             TextMeshProUGUI text = button.GetComponentInChildren<TextMeshProUGUI>(true);
             if (text != null)
             {
-                text.text = node.IsBarrier ? $"◆ {_sb}" : _sb.ToString();
+                text.text = _sb.ToString();
                 text.color = color == _colorLocked ? UIPaletteSO.Current.textDim : _textColor;
             }
         }

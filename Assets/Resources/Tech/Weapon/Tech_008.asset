@@ -16,9 +16,11 @@ MonoBehaviour:
   _displayName: "\uC5F0\uBC1C \uAE30\uAD6C"
   _description: "Burster \uC81C\uC791\uBC95."
   _page: 1
-  _tier: 0
-  _position: {x: 220, y: 0}
-  _prereqs: []
+  _tier: 1
+  _position: {x: 0, y: 140}
+  _prereqs:
+  - node: {fileID: 11400000, guid: 47e07e0eedb366c49b41e7f3046a79ec, type: 2}
+    level: 1
   _barrierCount: 0
   _levels:
   - cost:

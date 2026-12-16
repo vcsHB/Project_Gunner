@@ -18,8 +18,14 @@ MonoBehaviour:
     2)."
   _page: 0
   _tier: 1
-  _position: {x: 220, y: 130}
-  _prereqs: []
+  _position: {x: 220, y: 140}
+  _prereqs:
+  - node: {fileID: 11400000, guid: 1e92d926ea5c8554bb3edc4fefa34830, type: 2}
+    level: 1
+  - node: {fileID: 11400000, guid: 42f59e59c87dbe9488a8b87f2bfdbe7d, type: 2}
+    level: 1
+  - node: {fileID: 11400000, guid: ee85af261c09fe544ab861e840a361ff, type: 2}
+    level: 1
   _barrierCount: 2
   _levels:
   - cost:

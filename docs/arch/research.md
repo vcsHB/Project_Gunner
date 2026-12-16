@@ -11,8 +11,8 @@
 | `ResearchState` | `BaseState.Research`. `Levels`(Id → 단계)·`Jobs`(`ResearchJob`). 대기열 없음, 건 즉시 시작. 정적 이벤트 `OnLevelsChangedEvent`·`OnJobsChangedEvent`. `SetLevel`/`Clear`(치트) |
 | `TechEffects` | 정적 캐시. 잠금 `IsLocked(recipe)`·`IsLocked(building, level)`·`UpgradeCap`·`UpgradeUnlocker`, 수치 `AgentDeltas`·`WeaponDeltas`·`CraftTimePermille`(0~500)·`ApplyCraftTime(ms)`, 연구 가능 `PrereqsMet`·`CountOpenedBefore`. 단계 바뀜 → `Invalidate` |
 | `ResearchLab` | 건물 기능(Id 10). `Slots` = 연구소 레벨 **합**(`BaseState.SumLevels`), 필요 레벨 = 최고 레벨(`HighestLevel`). `BlockReason`·`StartResearch`·`Cancel`(환불) |
-| `PanelResearch` | `Resources/UI/Base/PanelResearch`. 탭 3 · 트리(ScrollRect, 노드 = `Position`, 같은 페이지 선행 = 선) · 상세(선행 ✓/×, 지금·다음 효과) · 연구 줄(비용 칸) · 진행 줄(취소) |
-| `TechTreeWindow` | 에디터. 캔버스(빈 곳 우클릭 생성, 끌기 = 이동·10px 스냅·tier = y/140, 아래 점 끌기 = 선행, 선 우클릭 = 끊기, 노드 우클릭 = 삭제) + 인스펙터 + 검사(Id 중복·순환·배리어 수·선행 줄·빈 효과·중복 해금). `TechEffectDrawer` = 종류별 칸만 |
+| `PanelResearch` | `Resources/UI/Base/PanelResearch`. 탭 3 · 트리(ScrollRect, 노드 = `Position`(크기 = 견본 180×68 + 다른 페이지 선행당 18), 같은 페이지 선행 = 꺾인 선(아래 가운데 → 중간 높이 → 위 가운데 + ◆ 머리). 고른 노드: 선행·후행 테두리(`Outline`), 관련 선 강조, 나머지 선 흐리게. 선 색 = 충족 초록/미충족 회색. 다른 페이지 선행 = 노드 안 꼬리표 줄(✓/×) · 상세(선행 ✓/×, 지금·다음 효과) · 연구 줄(비용 칸) · 진행 줄(취소) |
+| `TechTreeWindow` | 에디터. 캔버스(빈 곳 우클릭 생성, 끌기 = 이동(y는 줄 140에 붙음 = tier, x는 다른 노드 가운데 14px 안이면 붙고 보조선, 아니면 10px), 자동 정렬(페이지별 — 줄마다 선행 평균 x 순, 간격 40, 왼쪽 0), NodeSize = 게임 견본 180×68, 아래 점 끌기 = 선행, 선 우클릭 = 끊기, 노드 우클릭 = 삭제) + 인스펙터 + 검사(Id 중복·순환·배리어 수·선행 줄·빈 효과·중복 해금). `TechEffectDrawer` = 종류별 칸만 |
 
 ## 규칙
 

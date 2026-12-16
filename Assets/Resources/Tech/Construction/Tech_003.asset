@@ -18,7 +18,7 @@ MonoBehaviour:
     2)."
   _page: 0
   _tier: 0
-  _position: {x: 440, y: 0}
+  _position: {x: 410, y: 0}
   _prereqs: []
   _barrierCount: 0
   _levels:

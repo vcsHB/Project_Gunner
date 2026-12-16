@@ -17,7 +17,7 @@ MonoBehaviour:
   _description: "IronSpear \uC81C\uC791\uBC95."
   _page: 1
   _tier: 2
-  _position: {x: 110, y: 280}
+  _position: {x: 60, y: 280}
   _prereqs:
   - node: {fileID: 11400000, guid: ff7a1cdb4c0833844acb773076737c14, type: 2}
     level: 1

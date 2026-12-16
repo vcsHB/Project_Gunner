@@ -59,7 +59,7 @@ AimPosition ──▶ AimDirection ──▶ 발사 / 무기 회전 / 조준점 
 그림: 상체(`MechaRotationController.CoreAngle`) = 조준을 빠르게 쫓음(540도/초), 하체(`WaistAngle`) = 차체 그대로. 커서 방식에서는 예전처럼 하체가 상체를 늦게 따라간다.
 
 #### 팔 — 조준점으로 (2026-12-17)
-- `MechaArmAim`(PlayerMecha, 실행 순서 MechaRotation+10, LateUpdate): 팔(`HandActionBase`) **로컬 z 회전** = clamp(상체 정면 ↔ 팔 자리→조준점, ±20) 따라감(240도/초) + 발사 튐(반동×4도, 최대 12, 60도/초 회복, 왼팔 +·오른팔 −). 표현 전용. 조상 음수 스케일 없다는 전제(팔 자체 반전 스케일은 무관)
+- `MechaArmAim`(PlayerMecha, 실행 순서 MechaRotation+10, LateUpdate): 팔(`HandActionBase`) **로컬 z 회전** = clamp(상체 정면 ↔ 팔 자리→조준점, ±20) 따라감(240도/초) + 발사 튐(반동×4도, 최대 12, 60도/초 회복, 왼팔 +·오른팔 −). 표현 전용. 안 탄 기체(`!IsPiloted`)는 정면. HUD 실루엣(`PartMechaSilhouette`)은 짓는 동안 팔 회전을 걷어 낸다. 조상 음수 스케일 없다는 전제(팔 자체 반전 스케일은 무관)
 - **탄 방향** `PlayerRangedWeapon.FireDirection` = 총구 → 조준점(`IAimPointProvider`, 플레이어만). 조준점이 몸에서 2m(`AimPointRule.MinDistance`) 안이거나 총구가 조준점을 지나쳤으면 `AimDirection`. 적(`UnitWeapon` 등)은 그대로
 - 확인(코드, 커서 시도 중): 양팔 ±3.4도 안쪽 수렴, 왼팔 탄 방향 = 총구→조준점. 지금 조준점 = 정면 15m(또는 보정 대상)이라 수렴은 작다 — 가까운 적을 보정이 잡을 때 커진다
 

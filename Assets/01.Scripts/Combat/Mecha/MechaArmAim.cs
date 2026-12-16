@@ -104,7 +104,8 @@ public class MechaArmAim : MonoBehaviour, IAgentComponent
 
         float dt = Time.deltaTime;
         float coreAngle = _rotation.CoreAngle;
-        bool usePoint = AimPointRule.UsesPoint(_aim);
+        // 아무도 안 탄 기체(주둔지에 세워 둔 것)는 조준점이 멈춘 값이라 정면.
+        bool usePoint = _player.IsPiloted && AimPointRule.UsesPoint(_aim);
 
         for (int i = 0; i < _angles.Length; i++)
         {

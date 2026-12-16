@@ -145,6 +145,19 @@ public class PartMechaSilhouette : MonoBehaviour
         Quaternion inverseRotation = Quaternion.Inverse(coreTransform.rotation);
         Vector3 coreScale = coreTransform.lossyScale;
 
+        // 팔 조준 회전(MechaArmAim)은 걷어 낸 모습으로 — 읽는 동안만 정면으로 돌렸다가 되돌린다.
+        List<(Transform hand, Quaternion rotation)> arms = new();
+        if (_hands != null)
+        {
+            for (int i = 0; i < _hands.MountCount; i++)
+            {
+                HandActionBase hand = _hands.HandAt(i);
+                if (hand == null) continue;
+                arms.Add((hand.transform, hand.transform.localRotation));
+                hand.transform.localRotation = Quaternion.identity;
+            }
+        }
+
         List<(SpriteRenderer renderer, EquipSlotType slot)> found = new();
 
         // 코어 아래(소켓에 붙은 추진체·팔 포함)의 보이는 스프라이트 전부.
@@ -166,6 +179,8 @@ public class PartMechaSilhouette : MonoBehaviour
 
         for (int i = 0; i < found.Count; i++)
             CreatePiece(found[i].renderer, found[i].slot, coreTransform, inverseRotation, coreScale);
+
+        for (int i = 0; i < arms.Count; i++) arms[i].hand.localRotation = arms[i].rotation;
 
         RefreshColors();
     }
