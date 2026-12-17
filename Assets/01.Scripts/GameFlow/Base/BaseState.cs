@@ -14,12 +14,12 @@ using UnityEngine;
 /// | <see cref="DroneCount"/> | 건설 드론 수 = 한 번에 할 수 있는 공사 수 |
 /// | <see cref="LastSeenMs"/> | 마지막으로 본 시각. 다시 들어올 때 꺼진 동안을 잰다(<see cref="WorldClock"/>) |
 /// | <see cref="Fabricators"/> | 제작소의 대기열 |
-/// | <see cref="Outputs"/> | 출고함(건물 번호 →) — 제작소·커맨더 코어·채굴기가 같이 쓴다 |
+/// | <see cref="Outputs"/> | 출고함(건물 번호 →) — 제작소·센터타워·채굴기가 같이 쓴다 |
 /// | <see cref="Workshops"/> | 작업장의 개량(건물 번호 →) |
 /// | <see cref="Research"/> | 연구 — 노드 단계·진행 중 작업(기지 공용) |
 /// | <see cref="Repairs"/> | 수리 시설에 걸린 수리(시설마다 한 대) |
 /// | <see cref="Miners"/> | 자동 채굴기 — 캘 블록과 마지막으로 거둔 시각 |
-/// | <see cref="BeltLines"/> | 벨트 줄 — 출고함 → 커맨더 코어. 실은 것과 닿을 시각 |
+/// | <see cref="BeltLines"/> | 벨트 줄 — 출고함 → 센터타워. 실은 것과 닿을 시각 |
 ///
 /// <b>공사 = 계획 → 드론.</b> 짓기·업그레이드·헐기 모두 계획(<see cref="Plan"/>)으로 줄을 서고, 빈 드론이 계획 순서대로 맡는다.
 /// 드론이 끝낸 <b>그 시각</b>에 다음 것을 시작한다(지금이 아니라) — 꺼져 있던 동안 여러 공사가 줄줄이 끝났어도 시각만으로 정확히 따라잡는다.
@@ -30,7 +30,7 @@ using UnityEngine;
 /// </summary>
 public sealed partial class BaseState
 {
-    /// <summary>드론을 주는 건물이 하나도 없을 때의 드론 수. 보통은 커맨더 코어 레벨이 정한다(<see cref="BuildingRecord.drones"/>).</summary>
+    /// <summary>드론을 주는 건물이 하나도 없을 때의 드론 수. 보통은 센터타워 레벨이 정한다(<see cref="BuildingRecord.drones"/>).</summary>
     public const int StartDroneCount = 2;
 
     /// <summary>건물이 바뀌었다 — 계획됨·공사 시작·레벨 오름·계획 취소.</summary>
@@ -107,7 +107,7 @@ public sealed partial class BaseState
 
     public List<BuildingRecord> Buildings { get; } = new();
 
-    /// <summary>건설 드론 수 = 다 지은 건물의 <see cref="BuildingRecord.drones"/> 합(커맨더 코어 레벨). 없으면 <see cref="StartDroneCount"/>. 치트가 덮어쓸 수 있다.</summary>
+    /// <summary>건설 드론 수 = 다 지은 건물의 <see cref="BuildingRecord.drones"/> 합(센터타워 레벨). 없으면 <see cref="StartDroneCount"/>. 치트가 덮어쓸 수 있다.</summary>
     public int DroneCount
     {
         get
@@ -200,7 +200,7 @@ public sealed partial class BaseState
 
     #endregion
 
-    #region 코어
+    #region 센터타워
 
     /// <summary>그 플레이어의 그 종류 건물(플레이어마다 하나인 것). 없으면 null.</summary>
     public BuildingRecord FindOwned(int dataId, int ownerId)
@@ -212,9 +212,9 @@ public sealed partial class BaseState
     }
 
     /// <summary>
-    /// 코어에 넣는다 — 기지 물자는 <b>기지 창고</b>, 장비는 <b>주인의 개인 창고</b>(<see cref="StorageRoute"/>).
-    /// 창고가 차거나 개인 것인데 주인이 없으면 남은 것은 코어의 출고함에 쌓인다 — 커맨더 코어는 주인이 없어 장비는 늘 출고함으로.
-    /// 벨트가 코어에 닿으면 이 길로 들어온다.
+    /// 센터타워에 넣는다 — 기지 물자는 <b>기지 창고</b>, 장비는 <b>주인의 개인 창고</b>(<see cref="StorageRoute"/>).
+    /// 창고가 차거나 개인 것인데 주인이 없으면 남은 것은 타워의 출고함에 쌓인다 — 센터타워는 주인이 없어 장비는 늘 출고함으로.
+    /// 벨트가 센터타워에 닿으면 이 길로 들어온다.
     /// </summary>
     public void Deposit(BuildingRecord core, ItemStack stack)
     {
@@ -342,35 +342,35 @@ public sealed partial class BaseState
 
     #endregion
 
-    #region 코어 기본 채굴
+    #region 센터타워 기본 채굴
 
     /// <summary>
-    /// 커맨더 코어의 바닥 보장. 광석마다 한 개 시간·상한. 창고에 상한 이상 있으면 쌓지 않는다.
-    /// 타이머 없음 — 채굴기와 같이 마지막 시각만. 수치는 씬의 코어(<see cref="CommanderCore"/>)가 들어올 때 맞춘다.
+    /// 센터타워의 바닥 보장. 광석마다 한 개 시간·상한. 창고에 상한 이상 있으면 쌓지 않는다.
+    /// 타이머 없음 — 채굴기와 같이 마지막 시각만. 수치는 씬의 타워(<see cref="CenterTower"/>)가 들어올 때 맞춘다.
     /// </summary>
-    public List<CoreExtractState> CoreExtracts { get; } = new();
+    public List<TowerExtractState> TowerExtracts { get; } = new();
 
-    public void ConfigureCoreExtract(uint itemId, long periodMs, int cap)
+    public void ConfigureTowerExtract(uint itemId, long periodMs, int cap)
     {
-        for (int i = 0; i < CoreExtracts.Count; i++)
+        for (int i = 0; i < TowerExtracts.Count; i++)
         {
-            if (CoreExtracts[i].itemId != itemId) continue;
-            CoreExtracts[i].periodMs = Math.Max(1L, periodMs);
-            CoreExtracts[i].cap = Math.Max(0, cap);
+            if (TowerExtracts[i].itemId != itemId) continue;
+            TowerExtracts[i].periodMs = Math.Max(1L, periodMs);
+            TowerExtracts[i].cap = Math.Max(0, cap);
             return;
         }
 
-        CoreExtracts.Add(new CoreExtractState { itemId = itemId, periodMs = Math.Max(1L, periodMs), cap = Math.Max(0, cap), lastMs = WorldClock.NowMs });
+        TowerExtracts.Add(new TowerExtractState { itemId = itemId, periodMs = Math.Max(1L, periodMs), cap = Math.Max(0, cap), lastMs = WorldClock.NowMs });
     }
 
     /// <summary>지금 시각까지 거둔다. 몇 번 불러도 같다. 상한·창고에 막힌 몫은 버린다(마지막 시각을 지금으로).</summary>
-    public void SettleCoreExtract()
+    public void SettleTowerExtract()
     {
         long now = WorldClock.NowMs;
 
-        for (int i = 0; i < CoreExtracts.Count; i++)
+        for (int i = 0; i < TowerExtracts.Count; i++)
         {
-            CoreExtractState e = CoreExtracts[i];
+            TowerExtractState e = TowerExtracts[i];
             if (now <= e.lastMs) continue;
 
             long made = (now - e.lastMs) / e.periodMs;
@@ -504,7 +504,7 @@ public sealed partial class BaseState
 
     /// <summary>
     /// 줄을 바꾼다 — 출발 건물·첫 칸이 같은 줄은 처리량 시각과 실린 것을 이어받는다(실린 것의 닿을 시각은 새 길이로).
-    /// 없어진 줄에 실려 있던 것은 출발 건물의 출고함으로 돌려보낸다(없으면 코어로). 부르기 전에 <see cref="SettleBelts"/>로 거둬 둘 것.
+    /// 없어진 줄에 실려 있던 것은 출발 건물의 출고함으로 돌려보낸다(없으면 센터타워로). 부르기 전에 <see cref="SettleBelts"/>로 거둬 둘 것.
     /// </summary>
     public void SetBeltLines(List<BeltLine> lines)
     {
@@ -550,7 +550,7 @@ public sealed partial class BaseState
             ReturnCargo(old[k]);
     }
 
-    /// <summary>모든 줄을 거둔다 — 출발 채굴기를 먼저 거두고, 처리량만큼 싣고, 닿은 것은 코어로(<see cref="Deposit"/>).</summary>
+    /// <summary>모든 줄을 거둔다 — 출발 채굴기를 먼저 거두고, 처리량만큼 싣고, 닿은 것은 센터타워로(<see cref="Deposit"/>).</summary>
     public void SettleBelts()
     {
         long now = WorldClock.NowMs;
@@ -682,7 +682,7 @@ public sealed partial class BaseState
 
     #region 계획
 
-    /// <summary>처음부터 서 있는 건물(조립기·커맨더 코어 등)을 다 지은 채로 적는다. 공사 없음. 내구도는 가득. <paramref name="ownerId"/> = 주인(0 = 기지 것).</summary>
+    /// <summary>처음부터 서 있는 건물(조립기·센터타워 등)을 다 지은 채로 적는다. 공사 없음. 내구도는 가득. <paramref name="ownerId"/> = 주인(0 = 기지 것).</summary>
     public BuildingRecord AddBuilt(int dataId, Vector2Int cell, int level, int maxHealth, int ownerId = 0, int drones = 0, int size = 1)
     {
         BuildingRecord record = new() { id = _nextBuildingId++, dataId = dataId, ownerId = ownerId, cell = cell, size = Math.Max(1, size), level = Mathf.Max(1, level), maxHealth = maxHealth, health = maxHealth, drones = drones };
@@ -777,7 +777,7 @@ public sealed partial class BaseState
     /// <summary>건설 드론 — 드론마다 위치·비는 시각. 공사 시간은 <b>도착부터</b> 흐른다.</summary>
     public List<DroneState> Drones { get; } = new();
 
-    /// <summary>새 드론이 나오는 자리 = 드론을 주는 건물(커맨더 코어)의 가운데. 없으면 첫 건물, 그것도 없으면 false.</summary>
+    /// <summary>새 드론이 나오는 자리 = 드론을 주는 건물(센터타워)의 가운데. 없으면 첫 건물, 그것도 없으면 false.</summary>
     private bool TryDroneHome(out Vector2Int home)
     {
         for (int i = 0; i < Buildings.Count; i++)
@@ -792,7 +792,7 @@ public sealed partial class BaseState
     {
         int want = DroneCount;
 
-        // 집(코어)이 아직 적히지 않았다(시작 구성이 건물을 하나씩 적는 중) — 그 전에는 만들지 않는다.
+        // 집(센터타워)이 아직 적히지 않았다(시작 구성이 건물을 하나씩 적는 중) — 그 전에는 만들지 않는다.
         if (!TryDroneHome(out Vector2Int home) && Drones.Count == 0 && _droneOverride < 0) return;
 
         while (Drones.Count < want)
@@ -903,7 +903,7 @@ public sealed partial class BaseState
             ArmRepair(job);
     }
 
-    /// <summary>[치트·시작 구성] 드론 수를 덮어쓴다. 음수면 덮어쓰기를 풀고 건물(코어 레벨)대로.</summary>
+    /// <summary>[치트·시작 구성] 드론 수를 덮어쓴다. 음수면 덮어쓰기를 풀고 건물(센터타워 레벨)대로.</summary>
     public void SetDroneCount(int count)
     {
         _droneOverride = count < 0 ? -1 : count;
@@ -973,7 +973,7 @@ public sealed partial class BaseState
         else
         {
             record.level++;
-            record.drones = jobDrones; // 코어가 올랐으면 드론이 는다 — 아래 Dispatch(freedAt)가 그 시각부터 맡긴다.
+            record.drones = jobDrones; // 센터타워가 올랐으면 드론이 는다 — 아래 Dispatch(freedAt)가 그 시각부터 맡긴다.
 
             // 최대 내구도가 는 만큼 지금 내구도도 는다(처음 짓기면 0 → 가득).
             if (jobMaxHealth > 0)

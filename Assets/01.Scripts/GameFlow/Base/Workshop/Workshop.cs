@@ -102,7 +102,7 @@ public class Workshop : MonoBehaviour, IInteractable, IBeltSource
         return true;
     }
 
-    /// <summary>개량을 거둔다 — 낸 것은 돌려주고(창고가 차면 코어 출고함·발밑), 무기는 출고함으로. 단계는 그대로.</summary>
+    /// <summary>개량을 거둔다 — 낸 것은 돌려주고(창고가 차면 센터타워 출고함·발밑), 무기는 출고함으로. 단계는 그대로.</summary>
     public bool Cancel(UpgradeJob job, CostWallet payer)
     {
         WorkshopState state = State;

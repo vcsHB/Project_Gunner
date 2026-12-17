@@ -6,7 +6,7 @@ using UnityEngine;
 ///
 /// | 하는 일 | |
 /// |---|---|
-/// | 줄 찾기 | 출고함이 있는 건물(채굴기·제작소)에 <b>변이 닿은</b> 벨트 칸(그 건물을 가리키지 않고, 다른 벨트가 들어오지 않는 칸)에서 시작해, 칸이 가리키는 쪽으로 따라가다 커맨더 코어에 닿으면 한 줄. 꺾임 가능, 마주 보는 칸·고리·막힘은 끊김 |
+/// | 줄 찾기 | 출고함이 있는 건물(채굴기·제작소)에 <b>변이 닿은</b> 벨트 칸(그 건물을 가리키지 않고, 다른 벨트가 들어오지 않는 칸)에서 시작해, 칸이 가리키는 쪽으로 따라가다 센터타워에 닿으면 한 줄. 꺾임 가능, 마주 보는 칸·고리·막힘은 끊김 |
 /// | 거두기 | <see cref="_settleInterval"/>마다 <see cref="BaseState.SettleBelts"/>. 줄이 바뀔 때는 거둔 다음 바꾼다 |
 /// | 표현 | 실린 것을 떠난·닿을 시각 사이로 칸 위에 그린다(아이템 월드 그림). 위치는 계산일 뿐 상태가 아니다 |
 ///
@@ -126,7 +126,7 @@ public class ConveyorNetwork : MonoBehaviour
                 break;
             }
 
-            lines.Add(line); // 코어에 닿지 않아도 줄 — 끝에 쌓인다
+            lines.Add(line); // 센터타워에 닿지 않아도 줄 — 끝에 쌓인다
         }
 
         State.SetBeltLines(lines);
@@ -171,7 +171,7 @@ public class ConveyorNetwork : MonoBehaviour
     private bool IsSink(BuildingRecord record)
     {
         Building prefab = PrefabOf(record);
-        return prefab != null && prefab.GetComponent<CommanderCore>() != null;
+        return prefab != null && prefab.GetComponent<CenterTower>() != null;
     }
 
     private Building PrefabOf(BuildingRecord record)

@@ -3,7 +3,7 @@
 ///
 /// | 창고 | 무엇 | 누구 것 |
 /// |---|---|---|
-/// | 기지 창고 <see cref="BaseState.Storage"/> | 기지 물자 — 재료·탄약·수리 키트(<see cref="ItemDataSO.IsBaseStock"/>) | 공용. 커맨더 코어(맵에 하나)의 창고 |
+/// | 기지 창고 <see cref="BaseState.Storage"/> | 기지 물자 — 재료·탄약·수리 키트(<see cref="ItemDataSO.IsBaseStock"/>) | 공용. 센터타워(맵에 하나)의 창고 |
 /// | 개인 창고 <see cref="PlayerProfile.Storage"/> | 장비·모듈·특수 부품 | 플레이어 |
 ///
 /// 벨트·출고함 받기·귀환한 짐·시작 구성이 전부 여기를 거친다. 비용은 두 창고를 함께 보는 지갑(<see cref="CostWallet"/>, <see cref="WalletOf"/>)으로 낸다.

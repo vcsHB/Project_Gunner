@@ -1544,7 +1544,7 @@ GameObject:
   - component: {fileID: 2003682819157893316}
   - component: {fileID: 2897311827267115452}
   m_Layer: 0
-  m_Name: TextCore
+  m_Name: TextTower
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2122,7 +2122,7 @@ GameObject:
   - component: {fileID: 4477900000544183736}
   - component: {fileID: 1183967998839234927}
   m_Layer: 0
-  m_Name: PopupCommanderCore
+  m_Name: PopupCenterTower
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2286,7 +2286,7 @@ MonoBehaviour:
   _textEmpty: {fileID: 2686140806617154375}
   _detail: {fileID: 4477900000544183736}
   _textDestination: {fileID: 6719185397579190360}
-  _textCore: {fileID: 2897311827267115452}
+  _textTower: {fileID: 2897311827267115452}
   _textNext: {fileID: 4577982613551018080}
   _nextCost: {fileID: 5503552349812070155}
   _buttonUpgrade: {fileID: 3646350490039367351}

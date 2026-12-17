@@ -80,8 +80,8 @@ public class PopupBuildingInfo : UIPanelBase
 
     private void HandleSelected(BuildingRecord record)
     {
-        // 커맨더 코어는 코어 창(격납고)이 맡는다.
-        if (PopupCommanderCore.IsCore(record)) record = null;
+        // 센터타워는 센터타워 창(격납고)이 맡는다.
+        if (PopupCenterTower.IsTower(record)) record = null;
 
         _record = record;
         _message = null;
@@ -96,7 +96,7 @@ public class PopupBuildingInfo : UIPanelBase
 
     protected override void OnHide()
     {
-        // 자기 것이 골라져 있을 때만 거둔다 — 같은 자리의 다른 창(코어·기체)이 열려 닫힌 것이면 그 고르기를 건드리지 않는다.
+        // 자기 것이 골라져 있을 때만 거둔다 — 같은 자리의 다른 창(센터타워·기체)이 열려 닫힌 것이면 그 고르기를 건드리지 않는다.
         if (_controller != null && _controller.SelectedRecord != null && _controller.SelectedRecord == _record) _controller.SelectRecord(null);
         _record = null;
     }
@@ -257,10 +257,10 @@ public class PopupBuildingInfo : UIPanelBase
         }
         else if (builder.Find(_record) is Building tileBuilding && tileBuilding.GetComponent<Conveyor>() != null)
         {
-            _sb.Append("\n\n").Append(Localization.Get("ui.belt.broken", "이어지지 않음 — 채굴기·제작소 옆에서 커맨더 코어까지"));
+            _sb.Append("\n\n").Append(Localization.Get("ui.belt.broken", "이어지지 않음 — 채굴기·제작소 옆에서 센터타워까지"));
         }
 
-        // 출고함은 건물 공통(제작소·커맨더 코어·채굴기).
+        // 출고함은 건물 공통(제작소·센터타워·채굴기).
         OutputBin output = BaseState.Current.FindOutput(_record.id);
         if (output != null && !output.IsEmpty)
             _sb.Append(fab != null || (miner != null && _record.IsOperational) ? "  ·  " : "\n\n").Append(Localization.Get("ui.fab.output", "출고함")).Append(' ').Append(output.Count);

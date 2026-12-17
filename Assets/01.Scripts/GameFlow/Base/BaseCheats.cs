@@ -78,14 +78,14 @@ internal static class BaseCheats
     [Cheat(Category, "수리 전부 끝내기", Order = 3)]
     private static void FinishRepairs() => BaseState.Current.FinishRepairsNow();
 
-    [Cheat(Category, "커맨더 코어에 넣기", Order = 4, Tooltip = "등록된 재료 전부를 커맨더 코어에 count개씩 — 벨트 대신. 창고가 차면 코어 출고함에 쌓인다")]
+    [Cheat(Category, "센터타워에 넣기", Order = 4, Tooltip = "등록된 재료 전부를 센터타워에 count개씩 — 벨트 대신. 창고가 차면 센터타워 출고함에 쌓인다")]
     private static void DepositToCore(int count = 50)
     {
         BaseState state = BaseState.Current;
-        CommanderCore found = CommanderCore.Current;
+        CenterTower found = CenterTower.Current;
         BuildingRecord core = found != null && found.Building != null ? found.Building.Record : null;
 
-        if (core == null) { Debug.LogWarning("[Cheat] 커맨더 코어가 없다(주둔지에서만)."); return; }
+        if (core == null) { Debug.LogWarning("[Cheat] 센터타워가 없다(주둔지에서만)."); return; }
 
         foreach (ItemDataSO item in ItemDatabaseSO.Instance.All)
             if (item is MaterialDataSO) state.Deposit(core, new ItemStack(item.Id, count));
@@ -129,7 +129,7 @@ internal static class BaseCheats
         SceneFlow.ReloadGarrison(() => BaseState.Restore(snapshot, pilot != null ? pilot.Profile : null));
     }
 
-    [Cheat(Category, "드론 수", Order = 1, Tooltip = "덮어쓴다. -1 = 코어 레벨대로")]
+    [Cheat(Category, "드론 수", Order = 1, Tooltip = "덮어쓴다. -1 = 센터타워 레벨대로")]
     private static void SetDrones(int count = -1) => BaseState.Current.SetDroneCount(count);
 
     [Cheat(Category, "기체 앞에 짓기 계획", Order = 10, Tooltip = "카탈로그 순번의 건물을 기체 앞 빈 자리에 계획한다. free면 비용 없이")]

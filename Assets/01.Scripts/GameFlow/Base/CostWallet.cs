@@ -84,7 +84,7 @@ public sealed class CostWallet
     }
 
     /// <summary>
-    /// 돌려준다. 창고가 차서 넘친 것은 <b>커맨더 코어 출고함</b>으로. 코어가 없을 때만 남은 것을 돌려준다(빈 스택 = 다 들어감) — 부르는 쪽이 떨어뜨린다.
+    /// 돌려준다. 창고가 차서 넘친 것은 <b>센터타워 출고함</b>으로. 타워가 없을 때만 남은 것을 돌려준다(빈 스택 = 다 들어감) — 부르는 쪽이 떨어뜨린다.
     /// </summary>
     public ItemStack Refund(uint itemId, int count)
     {
@@ -94,7 +94,7 @@ public sealed class CostWallet
         if (left <= 0) return ItemStack.Empty;
 
         ItemStack rest = new(itemId, left);
-        CommanderCore core = CommanderCore.Current;
+        CenterTower core = CenterTower.Current;
         if (core != null && core.Building != null && core.Building.Record != null && BaseState.Current != null)
         {
             BaseState.Current.GetOutput(core.Building.Record.id).Add(rest);

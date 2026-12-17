@@ -137,7 +137,7 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
         BuildingDataSO data = record != null && builder != null ? builder.FindData(record.dataId) : null;
         if (data == null) return _reserved;
 
-        Color color = data.Prefab != null && data.Prefab.GetComponent<CommanderCore>() != null
+        Color color = data.Prefab != null && data.Prefab.GetComponent<CenterTower>() != null
             ? _core
             : data.Category switch
             {

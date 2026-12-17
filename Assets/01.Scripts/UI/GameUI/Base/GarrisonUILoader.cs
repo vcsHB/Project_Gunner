@@ -11,12 +11,12 @@ using UnityEngine;
 /// | 주둔지에 들어옴 + 지난 판 결과가 있음 | <see cref="PanelRunResult"/> | 닫히면 |
 /// | 조립기 열기(E·지휘 모드에서 누름) | <see cref="PanelAssembly"/> | 닫히면 |
 /// | 지휘 모드에서 기체를 처음 누름 | <see cref="PopupMechaInfo"/> | 씬 동안 둔다 |
-/// | 지휘 모드에서 커맨더 코어를 처음 누름 | <see cref="PopupCommanderCore"/> | 씬 동안 둔다 |
+/// | 지휘 모드에서 센터타워를 처음 누름 | <see cref="PopupCenterTower"/> | 씬 동안 둔다 |
 /// | 건설 모드 처음 켜짐 | <see cref="PanelBuild"/> + <see cref="PopupBuildingInfo"/> | 씬 동안 둔다 |
 /// | 제작소 처음 열기(E·건물 창 버튼) | <see cref="PanelFabricator"/> | 씬 동안 둔다 |
 /// | 작업장 처음 열기 | <see cref="PanelWorkshop"/> | 씬 동안 둔다 |
 /// | 연구소 처음 열기 | <see cref="PanelResearch"/> | 씬 동안 둔다 |
-/// | 코어 창 "작업 현황" 처음 누름 | <see cref="PanelBaseTasks"/> | 씬 동안 둔다 |
+/// | 센터타워 창 "작업 현황" 처음 누름 | <see cref="PanelBaseTasks"/> | 씬 동안 둔다 |
 /// | 주둔지에 들어옴 | HUD — <see cref="HudBaseResources"/>·<see cref="HudMinimap"/>(창이 아님, <c>Resources/UI/Base/Hud*</c>) | 씬 동안 |
 /// | 미니맵 누름·M | <see cref="PanelBaseMap"/> | 씬 동안 둔다 |
 ///
@@ -141,12 +141,12 @@ public class GarrisonUILoader : MonoBehaviour
         if (popup != null) popup.HandleSelected(mecha);
     }
 
-    // 코어 창은 처음 코어를 누를 때 만든다 — 만든 뒤에는 창이 스스로 듣는다.
+    // 센터타워 창은 처음 타워를 누를 때 만든다 — 만든 뒤에는 창이 스스로 듣는다.
     private void HandleRecordSelected(BuildingRecord record)
     {
-        if (!PopupCommanderCore.IsCore(record) || IsLoaded<PopupCommanderCore>()) return;
+        if (!PopupCenterTower.IsTower(record) || IsLoaded<PopupCenterTower>()) return;
 
-        PopupCommanderCore popup = Get<PopupCommanderCore>();
+        PopupCenterTower popup = Get<PopupCenterTower>();
         if (popup != null) popup.HandleRecordSelected(record);
     }
 

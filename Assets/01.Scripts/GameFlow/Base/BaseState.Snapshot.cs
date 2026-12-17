@@ -55,7 +55,7 @@ public sealed partial class BaseState
         s.miners.AddRange(Miners.Values);
         s.repairs.AddRange(Repairs.Values);
         s.belts.AddRange(BeltLines);
-        s.extracts.AddRange(CoreExtracts);
+        s.extracts.AddRange(TowerExtracts);
         s.drones.AddRange(Drones);
 
         if (profile != null)
@@ -224,7 +224,7 @@ public sealed partial class BaseState
             st.BeltLines.Add(line);
         }
 
-        foreach (CoreExtractState e in s.extracts) { e.lastMs = Shift(e.lastMs); st.CoreExtracts.Add(e); }
+        foreach (TowerExtractState e in s.extracts) { e.lastMs = Shift(e.lastMs); st.TowerExtracts.Add(e); }
 
         foreach (DroneState d in s.drones)
         {

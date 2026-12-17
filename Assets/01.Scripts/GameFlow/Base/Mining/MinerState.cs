@@ -45,9 +45,9 @@ public sealed class MinerState
     }
 }
 
-/// <summary>코어 기본 채굴 한 줄(<see cref="BaseState.CoreExtracts"/>) — 값과 시각만.</summary>
+/// <summary>센터타워 기본 채굴 한 줄(<see cref="BaseState.TowerExtracts"/>) — 값과 시각만.</summary>
 [Serializable]
-public sealed class CoreExtractState
+public sealed class TowerExtractState
 {
     public uint itemId;
     public long periodMs;

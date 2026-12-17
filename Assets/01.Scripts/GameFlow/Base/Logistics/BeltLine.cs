@@ -11,13 +11,13 @@ public sealed class BeltCargo
 }
 
 /// <summary>
-/// <b>벨트 한 줄</b>(1차) — 출고함이 있는 건물(채굴기·제작소) → 벨트 칸들 → 커맨더 코어. 한 방향, 분기·합류 없음.
+/// <b>벨트 한 줄</b>(1차) — 출고함이 있는 건물(채굴기·제작소) → 벨트 칸들 → 센터타워. 한 방향, 분기·합류 없음.
 ///
 /// <b>속도 그래프 + 사건 시각.</b> 아이템을 칸마다 옮기지 않는다:
 /// | 값 | 뜻 |
 /// |---|---|
 /// | <see cref="periodMs"/> | 한 개를 싣는 간격(처리량). 출고함에서 이 간격으로 하나씩 꺼낸다 |
-/// | <see cref="TransitMs"/> | 칸 수 × 칸당 시간. 실은 것은 이만큼 뒤에 코어에 닿는다 |
+/// | <see cref="TransitMs"/> | 칸 수 × 칸당 시간. 실은 것은 이만큼 뒤에 센터타워에 닿는다 |
 /// | <see cref="nextPullMs"/> | 다음에 실을 수 있는 시각. 출고함이 비면 지금으로 당긴다(쉬는 동안 처리량을 쌓아 두지 않는다) |
 ///
 /// 거두기는 <see cref="BaseState.SettleBelts"/> — 몇 번 불러도 같다. 꺼진 동안은 다음에 볼 때 한 번에(채굴기와 같은 식).
@@ -40,7 +40,7 @@ public sealed class BeltLine
 
     public long TransitMs => Math.Max(1L, tileIds.Count * msPerTile);
 
-    /// <summary>코어에 닿지 않은 줄 — 실은 것은 끝 칸부터 한 칸에 하나씩 쌓이고, 칸 수만큼 차면 싣기를 멈춘다.</summary>
+    /// <summary>센터타워에 닿지 않은 줄 — 실은 것은 끝 칸부터 한 칸에 하나씩 쌓이고, 칸 수만큼 차면 싣기를 멈춘다.</summary>
     public bool IsDeadEnd => sinkId == 0;
 
     public bool Contains(int buildingId) => sourceId == buildingId || sinkId == buildingId || tileIds.Contains(buildingId);

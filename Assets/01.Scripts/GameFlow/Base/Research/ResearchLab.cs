@@ -102,7 +102,7 @@ public class ResearchLab : MonoBehaviour, IInteractable
         return true;
     }
 
-    /// <summary>연구를 거둔다 — 낸 것을 돌려준다(창고가 차면 코어 출고함·발밑).</summary>
+    /// <summary>연구를 거둔다 — 낸 것을 돌려준다(창고가 차면 센터타워 출고함·발밑).</summary>
     public bool Cancel(ResearchJob job, CostWallet payer)
     {
         if (job == null || !State.Remove(job)) return false;

@@ -514,7 +514,7 @@ public class BuildPlacementController : MonoBehaviour
             return;
         }
 
-        // 건물은 있는데 대상이 아니다 — 헐 수 없는 건물(조립기·커맨더 코어)이거나 이미 공사가 걸렸다.
+        // 건물은 있는데 대상이 아니다 — 헐 수 없는 건물(조립기·센터타워)이거나 이미 공사가 걸렸다.
         BuildingRecord under = _builder.RecordAt(_removeStart);
         if (under != null)
         {

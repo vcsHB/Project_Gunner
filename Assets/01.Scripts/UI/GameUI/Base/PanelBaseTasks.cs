@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// <b>작업 현황</b> — 주둔지에서 시간이 걸리는 일을 한 창에 모은다. 커맨더 코어 창의 "작업 현황" 버튼으로 연다. 보기 전용 — 취소는 각 건물 창에서.
+/// <b>작업 현황</b> — 주둔지에서 시간이 걸리는 일을 한 창에 모은다. 센터타워 창의 "작업 현황" 버튼으로 연다. 보기 전용 — 취소는 각 건물 창에서.
 ///
 /// | 묶음 | 줄 |
 /// |---|---|
@@ -13,7 +13,7 @@ using UnityEngine;
 /// | 개량 | 작업장 개량 |
 /// | 연구 | 연구(기지 공용 — 누르면 첫 연구소) |
 /// | 수리 | 수리 시설 |
-/// | 코어 기본 채굴 | 광석마다 창고 수/상한 · 다음 하나까지 |
+/// | 센터타워 기본 채굴 | 광석마다 창고 수/상한 · 다음 하나까지 |
 /// | 출고함 | 받지 않은 것이 있는 건물 |
 ///
 /// 줄을 누르면 창을 닫고 그 건물을 고른다(정보 창) + 카메라가 간다. 0.5초마다 다시 그린다. 묶음 제목·줄은 견본 복제 후 재사용.
@@ -88,7 +88,7 @@ public class PanelBaseTasks : UIPanelBase
         CollectUpgrades();
         CollectResearch();
         CollectRepairs();
-        CollectCoreExtract();
+        CollectTowerExtract();
         CollectOutputs();
 
         int jobs = 0;
@@ -245,17 +245,17 @@ public class PanelBaseTasks : UIPanelBase
         EndGroup();
     }
 
-    private void CollectCoreExtract()
+    private void CollectTowerExtract()
     {
-        BeginGroup(Localization.Get("ui.tasks.coreExtract", "코어 기본 채굴"));
+        BeginGroup(Localization.Get("ui.tasks.towerExtract", "센터타워 기본 채굴"));
 
-        int coreId = CommanderCore.Current != null && CommanderCore.Current.Building != null && CommanderCore.Current.Building.Record != null
-            ? CommanderCore.Current.Building.Record.id : 0;
+        int coreId = CenterTower.Current != null && CenterTower.Current.Building != null && CenterTower.Current.Building.Record != null
+            ? CenterTower.Current.Building.Record.id : 0;
 
         long now = WorldClock.NowMs;
-        for (int i = 0; i < State.CoreExtracts.Count; i++)
+        for (int i = 0; i < State.TowerExtracts.Count; i++)
         {
-            CoreExtractState e = State.CoreExtracts[i];
+            TowerExtractState e = State.TowerExtracts[i];
             ItemDataSO item = Item(e.itemId);
             int have = State.Storage.CountOf(e.itemId);
 

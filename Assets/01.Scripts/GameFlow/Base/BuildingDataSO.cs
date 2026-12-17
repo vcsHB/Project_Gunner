@@ -14,7 +14,7 @@ public enum BuildingCategoryType
     Etc = 0,
     Production = 1,   // 생산 — 채굴기·제작소
     Logistics = 2,    // 운반 — 벨트
-    Facility = 3,     // 시설 — 조립기·수리·커맨더 코어
+    Facility = 3,     // 시설 — 조립기·수리·센터타워
     Defense = 4,      // 방어 — 디펜스·습격에서
 }
 
@@ -32,7 +32,7 @@ public class BuildingDataSO : ScriptableObject
         [Tooltip("이 레벨의 최대 내구도(정수). 습격·방어(단계 3)에서 깎인다.")]
         [Min(1)] public int maxHealth = 500;
 
-        [Tooltip("이 레벨이 주는 건설 드론 수(커맨더 코어). 기지 드론 수 = 다 지은 건물의 합.")]
+        [Tooltip("이 레벨이 주는 건설 드론 수(센터타워). 기지 드론 수 = 다 지은 건물의 합.")]
         [Min(0)] public int drones;
     }
 
@@ -58,7 +58,7 @@ public class BuildingDataSO : ScriptableObject
     [Tooltip("돌려 놓을 수 있다(벨트). 건설 모드에서 R, 끌어서 놓으면 끈 방향으로.")]
     [SerializeField] private bool _rotatable;
 
-    [Tooltip("비워 둘 자리(출격구·도착 지점 둘레) 위에도 놓을 수 있다 — 지나다닐 수 있는 것(벨트). 커맨더 코어가 그 안에 있어서.")]
+    [Tooltip("비워 둘 자리(출격구·도착 지점 둘레) 위에도 놓을 수 있다 — 지나다닐 수 있는 것(벨트). 센터타워가 그 안에 있어서.")]
     [SerializeField] private bool _overReserved;
 
     [Tooltip("헐 수 있는가. 조립기처럼 없으면 갇히는 건물은 끈다.")]
@@ -73,7 +73,7 @@ public class BuildingDataSO : ScriptableObject
     [Tooltip("기지에 하나만.")]
     [SerializeField] private bool _unique;
 
-    [Tooltip("플레이어마다 하나(지금 쓰는 건물 없음 — 출격 코어가 커맨더 코어로 바뀌며 빠졌다, 2026-12-14). 기록에 주인이 적힌다. 1인 플레이에서는 처음부터 서 있다(BaseBuilder 미리 세울 건물).")]
+    [Tooltip("플레이어마다 하나(지금 쓰는 건물 없음 — 출격 코어 건물이 센터타워로 바뀌며 빠졌다, 2026-12-14). 기록에 주인이 적힌다. 1인 플레이에서는 처음부터 서 있다(BaseBuilder 미리 세울 건물).")]
     [SerializeField] private bool _perPlayer;
 
     public int Id => _id;

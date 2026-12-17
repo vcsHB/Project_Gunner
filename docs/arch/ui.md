@@ -76,7 +76,7 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 
 ## 주둔지 창은 처음 쓸 때 만든다 — `GarrisonUILoader` (2026-12-06)
 
-`PanelAssembly`·`PanelRunResult`·`PanelBuild`·`PopupBuildingInfo`·`PopupMechaInfo`·`PopupCommanderCore`·`PanelFabricator`·`PanelWorkshop`·`PanelResearch`는 **`Resources/UI/Base/{타입 이름}`** 프리팹이고 캔버스에 없다. `MainCanvas/GameCanvas`의 `GarrisonUILoader`가 처음 필요할 때 `Resources.Load` + `Instantiate`(GameCanvas 맨 뒤 = 맨 위).
+`PanelAssembly`·`PanelRunResult`·`PanelBuild`·`PopupBuildingInfo`·`PopupMechaInfo`·`PopupCenterTower`·`PanelFabricator`·`PanelWorkshop`·`PanelResearch`는 **`Resources/UI/Base/{타입 이름}`** 프리팹이고 캔버스에 없다. `MainCanvas/GameCanvas`의 `GarrisonUILoader`가 처음 필요할 때 `Resources.Load` + `Instantiate`(GameCanvas 맨 뒤 = 맨 위).
 
 | 계기 | 만드는 것 | 놓아주기 |
 |---|---|---|
@@ -86,9 +86,9 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 | 제작소에서 처음 E | 제작 창 — `PanelFabricator.Open(fabricator)` | 씬 동안 둔다 |
 | 작업장 처음 열기 | 작업장 창 — `PanelWorkshop.Open(workshop)` | 씬 동안 둔다 |
 | 연구소 처음 열기 | 연구 창 — `PanelResearch.Open(lab)`([research](research.md)) | 씬 동안 둔다 |
-| 코어 창 머리줄 "작업 현황" | `PanelBaseTasks`(Work 자리, 900×760) — 공사·제작/가공(반복 멈춤 포함)·개량·연구·수리·코어 기본 채굴·출고함을 묶음 제목 + `UIListRow`로. 0.5초마다 다시 모음. 보기 전용, 줄 누름 = 창 닫고 `SelectRecord` + `CenterBuildView`(연구 = 첫 연구소). 프리팹 = PanelResearch 복사 | 씬 동안 둔다 |
+| 센터타워 창 머리줄 "작업 현황" | `PanelBaseTasks`(Work 자리, 900×760) — 공사·제작/가공(반복 멈춤 포함)·개량·연구·수리·센터타워 기본 채굴·출고함을 묶음 제목 + `UIListRow`로. 0.5초마다 다시 모음. 보기 전용, 줄 누름 = 창 닫고 `SelectRecord` + `CenterBuildView`(연구 = 첫 연구소). 프리팹 = PanelResearch 복사 | 씬 동안 둔다 |
 | 지휘 모드에서 기체를 처음 누름 | 기체 창 `PopupMechaInfo` | 씬 동안 둔다 |
-| 지휘 모드에서 커맨더 코어를 처음 누름 | 코어 창 `PopupCommanderCore` | 씬 동안 둔다 |
+| 지휘 모드에서 센터타워를 처음 누름 | 센터타워 창 `PopupCenterTower` | 씬 동안 둔다 |
 
 - **창은 구독을 Awake에서 한다**(Start를 기다리면 만든 그 프레임의 이벤트를 놓친다). 만들게 한 이벤트는 이미 지났으므로 로더가 대신 연다
 - 로더는 실행 순서 -50, 조립기 열기를 Awake부터 듣는다 — 결과 창이 주둔지 규칙(`GarrisonZone.Start`의 조립기 열기)보다 먼저 떠야 겹치지 않는다(조립 창은 결과 창이 닫힌 뒤 뜬다)
@@ -110,7 +110,7 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 | | |
 |---|---|
 | 창 틀 `UIWindowFrame` | 창 루트에 붙는다. 머리 띠(`Header`, 높이 64) — 제목(`Title`) + 닫기 X(`ButtonClose` → `Hide`). 바탕·머리 색은 팔레트. 도구 막대(`PanelBuild`)는 X 없음 |
-| 자리 `UIPanelBase._windowSlot` | `Info` = 오른쪽 아래(pivot (1,0), (-40, 36)) — 건물·기체·코어 창. `Work` = 가운데 — 제작·조립. **같은 자리에는 하나만** — 열 때 같은 자리의 다른 창을 닫는다(`CloseSameSlot`). `None` = 규칙 없음 |
+| 자리 `UIPanelBase._windowSlot` | `Info` = 오른쪽 아래(pivot (1,0), (-40, 36)) — 건물·기체·센터타워 창. `Work` = 가운데 — 제작·조립. **같은 자리에는 하나만** — 열 때 같은 자리의 다른 창을 닫는다(`CloseSameSlot`). `None` = 규칙 없음 |
 | 닫기 | X · ESC(`_closesOnCancel`, 틀을 단 창은 전부 켬) · 빈 땅 클릭(건설 컨트롤러가 고르기를 거둔다 → 정보 창이 닫힌다) |
 | 정보 창의 고르기 | 정보 창은 `OnHide`에서 **자기 것이 골라져 있을 때만** 고르기를 거둔다 — 같은 자리의 다른 창이 열려 닫힌 것이면 새 고르기를 건드리지 않는다 |
 | 팔레트 `UIPaletteSO` | `Resources/UI/UIPalette` 하나(없으면 코드 기본값). 글·흐린 글·강조, 상태 넷(좋음·정보·주의·나쁨), 창·머리·줄 바탕, 버튼 3종, 등급색(`ItemGradeType` 순서). 창마다 있던 `_lackColor` 등은 지웠다 |
@@ -120,7 +120,7 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 
 적용: 건설·건물·기체·코어·제작(제작소·가공소)·조립 창. 인벤토리·HUD·결과 화면은 아직 옛 모양.
 
-## 커맨더 코어 창 — `PopupCommanderCore` (2026-12-16)
+## 센터타워 창 — `PopupCenterTower` (2026-12-16)
 
 코어를 누르면 건물 창 대신 뜬다(건물 창은 코어 기록을 받으면 숨는다). 정보 창 자리, 1000×640.
 
@@ -129,7 +129,7 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 | 왼쪽 목록 | 격납고 — 세워 둔 기체 전부(`UIListRow`: 코어 아이콘·이름 · 코어 체력 · 대기/수리 중 남은 시간/손상 %). 0.5초마다 다시 센다. 비면 안내 글 |
 | 오른쪽 상세 | `MechaDetailView` — 기체 창과 **같은 부품**(본문·수리 비용·출격·탑승·수리). 처음 열면 첫 기체 |
 | 목적지 | "목적지: 기본 구역" 자리만(단계 6) |
-| 아래 | 코어 출고함 칸 수 + "출고함 받기"(받는 사람의 개인 창고로) |
+| 아래 | 센터타워 출고함 칸 수 + "출고함 받기"(받는 사람의 개인 창고로) |
 
 목록에서 고르면 카메라가 그 기체로 미끄러져 간다(`CameraFollowEffector.CenterBuildView`).
 

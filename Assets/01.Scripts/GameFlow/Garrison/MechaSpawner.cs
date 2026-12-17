@@ -12,17 +12,17 @@ public class MechaSpawner : MonoBehaviour
     [Tooltip("플레이어 기체 프리팹. 장비 없이 서고 기록이 입힌다.")]
     [SerializeField] private Player _mechaPrefab;
 
-    [Tooltip("커맨더 코어가 없을 때 돌아온 기체가 서는 자리. 비우면 이 오브젝트 자리.")]
+    [Tooltip("센터타워가 없을 때 돌아온 기체가 서는 자리. 비우면 이 오브젝트 자리.")]
     [SerializeField] private Transform _arrivalPoint;
 
     public static MechaSpawner Current { get; private set; }
 
-    /// <summary>주둔지에 들어온 기체가 서는 자리 — <b>커맨더 코어 앞</b>. 코어가 없으면 이 씬의 도착 지점.</summary>
+    /// <summary>주둔지에 들어온 기체가 서는 자리 — <b>센터타워 앞</b>. 타워가 없으면 이 씬의 도착 지점.</summary>
     public Vector2 ArrivalPosition
     {
         get
         {
-            CommanderCore core = CommanderCore.Current;
+            CenterTower core = CenterTower.Current;
             if (core != null) return core.ArrivalPosition;
 
             return _arrivalPoint != null ? _arrivalPoint.position : transform.position;

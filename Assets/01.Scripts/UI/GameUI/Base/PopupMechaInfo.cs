@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// 지휘 모드에서 맵의 기체를 눌렀을 때 뜨는 창. 본문·버튼은 <see cref="MechaDetailView"/>(코어 창과 같은 부품).
+/// 지휘 모드에서 맵의 기체를 눌렀을 때 뜨는 창. 본문·버튼은 <see cref="MechaDetailView"/>(센터타워 창과 같은 부품).
 /// 정보 창 자리(<see cref="UIWindowSlot.Info"/>, 오른쪽)에 뜬다. 기체가 사라지거나 누가 타면 닫힌다.
 /// 처음 쓸 때 만들어진다(<see cref="GarrisonUILoader"/>) — 구독은 Awake에서.
 /// </summary>

@@ -15,7 +15,7 @@
 - 재료는 **걸 때** 지갑([비용 지갑](#비용-지갑--costwallet-2026-12-16))에서 낸다. 작업에 건 사람(`FabricationJob.ownerId`)을 적는다. 취소하면 돌려받는다(하는 중이던 것도). 대기열 최대 8
 - **반복**(2026-12-16) — `FabricatorState.RepeatRecipeId`. 그 제작법이 끝나면 **끝난 시각으로** 같은 것을 다시 건다(낸 재료 `paid`를 다시 낸다 — 제작법 에셋을 찾지 않는다). 꺼져 있던 동안에도 재료가 있는 만큼 이어진다. 못 내면 `RepeatStalled`, 씬의 `Fabricator`가 1초마다 다시 건다(대기열에 없을 때). 비용은 반복을 켠 사람의 지갑
 - **출고함 → 직접 받는다**(2026-12-01 결정). 파츠는 새 인스턴스(내구도 가득)로 하나씩. 받으면 노란 점(NewItem). 창고가 차면 남은 것은 출고함에 그대로
-- **벨트**가 출고함에서 꺼내 커맨더 코어로 → 창고(장비는 코어 출고함)
+- **벨트**가 출고함에서 꺼내 센터타워로 → 창고(장비는 센터타워 출고함)
 - 제작 중이거나 받지 않은 것이 있으면 철거 계획이 안 걸린다
 - 걸 때 결과 아이템 Id를 같이 적는다 — 제작법을 찾지 않아도(씬 밖에서도) 끝낸다
 
@@ -50,7 +50,7 @@
 
 ### 씬 연결 (2026-12-06)
 
-주둔지: `Base/BaseBuilder/BuildPlacementController`. 창은 처음 쓸 때 만든다(`GarrisonUILoader`, `Resources/UI/Base/`) — `PanelBuild`(왼쪽 도구 막대) · 정보 창(`PopupBuildingInfo`·`PopupMechaInfo`·`PopupCommanderCore`, 오른쪽 아래) · 작업 창(`PanelFabricator`·`PanelAssembly`, 가운데, 게임플레이 입력 막음). 전부 같은 창 틀([ui](ui.md#ui-틀--창-틀자리팔레트-2026-12-16)).
+주둔지: `Base/BaseBuilder/BuildPlacementController`. 창은 처음 쓸 때 만든다(`GarrisonUILoader`, `Resources/UI/Base/`) — `PanelBuild`(왼쪽 도구 막대) · 정보 창(`PopupBuildingInfo`·`PopupMechaInfo`·`PopupCenterTower`, 오른쪽 아래) · 작업 창(`PanelFabricator`·`PanelAssembly`, 가운데, 게임플레이 입력 막음). 전부 같은 창 틀([ui](ui.md#ui-틀--창-틀자리팔레트-2026-12-16)).
 
 확인(2026-12-16, 플레이·코드로): 가공소 계획 → 완성 → 강철 반복 켜기 → 35초 감기 → 강철 8(4번)·납 8 소모, 대기열에 다음 것 / 제작소 L1에서 Burster 거절("파츠 제작소 레벨 2 필요") → L2 업그레이드(코어 1등급 2 개인 창고에서) → Burster 걸기: 무기 1등급 −3(개인)·강철 −6(기지), 건 사람 1 → 취소: 둘 다 제 창고로.
 
@@ -98,7 +98,7 @@
 | 쓰는 건물 | 넣는 것 |
 |---|---|
 | 제작소 | 다 만든 것(`FabricatorState.Output`이 같은 출고함을 가리킨다) |
-| 커맨더 코어 | 장비·파츠(주인 없음) · 기지 창고가 차서 못 들어간 것 |
+| 센터타워 | 장비·파츠(주인 없음) · 기지 창고가 차서 못 들어간 것 |
 | 자동 채굴기(다음) | 캔 자원 |
 
 - 넣기 `Add` — 개수만 있는 것은 같은 아이템 칸에 합치고, 파츠(개체 상태)는 하나씩
@@ -129,26 +129,26 @@
 |---|---|
 | 만들기 | `StorageRoute.WalletOf(프로필)`, 로컬은 `StorageRoute.LocalWallet`. 치트의 임시 창고는 `CostWallet.Single(inv)` |
 | API | `CountOf`·`Has`·`Remove`·`Add`(Inventory와 같은 뜻) + `CanAfford`·`TryPay`(비용 목록) + `Refund` |
-| 돌려주기 | `Refund` — 창고가 차서 넘치면 **코어 출고함**으로. 코어도 없을 때만 부르는 쪽이 그 자리에 떨어뜨린다 |
+| 돌려주기 | `Refund` — 창고가 차서 넘치면 **센터타워 출고함**으로. 코어도 없을 때만 부르는 쪽이 그 자리에 떨어뜨린다 |
 | 쓰는 곳 | 건설·업그레이드·계획 취소, 제작 걸기·취소·반복, 조립기 코어 제작, 수리, 비용 칸(`CostStrip`의 보유 수), 치트 — `Inventory`를 받던 비용 API가 전부 지갑을 받는다(두 벌 두지 않는다) |
 | 주인 | `OwnerId` — 제작 작업(`FabricationJob.ownerId`)·반복·수리(`RepairJob.ownerId`)에 남긴다. 공사 계획에는 아직 안 남긴다(취소는 누른 사람의 지갑으로 — 1인에서는 같다) |
 
-## 커맨더 코어 — `CommanderCore` (2026-12-14)
+## 센터타워 — `CenterTower` (2026-12-14)
 
-**맵에 하나**인 기지의 중심. 6×6, 철거 불가, 처음부터 서 있다(`BaseBuilder._preplaced`, 주둔지 `CommanderCoreSpot`(0, 0)). **주인이 없다**(기지 것, `ownerId` 0). 플레이어마다 하나이던 커맨더 코어(2×2, 2026-12-06)를 대체했다 — 같은 에셋(Id 5)·프리팹·스크립트 GUID를 이름만 바꿔 이었다.
+**맵에 하나**인 기지의 중심. 6×6, 철거 불가, 처음부터 서 있다(`BaseBuilder._preplaced`, 주둔지 `CenterTowerSpot`(0, 0)). **주인이 없다**(기지 것, `ownerId` 0). 플레이어마다 하나이던 센터타워(2×2, 2026-12-06)를 대체했다 — 같은 에셋(Id 5)·프리팹·스크립트 GUID를 이름만 바꿔 이었다.
 
 | 하는 일 | |
 |---|---|
-| 창고의 입구 | `BaseState.Deposit(코어, 스택)` → 기지 물자는 기지 창고([창고](#창고--기지개인-2026-12-14)). **장비·파츠는 주인이 없어 코어 출고함에 쌓인다** — 누가 받든 받는 사람의 개인 창고로. 기지 창고가 차도 출고함. 벨트가 이 길로 넣는다 |
-| 받기 | 코어 창의 "출고함 받기"(지휘 모드) 또는 타고 있으면 E(남은 것이 있을 때만) |
-| 코어 창 | 누르면 건물 창 대신 **코어 창**(`PopupCommanderCore` — 격납고 목록 + 기체 상세 + 출고함 받기). [ui](ui.md#커맨더-코어-창--popupcommandercore-2026-12-16) |
-| 도착 자리 | `MechaSpawner.ArrivalPosition` = `CommanderCore.Current.ArrivalPosition`(코어 앞 (0, -4.2), 없으면 씬의 도착 지점). 귀환 기체·시작 구성 기체가 여기 선다 |
+| 창고의 입구 | `BaseState.Deposit(코어, 스택)` → 기지 물자는 기지 창고([창고](#창고--기지개인-2026-12-14)). **장비·파츠는 주인이 없어 센터타워 출고함에 쌓인다** — 누가 받든 받는 사람의 개인 창고로. 기지 창고가 차도 출고함. 벨트가 이 길로 넣는다 |
+| 받기 | 센터타워 창의 "출고함 받기"(지휘 모드) 또는 타고 있으면 E(남은 것이 있을 때만) |
+| 센터타워 창 | 누르면 건물 창 대신 **센터타워 창**(`PopupCenterTower` — 격납고 목록 + 기체 상세 + 출고함 받기). [ui](ui.md#커맨더-코어-창--popupcommandercore-2026-12-16) |
+| 도착 자리 | `MechaSpawner.ArrivalPosition` = `CenterTower.Current.ArrivalPosition`(코어 앞 (0, -4.2), 없으면 씬의 도착 지점). 귀환 기체·시작 구성 기체가 여기 선다 |
 
-- 찾기는 `CommanderCore.Current`(씬에 하나, 둘이면 경고)
-- 출격구(`SortieGate` (0, 7) — 타고 몰아 들어가면 출격)는 코어 위쪽에 그대로. 지휘 모드의 출격은 코어 창·기체 창(같은 `MechaDetailView`)
+- 찾기는 `CenterTower.Current`(씬에 하나, 둘이면 경고)
+- 출격구(`SortieGate` (0, 7) — 타고 몰아 들어가면 출격)는 코어 위쪽에 그대로. 지휘 모드의 출격은 센터타워 창·기체 창(같은 `MechaDetailView`)
 - `BuildingDataSO._perPlayer`·`BuildingRecord.ownerId`·`PlayerDirectory`는 남아 있지만 지금 쓰는 건물은 없다(멀티 M8에서 개인 건물이 생기면)
 
-에셋: `08.SO/Base/Building_CommanderCore`(Id 5, 6×6, 비용 없음, 내구도 1000, 철거 불가, 하나만), 프리팹 `03.Prefabs/World/Building_CommanderCore`(파랑 원 임시, `ArrivalPoint`(0, -4.2), `InteractPoint`(0, -3.3)). 치트: 기지 > 커맨더 코어에 넣기(벨트 대신).
+에셋: `08.SO/Base/Building_CenterTower`(Id 5, 6×6, 비용 없음, 내구도 1000, 철거 불가, 하나만), 프리팹 `03.Prefabs/World/Building_CenterTower`(파랑 원 임시, `ArrivalPoint`(0, -4.2), `InteractPoint`(0, -3.3)). 치트: 기지 > 센터타워에 넣기(벨트 대신).
 
 ## 자동 채굴기 — `AutoMiner` (2026-12-07)
 
@@ -169,26 +169,26 @@
 
 에셋: `08.SO/Base/Building_AutoMiner`(Id 6, 비용은 [건물 표](base.md#건물-표-2026-12-16)), 프리팹 `03.Prefabs/World/Building_AutoMiner`(`AutoMiner` 6초 / 4초에 하나, 자식 `Beam`).
 
-## 코어 기본 채굴 — 바닥 보장 (2026-12-16)
-- `CommanderCore._extract`(광석·초·상한): 구리 10초 / 납·주석 20초, 상한 200
-- `BaseState.CoreExtracts`(`CoreExtractState` = itemId·periodMs·cap·lastMs, MinerState.cs) ← 코어 `Start`에서 `ConfigureCoreExtract`
-- `SettleCoreExtract` — 채굴기식(마지막 시각만). 기지 창고에 cap 미만일 때 `min(만든 수, cap − 있음)`만, 막히면 lastMs = 지금(쌓지 않음). 코어 1초마다 + 씬 시작
-- 표시 = 코어 창 코어 줄
+## 센터타워 기본 채굴 — 바닥 보장 (2026-12-16)
+- `CenterTower._extract`(광석·초·상한): 구리 10초 / 납·주석 20초, 상한 200
+- `BaseState.TowerExtracts`(`TowerExtractState` = itemId·periodMs·cap·lastMs, MinerState.cs) ← 코어 `Start`에서 `ConfigureTowerExtract`
+- `SettleTowerExtract` — 채굴기식(마지막 시각만). 기지 창고에 cap 미만일 때 `min(만든 수, cap − 있음)`만, 막히면 lastMs = 지금(쌓지 않음). 코어 1초마다 + 씬 시작
+- 표시 = 센터타워 창 코어 줄
 
 확인(플레이, 코드로): 떨어진 칸은 거절 / 구리 블록(9) 옆 계획 → 완성 → 150초 감기 → 2개·블록 7·씬 블록도 7 / 다시 거둬도 0 / 1시간 → 나머지 7, 잔해·멈춤 / 출고함 남으면 헐기 거절 → 받고 헐기 → 상태 사라짐 / 업그레이드 경계: Lv1 2개 + Lv2 2개.
 
 ## 벨트 1차 — `Conveyor` (2026-12-08)
 
-**속도 그래프 + 사건 시각** — 아이템을 칸마다 옮기지 않는다. 줄 하나 = 출발 건물(출고함) → 벨트 칸들 → 커맨더 코어.
+**속도 그래프 + 사건 시각** — 아이템을 칸마다 옮기지 않는다. 줄 하나 = 출발 건물(출고함) → 벨트 칸들 → 센터타워.
 
 | | |
 |---|---|
 | `BeltLine` | 출발·도착 건물 번호, 칸 번호들, 칸당 시간, 싣는 간격(처리량), 다음에 실을 시각, 실린 것(`BeltCargo` = 스택·떠난·닿을 시각). `BaseState.BeltLines` |
-| `BaseState.SettleBelts` | 줄마다 — 출발 채굴기를 거두고, 싣는 간격마다 출고함에서 하나씩(`OutputBin.TakeOne`) 싣고, 닿을 시각이 지난 것은 코어로(`Deposit` → 주인의 창고, 차면 코어 출고함). 출고함이 비면 다음 실을 시각을 지금으로 당긴다(쉬는 동안 처리량을 쌓지 않는다). 몇 번 불러도 같다 |
+| `BaseState.SettleBelts` | 줄마다 — 출발 채굴기를 거두고, 싣는 간격마다 출고함에서 하나씩(`OutputBin.TakeOne`) 싣고, 닿을 시각이 지난 것은 코어로(`Deposit` → 주인의 창고, 차면 센터타워 출고함). 출고함이 비면 다음 실을 시각을 지금으로 당긴다(쉬는 동안 처리량을 쌓지 않는다). 몇 번 불러도 같다 |
 | `ConveyorNetwork` | 기지 씬(`Base`). 건물이 바뀌거나 돌면 거둔 다음 줄을 다시 찾는다. 0.25초마다 거두기. 실린 것을 떠난·닿을 시각 사이로 칸 위에 그린다(아이템 월드 그림) |
 | `Conveyor` | 벨트 프리팹의 수치 — 칸당 0.5초, 1초에 하나. 줄은 첫 칸의 값 |
 
-- **줄 찾기** — 출발 = `IBeltSource`(Conveyor.cs; AutoMiner·Fabricator가 붙임) 건물에 변이 닿은 칸(그 건물을 가리키지 않고, 다른 벨트가 들어오지 않는 칸). 칸 방향을 따라간다. 꺾임 가능. 커맨더 코어에 닿으면 sink, 막힘·마주 보는 칸·고리는 끝. 분기·합류·필터는 2차
+- **줄 찾기** — 출발 = `IBeltSource`(Conveyor.cs; AutoMiner·Fabricator가 붙임) 건물에 변이 닿은 칸(그 건물을 가리키지 않고, 다른 벨트가 들어오지 않는 칸). 칸 방향을 따라간다. 꺾임 가능. 센터타워에 닿으면 sink, 막힘·마주 보는 칸·고리는 끝. 분기·합류·필터는 2차
 - **막힌 줄(2026-12-16)** — `BeltLine.IsDeadEnd`(sinkId 0)도 줄. 싣기 = cargo < 칸 수일 때만, 내려놓기 없음. 그림 = 앞 것부터 끝 칸·그 뒤 칸 가운데에 멈춤(DrawCargo에서 t 상한). 이어지면 `SetBeltLines`가 선 자리에서 다시 출발한 시각으로 고침(한꺼번에 쏟아지지 않게). 더 짧은 막힌 줄로 바뀌어 넘친 것은 출발 출고함으로(`ReturnOne`)
 - **줄이 바뀌면** — 출발 건물·첫 칸이 같은 줄은 실린 것과 시각을 이어받는다(닿을 시각은 새 길이로). 없어진 줄에 실린 것은 출발 건물의 출고함으로 돌아간다(없으면 코어로)
 - **쉬는 줄** — 칸이 덜 지어졌거나 헐리는 중이면 아무것도 안 옮긴다. 줄 모양은 씬에서만 찾으니, 씬 밖에서 칸이 다 지어지면 다음에 씬에 들어올 때 이어진다

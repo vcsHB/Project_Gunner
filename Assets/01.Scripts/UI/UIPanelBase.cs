@@ -8,7 +8,7 @@ public enum UIWindowSlot
     /// <summary>자리 규칙 없음(HUD·도구 막대·전체 화면).</summary>
     None = 0,
 
-    /// <summary>정보 창 — 화면 오른쪽. 건물·기체·코어 창.</summary>
+    /// <summary>정보 창 — 화면 오른쪽. 건물·기체·센터타워 창.</summary>
     Info = 1,
 
     /// <summary>작업 창 — 화면 가운데. 제작·조립.</summary>

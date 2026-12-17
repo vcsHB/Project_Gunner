@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 272394764919311018}
   - component: {fileID: 6896887242301288126}
   m_Layer: 0
-  m_Name: Building_CommanderCore
+  m_Name: Building_CenterTower
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

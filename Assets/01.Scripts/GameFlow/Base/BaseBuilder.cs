@@ -37,7 +37,7 @@ public class BaseBuilder : MonoBehaviour
         public Transform at;
     }
 
-    [Tooltip("기지가 처음 생길 때부터 서 있는 건물(조립기·커맨더 코어). 다 지은 레벨 1로 적는다. 기록에 이미 있으면 다시 만들지 않는다. 플레이어마다 하나인 것은 이 플레이어 것으로.")]
+    [Tooltip("기지가 처음 생길 때부터 서 있는 건물(조립기·센터타워). 다 지은 레벨 1로 적는다. 기록에 이미 있으면 다시 만들지 않는다. 플레이어마다 하나인 것은 이 플레이어 것으로.")]
     [SerializeField] private List<Preplaced> _preplaced = new();
 
     [Header("건설 드론")]
@@ -176,7 +176,7 @@ public class BaseBuilder : MonoBehaviour
     }
 
     /// <summary>
-    /// [시작 구성] 다 지은 건물을 바로 세운다 — 비용·드론·조건 없이. 하나만인 건물(조립기·커맨더 코어)이 이미 있으면 레벨만 올린다.
+    /// [시작 구성] 다 지은 건물을 바로 세운다 — 비용·드론·조건 없이. 하나만인 건물(조립기·센터타워)이 이미 있으면 레벨만 올린다.
     /// 자리가 막혀 있으면 둘레로 비켜 찾는다. <see cref="GarrisonBootstrap"/>이 쓴다.
     /// </summary>
     public bool AddBuilt(BuildingDataSO data, Vector2 position, int level, out string reason)
@@ -271,7 +271,7 @@ public class BaseBuilder : MonoBehaviour
         }
     }
 
-    // 창고가 차면 코어 출고함으로(CostWallet.Refund). 코어도 없으면 그 자리에 떨어뜨린다 — 그냥 사라지면 안 된다.
+    // 창고가 차면 센터타워 출고함으로(CostWallet.Refund). 타워도 없으면 그 자리에 떨어뜨린다 — 그냥 사라지면 안 된다.
     private void Refund(CostWallet payer, BuildingDataSO.Level level, Vector3 at)
     {
         if (level == null) return;

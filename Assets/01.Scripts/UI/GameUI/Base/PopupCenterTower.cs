@@ -3,22 +3,22 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// <b>커맨더 코어 창 — 격납고</b>. 지휘 모드에서 코어를 누르면 건물 창 대신 뜬다.
+/// <b>센터타워 창 — 격납고</b>. 지휘 모드에서 타워를 누르면 건물 창 대신 뜬다.
 ///
 /// | 구역 | 내용 |
 /// |---|---|
 /// | 왼쪽 목록 | 격납고 기체(세워 둔 것 전부) — 코어 이름 · 코어 체력 · 상태(대기 / 수리 중 남은 시간 / 손상). <see cref="UIListRow"/> |
 /// | 오른쪽 상세 | 고른 기체 — <see cref="MechaDetailView"/>(맵에서 기체를 눌렀을 때와 같은 부품: 출격·탑승·수리) |
 /// | 목적지 | "목적지: 기본 구역" 한 줄 — 자리만(출격 목적지는 아직) |
-/// | 코어 줄 | 레벨 · 건설 드론 수 · 기본 채굴(광석 n/상한) |
-/// | 업그레이드 | 다음 레벨 시간·드론 + 비용 칸 + 버튼(코어 레벨 = 드론 수) |
-/// | 아래 | 코어 출고함 받기 |
+/// | 타워 줄 | 레벨 · 건설 드론 수 · 기본 채굴(광석 n/상한) |
+/// | 업그레이드 | 다음 레벨 시간·드론 + 비용 칸 + 버튼(센터타워 레벨 = 드론 수) |
+/// | 아래 | 센터타워 출고함 받기 |
 /// | 머리줄 | "작업 현황" — <see cref="PanelBaseTasks"/> |
 ///
 /// 목록에서 고르면 카메라가 그 기체로 간다. 정보 창 자리(<see cref="UIWindowSlot.Info"/>)라 건물·기체 창과 함께 뜨지 않는다.
-/// 처음 코어를 누를 때 만들어진다(<see cref="GarrisonUILoader"/>) — 구독은 Awake에서.
+/// 처음 타워를 누를 때 만들어진다(<see cref="GarrisonUILoader"/>) — 구독은 Awake에서.
 /// </summary>
-public class PopupCommanderCore : UIPanelBase
+public class PopupCenterTower : UIPanelBase
 {
     [SerializeField] private UIWindowFrame _frame;
 
@@ -29,7 +29,8 @@ public class PopupCommanderCore : UIPanelBase
     [SerializeField] private MechaDetailView _detail;
     [SerializeField] private TextMeshProUGUI _textDestination;
 
-    [SerializeField] private TextMeshProUGUI _textCore;
+    [UnityEngine.Serialization.FormerlySerializedAs("_textCore")]
+    [SerializeField] private TextMeshProUGUI _textTower;
     [SerializeField] private TextMeshProUGUI _textNext;
     [SerializeField] private CostStrip _nextCost;
     [SerializeField] private UnityEngine.UI.Button _buttonUpgrade;
@@ -72,16 +73,16 @@ public class PopupCommanderCore : UIPanelBase
         if (_controller != null) _controller.OnRecordSelectedEvent -= HandleRecordSelected;
     }
 
-    public static bool IsCore(BuildingRecord record)
+    public static bool IsTower(BuildingRecord record)
     {
-        CommanderCore core = CommanderCore.Current;
+        CenterTower core = CenterTower.Current;
         return record != null && core != null && core.Building != null && core.Building.Record == record;
     }
 
     /// <summary>창이 처음 만들어질 때 이미 지나간 고르기를 넘겨받는다(<see cref="GarrisonUILoader"/>).</summary>
     public void HandleRecordSelected(BuildingRecord record)
     {
-        if (!IsCore(record))
+        if (!IsTower(record))
         {
             _record = null;
             Hide();
@@ -97,13 +98,13 @@ public class PopupCommanderCore : UIPanelBase
         RenderList();
         if (_detail != null && !MechaDetailView.IsShowable(_detail.Mecha)) Pick(_mechas.Count > 0 ? _mechas[0] : null, moveCamera: false);
         RenderOutput();
-        RenderCore();
+        RenderTower();
     }
 
     protected override void OnHide()
     {
-        // 자기 것(코어)이 골라져 있을 때만 거둔다 — 다른 정보 창이 열려 닫힌 것이면 그 고르기를 건드리지 않는다.
-        if (_controller != null && _controller.SelectedRecord != null && IsCore(_controller.SelectedRecord)) _controller.SelectRecord(null);
+        // 자기 것(타워)이 골라져 있을 때만 거둔다 — 다른 정보 창이 열려 닫힌 것이면 그 고르기를 건드리지 않는다.
+        if (_controller != null && _controller.SelectedRecord != null && IsTower(_controller.SelectedRecord)) _controller.SelectRecord(null);
         _record = null;
     }
 
@@ -111,7 +112,7 @@ public class PopupCommanderCore : UIPanelBase
     {
         if (!IsShown) return;
 
-        if (_record == null || CommanderCore.Current == null)
+        if (_record == null || CenterTower.Current == null)
         {
             Hide();
             return;
@@ -127,24 +128,24 @@ public class PopupCommanderCore : UIPanelBase
         {
             RenderList();
             RenderOutput();
-            RenderCore();
+            RenderTower();
         }
     }
 
-    private void RenderCore()
+    private void RenderTower()
     {
-        BuildingDataSO data = CommanderCore.Current.Building.Data;
+        BuildingDataSO data = CenterTower.Current.Building.Data;
         BaseState state = BaseState.Current;
 
         if (_frame != null) _frame.Title = $"{data.DisplayName}  Lv{_record.level}";
 
-        if (_textCore != null)
+        if (_textTower != null)
         {
             System.Text.StringBuilder sb = new();
-            sb.Append(Localization.Get("ui.core.drones", "건설 드론")).Append(' ').Append(state.WorkingCount).Append(" / ").Append(state.DroneCount);
+            sb.Append(Localization.Get("ui.tower.drones", "건설 드론")).Append(' ').Append(state.WorkingCount).Append(" / ").Append(state.DroneCount);
 
-            IReadOnlyList<CommanderCore.ExtractEntry> extract = CommanderCore.Current.Extract;
-            if (extract.Count > 0) sb.Append("   ·   ").Append(Localization.Get("ui.core.extract", "기본 채굴"));
+            IReadOnlyList<CenterTower.ExtractEntry> extract = CenterTower.Current.Extract;
+            if (extract.Count > 0) sb.Append("   ·   ").Append(Localization.Get("ui.tower.extract", "기본 채굴"));
             for (int i = 0; i < extract.Count; i++)
             {
                 if (extract[i].ore == null) continue;
@@ -152,7 +153,7 @@ public class PopupCommanderCore : UIPanelBase
                   .Append(Mathf.Min(state.Storage.CountOf(extract[i].ore.Id), extract[i].cap)).Append('/').Append(extract[i].cap);
             }
 
-            _textCore.text = sb.ToString();
+            _textTower.text = sb.ToString();
         }
 
         BuildingDataSO.Level next = data.GetLevel(_record.level + 1);
@@ -166,7 +167,7 @@ public class PopupCommanderCore : UIPanelBase
                 ? $"{Localization.Get("ui.build.job.upgrade", "업그레이드")} {PanelBuild.FormatSeconds(_record.IsWorking ? WorldClock.RemainingSeconds(_record.jobEndMs) : _record.jobMs * 0.001)}"
                 : next == null
                     ? Localization.Get("ui.base.maxlevel", "최고 레벨입니다")
-                    : $"{Localization.Get("ui.build.nextLevel", "다음 레벨")}  {PanelBuild.FormatSeconds(next.buildSeconds)}  ·  {Localization.Get("ui.core.drones", "건설 드론")} {next.drones}";
+                    : $"{Localization.Get("ui.build.nextLevel", "다음 레벨")}  {PanelBuild.FormatSeconds(next.buildSeconds)}  ·  {Localization.Get("ui.tower.drones", "건설 드론")} {next.drones}";
         }
 
         if (_nextCost != null)
@@ -182,7 +183,7 @@ public class PopupCommanderCore : UIPanelBase
     {
         BaseBuilder builder = BaseBuilder.Current;
         if (builder != null && !builder.PlanUpgrade(_record, StorageRoute.LocalWallet, out string reason)) Toast.Warn(reason);
-        RenderCore();
+        RenderTower();
     }
 
     private void RenderList()
@@ -232,21 +233,21 @@ public class PopupCommanderCore : UIPanelBase
 
     private void RenderOutput()
     {
-        CommanderCore core = CommanderCore.Current;
+        CenterTower core = CenterTower.Current;
         OutputBin bin = core != null ? core.Output : null;
         int count = bin != null ? bin.Count : 0;
 
         if (_textOutput != null)
             _textOutput.text = count > 0
-                ? Localization.Format("ui.hangar.output", "코어 출고함 {0}칸", count)
-                : Localization.Get("ui.hangar.outputEmpty", "코어 출고함 비었음");
+                ? Localization.Format("ui.hangar.output", "센터타워 출고함 {0}칸", count)
+                : Localization.Get("ui.hangar.outputEmpty", "센터타워 출고함 비었음");
 
         if (_buttonCollect != null) _buttonCollect.interactable = count > 0;
     }
 
     private void Collect()
     {
-        CommanderCore core = CommanderCore.Current;
+        CenterTower core = CenterTower.Current;
         PlayerPilot pilot = PlayerPilot.Local;
         if (core == null || core.Output == null || pilot == null) return;
 

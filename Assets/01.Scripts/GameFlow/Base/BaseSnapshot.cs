@@ -34,7 +34,7 @@ public sealed class BaseSnapshot
     public List<MinerState> miners = new();
     public List<RepairJob> repairs = new();
     public List<BeltLine> belts = new();
-    public List<CoreExtractState> extracts = new();
+    public List<TowerExtractState> extracts = new();
     public List<DroneState> drones = new();
 
     public List<SlotSnapshot> personal = new();

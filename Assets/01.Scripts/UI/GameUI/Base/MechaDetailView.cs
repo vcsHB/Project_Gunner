@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// 격납고 기체 하나의 <b>상세</b> — 기체 창(<see cref="PopupMechaInfo"/>)과 코어 창(<see cref="PopupCommanderCore"/>)이 같이 쓴다.
+/// 격납고 기체 하나의 <b>상세</b> — 기체 창(<see cref="PopupMechaInfo"/>)과 센터타워 창(<see cref="PopupCenterTower"/>)이 같이 쓴다.
 ///
 /// | 구역 | 내용 |
 /// |---|---|

@@ -45,7 +45,7 @@ public class AutoMiner : MonoBehaviour, IInteractable, IBeltSource
         get
         {
             OutputBin bin = Output;
-            return Localization.Format("ui.core.collect", "받기 ({0})", bin != null ? bin.Count : 0);
+            return Localization.Format("ui.tower.collect", "받기 ({0})", bin != null ? bin.Count : 0);
         }
     }
 

@@ -19,7 +19,7 @@
 - 잠금: 어느 노드 효과가 가리키는 제작법·건물(레벨) = 그 노드 그 단계 전까지 잠김. 안 가리키면 열림. 둘이 같은 것을 열면 Id 앞 것만(검사가 경고)
 - 개량 상한 = max(`UpgradeSO.FreeLevel`, 연 Upgrade 효과) — 화력·냉각 Free 2, 정밀·연사 0. 작업장 레벨 요구는 전부 1로 내림(3단계 = 연구 "개량 심화")
 - 배리어 = 같은 페이지·더 작은 tier·단계 ≥ 1 노드 수 ≥ N
-- 걸리는 곳: `Fabricator.CanEnqueue`·`PanelFabricator`(연구 필요 표시) / `BaseBuilder.MeetsRequirement`(짓기)·`PlanUpgrade` + `PopupBuildingInfo`·`PopupCommanderCore` 다음 레벨 줄 / `Workshop.UpgradeBlockReason`
+- 걸리는 곳: `Fabricator.CanEnqueue`·`PanelFabricator`(연구 필요 표시) / `BaseBuilder.MeetsRequirement`(짓기)·`PlanUpgrade` + `PopupBuildingInfo`·`PopupCenterTower` 다음 레벨 줄 / `Workshop.UpgradeBlockReason`
 - 제작 시간 감소 = `Fabricator.Enqueue`에서 걸 때만(정수 ‰). 반복(`FabricatorState` 재걸기)은 이전 작업 시간 그대로 — 반복을 다시 켜면 반영
 - 기체·무기 수치 = `MechaBonusController`(PlayerMecha) — origin `Bonus:Research`. 무기 오브젝트 `Status`에 직접(손 바뀜·단계 바뀜에 다시 건다). **툴팁·작업장 미리보기에는 안 들어간다**
 - 연구소 헐기: 진행 중 연구 있으면 막음. 연 단계는 남는다

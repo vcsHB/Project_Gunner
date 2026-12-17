@@ -129,7 +129,7 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
         if (_buildView) _buildPosition += (Vector3)delta;
     }
 
-    /// <summary>건설 시점을 그곳으로 미끄러져 옮긴다(코어 창에서 기체를 고를 때).</summary>
+    /// <summary>건설 시점을 그곳으로 미끄러져 옮긴다(센터타워 창에서 기체를 고를 때).</summary>
     public void CenterBuildView(Vector2 at)
     {
         if (_buildView) _buildPosition = new Vector3(at.x, at.y, _buildPosition.z);
