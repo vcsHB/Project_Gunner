@@ -67,6 +67,9 @@ public static class SceneFlow
         bool startsRun = scene == FieldScene && IsInGarrison;
         LeaveAll(carryMecha, endsRun, startsRun);
 
+        // 출격 직전 저장 — 세워 둔 기체가 격납고에 적힌 뒤, 출격 기체는 빠진 채로(필드에서 끄면 잃는다).
+        if (startsRun) SaveSystem.SaveBeforeSortie();
+
         IsLoading = true;
         SceneManager.LoadScene(scene);
     }

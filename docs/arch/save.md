@@ -1,0 +1,43 @@
+# 저장 (단계 4, 2026-12-18)
+
+정식 저장 = 개발 스냅샷(`BaseSnapshot`, [base](base.md)) 모양 그대로 + 머리. 다른 점 = **시각 안 밂**(꺼진 동안 흐름).
+
+| 파일 | 내용 |
+|---|---|
+| `GameFlow/Save/SaveSystem.cs` | 정적. `SaveFile`(version·savedMs·skippedMs·inSortie·sortieName·data). Boot(BeforeSceneLoad)·SaveGarrison·SaveBeforeSortie·NewGame·quitting |
+| `GameFlow/Save/SaveDriver.cs` | 숨긴 DDOL(AfterSceneLoad). 주둔지 로드 1초 뒤 첫 저장 + 알림 flush, 이후 60초. "저장됨" 표시 = 자체 오버레이 캔버스(sortingOrder 500, 글꼴 = 씬 TMP 중 `HasCharacters("저장됨")`인 것 — 아무거나 빌리면 영문 글꼴이 걸려 □) |
+| `GameFlow/Save/Editor/SaveMenu.cs` | `Tools/Save/새 게임 (저장 지우기)`(플레이 중이면 `NewGame`) · `저장 폴더 열기` |
+
+## 파일
+
+- `persistentDataPath/Save/save.json`, 직전 `save.prev.json`, 쓰기 `save.tmp` → main을 prev로 move → tmp를 main으로 move
+- 읽기: main 실패(깨짐) → prev + 알림. 둘 다 실패 → 새 게임 + 알림
+- `Version` 상수(1) ≠ → main을 `save.v{n}.bak.json`으로 복사, main·prev 삭제, 새 게임 + 알림. 형식 바꾸면 올린다(변환 코드 안 둠, 개발 중 결정)
+- JSON `JsonUtility`. 개발 스냅샷은 `DevSaves/slot{n}.json` 따로(시각 밂)
+
+## 켤 때
+
+- `Enabled` = 첫 씬이 주둔지. 아니면(에디터 필드 시험) 이 실행은 읽지도 쓰지도 않음 → 필드 시험 상태가 저장을 못 덮음. `NewGame`이 켬
+- `WorldClock.RestoreSkip(skippedMs)` → `BaseState.Restore(data, null, shiftTime: false)` → 개인 것(창고·격납고)은 `s_pendingPersonal`에 → `PlayerPilot.Awake`(로컬, 처음)에서 `BaseState.ApplyPendingPersonal` → `GarrisonZone.Start`가 격납고 세움
+- `Continued` = true → `GarrisonBootstrap` 건너뜀
+- 알림(모았다가 첫 저장 때 토스트): 자리 비움 ≥1분, `inSortie`면 "출격 중 종료 — {코어 이름} 손실"
+
+## 쓸 때
+
+| 언제 | 코드 |
+|---|---|
+| 출격 직전 | `SceneFlow.Go`에서 `LeaveAll` 뒤(`startsRun`) → `SaveBeforeSortie` — `ParkMechas`가 격납고에 적은 뒤, 출격 기체는 `Profile.Sortie`라 안 담김. `inSortie` = Sortie 있음 |
+| 주둔지 1초 뒤·60초마다 | `SaveGarrison` — 채굴기·벨트 정산 + 씬 `Player` 전부(탄 것 포함)를 parked로. 주둔지에서 `Hangar`는 비어 있음(씬에 섬) |
+| 끌 때 | `Application.quitting` → 주둔지·로딩 아님이면 `SaveGarrison`. 필드면 안 씀 |
+
+필드에서 끄면 = 출격 직전 저장이 남음 → 그 기체 없음(파괴 처리). 귀환·파괴 후 주둔지 1초 뒤 저장이 `inSortie` 끔.
+
+## 새 게임
+
+일시정지 `OnClickNewGame` — 두 번 누르기(3초). 버튼 = `_buttonNewGame`, 비면 `OnClickQuit` 버튼 복제(LocalizedText 제거, 레이아웃 없으면 한 칸 위). `NewGame`: main → prev, `ReloadGarrison`(LeaveAll 뒤) → `BaseState.ResetForNewGame`(새 시드) + 프로필 비움 + `ItemInstanceRegistry.Clear` + `GarrisonBootstrap.AllowAgain` + Enabled=true·Continued=false.
+
+## 담지 않는 것
+
+`LastResult`(못 본 결과 화면 버림)·`DepartureCargo`·`Sortie`·개체 번호 카운터(불러올 때 새로 매김). 언어 = `Localization`의 PlayerPrefs `language`(BeforeSceneLoad에서 읽음).
+
+확인(2026-12-18, 플레이): 이어 하기(건물·창고·공사 중) · 끌 때 저장 · 출격 → 저장 inSortie·격납고 0 → 필드에서 끔 → 켜면 기체 0 · 새 게임 두 번 → 시작 구성(건물 3·기체 1), main→prev · 새 게임 버튼 = 종료 버튼 복제(레이아웃 그룹 안, 계속하기와 종료 사이)

@@ -105,6 +105,12 @@ public static class WorldClock
         OnResumedEvent?.Invoke(ms);
     }
 
+    /// <summary>[개발용] 저장에서 읽은 감은 양을 되돌린다(켤 때 한 번, <see cref="SaveSystem"/>). 알림 없음 — 감은 시각으로 적힌 끝 시각이 어긋나지 않게.</summary>
+    public static void RestoreSkip(long ms)
+    {
+        if (ms > s_offset) s_offset = ms;
+    }
+
     /// <summary>[시작, 끝] 사이에서 지금의 진행률(0~1). 표시용.</summary>
     public static float Progress(long startMs, long endMs)
     {

@@ -23,9 +23,13 @@ public class GarrisonBootstrap : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetOnPlay() => s_applied = false;
 
+    /// <summary>새 게임(<see cref="SaveSystem.NewGame"/>) — 다음에 주둔지가 열리면 다시 입힌다.</summary>
+    public static void AllowAgain() => s_applied = false;
+
     private void Start()
     {
-        if (!_enabled || _loadout == null || s_applied) return;
+        // 저장을 이어 하는 중이면 입히지 않는다 — 비어 보여도(다 써 버린 기지) 그게 진행 상태다.
+        if (!_enabled || _loadout == null || s_applied || SaveSystem.Continued) return;
 
         PlayerPilot pilot = PlayerPilot.Local;
         if (pilot == null || !IsFresh(pilot)) return;

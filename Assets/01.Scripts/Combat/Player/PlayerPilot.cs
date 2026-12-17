@@ -109,6 +109,9 @@ public class PlayerPilot : MonoBehaviour
                 Debug.LogWarning("[PlayerPilot] 로컬 조종권이 둘입니다. 나중 것을 씁니다.", this);
 
             Local = this;
+
+            // 켤 때 읽은 저장의 개인 창고·격납고(SaveSystem) — 주둔지 규칙(GarrisonZone.Start)이 격납고를 세우기 전에.
+            BaseState.ApplyPendingPersonal(Profile);
         }
 
         if (_persistent)

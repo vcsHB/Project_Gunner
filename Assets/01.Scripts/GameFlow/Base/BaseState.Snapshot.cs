@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-// [개발] 스냅샷 담기·풀기. 형식은 BaseSnapshot.
+// 스냅샷 담기·풀기. 형식은 BaseSnapshot. 개발 스냅샷(치트)과 정식 저장(SaveSystem)이 같이 쓴다.
 public sealed partial class BaseState
 {
     /// <summary>지금 기지 + <paramref name="profile"/>의 개인 창고·격납고를 담는다. <paramref name="parked"/> = 씬에 세워 둔 기체(아직 격납고에 안 적힌 것).</summary>
@@ -102,16 +102,19 @@ public sealed partial class BaseState
     }
 
     /// <summary>
-    /// 스냅샷으로 기지를 갈아 끼운다(+ <paramref name="profile"/>의 개인 창고·격납고). 시각은 (지금 − 저장 시각)만큼 민다.
+    /// 스냅샷으로 기지를 갈아 끼운다(+ <paramref name="profile"/>의 개인 창고·격납고).
+    /// <paramref name="shiftTime"/> = 개발 스냅샷 — 시각을 (지금 − 저장 시각)만큼 민다(저장한 순간 그대로). 정식 저장(<see cref="SaveSystem"/>)은 밀지 않는다 — 꺼진 동안이 흐른 것.
+    /// <paramref name="profile"/>이 null이면(켤 때 — 조종권이 아직 없다) 개인 것은 들고 있다가 <see cref="ApplyPendingPersonal"/>에서 넣는다.
     /// 이전 기지의 타이머는 거둔다. 씬은 부르는 쪽이 다시 연다(<see cref="SceneFlow.ReloadGarrison"/>).
     /// </summary>
-    public static void Restore(BaseSnapshot s, PlayerProfile profile)
+    public static void Restore(BaseSnapshot s, PlayerProfile profile, bool shiftTime = true)
     {
         if (s == null) return;
 
         s_current?.CancelAllTimers();
+        s_pendingPersonal = null;
 
-        long delta = WorldClock.NowMs - s.savedMs;
+        long delta = shiftTime ? WorldClock.NowMs - s.savedMs : 0L;
         long Shift(long t) => t > 0 ? t + delta : t;
 
         // 개체 — 새 번호로 다시 만든다.
@@ -235,14 +238,39 @@ public sealed partial class BaseState
         st.ResumeTimers();
         st.Research.NotifyLevels();
 
-        if (profile == null) return;
+        void Personal(PlayerProfile p)
+        {
+            p.Storage.Clear();
+            foreach (SlotSnapshot slot in s.personal) p.Storage.SetAt(slot.index, Remap(slot.stack));
 
-        profile.Storage.Clear();
-        foreach (SlotSnapshot slot in s.personal) profile.Storage.SetAt(slot.index, Remap(slot.stack));
+            p.Hangar.Clear();
+            foreach (MechaSnapshot m in s.hangar) p.Hangar.Add(MechaRecord.FromSnapshot(m, Remap));
+            p.Sortie = null;
+        }
 
-        profile.Hangar.Clear();
-        foreach (MechaSnapshot m in s.hangar) profile.Hangar.Add(MechaRecord.FromSnapshot(m, Remap));
-        profile.Sortie = null;
+        if (profile != null) Personal(profile);
+        else s_pendingPersonal = Personal;
+    }
+
+    // 켤 때 읽은 개인 것(창고·격납고) — 조종권이 생길 때 넣는다. 멀티에서는 플레이어 번호별로 나뉜다.
+    private static Action<PlayerProfile> s_pendingPersonal;
+
+    /// <summary>켤 때 읽어 둔 개인 창고·격납고를 넣는다. 로컬 조종권이 처음 생길 때(<see cref="PlayerPilot"/>) 한 번.</summary>
+    public static void ApplyPendingPersonal(PlayerProfile profile)
+    {
+        if (s_pendingPersonal == null || profile == null) return;
+
+        Action<PlayerProfile> apply = s_pendingPersonal;
+        s_pendingPersonal = null;
+        apply(profile);
+    }
+
+    /// <summary>새 게임 — 기지를 비운다(새 시드). 타이머를 거둔다. 개인 것·아이템 개체는 부르는 쪽(<see cref="SaveSystem.NewGame"/>).</summary>
+    public static void ResetForNewGame()
+    {
+        s_current?.CancelAllTimers();
+        s_current = null;
+        s_pendingPersonal = null;
     }
 
     /// <summary>걸어 둔 타이머(공사·수리·제작)를 전부 거둔다 — 갈아 끼우기 전에.</summary>

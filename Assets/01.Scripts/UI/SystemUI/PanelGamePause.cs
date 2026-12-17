@@ -52,12 +52,100 @@ public class PanelGamePause : UIPanelBase
 
     protected override void OnHide()
     {
+        _newGameArmedUntil = -1f;
+        RenderNewGame(false);
         IsOpen = false;
         GameTime.ReleasePause(this);
     }
 
     /// <summary>버튼: 계속하기.</summary>
     public void OnClickResume() => Hide();
+
+    #region 새 게임
+
+    [Tooltip("새 게임 버튼. 비우면 종료 버튼(OnClick = OnClickQuit)을 복제해 그 위에 만든다.")]
+    [SerializeField] private UnityEngine.UI.Button _buttonNewGame;
+
+    private const float NewGameConfirmSeconds = 3f;
+    private float _newGameArmedUntil = -1f;
+    private TMPro.TextMeshProUGUI _newGameLabel;
+
+    protected override void Awake()
+    {
+        base.Awake();
+        EnsureNewGameButton();
+    }
+
+    // 프리팹에 버튼이 없으면 종료 버튼을 복제한다 — 같은 모양·같은 목록. 레이아웃이 없으면 한 칸 위에 둔다.
+    private void EnsureNewGameButton()
+    {
+        if (_buttonNewGame == null)
+        {
+            UnityEngine.UI.Button quit = null;
+            foreach (UnityEngine.UI.Button b in GetComponentsInChildren<UnityEngine.UI.Button>(true))
+            {
+                for (int i = 0; i < b.onClick.GetPersistentEventCount(); i++)
+                    if (b.onClick.GetPersistentMethodName(i) == nameof(OnClickQuit)) { quit = b; break; }
+                if (quit != null) break;
+            }
+
+            if (quit == null) return;
+
+            _buttonNewGame = Instantiate(quit, quit.transform.parent);
+            _buttonNewGame.name = "ButtonNewGame";
+            _buttonNewGame.onClick = new UnityEngine.UI.Button.ButtonClickedEvent();
+            _buttonNewGame.transform.SetSiblingIndex(quit.transform.GetSiblingIndex());
+
+            // 복제한 글이 언어가 바뀔 때 "종료"로 되돌아가지 않게.
+            foreach (LocalizedText localized in _buttonNewGame.GetComponentsInChildren<LocalizedText>(true)) Destroy(localized);
+
+            if (quit.transform.parent.GetComponent<UnityEngine.UI.LayoutGroup>() == null)
+            {
+                RectTransform rt = (RectTransform)_buttonNewGame.transform;
+                rt.anchoredPosition += new Vector2(0f, rt.rect.height + 12f);
+            }
+        }
+
+        _buttonNewGame.onClick.AddListener(OnClickNewGame);
+        _newGameLabel = _buttonNewGame.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
+        RenderNewGame(false);
+    }
+
+    private void Update()
+    {
+        if (_newGameArmedUntil > 0f && Time.unscaledTime > _newGameArmedUntil)
+        {
+            _newGameArmedUntil = -1f;
+            RenderNewGame(false);
+        }
+    }
+
+    /// <summary>버튼: 새 게임 — 한 번 누르면 확인 문구로 바뀌고, <see cref="NewGameConfirmSeconds"/>초 안에 다시 누르면 실행(<see cref="SaveSystem.NewGame"/>).</summary>
+    public void OnClickNewGame()
+    {
+        if (_newGameArmedUntil < 0f)
+        {
+            _newGameArmedUntil = Time.unscaledTime + NewGameConfirmSeconds;
+            RenderNewGame(true);
+            return;
+        }
+
+        _newGameArmedUntil = -1f;
+        RenderNewGame(false);
+        Hide();
+        SaveSystem.NewGame();
+    }
+
+    private void RenderNewGame(bool armed)
+    {
+        if (_newGameLabel == null) return;
+
+        _newGameLabel.text = armed
+            ? Localization.Get("ui.pause.newGameConfirm", "다시 누르면 지금 기지를 지우고 새로 시작합니다")
+            : Localization.Get("ui.pause.newGame", "새 게임");
+    }
+
+    #endregion
 
     /// <summary>버튼: 게임 종료. 에디터에서는 플레이 모드를 끝낸다.</summary>
     public void OnClickQuit()

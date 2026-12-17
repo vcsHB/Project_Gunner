@@ -54,7 +54,20 @@ public static class Localization
         if (Language == language) return;
 
         Language = language;
+        PlayerPrefs.SetInt(LanguagePrefKey, (int)language);
         OnChangedEvent?.Invoke();
+    }
+
+    /// <summary>언어 설정은 저장 파일(<see cref="SaveSystem"/>)이 아니라 PlayerPrefs — 판과 별개라 새 게임이 지우지 않는다.</summary>
+    private const string LanguagePrefKey = "language";
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void LoadLanguage()
+    {
+        if (!PlayerPrefs.HasKey(LanguagePrefKey)) return;
+
+        int saved = PlayerPrefs.GetInt(LanguagePrefKey);
+        if (Enum.IsDefined(typeof(LanguageType), saved)) Language = (LanguageType)saved;
     }
 
     /// <summary>

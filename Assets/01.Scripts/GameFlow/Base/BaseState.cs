@@ -65,6 +65,7 @@ public sealed partial class BaseState
     private static void ResetOnPlay()
     {
         s_current = null;
+        s_pendingPersonal = null;
         OnBuildingChangedEvent = null;
         OnBuildingRemovedEvent = null;
         OnFabricationChangedEvent = null;

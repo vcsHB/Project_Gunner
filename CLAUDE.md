@@ -128,7 +128,7 @@ Assets/
 │   │   └── Unit/
 │   ├── Core/                Singleton, ObjectPool, Attributes, Random
 │   ├── Effect/  ItemDataSystem/  Map/  Sound/
-│   ├── GameFlow/            한 판(죽음·새 판), Base/(주둔지: 상태·건설·시설·Mining/·Logistics/), Resource/
+│   ├── GameFlow/            한 판(죽음·새 판), Base/(주둔지: 상태·건설·시설·Mining/·Logistics/), Resource/, Save/(정식 저장)
 │   └── UI/                  CanvasCore/, Common/(토스트·도감·비용 칸), GameUI/
 ├── 02.Sprites/  03.Prefabs/  04.Animations/  05.Materials/
 ├── 08.SO/                   Items/, Pool/

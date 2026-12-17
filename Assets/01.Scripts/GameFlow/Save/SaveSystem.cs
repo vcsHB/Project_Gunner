@@ -1,0 +1,322 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// <summary>저장 파일 하나 — 머리 + 내용(<see cref="BaseSnapshot"/>, 개발 스냅샷과 같은 모양).</summary>
+[Serializable]
+public sealed class SaveFile
+{
+    public int version;
+    public long savedMs;
+
+    /// <summary>[개발] F1로 감은 양(<see cref="WorldClock.SkippedMs"/>). 켤 때 되돌린다 — 감은 시각으로 적힌 끝 시각이 어긋나지 않게.</summary>
+    public long skippedMs;
+
+    /// <summary>출격 중에 적은 저장인가 — 이대로 켜지면 그 기체는 잃은 것(필드에서 끔).</summary>
+    public bool inSortie;
+    public string sortieName;
+
+    public BaseSnapshot data;
+}
+
+/// <summary>
+/// <b>정식 저장</b> — 슬롯 하나(<c>persistentDataPath/Save/save.json</c>), 켜면 자동으로 이어한다.
+/// 내용은 개발 스냅샷과 같다(<see cref="BaseState.Capture"/>) — 다른 점은 <b>시각을 밀지 않는다</b>: 꺼진 동안이 그대로 흐른 것.
+///
+/// | 언제 | 무엇 |
+/// |---|---|
+/// | 켤 때(첫 씬 전) | 읽어서 기지를 세운다. 개인 것은 조종권이 생길 때(<see cref="BaseState.ApplyPendingPersonal"/>). 시작 구성은 건너뛴다 |
+/// | 출격 직전 | 세워 둔 기체를 격납고에 적은 뒤, 출격 기체는 뺀 채 + <see cref="SaveFile.inSortie"/> → 필드에서 끄면 그 기체를 잃는다 |
+/// | 주둔지에 들어와 1초 뒤 · 그 뒤 1분마다 | 채굴기·벨트 정산 + 씬에 선 기체 |
+/// | 끌 때 | 주둔지면 저장. 필드면 쓰지 않는다(출격 직전 저장이 남아 있다) |
+///
+/// 쓰기 = 임시 파일 → 바꿔치기, 직전 것은 <c>save.prev.json</c>. 읽기 실패면 직전 것. 버전이 다르면 <c>save.v{n}.bak.json</c>으로 옮기고 새 게임.
+/// <b>주둔지에서 켠 실행만</b> 저장한다(<see cref="Enabled"/>) — 에디터에서 필드 씬으로 바로 시험한 상태가 저장을 덮지 않게.
+/// 언어 설정은 여기가 아니라 <see cref="Localization"/>(PlayerPrefs).
+/// </summary>
+public static class SaveSystem
+{
+    /// <summary>형식 버전. 담는 모양이 바뀌면 올린다 — 옛 저장은 백업으로 옮기고 새 게임(개발 중 결정, 2026-12-18).</summary>
+    public const int Version = 1;
+
+    public const float AutosaveSeconds = 60f;
+
+    /// <summary>이 실행에서 저장하는가 — 주둔지에서 켰을 때만.</summary>
+    public static bool Enabled { get; private set; }
+
+    /// <summary>이 실행이 저장을 읽어 이어 하는 중 — 시작 구성(<see cref="GarrisonBootstrap"/>)을 입히지 않는다. 새 게임이면 꺼진다.</summary>
+    public static bool Continued { get; private set; }
+
+    /// <summary>저장했다(화면 표시용).</summary>
+    public static event Action OnSavedEvent;
+
+    private static readonly List<(string text, bool warn)> s_notices = new();
+
+    public static string Folder => Path.Combine(Application.persistentDataPath, "Save");
+    public static string PathMain => Path.Combine(Folder, "save.json");
+    private static string PathPrev => Path.Combine(Folder, "save.prev.json");
+    private static string PathTemp => Path.Combine(Folder, "save.tmp");
+
+    public static bool Exists => File.Exists(PathMain);
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay()
+    {
+        Enabled = false;
+        Continued = false;
+        OnSavedEvent = null;
+        s_notices.Clear();
+    }
+
+    #region 켤 때
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void Boot()
+    {
+        Enabled = SceneManager.GetActiveScene().name == SceneFlow.GarrisonScene;
+        Application.quitting -= HandleQuitting;
+        Application.quitting += HandleQuitting;
+
+        if (!Enabled)
+        {
+            Debug.Log("[SaveSystem] 주둔지가 아닌 씬에서 시작 — 이 실행은 저장을 읽지도 쓰지도 않는다.");
+            return;
+        }
+
+        SaveFile file = ReadForBoot();
+        if (file == null || file.data == null) return;
+
+        WorldClock.RestoreSkip(file.skippedMs);
+        BaseState.Restore(file.data, null, shiftTime: false);
+        Continued = true;
+
+        long away = WorldClock.NowMs - file.savedMs;
+        if (away >= 60_000)
+            Notice(string.Format(Localization.Get("ui.save.away", "자리를 비운 동안 {0}이 지났습니다"), FormatAway(away)), false);
+
+        if (file.inSortie)
+        {
+            string name = string.IsNullOrEmpty(file.sortieName) ? Localization.Get("ui.tasks.mecha", "기체") : file.sortieName;
+            Notice(string.Format(Localization.Get("ui.save.sortieLost", "출격 중 종료 — {0} 손실"), name), true);
+        }
+
+        Debug.Log($"[SaveSystem] 이어 하기: {PathMain} (자리 비움 {away / 1000}초, 출격 중 {file.inSortie})");
+    }
+
+    // 본 파일 → 직전 파일. 버전이 다르면 백업으로 옮기고 null(새 게임).
+    private static SaveFile ReadForBoot()
+    {
+        if (!File.Exists(PathMain) && !File.Exists(PathPrev)) return null;
+
+        SaveFile file = TryRead(PathMain);
+        if (file == null && File.Exists(PathMain))
+        {
+            file = TryRead(PathPrev);
+            Notice(file != null
+                ? Localization.Get("ui.save.corruptPrev", "저장 파일이 깨져 직전 저장으로 이어 합니다")
+                : Localization.Get("ui.save.corruptNew", "저장을 읽지 못해 새로 시작합니다"), true);
+        }
+        else if (file == null)
+        {
+            file = TryRead(PathPrev);
+        }
+
+        if (file == null) return null;
+
+        if (file.version != Version)
+        {
+            string backup = Path.Combine(Folder, $"save.v{file.version}.bak.json");
+            try
+            {
+                if (File.Exists(PathMain)) File.Copy(PathMain, backup, true);
+                File.Delete(PathMain);
+                if (File.Exists(PathPrev)) File.Delete(PathPrev);
+            }
+            catch (Exception e) { Debug.LogException(e); }
+
+            Notice(Localization.Get("ui.save.version", "저장 형식이 바뀌어 새로 시작합니다"), true);
+            Debug.LogWarning($"[SaveSystem] 버전 {file.version} ≠ {Version} — {backup}로 옮기고 새 게임.");
+            return null;
+        }
+
+        return file;
+    }
+
+    private static SaveFile TryRead(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            SaveFile file = JsonUtility.FromJson<SaveFile>(File.ReadAllText(path));
+            return file != null && file.data != null ? file : null;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning($"[SaveSystem] 읽기 실패 {path}: {e.Message}");
+            return null;
+        }
+    }
+
+    private static void Notice(string text, bool warn) => s_notices.Add((text, warn));
+
+    /// <summary>켤 때 모아 둔 알림을 띄운다 — 주둔지가 뜬 뒤(토스트 뷰가 있을 때) <see cref="SaveDriver"/>가 부른다.</summary>
+    internal static void FlushNotices()
+    {
+        for (int i = 0; i < s_notices.Count; i++)
+        {
+            if (s_notices[i].warn) Toast.Warn(s_notices[i].text);
+            else Toast.Show(s_notices[i].text);
+        }
+
+        s_notices.Clear();
+    }
+
+    private static string FormatAway(long ms)
+    {
+        long minutes = ms / 60_000;
+        long hours = minutes / 60;
+        long days = hours / 24;
+
+        if (days > 0) return string.Format(Localization.Get("ui.save.awayDays", "{0}일 {1}시간"), days, hours % 24);
+        if (hours > 0) return string.Format(Localization.Get("ui.save.awayHours", "{0}시간 {1}분"), hours, minutes % 60);
+        return string.Format(Localization.Get("ui.save.awayMinutes", "{0}분"), minutes);
+    }
+
+    #endregion
+
+    #region 쓸 때
+
+    /// <summary>주둔지에서 지금 상태를 저장한다 — 채굴기·벨트를 정산하고 씬에 선 기체(탄 것 포함)를 격납고 기록으로 같이.</summary>
+    public static void SaveGarrison()
+    {
+        if (!Enabled || !SceneFlow.IsInGarrison || SceneFlow.IsLoading) return;
+
+        PlayerPilot pilot = PlayerPilot.Local;
+        if (pilot == null) return;
+
+        BaseState.Current.SettleAllMiners();
+        BaseState.Current.SettleBelts();
+
+        // 주둔지에 있는 동안 격납고 기록은 비어 있다(기체가 씬에 서 있다, GarrisonZone) — 씬에서 적는다.
+        List<MechaRecord> parked = new();
+        foreach (Player mecha in UnityEngine.Object.FindObjectsByType<Player>(FindObjectsSortMode.None))
+            if (mecha != null && !mecha.IsDead) parked.Add(MechaRecord.Capture(mecha));
+
+        Write(BaseState.Current.Capture(pilot.Profile, parked), inSortie: false, sortieName: null);
+    }
+
+    /// <summary>
+    /// 출격 직전 — <see cref="PlayerPilot.LeaveScene"/>가 세워 둔 기체를 격납고에 적고 출격 기체를 <see cref="PlayerProfile.Sortie"/>로 뺀 뒤.
+    /// 출격 기체는 담지 않는다 — 필드에서 끄고 켜면 그 기체는 없다(파괴 처리, 2026-12-18 결정).
+    /// </summary>
+    public static void SaveBeforeSortie()
+    {
+        if (!Enabled) return;
+
+        PlayerPilot pilot = PlayerPilot.Local;
+        if (pilot == null) return;
+
+        BaseState.Current.SettleAllMiners();
+        BaseState.Current.SettleBelts();
+
+        MechaRecord sortie = pilot.Profile.Sortie;
+        string name = null;
+        if (sortie != null)
+        {
+            ItemStack core = sortie.GetEquipped(EquipSlotType.Core);
+            if (!core.IsEmpty && ItemDatabaseSO.Instance != null && ItemDatabaseSO.Instance.TryGet(core.itemId, out ItemDataSO data)) name = data.DisplayName;
+        }
+
+        Write(BaseState.Current.Capture(pilot.Profile, null), inSortie: sortie != null, sortieName: name);
+    }
+
+    private static void Write(BaseSnapshot data, bool inSortie, string sortieName)
+    {
+        SaveFile file = new()
+        {
+            version = Version,
+            savedMs = data.savedMs,
+            skippedMs = WorldClock.SkippedMs,
+            inSortie = inSortie,
+            sortieName = sortieName,
+            data = data,
+        };
+
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(PathTemp, JsonUtility.ToJson(file));
+
+            // 바꿔치기 — 쓰다 꺼져도 본 파일이나 직전 파일 하나는 산다.
+            if (File.Exists(PathMain))
+            {
+                if (File.Exists(PathPrev)) File.Delete(PathPrev);
+                File.Move(PathMain, PathPrev);
+            }
+
+            File.Move(PathTemp, PathMain);
+        }
+        catch (Exception e)
+        {
+            Debug.LogException(e);
+            Toast.Warn(Localization.Get("ui.save.failed", "저장하지 못했습니다"));
+            return;
+        }
+
+        OnSavedEvent?.Invoke();
+    }
+
+    private static void HandleQuitting()
+    {
+        // 필드에서 끄면 쓰지 않는다 — 출격 직전 저장이 남아 있다.
+        if (Enabled && SceneFlow.IsInGarrison && !SceneFlow.IsLoading) SaveGarrison();
+    }
+
+    #endregion
+
+    #region 새 게임
+
+    /// <summary>
+    /// 새 게임 — 지금 저장을 직전 파일로 옮기고, 기지·개인 것·아이템 개체를 비운 뒤 주둔지를 다시 연다 → 시작 구성이 입혀진다.
+    /// 어느 씬에서든 부를 수 있다. 이 실행은 이제부터 저장한다.
+    /// </summary>
+    public static void NewGame()
+    {
+        if (SceneFlow.IsLoading) return;
+
+        try
+        {
+            if (File.Exists(PathMain))
+            {
+                if (File.Exists(PathPrev)) File.Delete(PathPrev);
+                File.Move(PathMain, PathPrev);
+            }
+        }
+        catch (Exception e) { Debug.LogException(e); }
+
+        SceneFlow.ReloadGarrison(() =>
+        {
+            BaseState.ResetForNewGame();
+
+            for (int i = 0; i < PlayerPilot.All.Count; i++)
+            {
+                PlayerProfile profile = PlayerPilot.All[i].Profile;
+                profile.Storage.Clear();
+                profile.Hangar.Clear();
+                profile.Sortie = null;
+                profile.LastResult = null;
+                profile.DepartureCargo.Clear();
+            }
+
+            ItemInstanceRegistry.Clear();
+            GarrisonBootstrap.AllowAgain();
+
+            Enabled = true;
+            Continued = false;
+        });
+    }
+
+    #endregion
+}

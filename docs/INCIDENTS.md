@@ -92,6 +92,10 @@ $src = [regex]::Replace($src, '<HintPath>(?![A-Za-z]:)([^<]+)</HintPath>', { par
 
 에디터 어셈블리는 따로 확인해야 합니다. 런타임 글롭에서 `**\Editor\**`를 제외하고, 에디터 검증에는 전부 포함시키세요.
 
+- 런타임 글롭에 `Assets\99.Settings\**\*.cs`도 넣는다(`Controls` 자동 생성 클래스) (2026-12-18)
+- 에디터 검증 csproj의 `Assembly-CSharp.csproj` ProjectReference를 런타임 검증 csproj로 바꿔야 새 런타임 파일이 보인다. `ProjectReference`·`HintPath`의 상대 경로는 절대로
+- 검증 csproj는 scratchpad에 둔다(프로젝트 폴더에 만들지 않는다)
+
 ---
 
 ## Unity 오브젝트에 `?.`를 쓰면 파괴된 객체를 통과시킨다
