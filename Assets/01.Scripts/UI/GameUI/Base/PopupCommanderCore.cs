@@ -13,6 +13,7 @@ using UnityEngine;
 /// | 코어 줄 | 레벨 · 건설 드론 수 · 기본 채굴(광석 n/상한) |
 /// | 업그레이드 | 다음 레벨 시간·드론 + 비용 칸 + 버튼(코어 레벨 = 드론 수) |
 /// | 아래 | 코어 출고함 받기 |
+/// | 머리줄 | "작업 현황" — <see cref="PanelBaseTasks"/> |
 ///
 /// 목록에서 고르면 카메라가 그 기체로 간다. 정보 창 자리(<see cref="UIWindowSlot.Info"/>)라 건물·기체 창과 함께 뜨지 않는다.
 /// 처음 코어를 누를 때 만들어진다(<see cref="GarrisonUILoader"/>) — 구독은 Awake에서.
@@ -36,6 +37,9 @@ public class PopupCommanderCore : UIPanelBase
     [SerializeField] private TextMeshProUGUI _textOutput;
     [SerializeField] private UnityEngine.UI.Button _buttonCollect;
 
+    [Tooltip("작업 현황 창(PanelBaseTasks) 열기. 머리줄 닫기 버튼 왼쪽.")]
+    [SerializeField] private UnityEngine.UI.Button _buttonTasks;
+
     private const float ListInterval = 0.5f;
 
     private readonly List<UIListRow> _rows = new();
@@ -54,6 +58,13 @@ public class PopupCommanderCore : UIPanelBase
 
         if (_buttonCollect != null) _buttonCollect.onClick.AddListener(Collect);
         if (_buttonUpgrade != null) _buttonUpgrade.onClick.AddListener(Upgrade);
+        if (_buttonTasks != null) _buttonTasks.onClick.AddListener(OpenTasks);
+    }
+
+    private static void OpenTasks()
+    {
+        PanelBaseTasks panel = GarrisonUILoader.Current != null ? GarrisonUILoader.Current.Get<PanelBaseTasks>() : null;
+        if (panel != null) panel.Show();
     }
 
     private void OnDestroy()

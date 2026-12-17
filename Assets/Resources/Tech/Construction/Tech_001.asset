@@ -17,7 +17,7 @@ MonoBehaviour:
   _description: "\uC81C\uC791\xB7\uAC00\uACF5\uC774 \uBE68\uB77C\uC9C4\uB2E4."
   _page: 0
   _tier: 0
-  _position: {x: 30, y: 0}
+  _position: {x: 0, y: 0}
   _prereqs: []
   _barrierCount: 0
   _levels:

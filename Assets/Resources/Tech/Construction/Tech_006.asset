@@ -17,7 +17,7 @@ MonoBehaviour:
   _description: "\uC81C\uC791\xB7\uAC00\uACF5\uC774 \uB354 \uBE68\uB77C\uC9C4\uB2E4."
   _page: 0
   _tier: 2
-  _position: {x: 30, y: 280}
+  _position: {x: 0, y: 280}
   _prereqs:
   - node: {fileID: 11400000, guid: 38bf16cd01ad89f4a92ccbaba57f3b1c, type: 2}
     level: 1

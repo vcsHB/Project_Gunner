@@ -86,6 +86,7 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 | 제작소에서 처음 E | 제작 창 — `PanelFabricator.Open(fabricator)` | 씬 동안 둔다 |
 | 작업장 처음 열기 | 작업장 창 — `PanelWorkshop.Open(workshop)` | 씬 동안 둔다 |
 | 연구소 처음 열기 | 연구 창 — `PanelResearch.Open(lab)`([research](research.md)) | 씬 동안 둔다 |
+| 코어 창 머리줄 "작업 현황" | `PanelBaseTasks`(Work 자리, 900×760) — 공사·제작/가공(반복 멈춤 포함)·개량·연구·수리·코어 기본 채굴·출고함을 묶음 제목 + `UIListRow`로. 0.5초마다 다시 모음. 보기 전용, 줄 누름 = 창 닫고 `SelectRecord` + `CenterBuildView`(연구 = 첫 연구소). 프리팹 = PanelResearch 복사 | 씬 동안 둔다 |
 | 지휘 모드에서 기체를 처음 누름 | 기체 창 `PopupMechaInfo` | 씬 동안 둔다 |
 | 지휘 모드에서 커맨더 코어를 처음 누름 | 코어 창 `PopupCommanderCore` | 씬 동안 둔다 |
 

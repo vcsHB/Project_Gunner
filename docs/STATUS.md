@@ -234,6 +234,7 @@ TextMeshPro와 UI 스프라이트 시트가 들어와 있습니다.
 | 벨트 1차 | 🟡 (2026-12-08) `Conveyor`·`ConveyorNetwork`(씬, 줄 찾기·그리기) + `BeltLine`(`BaseState.BeltLines`, 처리량·닿을 시각). 채굴기·제작소 → 커맨더 코어. 끌어 깔기·R 회전, 비워 둘 자리 위에도. 플레이 확인 ✅(코드로). **손으로 깔기·화면 확인 전** ([base](arch/production.md#벨트-1차--conveyor-2026-12-08)) |
 | 자동 채굴기 | 🟡 (2026-12-07) `AutoMiner` + `MinerState`(`BaseState.Miners`). 블록 옆에 짓고, 마지막 거둔 시각 방식(타이머 없음)으로 출고함에. 다 캐면 멈춤. 건물 창에 다음 하나까지 게이지 + "1/m" 표기. 업그레이드 경계·헐기 멈춤 처리. 플레이 확인 ✅(코드로). 주둔지 블록 양 ×8(2026-12-08 — 구리 40~70 등) ([base](arch/production.md#자동-채굴기--autominer-2026-12-07)) |
 | 연구 | 🟡 (2026-12-17) `TechNodeSO` 18개(건설·무기·증강, 배리어·다른 페이지 선행) · `ResearchState`(기지 공용, 시간 작업, 스냅샷) · `ResearchLab`(자리 = 레벨 합) · `PanelResearch` · 편집기 `Tools/Tech Tree`. 효과 = 제작법·건물 레벨·개량 상한·기체/무기 수치·제작 시간. 코드·플레이 확인 ✅. **손 확인 전**, 툴팁·미리보기에 연구 보너스 없음 ([research](arch/research.md)) |
+| 작업 현황 창 | 🟡 (2026-12-17) `PanelBaseTasks` — 코어 창 "작업 현황" 버튼. 주둔지 시간 작업 전부 한 목록, 줄 누름 = 그 건물 고르기·카메라. 보기 전용. 플레이 확인 ✅ ([ui](arch/ui.md)) |
 | 프로토타입 모듈 | 🟡 (2026-12-17) 기체 칸 `Prototype`, 4종(12000~), 출격마다 −1 → 0이면 사라짐. `MechaBonusController` ([mecha](arch/mecha.md#프로토타입-칸기체-밖-보너스-2026-12-17)) |
 | 작업장 | 🟡 (2026-12-17) `Workshop`·`WorkshopState`·`PanelWorkshop`. 모듈 즉시(개인 창고 ↔ 무기, 기체 팔도), 개량 = 시간 작업(개인 창고 무기만, 자리 = 레벨) → 출고함. 미리보기(마우스). 스냅샷에 모듈·개량. 코드 확인 ✅. **손 확인 전** ([production](arch/production.md#작업장--workshop-2026-12-17)) |
 | 치트 창 | ✅ (2026-11-30) `Tools > Cheats` — `[Cheat]` 정적 메서드 자동 수집. 시간·기지·아이템 ([base](arch/base.md#치트--tools--cheats)) |

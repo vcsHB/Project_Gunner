@@ -16,6 +16,7 @@ using UnityEngine;
 /// | 제작소 처음 열기(E·건물 창 버튼) | <see cref="PanelFabricator"/> | 씬 동안 둔다 |
 /// | 작업장 처음 열기 | <see cref="PanelWorkshop"/> | 씬 동안 둔다 |
 /// | 연구소 처음 열기 | <see cref="PanelResearch"/> | 씬 동안 둔다 |
+/// | 코어 창 "작업 현황" 처음 누름 | <see cref="PanelBaseTasks"/> | 씬 동안 둔다 |
 /// | 주둔지에 들어옴 | HUD — <see cref="HudBaseResources"/>·<see cref="HudMinimap"/>(창이 아님, <c>Resources/UI/Base/Hud*</c>) | 씬 동안 |
 /// | 미니맵 누름·M | <see cref="PanelBaseMap"/> | 씬 동안 둔다 |
 ///
