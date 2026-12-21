@@ -160,6 +160,7 @@ MonoBehaviour:
   _recipes:
   - {fileID: 11400000, guid: c9fdee237cba18d40b831819f4cd078b, type: 2}
   - {fileID: 11400000, guid: 81d05dd1cb556b54aae8a821919f28c6, type: 2}
+  - {fileID: 11400000, guid: 64546631c2b093942981a06fd1d4033b, type: 2}
   - {fileID: 11400000, guid: cd24cd8c132bc794ab2758363f56bc5f, type: 2}
   - {fileID: 11400000, guid: e6bbde237e3bb004b845a755416be65a, type: 2}
   - {fileID: 11400000, guid: 169306ca76f21b843a64aa578f3fd0da, type: 2}

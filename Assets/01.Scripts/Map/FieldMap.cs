@@ -14,6 +14,9 @@ public class FieldMap : MonoBehaviour
     [SerializeField] private ExtractionZone _extractionPrefab;
     [SerializeField] private RunController _run;
 
+    [Tooltip("설치 블록의 내구도.")]
+    [SerializeField, Min(1)] private int _blockHealth = 150;
+
     public static FieldMap Current { get; private set; }
 
     /// <summary>맵이 다시 깔렸다(새 판·맵 교체). 처음 것은 각자 Start에서 <see cref="Current"/>를 본다.</summary>
@@ -21,6 +24,7 @@ public class FieldMap : MonoBehaviour
 
     public MapDataSO Data => _map;
     public MapGrid Grid { get; private set; }
+    public MapBlocks Blocks { get; private set; }
     public MapTileSetSO TileSet => _view != null ? _view.TileSet : null;
 
     public Vector2 SpawnPosition => _map != null && _map.Spawns.Count > 0 && Grid != null
@@ -28,6 +32,7 @@ public class FieldMap : MonoBehaviour
         : (Vector2)transform.position;
 
     private Transform _zones;
+    private MapBlockView _blockView;
 
     private void Awake()
     {
@@ -54,6 +59,7 @@ public class FieldMap : MonoBehaviour
 
         Current = null;
         MapGrid.SetCurrent(null);
+        MapBlocks.SetCurrent(null);
     }
 
     private void HandleRunStarted()
@@ -89,6 +95,12 @@ public class FieldMap : MonoBehaviour
         Grid = new MapGrid(_map);
         MapGrid.SetCurrent(Grid);
         if (_view != null) _view.Bind(Grid);
+
+        Blocks = new MapBlocks(Grid, _blockHealth);
+        MapBlocks.SetCurrent(Blocks);
+        if (_blockView == null) _blockView = gameObject.AddComponent<MapBlockView>();
+        _blockView.Bind(Blocks);
+
         PlaceExtractions();
     }
 

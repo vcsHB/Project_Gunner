@@ -176,6 +176,11 @@ public class Projectile : PoolableMono
 
         if (blocked)
         {
+            // 직격 몫 — 폭발탄은 폭발이 깎는다.
+            bool explodes = _explosionCaster != null && (_data.explosionRadius > 0f || _explosionCaster.Radius > 0f);
+            if (!explodes && MapBlocks.Current != null)
+                MapBlocks.Current.Damage(wall.Cell, DirectDamage(), _data.owner);
+
             OnWallHitEvent?.Invoke(wall.Point, wall.Normal);
             Die();
             return;
@@ -183,6 +188,12 @@ public class Projectile : PoolableMono
 
         if (_travelled >= _data.range || _aliveTime >= _maxLifeTime)
             Die();
+    }
+
+    private float DirectDamage()
+    {
+        if (_caster != null && _caster.Power.HasValue) return _caster.Power.Value.damage;
+        return _data.owner != null && _data.owner.AgentStatus != null ? _data.owner.AgentStatus.Damage.TotalValue : 0f;
     }
 
     /// <summary>유도. 대상이 사라졌거나 노릴 수 없게 되면(무적·사망) 그 방향 그대로 간다.</summary>

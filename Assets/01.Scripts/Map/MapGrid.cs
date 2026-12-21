@@ -122,7 +122,10 @@ public sealed class MapGrid
     #region 선 — 탄·시야
 
     /// <summary>선분이 처음 만나는 벽. 시작점이 벽 안이면 시작점을 준다. 모서리로 맞닿은 두 벽 사이로 새지 않는다.</summary>
-    public bool Raycast(Vector2 from, Vector2 to, out Hit hit)
+    public bool Raycast(Vector2 from, Vector2 to, out Hit hit) => Raycast(from, to, false, out hit);
+
+    /// <param name="throughBlocks">설치 블록은 지나친다 — 적의 시야(블록 너머를 보고 쏜다 → 탄이 블록을 깎는다).</param>
+    public bool Raycast(Vector2 from, Vector2 to, bool throughBlocks, out Hit hit)
     {
         Vector2 a = from - Origin;
         Vector2 d = to - from;
@@ -130,7 +133,7 @@ public sealed class MapGrid
         int x = Mathf.FloorToInt(a.x);
         int y = Mathf.FloorToInt(a.y);
 
-        if (IsWall(x, y))
+        if (Blocks(x, y, throughBlocks))
         {
             Vector2 back = d.sqrMagnitude > 1e-8f ? -d.normalized : Vector2.up;
             hit = new Hit(from, back, new Vector2Int(x, y));
@@ -166,7 +169,7 @@ public sealed class MapGrid
                 normal = new Vector2(0f, -stepY);
             }
 
-            if (!IsWall(x, y)) continue;
+            if (!Blocks(x, y, throughBlocks)) continue;
 
             hit = new Hit(from + d * t, normal, new Vector2Int(x, y));
             return true;
@@ -175,6 +178,15 @@ public sealed class MapGrid
         hit = default;
         return false;
     }
+
+    private bool Blocks(int x, int y, bool throughBlocks)
+    {
+        TerrainType t = Get(x, y);
+        return t.IsWall() && !(throughBlocks && t == TerrainType.Block);
+    }
+
+    /// <summary>시야 — 설치 블록 너머는 보인다. 맵이 없으면 안 막힌다.</summary>
+    public static bool IsSightBlocked(Vector2 from, Vector2 to) => Current != null && Current.Raycast(from, to, true, out _);
 
     /// <summary>지금 맵에서 선이 벽에 막히나. 맵이 없으면 안 막힌다.</summary>
     public static bool IsBlocked(Vector2 from, Vector2 to) => Current != null && Current.Raycast(from, to, out _);

@@ -254,8 +254,8 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
 
     public Vector2 TargetPosition => _target != null ? _target.AimPosition : (Vector2)transform.position;
 
-    /// <summary>대상과의 사이에 벽이 없나. 맵이 없으면 늘 보인다.</summary>
-    public bool SeesTarget => _target != null && !MapGrid.IsBlocked(transform.position, _target.AimPosition);
+    /// <summary>대상과의 사이에 벽이 없나. 설치 블록 너머는 보인다(쏘아서 깬다). 맵이 없으면 늘 보인다.</summary>
+    public bool SeesTarget => _target != null && !MapGrid.IsSightBlocked(transform.position, _target.AimPosition);
 
     /// <summary>대상 쪽으로 갈 방향 — 곧장 갈 수 있으면 곧장, 벽·구렁이 막으면 길 지도(<see cref="FieldPaths"/>)를 따라.</summary>
     public Vector2 PathDirection

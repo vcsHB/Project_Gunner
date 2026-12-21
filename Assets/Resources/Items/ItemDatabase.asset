@@ -32,7 +32,7 @@ MonoBehaviour:
     label: "\uD0C4\uC57D"
     start: 3000
     end: 3999
-    nextId: 3007
+    nextId: 3008
   - typeName: 
     label: "\uC18C\uBAA8\uD488"
     start: 4000
@@ -42,7 +42,7 @@ MonoBehaviour:
     label: "\uB3C4\uAD6C"
     start: 5000
     end: 5999
-    nextId: 5001
+    nextId: 5002
   - typeName: PartDataSO
     label: "\uAE30\uCCB4 \uD30C\uCE20"
     start: 6000
@@ -91,7 +91,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: dc27be96508d0b14aad75ef8f7bb4a11, type: 2}
   - {fileID: 11400000, guid: 38cedbe8d527aa1479312cf63314a9dd, type: 2}
   - {fileID: 11400000, guid: d19ce19290ce3874494b9b3ff59c1c06, type: 2}
+  - {fileID: 11400000, guid: 4a800ec2946b4eb43a05f8a6cfeda0c2, type: 2}
   - {fileID: 11400000, guid: 466f47095e03e084ead4214e7964966b, type: 2}
+  - {fileID: 11400000, guid: c686eacb13d42ad45bef2c965ae4a49f, type: 2}
   - {fileID: 11400000, guid: 8c41d7b60e59f2a4b93c05d8e7146af2, type: 2}
   - {fileID: 11400000, guid: fc3c327f3a6bc564f93bae6004cb9804, type: 2}
   - {fileID: 11400000, guid: ca9b3a0fdaf54e14ea1b0a75f3adf7b5, type: 2}
@@ -136,4 +138,3 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ddb4ee56e4c851449be15062da9a8dc7, type: 2}
   - {fileID: 11400000, guid: 069f5d58b38193c44a30776d86844dd7, type: 2}
   - {fileID: 11400000, guid: 40de1213fa5456c48a1fb20c453e61bb, type: 2}
-  - {fileID: 11400000, guid: 4a800ec2946b4eb43a05f8a6cfeda0c2, type: 2}
