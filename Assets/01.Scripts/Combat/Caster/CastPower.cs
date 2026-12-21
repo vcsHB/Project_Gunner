@@ -12,9 +12,20 @@ public struct CastPower
     /// <summary>1을 넘으면 치명타 확정 + 초과분이 극대화 확률. DamageHandler 규칙과 같다.</summary>
     public float criticalRate;
 
+    /// <summary>실드·장갑을 깎는 방식. 비워 두면(<see cref="DamageProfile.valid"/> false) 옛 규칙.</summary>
+    public DamageProfile profile;
+
     public CastPower(float damage, float criticalRate)
     {
         this.damage = damage;
         this.criticalRate = criticalRate;
+        profile = default;
+    }
+
+    public CastPower(float damage, float criticalRate, DamageProfile profile)
+    {
+        this.damage = damage;
+        this.criticalRate = criticalRate;
+        this.profile = profile;
     }
 }

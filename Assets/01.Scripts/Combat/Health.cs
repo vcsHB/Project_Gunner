@@ -36,6 +36,12 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
     private AgentStatus _status;
     private ShieldStatus _shield;
     private MechaPartHealth _parts;
+    private EquipmentController _equipment;
+
+    [Header("장갑·실드 특성 (파츠 없는 유닛 / 메카의 빈 슬롯)")]
+    [SerializeField] private ArmorTraits _bodyArmor;
+    [SerializeField] private ShieldTraits _bodyShield;
+    private bool _overridePartArmor;
     private bool _initialized;
 
     private void Awake()
@@ -72,6 +78,7 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
         _status = _owner != null ? _owner.GetCompo<AgentStatus>() : null;
         _shield = _owner != null ? _owner.GetCompo<ShieldStatus>() : null;
         _parts = _owner != null ? _owner.GetCompo<MechaPartHealth>() : null;
+        _equipment = _owner != null ? _owner.GetCompo<EquipmentController>() : null;
 
         if (_status != null)
         {
@@ -82,26 +89,102 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
         ResetHealth();
     }
 
+    /// <summary>
+    /// 한 발의 피해. 순서(docs/arch/combat.md "피해 계산"):
+    /// <list type="number">
+    /// <item><b>실드 고르기</b> — 원형 실드가 남아 있으면 그것, 아니면 맞은 파츠의 자체 실드(<see cref="DamageData.partShield"/>)</item>
+    /// <item><b>나누기</b> — 실드가 있으면 실드 (1−p)·실드 배수 / 장갑 p. 화염은 발화 저항 실드에서 배수 1, 에너지는 반사 실드에서 p 0·배수 0.5·튕김</item>
+    /// <item><b>도탄</b> — 실드를 거치지 않은 장갑 직격이 <see cref="DamageRules.RicochetAngle"/> 이상이면 도탄 확률 × 장갑 보정으로 굴린다(시드). 튕기면 장갑 몫 0</item>
+    /// <item><b>장갑</b> — 장갑 배수(경/중) → 방어력·저항 → 맞은 파츠 HP, 없거나 부서졌으면 본체</item>
+    /// <item><b>작열</b> — 화염 탄이 장갑에 실제로 들어갔고 내화가 아니면</item>
+    /// </list>
+    /// 실드·장갑이 각각 받은 양과 튕김은 <see cref="OnDamagedEvent"/>의 데이터에 실려 연출이 읽는다.
+    /// </summary>
     public DamageResponse ApplyDamage(DamageData damageData)
     {
         if (IsDead || IsInvincible || damageData.damage <= 0f)
             return DamageResponse.Miss;
 
-        // 실드가 먼저 받는다. 남아 있었으면 그 타격은 거기서 끝난다 — 방어력도 타지 않는다.
-        // 피격 이벤트는 그대로 쏜다. 맞았다는 사실(흔들림·피격 표시)은 실드에 막혀도 같다.
-        if (_shield != null && _shield.TryAbsorb(damageData.damage))
+        DamageProfile profile = damageData.profile.Resolved;
+        float damage = damageData.damage;
+        float armorShare = damage;
+
+        // 1·2. 실드가 먼저 받는다 — 관통률만큼은 장갑으로 간다.
+        bool roundUp = _shield != null && _shield.HasShield;
+        PartShield partShield = !roundUp && damageData.partShield != null && damageData.partShield.IsUp ? damageData.partShield : null;
+
+        if (roundUp || partShield != null)
         {
-            damageData.blockedByShield = true;
+            ShieldTraits traits = roundUp ? RoundShieldTraits : partShield.Traits;
+            float penetration = Mathf.Clamp01(profile.shieldPenetration);
+            float shieldMultiplier = profile.shieldMultiplier;
+
+            if (profile.element == DamageElement.Fire && traits.fireResistant)
+                shieldMultiplier = Mathf.Min(shieldMultiplier, 1f);
+
+            if (profile.element == DamageElement.Energy && traits.reflective)
+            {
+                penetration = 0f;
+                shieldMultiplier = DamageRules.ReflectiveShieldMultiplier;
+                damageData.reflected = true;
+            }
+
+            float shieldShare = damage * (1f - penetration) * shieldMultiplier;
+            armorShare = damage * penetration;
+
+            if (roundUp) _shield.Absorb(shieldShare);
+            else partShield.Absorb(shieldShare);
+
+            damageData.shieldDamage = shieldShare;
+        }
+        else if (_shield != null)
+        {
+            _shield.Absorb(0f); // 실드가 0이어도 맞았으면 회복 대기는 처음부터
+        }
+
+        EquipSlotType part = damageData.hitPart;
+        ArmorTraits armor = ArmorAt(part);
+
+        // 3. 도탄 — 실드를 지나온 몫은 튕기지 않는다(장갑 직격만).
+        bool direct = damageData.shieldDamage <= 0f && !damageData.hitShield;
+        if (direct && armorShare > 0f && profile.ricochetChance > 0f && damageData.incidence >= DamageRules.RicochetAngle)
+        {
+            float chance = profile.ricochetChance * DamageRules.RicochetFactor(armor.armorClass);
+            if (GameRandom.Combat.Value < chance)
+            {
+                armorShare = 0f;
+                damageData.ricocheted = true;
+            }
+        }
+
+        // 4. 장갑
+        float finalDamage = 0f;
+        if (armorShare > 0f)
+        {
+            float defense = _status != null ? _status.Defense.TotalValue : 0f;
+            float resistance = _status != null ? _status.DamageResistance.TotalValue : 0f;
+            finalDamage = DamageHandler.CalculateFinalDamage(armorShare * profile.ArmorMultiplier(armor.armorClass), defense, resistance);
+        }
+
+        damageData.armorDamage = finalDamage;
+        damageData.blockedByShield = damageData.shieldDamage > 0f && finalDamage <= 0f;
+
+        if (finalDamage <= 0f)
+        {
             OnDamagedEvent?.Invoke(damageData);
             return DamageResponse.Hit();
         }
 
-        float defense = _status != null ? _status.Defense.TotalValue : 0f;
-        float resistance = _status != null ? _status.DamageResistance.TotalValue : 0f;
-        float finalDamage = DamageHandler.CalculateFinalDamage(damageData.damage, defense, resistance);
+        // 5. 작열
+        if (profile.ignites && !armor.fireproof && _owner != null)
+        {
+            AgentConditionEffector conditions = _owner.GetCompo<AgentConditionEffector>();
+            if (conditions != null)
+                conditions.AddCondition(ConditionType.Burn, DamageRules.BurnLevel, DamageRules.BurnDuration, damageData.origin);
+        }
 
         // 팔·추진체에 맞았으면 그 부위가 받는다. 부위가 없거나 이미 부서졌으면 본체(코어)로 온다.
-        if (_parts != null && _parts.TryAbsorb(damageData.hitPart, finalDamage))
+        if (_parts != null && _parts.TryAbsorb(part, finalDamage))
         {
             OnDamagedEvent?.Invoke(damageData);
             return DamageResponse.Hit();
@@ -114,6 +197,31 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
             Die();
 
         return DamageResponse.Hit();
+    }
+
+    /// <summary>
+    /// 그 부위의 장갑 특성. 메카면 그 슬롯에 낀 파츠의 데이터(<see cref="EquipableItemDataSO.Armor"/>),
+    /// 비었거나 메카가 아니면 몸(<see cref="SetDefense"/> — 유닛 데이터)의 값.
+    /// </summary>
+    public ArmorTraits ArmorAt(EquipSlotType part)
+    {
+        if (_overridePartArmor) return _bodyArmor;
+
+        EquipableItemDataSO item = _equipment != null ? _equipment.Get(part == EquipSlotType.None ? EquipSlotType.Core : part) : null;
+        return item != null ? item.Armor : _bodyArmor;
+    }
+
+    /// <summary>원형 실드의 특성 — 낀 코어(<see cref="CoreDataSO.ShieldTraits"/>), 없으면 몸의 값.</summary>
+    public ShieldTraits RoundShieldTraits
+        => _equipment != null && _equipment.Get(EquipSlotType.Core) is CoreDataSO core ? core.ShieldTraits : _bodyShield;
+
+    /// <summary>파츠 없는 유닛(드론·터렛)의 장갑·실드 특성. <see cref="Enemy"/>가 유닛 데이터에서 넣는다.</summary>
+    /// <param name="overrideParts">켜면 메카의 파츠 장갑도 이 값으로(방어 유형 적).</param>
+    public void SetDefense(ArmorTraits armor, ShieldTraits shield, bool overrideParts = false)
+    {
+        _bodyArmor = armor;
+        _bodyShield = shield;
+        _overridePartArmor = overrideParts;
     }
 
     /// <summary>

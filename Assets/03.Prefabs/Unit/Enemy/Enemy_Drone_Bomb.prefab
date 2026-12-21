@@ -354,6 +354,7 @@ GameObject:
   - component: {fileID: 6127719361815853067}
   - component: {fileID: 2181555829559125814}
   - component: {fileID: 8340914983931743983}
+  - component: {fileID: 7368349191465444856}
   m_Layer: 9
   m_Name: Enemy_Drone_Bomb
   m_TagString: Untagged
@@ -459,6 +460,10 @@ MonoBehaviour:
     _defaultValue: 20
   shieldRegenRate:
     _defaultValue: 10
+  hullTurnSpeed:
+    _defaultValue: 250
+  maxTwist:
+    _defaultValue: 60
 --- !u!114 &2626263005103687733
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -490,6 +495,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Health
   _currentHealth: 100
   _maxHealth: 100
+  _bodyArmor:
+    armorClass: 0
+    fireproof: 0
+  _bodyShield:
+    fireResistant: 0
+    reflective: 0
 --- !u!114 &9209050493005698125
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -657,6 +668,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UnitDetonator
   _explosion: {fileID: 3691883621281201008}
   _damage: 60
+  _damageProfile:
+    element: 1
+    shieldPenetration: 0.4
+    ricochetChance: 0
+    lightArmorMultiplier: 1
+    heavyArmorMultiplier: 0.9
+    shieldMultiplier: 1
+    ignites: 0
+    valid: 1
   _triggerRadius: 0.9
   _triggerFactions: 1
   _fuse: 0.6
@@ -679,6 +699,18 @@ MonoBehaviour:
   _startRate: 4
   _endRate: 16
   _fuseSound: {fileID: 0}
+--- !u!114 &7368349191465444856
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6118006364926195526}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09673dd379ac57c4f90375d5118e8637, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AgentConditionEffector
 --- !u!1 &7675488721212299023
 GameObject:
   m_ObjectHideFlags: 0

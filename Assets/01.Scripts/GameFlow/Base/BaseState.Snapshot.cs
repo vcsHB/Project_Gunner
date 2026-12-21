@@ -130,6 +130,8 @@ public sealed partial class BaseState
 
         ItemStack Remap(ItemStack stack)
         {
+            // 지워진 아이템(예: Heavy270 탄약, 2026-12-18)은 버린다 — 빈 데이터로 칸을 차지하면 UI가 null을 만난다.
+            if (!stack.IsEmpty && ItemDatabaseSO.Instance != null && !ItemDatabaseSO.Instance.TryGet(stack.itemId, out _)) return ItemStack.Empty;
             if (stack.instanceId != 0 && map.TryGetValue(stack.instanceId, out uint id)) stack.instanceId = id;
             return stack;
         }

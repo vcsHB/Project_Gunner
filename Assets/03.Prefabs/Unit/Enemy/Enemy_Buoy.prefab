@@ -414,6 +414,7 @@ GameObject:
   - component: {fileID: 76008969694244305}
   - component: {fileID: 105746764206601140}
   - component: {fileID: 4562066886986705833}
+  - component: {fileID: 990961059133242224}
   m_Layer: 9
   m_Name: Enemy_Buoy
   m_TagString: Untagged
@@ -519,6 +520,10 @@ MonoBehaviour:
     _defaultValue: 20
   shieldRegenRate:
     _defaultValue: 10
+  hullTurnSpeed:
+    _defaultValue: 250
+  maxTwist:
+    _defaultValue: 60
 --- !u!114 &2626263005103687733
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -550,6 +555,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Health
   _currentHealth: 100
   _maxHealth: 100
+  _bodyArmor:
+    armorClass: 0
+    fireproof: 0
+  _bodyShield:
+    fireResistant: 0
+    reflective: 0
 --- !u!114 &9209050493005698125
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -671,12 +682,33 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UnitDetonator
   _explosion: {fileID: 8114642336743471318}
   _damage: 80
+  _damageProfile:
+    element: 1
+    shieldPenetration: 0.4
+    ricochetChance: 0
+    lightArmorMultiplier: 1
+    heavyArmorMultiplier: 0.9
+    shieldMultiplier: 1
+    ignites: 0
+    valid: 1
   _triggerRadius: 0.75
   _triggerFactions: 3
   _fuse: 0
   _stopWhileFused: 0
   _detonateOnWreck: 1
   _chainDelay: 0.12
+--- !u!114 &990961059133242224
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6118006364926195526}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09673dd379ac57c4f90375d5118e8637, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AgentConditionEffector
 --- !u!1 &7675488721212299023
 GameObject:
   m_ObjectHideFlags: 0

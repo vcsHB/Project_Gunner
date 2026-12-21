@@ -45,6 +45,9 @@ public abstract class UnitWeaponSO : ScriptableObject
     [Tooltip("맞히는 편. 기본은 플레이어·중립 — 적끼리(떼로 다니는 드론) 서로 맞히지 않는다.")]
     [SerializeField] private FactionType _hitFactions = FactionType.Player | FactionType.Neutral;
 
+    [Tooltip("실드·장갑을 깎는 방식(실드 관통·도탄 포함). 총기는 소구경 일반, 포탄·미사일은 폭발.")]
+    [SerializeField] private DamageProfile _damageProfile = DamageProfile.Kinetic;
+
     [Header("반응")]
     [Tooltip("사정권에 들어오고 첫 공격을 시작하기까지(초). 들어오는 순간 맞으면 접근할 방법이 없다.")]
     [SerializeField, Min(0f)] private float _engageDelay = 0.4f;
@@ -62,6 +65,7 @@ public abstract class UnitWeaponSO : ScriptableObject
     public TargetType HitTargets => _hitTargets;
     public FactionType HitFactions => _hitFactions;
     public float EngageDelay => _engageDelay;
+    public DamageProfile DamageProfile => _damageProfile;
 
     /// <summary>이 무기의 공격 방식. 기체마다 하나씩 만든다 — 진행 상태를 SO에 두면 같은 무기를 든 터렛끼리 섞인다.</summary>
     public abstract UnitFirePattern CreatePattern();

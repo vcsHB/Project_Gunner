@@ -67,6 +67,41 @@ public static class ItemText
         return Localization.Get("ui.stat.agent." + type, fallback);
     }
 
+    public static string ElementName(DamageElement element)
+    {
+        switch (element)
+        {
+            case DamageElement.Explosive: return Localization.Get("ui.element.explosive", "폭발");
+            case DamageElement.Fire: return Localization.Get("ui.element.fire", "화염");
+            case DamageElement.Energy: return Localization.Get("ui.element.energy", "에너지");
+            default: return Localization.Get("ui.element.kinetic", "실탄");
+        }
+    }
+
+    /// <summary>"경장갑", "중장갑 · 내화".</summary>
+    public static string ArmorText(ArmorTraits armor)
+    {
+        string text = armor.armorClass == ArmorClass.Heavy
+            ? Localization.Get("ui.armor.heavy", "중장갑")
+            : Localization.Get("ui.armor.light", "경장갑");
+
+        return armor.fireproof ? text + " · " + Localization.Get("ui.armor.fireproof", "내화") : text;
+    }
+
+    /// <summary>"발화 저항 · 외부출력 반사". 없으면 빈 문자열.</summary>
+    public static string ShieldTraitsText(ShieldTraits traits)
+    {
+        string text = string.Empty;
+        if (traits.fireResistant) text = Localization.Get("ui.shield.fireResistant", "발화 저항");
+        if (traits.reflective)
+        {
+            string reflect = Localization.Get("ui.shield.reflective", "외부출력 반사");
+            text = text.Length > 0 ? text + " · " + reflect : reflect;
+        }
+
+        return text;
+    }
+
     public static string StatName(WeaponStatType type)
     {
         string fallback;
@@ -82,7 +117,7 @@ public static class ItemText
             case WeaponStatType.BurstCount: fallback = "점사 수"; break;
             case WeaponStatType.ProjectileCount: fallback = "발사체 수"; break;
             case WeaponStatType.ProjectileSpeed: fallback = "탄속"; break;
-            case WeaponStatType.Penetration: fallback = "관통"; break;
+            case WeaponStatType.Penetration: fallback = "관통 수"; break;
             case WeaponStatType.ChargeTime: fallback = "충전 시간"; break;
             case WeaponStatType.ExplosionRadius: fallback = "폭발 반경"; break;
             case WeaponStatType.Knockback: fallback = "넉백"; break;
@@ -92,6 +127,8 @@ public static class ItemText
             case WeaponStatType.HeatCapacity: fallback = "열 용량"; break;
             case WeaponStatType.HeatCooling: fallback = "냉각"; break;
             case WeaponStatType.OverheatLockTime: fallback = "과열 잠김"; break;
+            case WeaponStatType.ShieldPenetration: fallback = "실드 관통"; break;
+            case WeaponStatType.RicochetChance: fallback = "도탄"; break;
             default: fallback = type.ToString(); break;
         }
 
@@ -108,7 +145,7 @@ public static class ItemText
             case AmmoCaliberType.Heavy: fallback = "중소총탄"; break;
             case AmmoCaliberType.Buckshot: fallback = "산탄"; break;
             case AmmoCaliberType.Grenade: fallback = "유탄"; break;
-            case AmmoCaliberType.Rocket: fallback = "로켓"; break;
+            case AmmoCaliberType.Rocket: fallback = "미사일"; break;
             case AmmoCaliberType.EnergyCell: fallback = "에너지 셀"; break;
             default: fallback = caliber.ToString(); break;
         }

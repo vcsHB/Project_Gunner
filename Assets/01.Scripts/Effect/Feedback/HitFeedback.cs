@@ -10,6 +10,9 @@ using UnityEngine;
 /// 판정은 몸체 콜라이더 그대로다 — 위치만 외곽으로 옮긴다.</item>
 /// </list>
 ///
+/// 관통(2026-12-18) — 한 발에 실드·장갑이 같이 깎이면 둘 다 낸다. 장갑 몫은 <see cref="DamageData.armorPoint"/>(실드 안쪽 파츠)에서.
+/// 튕김(도탄·반사)은 반사 방향 불꽃만.
+///
 /// 맞은 지점이 없는 피해(지속 피해 등)는 연출하지 않는다. 틱마다 불꽃이 튀면 안 된다.
 /// </summary>
 public class HitFeedback : MonoBehaviour
@@ -63,28 +66,44 @@ public class HitFeedback : MonoBehaviour
 
         Vector2 incoming = data.direction.sqrMagnitude > Mathf.Epsilon ? data.direction.normalized : Vector2.down;
 
-        if (data.blockedByShield)
+        // 실드와 장갑이 한 발에 같이 깎일 수 있다(관통) — 받은 쪽마다 낸다.
+        if (data.shieldDamage > 0f || data.blockedByShield)
+            PlayShield(data, incoming);
+
+        if (data.ricocheted || data.reflected)
         {
-            // 외곽 반지름을 모르면(실드 그림이 없는 유닛) 맞은 지점에서 그대로 터뜨린다.
-            Vector2 point = data.hitPoint;
-            Vector2 outward = -incoming;
-
-            if (_shieldRadius > 0f)
-            {
-                Vector2 center = _shieldCenter.position;
-                point = ShieldEntryPoint(center, _shieldRadius, data.hitPoint, incoming);
-
-                Vector2 normal = point - center;
-                if (normal.sqrMagnitude > Mathf.Epsilon) outward = normal;
-            }
-
-            EffectPlayer.Play(_shieldHitEffect, point, outward);
-            SoundManager.Play(_shieldHitSound, point);
+            // 튕김 — 반사 방향으로 불꽃. 반사 실드는 실드 쪽에서 이미 났으니 방향만 다르게 한 번 더.
+            Vector2 normal = data.ricocheted && data.surfaceNormal.sqrMagnitude > Mathf.Epsilon ? data.surfaceNormal : -incoming;
+            Vector2 bounce = Vector2.Reflect(incoming, normal.normalized);
+            EffectPlayer.Play(_hitEffect, data.hitPoint, bounce);
             return;
         }
 
-        EffectPlayer.Play(_hitEffect, data.hitPoint, -incoming);
-        SoundManager.Play(_hitSound, data.hitPoint);
+        if (data.armorDamage > 0f || (data.shieldDamage <= 0f && !data.blockedByShield))
+        {
+            Vector2 point = data.hasArmorPoint ? data.armorPoint : data.hitPoint;
+            EffectPlayer.Play(_hitEffect, point, -incoming);
+            SoundManager.Play(_hitSound, point);
+        }
+    }
+
+    private void PlayShield(DamageData data, Vector2 incoming)
+    {
+        // 외곽 반지름을 모르면(실드 그림이 없는 유닛·파츠 자체 실드) 맞은 지점에서 그대로 터뜨린다.
+        Vector2 point = data.hitPoint;
+        Vector2 outward = -incoming;
+
+        if (_shieldRadius > 0f && data.partShield == null)
+        {
+            Vector2 center = _shieldCenter.position;
+            point = ShieldEntryPoint(center, _shieldRadius, data.hitPoint, incoming);
+
+            Vector2 normal = point - center;
+            if (normal.sqrMagnitude > Mathf.Epsilon) outward = normal;
+        }
+
+        EffectPlayer.Play(_shieldHitEffect, point, outward);
+        SoundManager.Play(_shieldHitSound, point);
     }
 
     /// <summary>

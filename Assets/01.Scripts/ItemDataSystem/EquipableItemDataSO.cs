@@ -15,10 +15,16 @@ public abstract class EquipableItemDataSO : ItemDataSO
              "코어는 이 값을 쓰지 않는다 — 코어 체력은 AgentStatus.Health(Deltas)다.")]
     [SerializeField, Min(0f)] private float _partHealth;
 
+    [Tooltip("부위로 붙었을 때의 장갑 특성(경·중장갑, 내화). 코어면 본체 장갑. 모듈로 바꾸는 길은 모딩 일반화 때.")]
+    [SerializeField] private ArmorTraits _armor;
+
     public IReadOnlyList<EquipSlotType> AllowedSlots => _allowedSlots;
 
     /// <summary>부위 체력의 최대치. 남은 양은 파츠 아이템의 내구도(<see cref="ItemInstance.Durability"/>, 만분율)다 — 부위 체력이 곧 내구도.</summary>
     public float PartHealth => _partHealth;
+
+    /// <summary>이 파츠에 맞은 장갑 몫을 어떻게 받나(<see cref="Health.ApplyDamage"/>).</summary>
+    public ArmorTraits Armor => _armor;
 
     /// <summary>
     /// 장비는 전부 개체다 — 손상(<see cref="ItemInstance.Durability"/> = 부위 체력)이 파츠마다 다르고, 판 밖으로 그대로 들고 나간다.

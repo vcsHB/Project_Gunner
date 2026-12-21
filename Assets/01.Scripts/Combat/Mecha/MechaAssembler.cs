@@ -71,7 +71,8 @@ public class MechaAssembler : MonoBehaviour, IAgentComponent
         _spawned.Clear();
     }
 
-    private MechaPartView Get(EquipSlotType slot)
+    /// <summary>그 슬롯에 세워 둔 파츠. 비었으면 null.</summary>
+    public MechaPartView Get(EquipSlotType slot)
         => _spawned.TryGetValue(slot, out MechaPartView view) ? view : null;
 
     /// <summary>

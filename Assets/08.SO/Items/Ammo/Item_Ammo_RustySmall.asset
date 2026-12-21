@@ -18,11 +18,12 @@ MonoBehaviour:
   <IconSprite>k__BackingField: {fileID: 5392016908914726326, guid: 6946aaf7276f232438e5cd3f666874ea, type: 3}
   _worldSprite: {fileID: 5392016908914726326, guid: 6946aaf7276f232438e5cd3f666874ea, type: 3}
   _maxStackCount: 240
-  _maxDurability: 0
   _editorName: Rusty_Small
   _displayName: Rusty_Small
   _description: 
   _localizationKey: Item_Ammo_RustySmall
+  _composition: []
+  _disassemblable: 0
   _caliber: 1
   _costPerShot: 1
   _deltas:
@@ -35,4 +36,16 @@ MonoBehaviour:
   - type: 12
     mode: 0
     value: -0.4
+  - type: 24
+    mode: 0
+    value: 0.1
+  _damageProfile:
+    element: 0
+    shieldPenetration: 0.1
+    ricochetChance: 0.35
+    lightArmorMultiplier: 0.9
+    heavyArmorMultiplier: 0.6
+    shieldMultiplier: 1
+    ignites: 0
+    valid: 1
   _projectilePool: 1

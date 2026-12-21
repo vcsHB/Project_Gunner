@@ -352,3 +352,10 @@ assets.Sort((a, b) => {
 ## 공사를 끝낼 때 지운 값을 읽고 있었다 — 지은 건물 내구도 0/0
 
 `BaseState.Complete`가 `ClearJob`(→ `jobMaxHealth = 0`)을 부른 **뒤에** `jobMaxHealth`로 최대 내구도를 채워서, 짓기·업그레이드를 끝낸 건물이 늘 0/0이었다(창에 "건설 중"으로 보임). 지우기 전에 지역 변수로 받아 두게 고쳤다(2026-12-08). 공사 값을 쓰는 처리는 `ClearJob` 앞에서 읽는다.
+
+## 탄 한 발이 두 번 맞았다 — 투사체와 폭발 캐스터가 이펙터를 나눠 씀 (2026-12-18)
+
+- 증상: `Bullet_0` 한 발에 `OnDamagedEvent` 2회. 단계 4.5 값 확인 중 발견(그 전부터 그랬음)
+- 원인: 같은 "Caster" 오브젝트에 `ProjectileCaster` + `CircleCaster`(r 0.2, `_explosionCaster`). 이펙터(`DamageCastEffector`)는 오브젝트의 것을 둘 다 집어서 명중 때 투사체 판정 + "폭발" 판정이 같은 대상을 또 침
+- 처리: Bullet_0에서 `_explosionCaster` 비우고 CircleCaster 제거. **실탄 체감 피해 절반**이 됨(수치는 그대로)
+- 교훈: 폭발이 필요한 탄은 폭발 캐스터를 **다른 오브젝트**에 두고 자기 이펙터를. 새 탄 프리팹이면 한 발 = 이벤트 1회인지 값으로 셀 것

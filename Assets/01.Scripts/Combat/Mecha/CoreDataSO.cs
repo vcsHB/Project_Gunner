@@ -17,6 +17,12 @@ public class CoreDataSO : PartDataSO
     [Tooltip("조준점을 기체에서 얼마나 멀리 둘 수 있는가. 탄이 날아가는 거리(Range)와는 별개다.")]
     [SerializeField, Min(1f)] private float _aimRange = 15f;
 
+    [Header("Shield")]
+    [Tooltip("원형 실드 특성. 실드 양은 Deltas(MaxShield)로.")]
+    [SerializeField] private ShieldTraits _shieldTraits;
+
+    public ShieldTraits ShieldTraits => _shieldTraits;
+
     public PlayerAimPointStateType AimPoint => _aimPoint;
     public float AimRange => _aimRange;
 }

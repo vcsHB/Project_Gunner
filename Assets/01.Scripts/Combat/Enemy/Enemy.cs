@@ -71,6 +71,11 @@ public class Enemy : Agent
         // 가득 찬 상태로 시작한다.
         ApplyLoadout();
 
+        if (AgentHealth != null)
+            AgentHealth.SetDefense(_data.Armor, _data.ShieldTraits, _data.OverridePartArmor);
+
+        ApplyPartShields();
+
         // 최대 체력이 바뀌었으니 현재 체력을 다시 채운다.
         // Health는 비율을 유지하며 따라오지만, 스폰 시점에는 가득 찬 상태여야 한다.
         if (AgentHealth != null)
@@ -102,6 +107,30 @@ public class Enemy : Agent
         parts.ApplyEntries(s_loadoutBuffer, table.CargoItems, table);
 
         s_loadoutBuffer.Clear();
+    }
+
+    /// <summary>유닛 데이터의 파츠 자체 실드를 그 슬롯의 파츠에 붙인다. 조립(<see cref="ApplyLoadout"/>)이 끝난 뒤.</summary>
+    private void ApplyPartShields()
+    {
+        IReadOnlyList<PartShield.Spec> specs = _data.PartShields;
+        if (specs.Count == 0) return;
+
+        MechaAssembler assembler = GetCompo<MechaAssembler>();
+        if (assembler == null) return;
+
+        for (int i = 0; i < specs.Count; i++)
+        {
+            // 코어·추진체는 조립기가 세운 파츠, 팔은 손(HandController)이 소켓 아래에 단다 — 팔은 소켓에 붙인다(무기를 갈아도 남는다).
+            MechaPartView view = assembler.Get(specs[i].slot);
+            Transform host = view != null && specs[i].slot == EquipSlotType.Core ? view.transform
+                : assembler.GetMountPoint(specs[i].slot);
+            if (host == null && view != null) host = view.transform;
+            if (host == null) continue; // 그 슬롯 자리가 없다 — 실드도 없다
+
+            PartShield shield = host.GetComponent<PartShield>();
+            if (shield == null) shield = host.gameObject.AddComponent<PartShield>();
+            shield.Configure(specs[i]);
+        }
     }
 
     // 죽는 순간이 아니라 부서지는 순간에 치운다 — 나는 적은 추락하는 동안 몸이 남아 있어야 한다.

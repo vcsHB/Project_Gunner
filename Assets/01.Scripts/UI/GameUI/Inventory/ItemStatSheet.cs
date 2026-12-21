@@ -102,6 +102,8 @@ public static class ItemStatSheet
         AddWeapon(status, WeaponStatType.Spread, ItemStatFormat.Degrees, false, lines);
         AddWeapon(status, WeaponStatType.Penetration, ItemStatFormat.Number, true, lines);
         AddWeapon(status, WeaponStatType.ExplosionRadius, ItemStatFormat.Number, true, lines);
+        AddWeapon(status, WeaponStatType.ShieldPenetration, ItemStatFormat.Percent, true, lines, always: true);
+        AddWeapon(status, WeaponStatType.RicochetChance, ItemStatFormat.Percent, false, lines);
 
         // 열을 쓰는 무기만 과열 줄을 보인다. 용량·냉각은 열이 없으면 의미가 없다.
         if (status.Value(WeaponStatType.HeatPerShot) > Epsilon)
@@ -110,6 +112,9 @@ public static class ItemStatSheet
             AddWeapon(status, WeaponStatType.HeatCapacity, ItemStatFormat.Number, true, lines);
             AddWeapon(status, WeaponStatType.HeatCooling, ItemStatFormat.Number, true, lines);
         }
+
+        if (!data.UsesAmmo)
+            AddDamageProfile(data.DamageProfile, lines);
 
         AddPartHealth(data, lines);
 
@@ -140,7 +145,12 @@ public static class ItemStatSheet
         }
 
         if (part is CoreDataSO core)
+        {
             Add("core.aimRange", ItemText.StatName(WeaponStatType.AimRange), core.AimRange, ItemStatFormat.Number, true, lines);
+
+            string shield = ItemText.ShieldTraitsText(core.ShieldTraits);
+            if (shield.Length > 0) AddText("core.shieldTraits", ItemText.Label("shieldTraits", "실드 특성"), shield, lines);
+        }
 
         if (part is BoosterDataSO booster)
         {
@@ -163,6 +173,23 @@ public static class ItemStatSheet
         AddText("caliber", ItemText.Label("caliber", "구경"), ItemText.CaliberName(ammo.Caliber), lines);
         Add("ammo.cost", ItemText.Label("costPerShot", "발당 소모"), ammo.CostPerShot, ItemStatFormat.Number, false, lines);
         AddWeaponDeltas(ammo.Deltas, lines);
+        AddDamageProfile(ammo.DamageProfile, lines);
+    }
+
+    /// <summary>속성 · 실드 배수 · 장갑 배수(경/중) · 작열. 실드 관통·도탄은 무기 스탯 줄이 낸다.</summary>
+    private static void AddDamageProfile(DamageProfile profile, List<ItemStatLine> lines)
+    {
+        profile = profile.Resolved;
+        AddText("damage.element", ItemText.Label("element", "속성"), ItemText.ElementName(profile.element), lines);
+
+        if (Mathf.Abs(profile.shieldMultiplier - 1f) > Epsilon)
+            Add("damage.shieldMul", ItemText.Label("shieldMultiplier", "실드 피해"), profile.shieldMultiplier, ItemStatFormat.Multiplier, true, lines);
+
+        AddText("damage.armorMul", ItemText.Label("armorMultiplier", "장갑 피해 (경/중)"),
+            $"×{profile.lightArmorMultiplier:0.##} / ×{profile.heavyArmorMultiplier:0.##}", lines);
+
+        if (profile.ignites)
+            AddText("damage.ignites", ItemText.Label("ignites", "작열"), ItemText.Label("ignitesYes", "장갑에 맞으면"), lines);
     }
 
     private static void CollectRepairKit(RepairKitDataSO kit, List<ItemStatLine> lines)
@@ -178,7 +205,9 @@ public static class ItemStatSheet
             WeaponStatDelta delta = deltas[i];
             if (!delta.IsValid || Mathf.Abs(delta.value) < Epsilon) continue;
 
-            bool percent = delta.mode == ModifierMode.Percent;
+            // 실드 관통·도탄은 0~1 비율이라 더하기(Flat)도 %로 읽힌다.
+            bool percent = delta.mode == ModifierMode.Percent
+                           || delta.type == WeaponStatType.ShieldPenetration || delta.type == WeaponStatType.RicochetChance;
 
             Merge(lines, new ItemStatLine
             {
@@ -195,6 +224,9 @@ public static class ItemStatSheet
     {
         if (data.PartHealth > Epsilon)
             Add("part.health", ItemText.Label("partHealth", "부위 체력"), data.PartHealth, ItemStatFormat.Number, true, lines);
+
+        if (data.HasDurability)
+            AddText("part.armor", ItemText.Label("armor", "장갑"), ItemText.ArmorText(data.Armor), lines);
     }
 
     private static void AddWeapon(WeaponStatus status, WeaponStatType type, ItemStatFormat format, bool higherIsBetter,
@@ -256,6 +288,7 @@ public static class ItemStatSheet
             case WeaponStatType.BurstInterval:
             case WeaponStatType.HeatPerShot:
             case WeaponStatType.OverheatLockTime:
+            case WeaponStatType.RicochetChance:
                 return false;
             default:
                 return true;

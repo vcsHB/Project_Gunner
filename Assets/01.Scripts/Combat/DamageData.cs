@@ -21,8 +21,43 @@ public struct DamageData
     /// </summary>
     public EquipSlotType hitPart;
 
-    /// <summary>실드가 이 타격을 받아냈다. <see cref="Health"/>가 피격 이벤트 직전에 채운다. 피격 연출이 재질을 고르는 데 쓴다.</summary>
+    /// <summary>실드·장갑을 어떻게 깎나. 기본 struct(<see cref="DamageProfile.valid"/> false)면 옛 규칙.</summary>
+    public DamageProfile profile;
+
+    // ── 판정이 채운다(DamageCastEffector) ──
+
+    /// <summary>원형 실드 원에 맞았다. 장갑 몫은 <see cref="hitPart"/>(탄 선상 첫 파츠)가 받는다.</summary>
+    public bool hitShield;
+
+    /// <summary>맞은 파츠에 자체 실드가 있으면 그것. 원형 실드가 없을 때만 쓴다.</summary>
+    public PartShield partShield;
+
+    /// <summary>장갑 직격의 입사각(표면 법선 ↔ 탄이 온 쪽, 도). 음수면 모름 — 도탄을 굴리지 않는다.</summary>
+    public float incidence;
+
+    /// <summary>장갑 직격 자리의 표면 법선(바깥쪽). 튕김 연출의 반사 방향을 낸다. <see cref="incidence"/>가 음수면 의미 없다.</summary>
+    public Vector2 surfaceNormal;
+
+    /// <summary>장갑 몫이 들어간 자리. 원형 실드를 지나 안쪽 파츠에 맞았으면 그 파츠 위. 없으면 <see cref="hitPoint"/>.</summary>
+    public Vector2 armorPoint;
+    public bool hasArmorPoint;
+
+    // ── Health가 피격 이벤트 직전에 채운다. 연출이 읽는다 ──
+
+    /// <summary>실드(원형·파츠)가 받은 양.</summary>
+    public float shieldDamage;
+
+    /// <summary>장갑(파츠 HP·본체)이 받은 양 — 방어력 계산 뒤.</summary>
+    public float armorDamage;
+
+    /// <summary>실드만 받았다(장갑 몫 0). 피격 연출이 재질을 고르는 데 쓴다.</summary>
     public bool blockedByShield;
+
+    /// <summary>장갑에서 튕겼다 — 장갑 몫 0, 연출만.</summary>
+    public bool ricocheted;
+
+    /// <summary>반사 실드가 에너지 탄을 튕겼다 — 연출만.</summary>
+    public bool reflected;
 
     /// <summary>
     /// 계산이 끝난 데미지에 발사자/방향 정보를 붙인다.

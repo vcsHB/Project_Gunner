@@ -26,6 +26,9 @@ public class UnitDetonator : MonoBehaviour, IAgentComponent
     [SerializeField] private CircleCaster _explosion;
     [SerializeField, Min(0f)] private float _damage = 40f;
 
+    [Tooltip("실드·장갑을 깎는 방식. 기본은 폭발(유탄).")]
+    [SerializeField] private DamageProfile _damageProfile = DamageProfile.Explosive;
+
     [Header("불붙는 조건")]
     [Tooltip("이 안에 대상이 들어오면 불이 붙는다(유닛). 0이면 닿아서는 안 터진다(맞아서만).")]
     [SerializeField, Min(0f)] private float _triggerRadius = 0.8f;
@@ -153,7 +156,7 @@ public class UnitDetonator : MonoBehaviour, IAgentComponent
         _detonated = true;
 
         // 몸이 곧 사라진다. 위력을 값으로 실어 보내고, 주인을 떼어 자기 몸이 빠지는 규칙이 엉뚱하게 걸리지 않게 한다.
-        _explosion.Power = new CastPower(_damage, 0f);
+        _explosion.Power = new CastPower(_damage, 0f, _damageProfile);
         _explosion.Owner = null;
         _explosion.transform.position = transform.position;
 

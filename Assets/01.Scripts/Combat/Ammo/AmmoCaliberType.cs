@@ -11,11 +11,14 @@ public enum AmmoCaliberType
 {
     None = 0,
 
-    Small,          // 권총탄 - 가장 흔하고 약하다
-    Middle,    // 소총탄(경) - 준수한 수준의 피해량과 장갑 관통력
-    Heavy,          // 소총탄(중) - 높은 장갑 관통력
-    Buckshot,      // 산탄 - 한 발이 여러 투사체로 갈라진다
-    Grenade,      // 유탄 - 폭발 반경을 기본으로 갖는다
-    Rocket,         // 로켓 - 느리고 크게 터진다
-    EnergyCell,     // 에너지 셀 - 탄속이 빠르고 관통한다
+    Small,          // 소구경 — 실탄 무기 전부(Scatter·Hunter·Burster). 탄종(일반·고관통·소이)은 AmmoDataSO
+
+    // 폐기(2026-12-18, 소구경으로 합침). 에셋이 숫자로 저장하므로 자리만 남긴다 — 재사용 금지.
+    Middle,
+    Heavy,
+    Buckshot,
+
+    Grenade,        // 유탄 — 적 터렛만(플레이어 무기는 단계 5 이후)
+    Rocket,         // 미사일 — 적 터렛만
+    EnergyCell,     // 에너지셀 — IronSpear. 특수 부품으로 만든다
 }

@@ -560,6 +560,7 @@ GameObject:
   - component: {fileID: 2775786804392912172}
   - component: {fileID: 4014379228078876398}
   - component: {fileID: 3824655704494910910}
+  - component: {fileID: 302897526877368083}
   m_Layer: 9
   m_Name: Enemy_Turret_Sniper_Test
   m_TagString: Untagged
@@ -664,6 +665,10 @@ MonoBehaviour:
     _defaultValue: 20
   shieldRegenRate:
     _defaultValue: 10
+  hullTurnSpeed:
+    _defaultValue: 250
+  maxTwist:
+    _defaultValue: 60
 --- !u!114 &2626263005103687733
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -695,6 +700,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Health
   _currentHealth: 100
   _maxHealth: 100
+  _bodyArmor:
+    armorClass: 0
+    fireproof: 0
+  _bodyShield:
+    fireResistant: 0
+    reflective: 0
 --- !u!114 &9209050493005698125
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -829,6 +840,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WreckLoot
   _scrap: {fileID: 11400000, guid: d4f7ba2197332384ab8fcc99519bff48, type: 2}
   _scrapCount: {x: 0, y: 2}
+--- !u!114 &302897526877368083
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6118006364926195526}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09673dd379ac57c4f90375d5118e8637, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AgentConditionEffector
 --- !u!1 &7675488721212299023
 GameObject:
   m_ObjectHideFlags: 0

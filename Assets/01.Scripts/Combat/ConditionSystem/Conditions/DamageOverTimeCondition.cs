@@ -40,6 +40,8 @@ public abstract class DamageOverTimeCondition : ConditionBase
             damage = TickDamage,
             origin = Origin as Agent,
             direction = Vector2.zero,
+            // 작열·중독은 안에서 탄다 — 실드를 거치지 않고 본체로.
+            profile = DamageProfile.Internal,
         });
     }
 }

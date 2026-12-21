@@ -39,6 +39,11 @@ public class PlayerWeaponDataSO : EquipableItemDataSO, IHandItemData
     public IReadOnlyList<UpgradeSO> AllowedUpgrades => _allowedUpgrades;
     public IReadOnlyList<WeaponFireMode> FireModes => _fireModes;
     public IReadOnlyList<AmmoCaliberType> Calibers => _calibers;
+
+    [Tooltip("탄을 쓰지 않는 무기의 피해 프로필(속성·장갑 배수·실드 배수). 탄을 쓰면 탄의 것. 실드 관통·도탄은 늘 스탯에서.")]
+    [SerializeField] private DamageProfile _damageProfile = DamageProfile.Kinetic;
+
+    public DamageProfile DamageProfile => _damageProfile;
     public PoolType DefaultProjectile => _defaultProjectile;
 
     /// <summary>탄약을 쓰는 무기인지. 허용 구경이 하나도 없으면 탄약 개념이 없는 무기다.</summary>

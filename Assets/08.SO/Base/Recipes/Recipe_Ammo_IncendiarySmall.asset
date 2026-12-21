@@ -10,15 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8f93c1c5bf757d548bdf6a0ceeb535d8, type: 3}
-  m_Name: Recipe_Ammo_NormalHeavy270
+  m_Name: Recipe_Ammo_IncendiarySmall
   m_EditorClassIdentifier: Assembly-CSharp::RecipeSO
-  _id: 15
+  _id: 21
   _inputs:
-  - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
-    count: 2
+  - item: {fileID: 11400000, guid: e33b253691234ca4db3188b78704e6ab, type: 2}
+    count: 1
   - item: {fileID: 11400000, guid: 49db8533c24518a42a91c1a950097705, type: 2}
     count: 4
-  _output: {fileID: 11400000, guid: 2c0c8489d2692664ba54a98d05725978, type: 2}
-  _outputCount: 20
+  - item: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
+    count: 2
+  _output: {fileID: 11400000, guid: 38cedbe8d527aa1479312cf63314a9dd, type: 2}
+  _outputCount: 40
   _seconds: 20
   _requiredLevel: 1

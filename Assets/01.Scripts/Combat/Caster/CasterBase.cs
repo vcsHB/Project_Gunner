@@ -163,8 +163,14 @@ public abstract class CasterBase : MonoBehaviour
 
             if (_hitIndices.TryGetValue(hit.Target, out int index))
             {
-                // 같은 대상이 여러 부위로 걸리면 배율이 높은 쪽을 남긴다.
-                if (_hits[index].DamageMultiplier < hit.DamageMultiplier)
+                // 원형 실드가 같이 걸리면 실드가 이긴다 — 바깥 껍데기다(장갑 몫은 판정이 안쪽 파츠를 찾아 준다).
+                // 그 밖에는 배율이 높은 쪽을 남긴다.
+                bool keptShield = _hits[index].HitBox != null && _hits[index].HitBox.IsShield;
+                bool newShield = hit.HitBox != null && hit.HitBox.IsShield;
+
+                if (newShield && !keptShield)
+                    _hits[index] = hit;
+                else if (newShield == keptShield && _hits[index].DamageMultiplier < hit.DamageMultiplier)
                     _hits[index] = hit;
 
                 continue;

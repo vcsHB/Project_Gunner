@@ -25,6 +25,10 @@ public class AmmoDataSO : ItemDataSO
     [Tooltip("이 탄을 물렸을 때 무기 스탯에 붙는 변화. 모듈과 완전히 같은 방식이다.")]
     [SerializeField] private List<WeaponStatDelta> _deltas = new();
 
+    [Header("Damage")]
+    [Tooltip("실드·장갑을 깎는 방식. 실드 관통·도탄은 여기 값이 아니라 무기 스탯(탄 델타로 바꾼다) — 나머지(속성·장갑 배수·실드 배수·작열)만 쓴다.")]
+    [SerializeField] private DamageProfile _damageProfile = DamageProfile.Kinetic;
+
     [Header("Projectile")]
     [Tooltip("이 탄이 만드는 투사체. None이면 무기의 기본 투사체를 쓴다. " +
              "상태이상·폭발·예광처럼 스탯으로 표현 안 되는 것은 여기 프리팹이 담당한다.")]
@@ -34,6 +38,7 @@ public class AmmoDataSO : ItemDataSO
     public int CostPerShot => _costPerShot;
     public IReadOnlyList<WeaponStatDelta> Deltas => _deltas;
     public PoolType ProjectilePool => _projectilePool;
+    public DamageProfile DamageProfile => _damageProfile;
 
     /// <summary>탄약은 개체마다 다른 상태가 없다. 수백 발에 객체를 붙일 이유가 없다.</summary>
     public override bool RequiresInstance => false;

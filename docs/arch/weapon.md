@@ -69,6 +69,8 @@ ModdingController  ← 살아있는 무기에 반영 (스탯 modifier, 모듈 �
 | `AmmoCaliberType` | 무기와 탄약이 맞는지 | enum |
 | `AmmoDataSO` | 같은 구경 안에서의 성능 차이 | `ItemDataSO` 파생 |
 
+**구경 정리 (2026-12-18)** — 실탄은 **소구경(Small) 하나**: Scatter·Hunter·Burster. Middle·Heavy·Buckshot은 폐기(자리만). EnergyCell = IronSpear. Grenade·Rocket = 적 터렛만. Heavy270 탄약 2종(3000·3002)·제작법 삭제 — 저장에 남은 것은 `BaseState.Restore`의 `Remap`이 버린다. 탄종은 피해 프로필([combat-core](combat-core.md#피해-계산--실드-관통도탄장갑-2026-12-18-단계-45))로 갈린다.
+
 구경을 enum으로 둔 이유는 개수가 정해져 있고 코드가 이름으로 지목할 일이 있기 때문입니다(CONVENTIONS의 키 선택 기준). 반면 탄종은 계속 늘어나므로 아이템 Id 체계에 올라탑니다. **새 구경은 뒤에만 추가하세요.**
 
 ### 성능 차이를 WeaponStatDelta로 표현한다

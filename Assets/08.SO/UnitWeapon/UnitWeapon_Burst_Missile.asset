@@ -17,10 +17,20 @@ MonoBehaviour:
   _criticalRate: 0
   _projectileSpeed: 6.5
   _range: 15
+  _travelRange: 0
   _penetration: 0
   _explosionRadius: 1.1
   _hitTargets: 3
   _hitFactions: 5
+  _damageProfile:
+    element: 1
+    shieldPenetration: 0.7
+    ricochetChance: 0
+    lightArmorMultiplier: 1
+    heavyArmorMultiplier: 1
+    shieldMultiplier: 1
+    ignites: 0
+    valid: 1
   _engageDelay: 0.6
   _shotsPerBurst: 4
   _shotInterval: 0.28

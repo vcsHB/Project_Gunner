@@ -46,4 +46,9 @@ public enum WeaponStatType
     HeatCapacity,
     HeatCooling,
     OverheatLockTime,
+
+    // 피해 계산(2026-12-18) — 실드를 지나 장갑으로 가는 비율(0~1), 장갑 직격이 비스듬할 때 튕길 확률(0~1).
+    // 탄 델타·모듈·개량이 같은 길로 바꾼다. 나머지 피해 프로필(속성·배수)은 탄 데이터(DamageProfile).
+    ShieldPenetration,
+    RicochetChance,
 }

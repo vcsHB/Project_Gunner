@@ -78,7 +78,8 @@
 | 핫바 (인벤토리 앞 7칸) | ❌ | 무장은 장비 슬롯이 정한다 |
 | 무기 들기 | ✅ | 핫바가 아니라 `Equipment[ArmLeft/ArmRight]`를 따라감 |
 | 전력 / 연료 | ✅ | `VitalStatus`. 전력은 차고 연료는 안 찬다. 고갈 시 페널티 + 손상 |
-| 실드 | ✅ | `ShieldStatus`. 피해를 먼저 받고 그 타격은 실드에서 끝. 20초 대기 후 전력을 쓰며 회복. 코어 Deltas로 수치. 실드 원(`ShieldHitArea`)이 판정 — 실드가 있는 동안만 켜짐. 실드 프리팹 `UnitShield`(플레이어·`Enemy_Test` 공용), 0이면 그림도 꺼짐. 플레이어 1000 / 적 400·700. 깨짐·복귀 연출 `ShieldFeedback`(프리팹) + `ShieldBreakCameraShake` |
+| 피해 계산 (단계 4.5) | 🟡 | 실드 관통률 p(실드 몫 d·(1−p), 장갑 몫 d·p) · 도탄(장갑 직격 60°↑, 경 ×0.5 / 중 ×1.5) · 장갑 경/중·내화 · 실드 발화 저항·반사 · 파츠 자체 실드 `PartShield`(적) · 작열(소이). 탄 프로필 `DamageProfile`, p·r은 무기 스탯. 값 확인 ✅ (도탄 60발 중 36 — 기대 31.5). **손 확인 전**. 시험 적 4종 치트 "전투 > 방어 유형 적 소환" ([combat-core](arch/combat-core.md#피해-계산--실드-관통도탄장갑-2026-12-18-단계-45)) |
+| 실드 | ✅ | `ShieldStatus`. 피해를 먼저 받고 실드 몫만 깎음(관통분은 장갑으로, 단계 4.5). 20초 대기 후 전력을 쓰며 회복. 코어 Deltas로 수치. 실드 원(`ShieldHitArea`)이 판정 — 실드가 있는 동안만 켜짐. 실드 프리팹 `UnitShield`(플레이어·`Enemy_Test` 공용), 0이면 그림도 꺼짐. 플레이어 1000 / 적 400·700. 깨짐·복귀 연출 `ShieldFeedback`(프리팹) + `ShieldBreakCameraShake` |
 | 부위파괴 | 🟡 | `MechaPartHealth`. 팔·추진체 체력(`EquipableItemDataSO._partHealth`), 코어 = `Health`. 맞은 부위는 히트박스가 붙은 소켓으로. 부서지면 어두운 조각으로 떨어져 나가고(`PartBreakFeedback`) 화면 크게 흔들림. 팔 파괴 = 무기 정지, 추진체 파괴 = 활공·부스터 불가 + 40% 감속. 추진체 `Item_Booster_Booster1`(Unit_Booster_1_0, 체력 120) + 히트박스. HUD 실루엣 `PartMechaSilhouette` |
 | 필드 수리 (R) | ✅ | `MechaRepair` + `RepairKitDataSO`(Id 10000~). 키트 1개 → 4초간 코어·부위 각 60. 맞으면 끊김(키트는 소모). 부서진 부위는 대상 아님(이미 슬롯에서 빠짐, 2026-12-06) |
 | 소모품 사용 | ❌ | `PlayerItemUseController`. 쿨타임 UI는 과열 게이지로 재활용 |

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f93c1c5bf757d548bdf6a0ceeb535d8, type: 3}
+  m_Name: Recipe_Ammo_EnergyCell
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeSO
+  _id: 22
+  _inputs:
+  - item: {fileID: 11400000, guid: 7dd504073820644428834d6a5572c492, type: 2}
+    count: 2
+  - item: {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 4f5afc375243769488308d4cc06f99a0, type: 2}
+    count: 1
+  _output: {fileID: 11400000, guid: dc27be96508d0b14aad75ef8f7bb4a11, type: 2}
+  _outputCount: 20
+  _seconds: 30
+  _requiredLevel: 1

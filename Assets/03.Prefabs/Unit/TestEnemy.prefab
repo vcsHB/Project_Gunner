@@ -367,6 +367,7 @@ GameObject:
   - component: {fileID: 4692163926058261925}
   - component: {fileID: 8660885068136156224}
   - component: {fileID: 2599351197248423581}
+  - component: {fileID: 4665972537614994361}
   m_Layer: 9
   m_Name: TestEnemy
   m_TagString: Untagged
@@ -471,6 +472,10 @@ MonoBehaviour:
     _defaultValue: 20
   shieldRegenRate:
     _defaultValue: 10
+  hullTurnSpeed:
+    _defaultValue: 250
+  maxTwist:
+    _defaultValue: 60
 --- !u!114 &4692163926058261925
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -504,6 +509,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Health
   _currentHealth: 100
   _maxHealth: 100
+  _bodyArmor:
+    armorClass: 0
+    fireproof: 0
+  _bodyShield:
+    fireResistant: 0
+    reflective: 0
 --- !u!114 &2599351197248423581
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -522,6 +533,18 @@ MonoBehaviour:
   _shieldHitSound: {fileID: 0}
   _shieldCenter: {fileID: 0}
   _shieldRadius: 0
+--- !u!114 &4665972537614994361
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6772078797291221747}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09673dd379ac57c4f90375d5118e8637, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AgentConditionEffector
 --- !u!1001 &8508185609329996602
 PrefabInstance:
   m_ObjectHideFlags: 0

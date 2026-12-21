@@ -27,6 +27,9 @@ public class ProjectileCaster : CasterBase
     private Vector2 _sweepStart;
     private Vector2 _sweepDirection = Vector2.right;
 
+    // 이번 프레임 훑기 결과 수. 제자리 질의(첫 프레임)면 0 — 법선을 모른다.
+    private int _sweepCount;
+
     public override Vector2 HitOrigin => _sweepStart;
 
     /// <summary>투사체는 비행 방향이 곧 피격 방향이다.</summary>
@@ -48,6 +51,7 @@ public class ProjectileCaster : CasterBase
         _sweepStart = _previousPosition;
         _sweepDirection = transform.right;
         _hitTargets.Clear();
+        _sweepCount = 0;
         Power = null;
     }
 
@@ -62,7 +66,10 @@ public class ProjectileCaster : CasterBase
 
         // 아직 움직이지 않았으면(발사 첫 프레임) 제자리 원형 질의로 대신한다.
         if (distance <= Mathf.Epsilon)
+        {
+            _sweepCount = 0;
             return Physics2D.OverlapCircle(current, _radius, filter, buffer);
+        }
 
         _sweepDirection = delta / distance;
 
@@ -70,10 +77,29 @@ public class ProjectileCaster : CasterBase
             current - delta, _radius, delta / distance, filter, _sweepBuffer, distance);
 
         count = Mathf.Min(count, buffer.Length);
+        _sweepCount = count;
         for (int i = 0; i < count; i++)
             buffer[i] = _sweepBuffer[i].collider;
 
         return count;
+    }
+
+    /// <summary>
+    /// 이번 프레임 훑기에서 이 콜라이더에 닿은 자리의 표면 법선(바깥쪽). 도탄 입사각을 잰다.
+    /// 제자리 질의였거나 이 콜라이더가 없으면 false.
+    /// </summary>
+    public bool TryGetSurfaceNormal(Collider2D collider, out Vector2 normal)
+    {
+        for (int i = 0; i < _sweepCount; i++)
+        {
+            if (_sweepBuffer[i].collider != collider) continue;
+
+            normal = _sweepBuffer[i].normal;
+            return normal.sqrMagnitude > 1e-6f;
+        }
+
+        normal = Vector2.zero;
+        return false;
     }
 
     /// <summary>절대 맞히지 않는 대상. 맞는 몸이 있는 탄(미사일)이 자기 몸을 맞히지 않게 한다 — 편 설정과 상관없이.</summary>

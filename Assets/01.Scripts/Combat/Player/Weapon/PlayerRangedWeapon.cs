@@ -326,7 +326,8 @@ public class PlayerRangedWeapon : PlayerWeaponBase
             range = Mathf.Max(0.01f, Status.Value(WeaponStatType.Range)),
             power = new CastPower(
                 Status.Value(WeaponStatType.Damage) * powerRatio,
-                Status.Value(WeaponStatType.CriticalRate)),
+                Status.Value(WeaponStatType.CriticalRate),
+                ResolveDamageProfile()),
             penetration = Mathf.Max(0, Mathf.RoundToInt(Status.Value(WeaponStatType.Penetration))),
             explosionRadius = Mathf.Max(0f, Status.Value(WeaponStatType.ExplosionRadius)),
             hitFactions = ResolveHitFactions(),
@@ -356,6 +357,20 @@ public class PlayerRangedWeapon : PlayerWeaponBase
     }
 
     /// <summary>탄약이 자기 투사체를 지정했으면 그것, 아니면 무기의 기본 투사체.</summary>
+    /// <summary>
+    /// 이 발의 피해 프로필 — 물린 탄의 것(없으면 무기의 것). 실드 관통·도탄은 <b>스탯</b>으로 덮어쓴다:
+    /// 탄 델타·모듈·개량이 그 길로 들어와 있다(스탯 적용 경로는 하나).
+    /// </summary>
+    private DamageProfile ResolveDamageProfile()
+    {
+        AmmoDataSO ammo = Ammo != null ? Ammo.LoadedAmmo : null;
+        DamageProfile profile = (ammo != null ? ammo.DamageProfile : Data.DamageProfile).Resolved;
+
+        profile.shieldPenetration = Mathf.Clamp01(Status.Value(WeaponStatType.ShieldPenetration));
+        profile.ricochetChance = Mathf.Clamp01(Status.Value(WeaponStatType.RicochetChance));
+        return profile;
+    }
+
     private PoolType ResolveProjectilePool()
     {
         AmmoDataSO ammo = Ammo.LoadedAmmo;

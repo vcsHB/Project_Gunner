@@ -54,6 +54,19 @@ public class UnitDataSO : ItemDataSO
              "짐승·드론처럼 파츠로 만들어지지 않는 적이 그렇다.")]
     [SerializeField] private MechaLoadoutTableSO _loadoutTable;
 
+    [Header("방어")]
+    [Tooltip("파츠 없는 유닛(드론·터렛)의 장갑 특성. 메카는 낀 파츠의 값을 쓰고, 빈 슬롯에만 이게 간다.")]
+    [SerializeField] private ArmorTraits _armor;
+
+    [Tooltip("켜면 메카의 파츠 장갑도 전부 위 값으로 — 같은 무기를 들어도 이 적은 중장갑이게(방어 유형 적).")]
+    [SerializeField] private bool _overridePartArmor;
+
+    [Tooltip("원형 실드 특성 — 코어가 없는 유닛용. 메카는 코어의 값.")]
+    [SerializeField] private ShieldTraits _shieldTraits;
+
+    [Tooltip("파츠 자체 실드. 조립이 끝난 뒤 그 슬롯의 파츠에 붙는다(PartShield).")]
+    [SerializeField] private List<PartShield.Spec> _partShields = new();
+
     [Header("전리품")]
     [Tooltip("죽을 때 떨구는 것. 줄마다 따로 굴린다 — 여러 줄이 동시에 나올 수 있다.")]
     [SerializeField] private List<LootEntry> _loot = new();
@@ -69,6 +82,11 @@ public class UnitDataSO : ItemDataSO
     public float Defense => _defense;
 
     public MechaLoadoutTableSO LoadoutTable => _loadoutTable;
+
+    public ArmorTraits Armor => _armor;
+    public bool OverridePartArmor => _overridePartArmor;
+    public ShieldTraits ShieldTraits => _shieldTraits;
+    public IReadOnlyList<PartShield.Spec> PartShields => _partShields;
 
     public IReadOnlyList<LootEntry> Loot => _loot;
 

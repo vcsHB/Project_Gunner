@@ -98,6 +98,58 @@ final = max(damage - defense, floor) * (1 - clamp01(resistance))
 
 치명타는 `DamageHandler.CalculateDamage`에서 굴립니다. `criticalRate`가 1을 넘으면 치명타 확정 + 초과분이 극대화 확률.
 
+### 피해 계산 — 실드 관통·도탄·장갑 (2026-12-18, 단계 4.5)
+
+`Health.ApplyDamage` 한 곳. 플레이어·적 같은 규칙.
+
+```
+피해 d, 프로필(DamageProfile) p=실드 관통, r=도탄
+1. 실드 고르기   원형 실드(ShieldStatus) 남음 → 그것 / 아니면 맞은 파츠의 PartShield(올라 있으면)
+2. 나누기        실드 있으면: 실드 d·(1−p)·실드배수 (넘친 몫 버림) / 장갑 d·p
+                 화염 + 발화 저항 실드 → 실드배수 ≤1 · 에너지 + 반사 실드 → p 0, 배수 0.5, reflected
+3. 도탄          실드 안 거친 장갑 직격 && incidence ≥ 60° → r × (경 0.5 / 중 1.5)로 굴림(GameRandom.Combat). 튕기면 장갑 몫 0
+4. 장갑          장갑 몫 × 장갑배수(경/중) → 방어력·저항 → MechaPartHealth(hitPart) / 본체
+5. 작열          profile.ignites && 장갑 실제 피해 > 0 && !fireproof → Burn(Lv1, 3s)
+```
+
+| 타입 | 파일 | 메모 |
+|---|---|---|
+| `DamageProfile` | `Combat/DamageProfile.cs` | element(Kinetic/Explosive/Fire/Energy), p, r, 경·중 장갑배수, 실드배수, ignites, `valid`. 프리셋 `Kinetic`·`Explosive`·`Internal`(p 1, 지속 피해)·`Legacy`(p 0 — 기본 struct가 이것으로 읽힘) |
+| `ArmorTraits`·`ShieldTraits`·`DamageRules` | `Combat/DefenseTraits.cs` | 장갑 등급(Light/Heavy)·내화 / 발화 저항·반사 / 고정값(60°, 0.5·1.5, 반사 0.5, 작열 3초) |
+| `PartShield` | `Combat/PartShield.cs` | 파츠 자체 실드. 런타임 AddComponent(`Enemy.ApplyPartShields`, `UnitDataSO.PartShields`). 코어 = 코어 파츠 루트, 팔·추진체 = **소켓**(팔은 손이 나중에 소켓 아래 단다). 판정 콜라이더 없음 — 파츠 히트박스가 곧 모양. 그림 = 스프라이트 ×1.12 반투명 복사(소켓 아래가 바뀌면 다시) |
+
+**값의 출처**
+
+| 값 | 어디서 |
+|---|---|
+| p·r (플레이어) | **무기 스탯** `WeaponStatType.ShieldPenetration`·`RicochetChance`(기본 0.1/0.35) — 탄 델타·모듈·개량이 같은 길. `PlayerRangedWeapon.ResolveDamageProfile`이 프로필에 덮어씀 |
+| 나머지 프로필 (플레이어) | 물린 탄 `AmmoDataSO.DamageProfile`, 탄 안 쓰는 무기는 `PlayerWeaponDataSO.DamageProfile` |
+| 프로필 (적 무기) | `UnitWeaponSO.DamageProfile`(p·r 포함). 자폭 `UnitDetonator._damageProfile`(폭발) |
+| 장갑 특성 | 메카: 그 슬롯 파츠 `EquipableItemDataSO.Armor`. 빈 슬롯·비메카: `Health._bodyArmor`(← `UnitDataSO.Armor`, `Enemy.ApplyData`). `UnitDataSO._overridePartArmor`면 메카 파츠도 유닛 값 |
+| 원형 실드 특성 | 낀 코어 `CoreDataSO.ShieldTraits`, 없으면 유닛 값 |
+
+전달: `CastPower.profile` → 캐스터 → `DamageCastEffector`가 `DamageData.profile`. 폭발 캐스터도 같은 `power`.
+
+**판정이 채우는 것 (`DamageCastEffector`)**
+- 원형 실드 원(`HitBox.IsShield`)에 맞음 → `hitShield` + 탄 방향으로 실드 안쪽을 0.06 간격 `OverlapPoint`로 훑어 **첫 파츠** → `hitPart`·`armorPoint`. 레이어 마스크 안 씀(그 대상의 히트박스만)
+- 파츠 히트박스 → `partShield`(`HitBox.FindPartShield` — 가장 가까운 상위 PartShield, 슬롯 같을 때만)
+- 투사체만 입사각: `ProjectileCaster.TryGetSurfaceNormal`(이번 프레임 CircleCast 결과의 normal) → `incidence`·`surfaceNormal`. 폭발·근접은 −1(도탄 없음)
+- 한 대상에 실드 원과 파츠가 같이 걸리면 **실드가 이긴다**(`CasterBase.ResolveHits`)
+
+**결과 필드**(Health가 이벤트 전에): `shieldDamage`, `armorDamage`, `blockedByShield`(실드만 받음), `ricocheted`, `reflected`. `HitFeedback`이 실드·장갑 둘 다 / 튕김은 반사 방향 불꽃.
+
+**탄 표 (임시)** — 실드 관통 / 도탄 / 장갑배수 경·중 / 실드배수
+
+| 탄 | p | r | 경/중 | 실드 | |
+|---|---|---|---|---|---|
+| 소구경 일반 `NormalSmall` | .10 | .35 | 1/.7 | 1 | |
+| 소구경 고관통 `PiercingSmall`(3006) | .05 | .15 | 1.2/1 | .9 | 델타 p −.05, r −.2 |
+| 소구경 소이 `IncendiarySmall`(3005) | 0 | .35 | .9/.6 | 1.5 | 화염, 작열. 델타 p −.1 |
+| 녹슨 소구경 | .10 | .45 | .9/.6 | 1 | 델타 r +.1 |
+| 에너지셀 `EnergyCell`(3004) | .85 | 0 | 1/.9 | 1 | IronSpear 스탯이 p·r |
+| 유탄(적 Cannon·Flak) | .40 | 0 | 1/.9 | 1 | 폭발 |
+| 미사일(적 Missile) | .70 | 0 | 1/1 | 1 | 폭발 |
+
 ### 피격 정보 — 어디서, 어느 방향으로
 
 `DamageData`는 연출이 쓸 정보도 실어 나릅니다. 채우는 곳은 `DamageCastEffector` 하나입니다.
@@ -106,7 +158,9 @@ final = max(damage - defense, floor) * (1 - clamp01(resistance))
 |---|---|---|
 | `direction` | 공격이 나아가던 방향(공격자 → 대상) | `CasterBase.GetHitDirection`. 투사체는 **비행 방향**, 근접·폭발은 캐스터 중심 → 대상 |
 | `hitPoint` / `hasHitPoint` | 대상 콜라이더 표면에서 공격이 온 쪽의 점 | `Collider.ClosestPoint(CasterBase.HitOrigin)`. 투사체의 기준점은 **이번 프레임에 훑기 시작한 자리** |
-| `blockedByShield` | 실드가 받아냈다 | `Health`가 피격 이벤트 직전에 |
+| `profile` | 실드·장갑을 깎는 방식 | `CastPower.profile` ([피해 계산](#피해-계산--실드-관통도탄장갑-2026-12-18-단계-45)) |
+| `hitShield` / `partShield` / `incidence`·`surfaceNormal` / `armorPoint` | 실드 원에 맞음 / 파츠 자체 실드 / 입사각·법선 / 장갑 몫 자리 | `DamageCastEffector` |
+| `shieldDamage` / `armorDamage` / `blockedByShield` / `ricocheted` / `reflected` | 받은 양·튕김 | `Health`가 피격 이벤트 직전에 |
 | `hitPart` | 맞은 부위(팔·추진체·코어) | `HitBox.Part` — 히트박스가 붙은 소켓의 슬롯. 히트박스가 없으면 `Core` ([mecha](mecha.md#부위파괴)) |
 
 투사체의 기준점을 캐스터의 현재 위치로 잡으면 안 됩니다 — 이동이 끝난 뒤라 탄이 이미 대상 중심을 지나쳐 있어서 방향이 뒤집힙니다.

@@ -5,7 +5,7 @@ using UnityEngine;
 /// 실드. 피해를 체력보다 먼저 받는다. 최대값·회복 대기·회복 속도는 <see cref="AgentStatus"/>가(코어가 Deltas로 준다),
 /// 현재값은 여기가 들고 간다 — <see cref="VitalStatus"/>와 같은 구조다.
 ///
-/// <b>실드가 조금이라도 남아 있으면 그 타격은 실드에서 끝난다.</b> 넘친 피해가 체력으로 넘어가지 않는다.
+/// 실드가 남아 있으면 타격을 <b>관통률</b>로 나눈다 — 실드 (1−p), 장갑 p(<see cref="DamageProfile"/>). 실드 몫이 넘쳐도 장갑으로 넘어가지 않는다.
 /// 실드는 방어력·저항을 타지 않는다 — 장갑은 기체 껍데기의 수치다.
 ///
 /// 맞을 때마다(실드가 0이어도) 회복 대기 타이머가 처음부터 다시 돈다.
@@ -92,23 +92,26 @@ public class ShieldStatus : MonoBehaviour, IAgentComponent
     }
 
     /// <summary>
-    /// 피격 통보. <see cref="Health"/>가 방어력 계산 전에 부른다.
-    /// 실드가 남아 있었으면 그 타격을 전부 받아내고 true — 체력은 건드리지 않는다.
-    /// 실드가 없었으면 타이머만 초기화하고 false.
+    /// 피격 통보. <see cref="Health"/>가 장갑 계산 전에 부른다. 회복 대기 타이머는 늘(실드가 0이어도) 처음부터.
+    /// 실드가 남아 있었으면 <paramref name="share"/>(실드가 받을 몫)만큼 깎고 true. 넘친 몫은 버린다 — 장갑으로 넘어가지 않는다.
+    /// 장갑이 받을 몫(관통분)은 부르는 쪽이 따로 낸다.
     /// </summary>
-    public bool TryAbsorb(float damage)
+    public bool Absorb(float share)
     {
         _sinceLastHit = 0f;
 
         if (_current <= 0f) return false;
 
-        Set(_current - damage);
+        Set(_current - Mathf.Max(0f, share));
 
         if (_current <= 0f)
             OnShieldBrokenEvent?.Invoke();
 
         return true;
     }
+
+    /// <summary>원형 실드의 특성 — 코어 데이터, 없으면 유닛 데이터(<see cref="Health"/>가 안다).</summary>
+    public ShieldTraits Traits => _health != null ? _health.RoundShieldTraits : default;
 
     private void Update()
     {

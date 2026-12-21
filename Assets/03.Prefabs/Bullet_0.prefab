@@ -10,7 +10,6 @@ GameObject:
   m_Component:
   - component: {fileID: 3662756840868415459}
   - component: {fileID: 4747327655173915263}
-  - component: {fileID: 6878573460316652448}
   - component: {fileID: 190397538963932453}
   m_Layer: 12
   m_Name: Caster
@@ -47,21 +46,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectileCaster
   _targetTypes: -1
+  _hitFactions: 7
   _radius: 0.08
---- !u!114 &6878573460316652448
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2636581031224381135}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d5aaca94438dd364d88e90389c50450a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CircleCaster
-  _targetTypes: -1
-  _radius: 0.2
 --- !u!114 &190397538963932453
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -155,7 +141,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -50013139
-  m_SortingLayer: 3
+  m_SortingLayer: 4
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: -4007758457087264168, guid: 3c73867512bbd9b4bae3d10231f762ac, type: 3}
@@ -215,5 +201,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Projectile
   _caster: {fileID: 4747327655173915263}
-  _explosionCaster: {fileID: 6878573460316652448}
+  _explosionCaster: {fileID: 0}
   _maxLifeTime: 10
+  _turnRate: 0
+  _homingDelay: 0.15
+  _body: {fileID: 0}
+  _shotDownFactions: 7

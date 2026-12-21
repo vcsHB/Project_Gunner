@@ -27,6 +27,25 @@ public class HitBox : MonoBehaviour
     public TargetBase Target => _target != null ? _target : (_target = GetComponentInParent<TargetBase>());
     public float DamageMultiplier => _damageMultiplier;
 
+    private int _isShield = -1;
+
+    /// <summary>원형 실드 원(<see cref="ShieldHitArea"/>)이다. 맞으면 장갑 몫은 탄 선상의 안쪽 파츠로 간다.</summary>
+    public bool IsShield
+    {
+        get
+        {
+            if (_isShield < 0) _isShield = GetComponent<ShieldHitArea>() != null ? 1 : 0;
+            return _isShield == 1;
+        }
+    }
+
+    /// <summary>이 부위의 자체 실드(<see cref="PartShield"/>). 없거나 꺼져 있으면 null. 런타임에 붙으므로 물을 때 찾는다.</summary>
+    public PartShield FindPartShield()
+    {
+        PartShield shield = GetComponentInParent<PartShield>();
+        return shield != null && shield.Slot == Part ? shield : null;
+    }
+
     /// <summary>
     /// 맞으면 피해를 받을 부위. 처음 물을 때 계층에서 찾고, 부모가 바뀌면(코어 교체로 무기가 옮겨감) 다시 찾는다.
     /// </summary>

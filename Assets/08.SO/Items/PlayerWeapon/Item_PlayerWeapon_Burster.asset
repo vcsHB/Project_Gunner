@@ -32,6 +32,9 @@ MonoBehaviour:
   _disassemblable: 0
   _allowedSlots: 0100000002000000
   _partHealth: 150
+  _armor:
+    armorClass: 0
+    fireproof: 0
   playerWeaponPrefab: {fileID: 1014361397215951198, guid: 835e3b106ccc51643881cb33d0c8da5d, type: 3}
   _category: 2
   _moduleSlots: 040000000100000003000000
@@ -41,7 +44,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 72ae2e94949b2624f8afbe8330fe6f36, type: 2}
   - {fileID: 11400000, guid: b52e2ee9efb230849a7c1135dc5251c1, type: 2}
   _fireModes: 01000000
-  _calibers: 04000000
+  _calibers: 01000000
   _defaultProjectile: 1
   _stats:
     damage: 10
@@ -66,3 +69,14 @@ MonoBehaviour:
     chargeTime: 0
     explosionRadius: 0
     knockback: 0
+    shieldPenetration: 0.1
+    ricochetChance: 0.35
+  _damageProfile:
+    element: 0
+    shieldPenetration: 0.1
+    ricochetChance: 0.35
+    lightArmorMultiplier: 1
+    heavyArmorMultiplier: 0.7
+    shieldMultiplier: 1
+    ignites: 0
+    valid: 1

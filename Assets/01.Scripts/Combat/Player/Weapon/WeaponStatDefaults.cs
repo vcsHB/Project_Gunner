@@ -56,6 +56,13 @@ public class WeaponStatDefaults
     public float explosionRadius = 0f;
     public float knockback = 0f;
 
+    [Header("실드·장갑")]
+    [Tooltip("실드를 지나 장갑으로 가는 비율(0~1). 소구경 실탄 0.1, 에너지 0.85.")]
+    public float shieldPenetration = 0.1f;
+
+    [Tooltip("장갑 직격이 비스듬할 때(60° 이상) 튕길 확률(0~1). 장갑 등급이 곱해진다. 소구경 실탄 0.35, 에너지 0.")]
+    public float ricochetChance = 0.35f;
+
     public float Get(WeaponStatType type)
     {
         switch (type)
@@ -88,6 +95,9 @@ public class WeaponStatDefaults
             case WeaponStatType.HeatCapacity: return heatCapacity;
             case WeaponStatType.HeatCooling: return heatCooling;
             case WeaponStatType.OverheatLockTime: return overheatLockTime;
+
+            case WeaponStatType.ShieldPenetration: return shieldPenetration;
+            case WeaponStatType.RicochetChance: return ricochetChance;
         }
 
         return 0f;

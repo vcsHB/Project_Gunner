@@ -126,7 +126,7 @@ public class UnitWeapon : MonoBehaviour, IAgentComponent
             owner = _owner,
             speed = _data.ProjectileSpeed,
             range = _data.TravelRange,
-            power = new CastPower(_data.Damage, _data.CriticalRate),
+            power = new CastPower(_data.Damage, _data.CriticalRate, _data.DamageProfile),
             penetration = _data.Penetration,
             explosionRadius = _data.ExplosionRadius,
             targetTypes = _data.HitTargets,
