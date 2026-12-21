@@ -135,7 +135,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!212 &26986691
 SpriteRenderer:
   serializedVersion: 2
@@ -228,7 +228,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &58812251
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -425,6 +425,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Enemy_Turret_Cannon
       objectReference: {fileID: 0}
+    - target: {fileID: 6118006364926195526, guid: 68d4be14cf677ef44b691157b8eb94e9, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -435,6 +439,71 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2715374655315129638, guid: 68d4be14cf677ef44b691157b8eb94e9, type: 3}
   m_PrefabInstance: {fileID: 68169939}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &71793116
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 71793119}
+  - component: {fileID: 71793118}
+  - component: {fileID: 71793117}
+  m_Layer: 0
+  m_Name: FieldMap
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &71793117
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 71793116}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d3f56751204b534c922ac38869414a1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FieldMap
+  _map: {fileID: 11400000, guid: f983cb435bf9cbd4385f916776305bcc, type: 2}
+  _view: {fileID: 71793118}
+  _extractionPrefab: {fileID: 3907882557394305575, guid: 5b5aca5a925fbd74e8adc09fd791e469, type: 3}
+  _run: {fileID: 253598720}
+--- !u!114 &71793118
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 71793116}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 85396e30aa6ee4643a9206b63840e3a1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MapChunkView
+  _tileSet: {fileID: 11400000, guid: 72af9c0f837557f47866ebff01a83545, type: 2}
+  _sortingLayer: Background
+  _sortingOrder: 1
+  _margin: 8
+--- !u!4 &71793119
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 71793116}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &80906676
 GameObject:
   m_ObjectHideFlags: 0
@@ -651,6 +720,7 @@ MonoBehaviour:
   _rotationSmoothTime: 0
   _lookAheadRatio: 0.2
   _buildViewScale: 1.5
+  _buildZoomRange: {x: 0.4, y: 2.5}
   _buildBlendTime: 0.25
   _viewSizeScale: 1.35
   _aimZoomScale: 0.85
@@ -822,7 +892,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
-  m_BackGroundColor: {r: 0.4245283, g: 0.4245283, b: 0.4245283, a: 0}
+  m_BackGroundColor: {r: 0.04, g: 0.05, b: 0.08, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -1666,6 +1736,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Enemy_Turret_Missile
       objectReference: {fileID: 0}
+    - target: {fileID: 6118006364926195526, guid: 7c79e809257a1214b98be21f0ebdbf8a, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2173,7 +2247,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1869068638
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2556,8 +2630,8 @@ Camera:
   m_GameObject: {fileID: 2108203358}
   m_Enabled: 1
   serializedVersion: 2
-  m_ClearFlags: 4
-  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_ClearFlags: 2
+  m_BackGroundColor: {r: 0.04, g: 0.05, b: 0.08, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -2686,6 +2760,7 @@ MonoBehaviour:
   _keepClearRadius: 4.5
   _grid: {fileID: 0}
   _nodeCells: 2
+  _nodeFill: 0.92
   _persistInBase: 0
 --- !u!4 &2125312849
 Transform:
@@ -2935,3 +3010,4 @@ SceneRoots:
   - {fileID: 68169939}
   - {fileID: 1869068639}
   - {fileID: 2125312849}
+  - {fileID: 71793119}

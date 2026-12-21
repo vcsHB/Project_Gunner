@@ -269,6 +269,7 @@ MonoBehaviour:
   _acceleration: 25
   _locomotion: 0
   _edgeMargin: 0.3
+  _wallRadius: 0.9
   _visualRoot: {fileID: 690746450218609567}
   _spriteFacing: 2
   _turnSpeed: 360
