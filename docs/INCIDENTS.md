@@ -359,3 +359,8 @@ assets.Sort((a, b) => {
 - 원인: 같은 "Caster" 오브젝트에 `ProjectileCaster` + `CircleCaster`(r 0.2, `_explosionCaster`). 이펙터(`DamageCastEffector`)는 오브젝트의 것을 둘 다 집어서 명중 때 투사체 판정 + "폭발" 판정이 같은 대상을 또 침
 - 처리: Bullet_0에서 `_explosionCaster` 비우고 CircleCaster 제거. **실탄 체감 피해 절반**이 됨(수치는 그대로)
 - 교훈: 폭발이 필요한 탄은 폭발 캐스터를 **다른 오브젝트**에 두고 자기 이펙터를. 새 탄 프리팹이면 한 발 = 이벤트 1회인지 값으로 셀 것
+
+## 새 .cs 파일을 쓴 직후 컴파일 요청이 "타입을 못 찾음" (2026-12-22)
+
+- Bash로 만든 새 파일 → `refresh_unity compile=request scope=scripts`만으로는 임포트 안 됨 → 기존 파일의 참조가 CS0246
+- 해결: `refresh_unity mode=force compile=request`(에셋 임포트 포함). 확인은 `System.Type.GetType("X, Assembly-CSharp") != null`

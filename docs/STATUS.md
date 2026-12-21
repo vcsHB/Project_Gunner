@@ -60,7 +60,7 @@
 
 캐스터는 `CircleCaster`와 `ProjectileCaster` 두 종류입니다.
 
-**투사체는 지형을 뚫습니다.** 맵/블럭 시스템이 없어서 벽 충돌 판정이 아직 없습니다.
+벽(`MapGrid`)이 탄·폭발·조준을 막는다 ([map](arch/map.md#탄폭발)).
 
 ## 플레이어
 
@@ -257,7 +257,7 @@ TextMeshPro와 UI 스프라이트 시트가 들어와 있습니다.
 | 발사 / 피격 / 착륙 화면 흔들림 | ✅ (`WeaponFireCameraShake`, `DamageCameraShake`, `SkidCameraShake`) |
 | CameraShakeEffector | ✅ (`CameraRig` 아래 `MainCamera`를 흔든다) |
 | 두께 셰이더 | 🟡 (2026-11-30) `Gunner/CommonUnit`(HLSL, 셰이더 그래프 대체) — 화면 아래로 옆면. `Unit_Common` 0.12 / `World_Block` 0.45. 시트 스프라이트는 `SpriteExtrusion`. Y 정렬 없음 ([rendering](arch/rendering.md)) |
-| Map / MapGenerator | ⬜ |
+| 필드 맵 | 🟡 (2026-12-22) 시험 맵 외곽 폐허(160×120), 굽기·검사, 타일 팔레트, 청크 그림, 벽 판정(이동·탄·폭발·조준·시야), 적 자리·길 지도, 광석 자리, 필드 미니맵·안개·전체 지도, 약한 벽 드릴 파괴, 설치기(5001)·설치 블록, 맵 치트 5종. 코드 확인 ✅(벽 통과 0, 길 2,091칸 도달, 드릴 1.5초, 블록 적 탄에 부서짐, 적 다 깨워 평균 12.4ms). **손 확인 전, 실제 맵은 사용자** ([map](arch/map.md)) |
 | 이펙트 / 사운드 재생 | ✅ 구조 + 이펙트 4종 (`WeaponFeedback` 총구 화염, `HitFeedback` 몸체·실드 피격, `SkidFeedback` 긁힘). 소리 에셋 없음 ([arch/feedback](arch/feedback.md)) |
 | 오디오 믹서 | ⬜ (`Master / BGM / SFX / UI`. `SoundManager._defaultGroup`에 SFX를 넣으면 된다) |
 | 블럭 파괴·설치 | ⬜ |
