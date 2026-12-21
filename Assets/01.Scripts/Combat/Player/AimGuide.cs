@@ -88,6 +88,8 @@ public sealed class AimGuide
             end = origin + direction * Mathf.Clamp(along, 0f, range);
         }
 
+        end = MapGrid.ClipLine(origin, end);
+
         _line.SetPosition(0, origin);
         _line.SetPosition(1, end);
 

@@ -26,6 +26,9 @@ public class Projectile : PoolableMono
     /// <summary>터졌다(폭발 캐스터가 나간 자리). 폭발 연출이 듣는다 — 판정은 이걸 보지 않는다.</summary>
     public event Action<Vector2> OnExplodedEvent;
 
+    /// <summary>벽에 막혔다(닿은 자리, 벽 면의 바깥쪽). 연출이 듣는다.</summary>
+    public event Action<Vector2, Vector2> OnWallHitEvent;
+
     [SerializeField] private ProjectileCaster _caster;
 
     [Tooltip("폭발하는 탄만 채운다. 비어있으면 explosionRadius가 와도 무시된다.")]
@@ -90,6 +93,10 @@ public class Projectile : PoolableMono
         _aliveTime = 0f;
         _pierceLeft = Mathf.Max(0, data.penetration);
 
+        // 벽에 붙어 서면 총구가 벽 너머로 나간다. 쏜 몸에서 총구까지 막혔으면 벽 앞에서 시작한다 — 안 그러면 벽에 총을 대고 뚫어 쏜다.
+        if (data.owner != null)
+            position = MapGrid.ClipLine(data.owner.transform.position, position);
+
         ApplyRotation();
         transform.position = position;
 
@@ -135,7 +142,15 @@ public class Projectile : PoolableMono
         Steer(deltaTime);
 
         float step = _data.speed * deltaTime;
-        transform.position += (Vector3)(_data.direction * step);
+        Vector2 from = transform.position;
+        Vector2 to = from + _data.direction * step;
+
+        // 구간으로 본다 — 한 프레임에 벽 한 칸을 넘는 빠른 탄도 걸린다. 벽 앞까지만 옮기고 훑으므로 벽 너머는 안 맞는다.
+        MapGrid.Hit wall = default;
+        bool blocked = MapGrid.Current != null && MapGrid.Current.Raycast(from, to, out wall);
+        if (blocked) to = wall.Point + wall.Normal * MapGrid.SurfaceGap;
+
+        transform.position = new Vector3(to.x, to.y, transform.position.z);
 
         _travelled += step;
 
@@ -157,6 +172,13 @@ public class Projectile : PoolableMono
                     return;
                 }
             }
+        }
+
+        if (blocked)
+        {
+            OnWallHitEvent?.Invoke(wall.Point, wall.Normal);
+            Die();
+            return;
         }
 
         if (_travelled >= _data.range || _aliveTime >= _maxLifeTime)

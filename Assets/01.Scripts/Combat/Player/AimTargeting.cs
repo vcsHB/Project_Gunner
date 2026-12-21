@@ -8,7 +8,7 @@ public static class AimTargeting
 {
     /// <summary>
     /// <paramref name="direction"/>에서 <paramref name="maxAngle"/>도 안, <paramref name="range"/> 안의 적대 대상 중 조준선에 가장 가까운 하나.
-    /// 중립(폭발통·엄폐물)은 빼고, 플레이어끼리는 넣는다(PVPVE).
+    /// 벽 너머와 중립(폭발통·엄폐물)은 빼고, 플레이어끼리는 넣는다(PVPVE).
     /// </summary>
     public static TargetBase Find(Vector2 origin, Vector2 direction, float range, float maxAngle, Agent self)
     {
@@ -26,7 +26,7 @@ public static class AimTargeting
             if (distance > range || distance < 0.01f) continue;
 
             float angle = Vector2.Angle(direction, to);
-            if (angle > bestAngle) continue;
+            if (angle > bestAngle || MapGrid.IsBlocked(origin, t.AimPosition)) continue;
 
             bestAngle = angle;
             best = t;
@@ -35,14 +35,14 @@ public static class AimTargeting
         return best;
     }
 
-    /// <summary>이미 고른 대상을 계속 잡고 있어도 되나 — 살아 있고, 거리·각도 안.</summary>
+    /// <summary>이미 고른 대상을 계속 잡고 있어도 되나 — 살아 있고, 거리·각도 안, 벽에 안 가림.</summary>
     public static bool StillValid(TargetBase t, Vector2 origin, Vector2 direction, float range, float maxAngle, Agent self)
     {
         if (!IsCandidate(t, self)) return false;
 
         Vector2 to = t.AimPosition - origin;
         float distance = to.magnitude;
-        return distance <= range && distance >= 0.01f && Vector2.Angle(direction, to) <= maxAngle;
+        return distance <= range && distance >= 0.01f && Vector2.Angle(direction, to) <= maxAngle && !MapGrid.IsBlocked(origin, t.AimPosition);
     }
 
     private static bool IsCandidate(TargetBase t, Agent self)

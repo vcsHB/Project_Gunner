@@ -12,7 +12,7 @@ using UnityEngine;
 /// | 연발 (정밀 연발 — 드론) | 고정 색 그대로 남는다. 탄이 선 위로 나간다 |
 /// | 그 밖 | 끈다 |
 ///
-/// 선은 총구에서 사거리 끝까지 그린다. 벽에서 끊기지 않는다(벽이 아직 없다).
+/// 선은 총구에서 사거리 끝까지, 벽이 있으면 벽까지.
 /// </summary>
 [RequireComponent(typeof(LineRenderer))]
 public class UnitWeaponFeedback : MonoBehaviour
@@ -105,7 +105,7 @@ public class UnitWeaponFeedback : MonoBehaviour
     private void UpdateLine()
     {
         Vector2 origin = _weapon.Muzzle.position;
-        Vector2 end = origin + _weapon.AimDirection * _weapon.Range;
+        Vector2 end = MapGrid.ClipLine(origin, origin + _weapon.AimDirection * _weapon.Range);
 
         _line.SetPosition(0, origin);
         _line.SetPosition(1, end);

@@ -164,6 +164,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1778373170360278840}
   - component: {fileID: 1176884436255772881}
+  - component: {fileID: 8919195367437755527}
   m_Layer: 12
   m_Name: Bullet_0
   m_TagString: Untagged
@@ -207,3 +208,17 @@ MonoBehaviour:
   _homingDelay: 0.15
   _body: {fileID: 0}
   _shotDownFactions: 7
+--- !u!114 &8919195367437755527
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8800153078335864684}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b25e0ff744ea787409371427f32b487d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectileWallHitFeedback
+  _effect: 5
+  _sound: {fileID: 0}

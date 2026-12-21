@@ -14,6 +14,9 @@ public class CircleCaster : CasterBase
     protected override int CastTarget(ContactFilter2D filter, Collider2D[] buffer)
         => Physics2D.OverlapCircle(transform.position, _radius, filter, buffer);
 
+    /// <summary>벽 너머는 안 맞는다(폭발·근접).</summary>
+    protected override bool CanAffect(TargetBase target) => !MapGrid.IsBodyHidden(HitOrigin, target.AimPosition);
+
 #if UNITY_EDITOR
     private void OnDrawGizmosSelected()
     {

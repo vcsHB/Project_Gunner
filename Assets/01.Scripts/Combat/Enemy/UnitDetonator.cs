@@ -118,6 +118,7 @@ public class UnitDetonator : MonoBehaviour, IAgentComponent
             TargetBase target = hitBox != null ? hitBox.Target : hit.GetComponentInParent<TargetBase>();
             if (target == null || !target.IsTargetable || target.Owner == _owner) continue;
             if ((target.Faction & _triggerFactions) == 0) continue;
+            if (MapGrid.IsBlocked(transform.position, target.AimPosition)) continue;
 
             return true;
         }

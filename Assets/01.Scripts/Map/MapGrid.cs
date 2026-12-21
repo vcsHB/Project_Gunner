@@ -27,6 +27,9 @@ public sealed class MapGrid
     private const float SlideStep = 0.25f;
     private const int SlideIterations = 4;
 
+    /// <summary>벽에 닿은 자리를 면에서 떼어 놓는 거리.</summary>
+    public const float SurfaceGap = 0.02f;
+
     public static MapGrid Current { get; private set; }
 
     /// <summary>맵이 켜지고 꺼질 때.</summary>
@@ -175,6 +178,22 @@ public sealed class MapGrid
 
     /// <summary>지금 맵에서 선이 벽에 막히나. 맵이 없으면 안 막힌다.</summary>
     public static bool IsBlocked(Vector2 from, Vector2 to) => Current != null && Current.Raycast(from, to, out _);
+
+    /// <summary>
+    /// 몸이 벽에 완전히 가려졌나(폭발·근접). 중심과 양옆을 보고 하나라도 트이면 맞는다 — 모퉁이에 반쯤 걸친 몸이 안 맞는 일이 없게.
+    /// </summary>
+    public static bool IsBodyHidden(Vector2 from, Vector2 body, float halfWidth = 0.6f)
+    {
+        if (!IsBlocked(from, body)) return false;
+
+        Vector2 to = (body - from).normalized;
+        Vector2 side = new Vector2(-to.y, to.x) * halfWidth;
+        return IsBlocked(from, body + side) && IsBlocked(from, body - side);
+    }
+
+    /// <summary>벽 앞에서 끊은 끝점. 안 막히면 <paramref name="to"/> 그대로. 벽 면에서 살짝 떨어뜨려 다음 질의가 벽 안에서 시작하지 않게 한다.</summary>
+    public static Vector2 ClipLine(Vector2 from, Vector2 to)
+        => Current != null && Current.Raycast(from, to, out Hit hit) ? hit.Point + hit.Normal * SurfaceGap : to;
 
     #endregion
 

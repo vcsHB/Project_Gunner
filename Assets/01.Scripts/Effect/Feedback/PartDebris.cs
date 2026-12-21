@@ -17,6 +17,7 @@ public class PartDebris : MonoBehaviour
     private const float FadeRatio = 0.4f;
     // 초당 남는 속도 비율. 바닥에 끌리며 멈추는 느낌.
     private const float Drag = 3f;
+    private const float WallRadius = 0.5f;
 
     public void Launch(Vector2 velocity, float spin, float lifetime)
     {
@@ -52,6 +53,8 @@ public class PartDebris : MonoBehaviour
         _velocity *= damping;
         _spin *= damping;
 
+        // 벽 속에 박힌 잔해는 뒤질 수 없다.
+        _velocity = MapGrid.ClampVelocity(transform.position, _velocity, dt, WallRadius);
         transform.position += (Vector3)(_velocity * dt);
         transform.Rotate(0f, 0f, _spin * dt);
 
