@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 착지 불가 지역(구렁·심연 등).
+/// 착지 불가 지역(구렁·심연 등). 맵의 구렁은 격자 칸으로, 그 밖의 특수한 자리는 이 컴포넌트로 — 규칙은 하나다.
 ///
 /// <list type="bullet">
 /// <item>활공 중 — 이 위에서는 Space로 착륙할 수 없다. <b>강제로</b> 내려앉으면(연료 고갈·추진체 파괴) <b>추락해 죽는다</b> (<see cref="Health.Kill"/>).</item>
@@ -36,9 +36,12 @@ public class NoLandingZone : MonoBehaviour
 
     private void OnDisable() => Active.Remove(this);
 
-    /// <summary>이 점이 어느 착지 불가 지역 안인가.</summary>
+    /// <summary>이 점이 어느 착지 불가 지역 안인가. 맵의 구렁 칸(<see cref="TerrainType.Chasm"/>)도 같은 규칙.</summary>
     public static bool Contains(Vector2 point)
     {
+        MapGrid map = MapGrid.Current;
+        if (map != null && map.At(point) == TerrainType.Chasm) return true;
+
         for (int i = 0; i < Active.Count; i++)
         {
             if (Active[i].ContainsPoint(point)) return true;
@@ -56,7 +59,7 @@ public class NoLandingZone : MonoBehaviour
     /// <param name="margin">가장자리에서 이만큼 앞에서 멈춘다. 몸 반지름 정도.</param>
     public static Vector2 ClampWalk(Vector2 position, Vector2 velocity, float deltaTime, float margin)
     {
-        if (Active.Count == 0 || velocity.sqrMagnitude < 0.0001f) return velocity;
+        if ((Active.Count == 0 && MapGrid.Current == null) || velocity.sqrMagnitude < 0.0001f) return velocity;
         if (Contains(position)) return velocity;
 
         if (!Blocks(position, velocity, deltaTime, margin)) return velocity;

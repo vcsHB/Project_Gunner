@@ -39,6 +39,9 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     [Tooltip("걸을 때 착지 불가 지역 가장자리에서 이만큼 앞에서 멈춘다(유닛).")]
     [SerializeField, Min(0f)] private float _edgeMargin = 0.3f;
 
+    [Tooltip("벽(MapGrid)에 닿는 몸 반지름.")]
+    [SerializeField, Min(0.1f)] private float _wallRadius = 0.6f;
+
     [Header("바라보기")]
     [Tooltip("진행 방향으로 돌릴 오브젝트. 비우면 돌리지 않는다.")]
     [SerializeField] private Transform _visualRoot;
@@ -98,6 +101,8 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     }
 
     public EnemyLocomotion Locomotion => _locomotion;
+
+    public float WallRadius => _wallRadius;
 
     /// <summary>바라보기가 돌 수 있는가. 돌릴 오브젝트가 없으면 <see cref="FacingAngle"/>이 영영 0이다.</summary>
     public bool CanTurn => _visualRoot != null;
@@ -185,7 +190,8 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         {
             Vector2 v = _rigidbody.linearVelocity;
             float speed = Mathf.Max(0f, v.magnitude - _crashDeceleration * deltaTime);
-            _rigidbody.linearVelocity = speed > 0.01f ? v.normalized * speed : Vector2.zero;
+            v = speed > 0.01f ? v.normalized * speed : Vector2.zero;
+            _rigidbody.linearVelocity = MapGrid.ClampVelocity(_rigidbody.position, v, deltaTime, _wallRadius);
             return;
         }
 
@@ -200,9 +206,12 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
             ? Vector2.zero
             : Vector2.MoveTowards(_rigidbody.linearVelocity, target, _acceleration * deltaTime);
 
-        // 길찾기가 없어서, 쫓다가 구렁 가장자리에 서서 기다린다.
         if (_locomotion == EnemyLocomotion.Walk)
             velocity = NoLandingZone.ClampWalk(_rigidbody.position, velocity, deltaTime, _edgeMargin);
+
+        // 벽은 나는 몸도 막는다.
+        if (_locomotion != EnemyLocomotion.Fixed)
+            velocity = MapGrid.ClampVelocity(_rigidbody.position, velocity, deltaTime, _wallRadius);
 
         _rigidbody.linearVelocity = velocity;
 

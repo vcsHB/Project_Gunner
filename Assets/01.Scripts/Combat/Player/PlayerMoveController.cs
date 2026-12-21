@@ -81,6 +81,9 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     [Tooltip("걸을 때 가장자리에서 이만큼 앞에서 멈춘다(유닛). 몸 반지름 정도. 미끄러짐에는 안 걸린다.")]
     [SerializeField, Min(0f)] private float _edgeMargin = 0.3f;
 
+    [Tooltip("벽(MapGrid)에 닿는 몸 반지름. 활공·미끄러짐·추락에도 같다.")]
+    [SerializeField, Min(0.1f)] private float _wallRadius = 0.9f;
+
     [Header("추락 (활공 중 사망)")]
     [Tooltip("고도를 다 잃는 데 걸리는 시간(초). 그동안 미끄러지듯 날아간다.")]
     [SerializeField, Min(0.1f)] private float _crashFallDuration = 1.1f;
@@ -322,8 +325,12 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         if (!IsGliding)
             velocity = NoLandingZone.ClampWalk(_rigidbody.position, velocity, deltaTime, _edgeMargin);
 
-        _rigidbody.linearVelocity = velocity;
+        SetVelocity(velocity, deltaTime);
     }
+
+    // 몸을 움직이는 마지막 길목 — 걷기·활공·미끄러짐·추락이 전부 벽(MapGrid)에 막힌다.
+    private void SetVelocity(Vector2 velocity, float deltaTime)
+        => _rigidbody.linearVelocity = MapGrid.ClampVelocity(_rigidbody.position, velocity, deltaTime, _wallRadius);
 
     /// <summary>
     /// 지상 상태로 착지 불가 지역 안에 있다 — 미끄러져 들어왔거나 밀려 들어왔다.
@@ -508,7 +515,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         }
 
         float wobble = (Mathf.PerlinNoise(Time.time * 2f, 0.37f) - 0.5f) * 2f * _crashWobble * deltaTime;
-        _rigidbody.linearVelocity = (Vector2)(Quaternion.Euler(0f, 0f, wobble) * velocity.normalized) * speed;
+        SetVelocity((Vector2)(Quaternion.Euler(0f, 0f, wobble) * velocity.normalized) * speed, deltaTime);
     }
 
     /// <summary>땅에 닿았다. 멈추고 착륙 상태로, 착지 불가 지역이면 떨어진 것으로 알린 뒤 부서진다.</summary>
@@ -598,7 +605,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         if (speed <= CurrentSpeed * _skidEndRatio || speed <= 0.01f)
         {
             _skidding = false;
-            _rigidbody.linearVelocity = velocity.normalized * speed;
+            SetVelocity(velocity.normalized * speed, deltaTime);
             return;
         }
 
@@ -610,7 +617,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
                 direction, MoveWorld.normalized, _skidTurnRate * Mathf.Deg2Rad * deltaTime, 0f);
         }
 
-        _rigidbody.linearVelocity = direction * speed;
+        SetVelocity(direction * speed, deltaTime);
     }
 
     /// <summary>
