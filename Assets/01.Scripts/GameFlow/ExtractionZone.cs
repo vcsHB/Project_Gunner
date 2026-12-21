@@ -13,7 +13,7 @@ using UnityEngine;
 ///
 /// 떠 있어도(활공) 안이면 찬다. 판정은 거리 — 콜라이더를 쓰지 않는다.
 /// 지금은 이 화면의 기체(<see cref="PlayerPilot.LocalMecha"/>) 하나만 본다. 파티 탈출(누가 남고 누가 나가나)은 멀티 때 정한다.
-/// 위치는 맵이 없어 씬에 손으로 놓는다 — 맵 생성이 생기면 생성기가 놓는다.
+/// <see cref="FieldMap"/>이 맵 데이터의 자리마다 놓는다.
 /// </summary>
 public class ExtractionZone : MonoBehaviour
 {

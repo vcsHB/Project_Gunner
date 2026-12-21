@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 주둔지 전용 창을 <b>처음 쓸 때 만든다</b>. 씬·캔버스 프리팹에 미리 두지 않는다.
-/// 프리팹은 <c>Resources/UI/Base/{타입 이름}</c>. 캔버스 프리팹(MainCanvas/GameCanvas)에 하나 — 필드에서는 계기가 없어 아무것도 만들지 않는다.
+/// 주둔지 창과 필드 지도를 <b>처음 쓸 때 만든다</b>. 씬·캔버스 프리팹에 미리 두지 않는다.
+/// 프리팹은 <c>Resources/UI/Base/{타입 이름}</c>. 캔버스 프리팹(MainCanvas/GameCanvas)에 하나 — 필드에서는 지도 둘만 만든다.
 ///
 /// | 계기 | 만드는 것 | 놓아주기 |
 /// |---|---|---|
@@ -19,6 +19,8 @@ using UnityEngine;
 /// | 센터타워 창 "작업 현황" 처음 누름 | <see cref="PanelBaseTasks"/> | 씬 동안 둔다 |
 /// | 주둔지에 들어옴 | HUD — <see cref="HudBaseResources"/>·<see cref="HudMinimap"/>(창이 아님, <c>Resources/UI/Base/Hud*</c>) | 씬 동안 |
 /// | 미니맵 누름·M | <see cref="PanelBaseMap"/> | 씬 동안 둔다 |
+/// | 필드에 들어옴(맵이 있음) | <see cref="HudFieldMinimap"/> | 씬 동안 |
+/// | 필드 미니맵 누름·M | <see cref="PanelFieldMap"/> | 씬 동안 둔다 |
 ///
 /// <b>메모리</b> —
 /// <list type="bullet">
@@ -71,6 +73,7 @@ public class GarrisonUILoader : MonoBehaviour
             SpawnHud("HudMinimap");
             SpawnHud("HudRaid");
         }
+        else if (FieldMap.Current != null) SpawnHud("HudFieldMinimap");
 
         if (SceneFlow.IsInGarrison && PanelRunResult.HasPending)
         {

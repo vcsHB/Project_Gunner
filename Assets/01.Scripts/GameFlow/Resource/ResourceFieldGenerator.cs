@@ -16,7 +16,8 @@ using UnityEngine.Serialization;
 ///
 /// 격자(<see cref="_grid"/>)가 있으면 칸에 맞춰 놓고 칸을 차지한다(<see cref="BuildGrid.NodeOccupant"/>) — 건물이 블록 위에 못 선다.
 /// 잔해도 칸을 계속 차지한다. 격자는 블록이 건물보다 먼저 차지해야 같은 시드에서 같은 칸이 나온다(<see cref="BaseBuilder"/>가 뒤에 돈다).
-/// 맵 생성이 생기면 이 자리를 맵 생성기가 대신한다 — 같은 시드 규칙으로.
+///
+/// <b>맵이 있는 필드</b>(<see cref="FieldMap"/>)에서는 흩지 않는다 — 맵에 찍은 자리(<see cref="MapDataSO.Ores"/>)에만, 양은 <see cref="_mapAmountScale"/>배. 새 판이면 다시 놓는다.
 /// </summary>
 public class ResourceFieldGenerator : MonoBehaviour
 {
@@ -72,6 +73,10 @@ public class ResourceFieldGenerator : MonoBehaviour
     [FormerlySerializedAs("_persistInProfile")]
     [SerializeField] private bool _persistInBase;
 
+    [Header("맵 (필드)")]
+    [Tooltip("맵에 찍은 자리의 블록에 드는 양의 배율. 필드의 주인공은 특수 부품이라 적게.")]
+    [SerializeField, Range(0.05f, 1f)] private float _mapAmountScale = 1f / 3f;
+
     private readonly List<ResourceNode> _nodes = new();
     private readonly Dictionary<int, ResourceNode> _byIndex = new();
 
@@ -80,17 +85,31 @@ public class ResourceFieldGenerator : MonoBehaviour
     /// <summary>주둔지(<see cref="_persistInBase"/>)의 블록 배치. 자동 채굴기가 옆 블록을 찾을 때. 없으면 null.</summary>
     public static ResourceFieldGenerator Base { get; private set; }
 
+    /// <summary>필드의 블록 배치(지도). 없으면 null.</summary>
+    public static ResourceFieldGenerator Field { get; private set; }
+
+    private FieldMap _map;
+
     /// <summary>생성 순번의 블록(<see cref="BuildGrid.NodeOccupant"/>의 순번).</summary>
     public bool TryGetNode(int index, out ResourceNode node) => _byIndex.TryGetValue(index, out node);
 
     private void Awake()
     {
         if (_persistInBase) Base = this;
+        else Field = this;
     }
 
     // 필드는 기체가 씬에 들어올 때(sceneLoaded) 월드 시드를 다시 정한다. Start는 그 뒤라 그 판의 시드를 쓴다.
     private void Start()
     {
+        _map = _persistInBase ? null : FieldMap.Current;
+        if (_map != null)
+        {
+            _map.OnLoadedEvent += PlaceFromMap;
+            PlaceFromMap();
+            return;
+        }
+
         Generate();
         if (_persistInBase) BaseState.OnNodeChangedEvent += HandleNodeChanged;
     }
@@ -98,13 +117,44 @@ public class ResourceFieldGenerator : MonoBehaviour
     private void OnDestroy()
     {
         BaseState.OnNodeChangedEvent -= HandleNodeChanged;
+        if (_map != null) _map.OnLoadedEvent -= PlaceFromMap;
         if (Base == this) Base = null;
+        if (Field == this) Field = null;
     }
 
     // 자동 채굴기가 캤다 — 씬의 블록을 따라 줄인다.
     private void HandleNodeChanged(int index, int remaining)
     {
         if (_byIndex.TryGetValue(index, out ResourceNode node) && node != null) node.SetRemaining(remaining);
+    }
+
+    private void PlaceFromMap()
+    {
+        for (int i = 0; i < _nodes.Count; i++)
+            if (_nodes[i] != null) Destroy(_nodes[i].gameObject);
+        _nodes.Clear();
+        _byIndex.Clear();
+        if (_prefab == null || _map.Grid == null) return;
+
+        for (int i = 0; i < _map.Data.Ores.Count; i++)
+        {
+            MapDataSO.OreSpot spot = _map.Data.Ores[i];
+            Entry entry = _entries.Find(e => e.ore == spot.ore);
+            if (spot.ore == null || entry == null)
+            {
+                Debug.LogWarning($"[ResourceFieldGenerator] 광석 자리 {spot.cell} — 종류 목록에 없는 광석입니다.", this);
+                continue;
+            }
+
+            int rolled = GameRandom.World.Range(Mathf.Min(entry.amount.x, entry.amount.y), Mathf.Max(entry.amount.x, entry.amount.y) + 1);
+            int amount = Mathf.Max(1, Mathf.RoundToInt(rolled * _mapAmountScale));
+
+            ResourceNode node = Instantiate(_prefab, _map.Grid.CellCenter(spot.cell), Quaternion.identity, transform);
+            node.name = $"Node_{entry.ore.EditorName}_{i}";
+            node.Setup(entry.ore, amount, amount, entry.hardness, entry.color);
+            _nodes.Add(node);
+            _byIndex[i] = node;
+        }
     }
 
     private void Generate()

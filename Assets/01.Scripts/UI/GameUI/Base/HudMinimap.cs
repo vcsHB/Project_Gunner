@@ -163,11 +163,12 @@ public sealed class MapOverlay
 {
     private readonly RectTransform _root;
     private readonly RectTransform _view;
-    private readonly List<Image> _dots = new();
+    private readonly MapDots _dots;
 
     public MapOverlay(RectTransform root)
     {
         _root = root;
+        _dots = new MapDots(root);
 
         GameObject view = new("CameraView", typeof(RectTransform));
         _view = (RectTransform)view.transform;
@@ -201,11 +202,11 @@ public sealed class MapOverlay
     {
         DrawCamera(grid, toLocal);
 
-        int used = 0;
+        _dots.Begin();
         foreach (Player mecha in Object.FindObjectsByType<Player>(FindObjectsSortMode.None))
         {
             if (mecha == null || mecha.IsDead) continue;
-            Dot(used++, toLocal(WorldToCell(grid, mecha.transform.position)), Mathf.Max(4f, pixelsPerCell * 1.5f), new Color(0.4f, 1f, 0.5f, 1f));
+            _dots.Add(toLocal(WorldToCell(grid, mecha.transform.position)), Mathf.Max(4f, pixelsPerCell * 1.5f), new Color(0.4f, 1f, 0.5f, 1f));
         }
 
         BaseBuilder builder = BaseBuilder.Current;
@@ -214,7 +215,7 @@ public sealed class MapOverlay
             IReadOnlyList<ConstructionDrone> drones = builder.Drones;
             for (int i = 0; i < drones.Count; i++)
                 if (drones[i] != null)
-                    Dot(used++, toLocal(WorldToCell(grid, drones[i].transform.position)), Mathf.Max(3f, pixelsPerCell * 0.8f), new Color(0.6f, 0.9f, 1f, 1f));
+                    _dots.Add(toLocal(WorldToCell(grid, drones[i].transform.position)), Mathf.Max(3f, pixelsPerCell * 0.8f), new Color(0.6f, 0.9f, 1f, 1f));
         }
 
         // 적 = 붉은 점. 전초기지 본체는 자리만큼 크게.
@@ -222,7 +223,7 @@ public sealed class MapOverlay
         {
             TargetBase t = TargetBase.Active[i];
             if (t == null || t.Owner == null || t.Faction != FactionType.Enemy || !t.IsTargetable) continue;
-            Dot(used++, toLocal(WorldToCell(grid, t.AimPosition)), Mathf.Max(4f, pixelsPerCell * 1.2f), Hostile);
+            _dots.Add(toLocal(WorldToCell(grid, t.AimPosition)), Mathf.Max(4f, pixelsPerCell * 1.2f), Hostile);
         }
 
         OutpostSite outpost = OutpostSite.Current;
@@ -231,13 +232,13 @@ public sealed class MapOverlay
         {
             rebuilding = !outpost.IsStanding;
             Vector2 at = toLocal(WorldToCell(grid, outpost.Center));
-            Dot(used++, at, OutpostSite.Size * pixelsPerCell, rebuilding ? new Color(0.35f, 0.2f, 0.2f, 0.9f) : new Color(0.8f, 0.2f, 0.2f, 0.9f));
+            _dots.Add(at, OutpostSite.Size * pixelsPerCell, rebuilding ? new Color(0.35f, 0.2f, 0.2f, 0.9f) : new Color(0.8f, 0.2f, 0.2f, 0.9f));
             if (rebuilding) Label(at, HudRaid.Clock(outpost.RebuildLeftMs));
         }
 
         if (_label != null) _label.gameObject.SetActive(rebuilding);
 
-        for (int i = used; i < _dots.Count; i++) _dots[i].enabled = false;
+        _dots.End();
 
         DrawRaidSide(grid, toLocal);
     }
@@ -316,24 +317,4 @@ public sealed class MapOverlay
 
     // toLocal은 부모의 왼쪽 아래 기준 — 앵커(0,0)에 맞춘다.
     private static Vector2 LocalOffset() => Vector2.zero;
-
-    private void Dot(int index, Vector2 at, float size, Color color)
-    {
-        while (_dots.Count <= index)
-        {
-            GameObject dot = new("Dot", typeof(RectTransform), typeof(Image));
-            RectTransform rt = (RectTransform)dot.transform;
-            rt.SetParent(_root, false);
-            rt.anchorMin = rt.anchorMax = Vector2.zero;
-            Image image = dot.GetComponent<Image>();
-            image.raycastTarget = false;
-            _dots.Add(image);
-        }
-
-        Image d = _dots[index];
-        d.enabled = true;
-        d.color = color;
-        d.rectTransform.anchoredPosition = at;
-        d.rectTransform.sizeDelta = new Vector2(size, size);
-    }
 }

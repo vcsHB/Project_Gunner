@@ -1,0 +1,216 @@
+using System;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+/// <summary>
+/// 필드 미니맵 — 오른쪽 위, 기체 둘레만. <b>한 칸 = 1픽셀</b> 텍스처(<see cref="Texture"/>)를 전체 지도(<see cref="PanelFieldMap"/>)와 같이 쓴다. 누르거나 M → 전체 지도.
+///
+/// <b>안개</b> — 기체에서 <see cref="_revealRadius"/> 안에 들어온 칸을 밝힌다. 판이 다시 시작되면 다시 덮는다. 이 화면만의 것(저장·동기화 없음).
+/// 적은 지금 가까이 있는 것만, 광석은 밝힌 칸만, 탈출 지점은 늘 보인다.
+/// <see cref="GarrisonUILoader"/>가 필드에 들어올 때 만든다.
+/// </summary>
+public class HudFieldMinimap : MonoBehaviour, IPointerClickHandler
+{
+    [SerializeField] private RawImage _image;
+    [SerializeField] private RectTransform _overlayRoot;
+
+    [Tooltip("보이는 칸 수(가로·세로).")]
+    [SerializeField] private Vector2Int _window = new(50, 36);
+
+    [Tooltip("밝히는 반경(칸).")]
+    [SerializeField, Min(1)] private int _revealRadius = 20;
+
+    [Header("색")]
+    [SerializeField] private Color _hidden = new(0.02f, 0.02f, 0.03f, 1f);
+    [SerializeField] private Color _mecha = new(0.4f, 1f, 0.5f, 1f);
+    [SerializeField] private Color _enemy = new(1f, 0.3f, 0.25f, 1f);
+    [SerializeField] private Color _exit = new(0.4f, 0.85f, 1f, 1f);
+
+    public static HudFieldMinimap Current { get; private set; }
+
+    /// <summary>한 칸 = 1픽셀(점 필터). 맵이 없으면 null.</summary>
+    public Texture2D Texture { get; private set; }
+
+    private MapGrid _grid;
+    private bool[] _seen;
+    private Color32[] _pixels;
+    private bool _dirty;
+    private Vector2Int _lastCell;
+    private MapDots _dots;
+
+    private void Awake() => Current = this;
+
+    private void OnDestroy()
+    {
+        if (Current == this) Current = null;
+        if (_grid != null) _grid.OnCellChangedEvent -= HandleCellChanged;
+        if (Texture != null) Destroy(Texture);
+    }
+
+    private void Update()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.mKey.wasPressedThisFrame) ToggleMap();
+
+        MapGrid grid = MapGrid.Current;
+        if (grid == null) return;
+        if (_grid != grid) Bind(grid);
+
+        Player mecha = PlayerPilot.LocalMecha;
+        if (mecha != null) Reveal(_grid.WorldToCell(mecha.transform.position));
+
+        if (_dirty)
+        {
+            _dirty = false;
+            Texture.SetPixels32(_pixels);
+            Texture.Apply(false);
+        }
+
+        DrawWindow(mecha);
+    }
+
+    public void OnPointerClick(PointerEventData eventData) => ToggleMap();
+
+    private static void ToggleMap()
+    {
+        if (GarrisonUILoader.Current == null) return;
+
+        PanelFieldMap panel = GarrisonUILoader.Current.Get<PanelFieldMap>();
+        if (panel != null) panel.Toggle();
+    }
+
+    #region 안개
+
+    /// <summary>전부 밝힌다(치트).</summary>
+    public void RevealAll()
+    {
+        if (_grid == null) return;
+
+        for (int i = 0; i < _seen.Length; i++) _seen[i] = true;
+        PaintAll();
+    }
+
+    public bool IsSeen(Vector2Int cell) => _grid != null && _grid.Contains(cell) && _seen[cell.y * _grid.Width + cell.x];
+
+    private void Bind(MapGrid grid)
+    {
+        if (_grid != null) _grid.OnCellChangedEvent -= HandleCellChanged;
+        _grid = grid;
+        _grid.OnCellChangedEvent += HandleCellChanged;
+
+        if (Texture != null) Destroy(Texture);
+        Texture = new Texture2D(grid.Width, grid.Height, TextureFormat.RGBA32, false)
+        {
+            filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "FieldMinimap",
+        };
+
+        _pixels = new Color32[grid.Width * grid.Height];
+        _seen = new bool[_pixels.Length];
+        _lastCell = new Vector2Int(int.MinValue, 0);
+        PaintAll();
+    }
+
+    private void Reveal(Vector2Int center)
+    {
+        if (center == _lastCell) return;
+        _lastCell = center;
+
+        int r = _revealRadius;
+        for (int y = Mathf.Max(0, center.y - r); y <= Mathf.Min(_grid.Height - 1, center.y + r); y++)
+        for (int x = Mathf.Max(0, center.x - r); x <= Mathf.Min(_grid.Width - 1, center.x + r); x++)
+        {
+            int i = y * _grid.Width + x;
+            int dx = x - center.x;
+            int dy = y - center.y;
+            if (_seen[i] || dx * dx + dy * dy > r * r) continue;
+
+            _seen[i] = true;
+            Paint(x, y);
+        }
+    }
+
+    private void HandleCellChanged(Vector2Int cell, TerrainType before, TerrainType after) => Paint(cell.x, cell.y);
+
+    private void PaintAll()
+    {
+        for (int y = 0; y < _grid.Height; y++)
+        for (int x = 0; x < _grid.Width; x++)
+            Paint(x, y);
+    }
+
+    private void Paint(int x, int y)
+    {
+        int i = y * _grid.Width + x;
+        MapTileSetSO.Entry entry = _seen[i] && FieldMap.Current != null && FieldMap.Current.TileSet != null
+            ? FieldMap.Current.TileSet.Find(_grid.Get(x, y))
+            : null;
+
+        _pixels[i] = entry != null ? entry.mapColor : _hidden;
+        _dirty = true;
+    }
+
+    #endregion
+
+    private void DrawWindow(Player mecha)
+    {
+        if (_image == null || _overlayRoot == null) return;
+
+        // 맵 끝에서는 창이 멈추고 점이 움직인다.
+        Vector2 center = CellOf(mecha != null ? (Vector2)mecha.transform.position : FieldMap.Current.SpawnPosition);
+        Vector2 window = new(Mathf.Min(_window.x, _grid.Width), Mathf.Min(_window.y, _grid.Height));
+        Vector2 min = new(
+            Mathf.Clamp(center.x - window.x * 0.5f, 0f, _grid.Width - window.x),
+            Mathf.Clamp(center.y - window.y * 0.5f, 0f, _grid.Height - window.y));
+
+        _image.texture = Texture;
+        _image.uvRect = new Rect(min.x / _grid.Width, min.y / _grid.Height, window.x / _grid.Width, window.y / _grid.Height);
+
+        Vector2 size = _overlayRoot.rect.size;
+        Vector2 scale = new(size.x / window.x, size.y / window.y);
+
+        _dots ??= new MapDots(_overlayRoot);
+        DrawMarks(_dots, cell => Vector2.Scale(cell - min, scale), scale.x);
+    }
+
+    /// <summary>광석·탈출 지점·적·기체. 전체 지도도 이것을 쓴다. <paramref name="toLocal"/> = 칸 좌표(실수) → 부모의 왼쪽 아래 기준 UI 좌표.</summary>
+    public void DrawMarks(MapDots dots, Func<Vector2, Vector2> toLocal, float pixelsPerCell)
+    {
+        dots.Begin();
+        if (_grid == null) { dots.End(); return; }
+
+        ResourceFieldGenerator ores = ResourceFieldGenerator.Field;
+        if (ores != null)
+        {
+            for (int i = 0; i < ores.Nodes.Count; i++)
+            {
+                ResourceNode node = ores.Nodes[i];
+                if (node == null || node.IsDepleted || !IsSeen(_grid.WorldToCell(node.transform.position))) continue;
+                dots.Add(toLocal(CellOf(node.transform.position)), Mathf.Max(4f, pixelsPerCell * 1.5f), node.Color);
+            }
+        }
+
+        for (int i = 0; i < ExtractionZone.All.Count; i++)
+            dots.Add(toLocal(CellOf(ExtractionZone.All[i].transform.position)), Mathf.Max(8f, pixelsPerCell * 3f), _exit);
+
+        Player mecha = PlayerPilot.LocalMecha;
+        if (mecha != null)
+        {
+            Vector2 at = mecha.transform.position;
+            for (int i = 0; i < TargetBase.Active.Count; i++)
+            {
+                TargetBase target = TargetBase.Active[i];
+                if (target == null || target.Owner == null || target.Faction != FactionType.Enemy || !target.IsTargetable) continue;
+                if ((target.AimPosition - at).sqrMagnitude > _revealRadius * _revealRadius) continue;
+                dots.Add(toLocal(CellOf(target.AimPosition)), Mathf.Max(4f, pixelsPerCell * 1.2f), _enemy);
+            }
+
+            dots.Add(toLocal(CellOf(at)), Mathf.Max(6f, pixelsPerCell * 1.8f), _mecha);
+        }
+
+        dots.End();
+    }
+
+    public Vector2 CellOf(Vector2 world) => world - _grid.Origin;
+}

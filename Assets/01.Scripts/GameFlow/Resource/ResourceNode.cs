@@ -11,7 +11,7 @@ using UnityEngine;
 /// | 단단함 | 하나를 캐는 데 드는 양 — 도구의 초당 캐는 양으로 나눈 만큼 걸린다 |
 ///
 /// 캔 것은 캔 기체의 적재함으로, 꽉 차면 그 자리에 떨어진다. 자원 아이템은 재료(<see cref="MaterialDataSO"/>)다.
-/// 놓는 쪽은 <see cref="ResourceFieldGenerator"/> — 지금은 블록에 충돌체가 없다(지나갈 수 있다). 지형 충돌은 맵 생성과 같이.
+/// 놓는 쪽은 <see cref="ResourceFieldGenerator"/> — 블록은 길을 막지 않는다(지나갈 수 있다).
 /// 판정은 무기와 따로다 — 탄은 블록을 보지 않는다.
 /// </summary>
 public class ResourceNode : MonoBehaviour
