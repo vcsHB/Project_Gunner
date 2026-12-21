@@ -115,6 +115,16 @@ public sealed class BuildGrid
         }
     }
 
+    /// <summary>
+    /// 사각 영역의 빈 칸을 막는다 — 원(<see cref="ReserveCircle"/>)과 달리 벨트도 못 깐다(전초기지 둘레). 이미 주인이 있는 칸은 그대로.
+    /// </summary>
+    public void ReserveRect(Vector2Int min, Vector2Int size)
+    {
+        for (int y = Mathf.Max(0, min.y); y < Mathf.Min(Height, min.y + size.y); y++)
+        for (int x = Mathf.Max(0, min.x); x < Mathf.Min(Width, min.x + size.x); x++)
+            if (_cells[y * Width + x] == Empty) _cells[y * Width + x] = Reserved;
+    }
+
     /// <summary>월드 원 안에 걸치는 칸을 비워 둘 자리로 막는다. 이미 주인이 있는 칸은 그대로.</summary>
     public void ReserveCircle(Vector2 center, float radius)
     {

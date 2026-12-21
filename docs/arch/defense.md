@@ -1,0 +1,70 @@
+# 방어 — 건물 피격 · 포탑 · 습격 · 전초기지
+
+파일: `GameFlow/Base/Defense/`, `BaseState.Defense.cs`, `Combat/Enemy/AI/IEnemyDirector.cs`, `UI/GameUI/Base/HudRaid.cs`.
+
+## 건물이 맞는다 — `BuildingBody`
+
+- 다 지은 건물 + `!IsWalkable`(벨트 제외)만 몸. `Building`이 만든다. `Health` ↔ `BuildingRecord.health`(정수) 다리, 저장 원본 = 기록
+- 몸은 적·탄·**플레이어 기체도** 막는다. 비행은 통과. 아군 탄은 막히되 피해 없음
+- `StructureBody.Build(parent,size,faction,max,health)` = 콜라이더+Health+TargetBase 공용 조립(전초기지도 씀). 거리 = 가장자리 기준(`TargetBase.DistanceFrom`)
+- 부서짐 = `BuildingRecord.brokenMs`. 기능 판정은 전부 `IsOperational`(level>0 && !broken) — 새 시설도 이걸 본다
+- 시간 작업 = `Pause`/`Resume(shift)`(제작·작업장·연구). 시설 추가 시 여기 연결
+
+## 고치기
+
+- `BuildJobType.Repair=4`. `BaseBuilder.PlanRepairs`가 1초마다(습격 중 X). 비용 `RepairCostOf` = 누적 건설비 × 잃은 비율 올림, **기지 창고 재료만**(특수 부품 제외). 시간 0초 건물 = 60초 기준
+- 재료 부족 → 건너뜀(`IsRepairStalled`, 작업 현황·건물 창 표시). 수리 중 업그레이드·헐기 걸면 수리 취소·환불 먼저
+- 습격 시작 → 수리 전부 취소·환불
+
+## 포탑 — `DefenseTurret`
+
+- 프리팹의 **BuiltVisual**에 `Agent`와 함께(공사 중엔 꺼져 있게). 무기 = 적 터렛의 `UnitWeapon`
+- 탄 = `UnitWeapon.FireGate`에서 `BaseState.Storage` 한 발 하나. 피해 배율 `DamageScale`(레벨당 +30%)
+- 처치 = `BuildingRecord.kills`
+
+| 건물 | Id | Lv1 | Lv2 | 무기 |
+|---|---|---|---|---|
+| 기관포 포탑 | 11 | 구리40·강철15 / 20초 / 600 | 구리60·강철30 / 40초 / 780 | 14 × 6연발, 쉼 0.4초, 사거리 10, 지상·공중, 탄 3001 |
+| 유탄 포탑 | 12 | 강철40·회로10 / 40초 / 800 | 강철60·회로20 / 60초 / 1040 | 45 폭발 반경 2, 사거리 12, 지상만, 탄 3007. 연구 22 "기지 방어" |
+| 방벽 | 13 | 구리6 / 2초 / 400 | 강철4 / 4초 / 1000 | `_dragPlace` |
+
+## 길 — `RaidFlowField`
+
+- 센터타워에서 거꾸로 까는 가중치 거리장. 빈 칸 1, 블록·전초기지 못 지남, 건물 = 큰 값 + 내구도. 건물 변화 때만 다시(`_flowDirty`)
+- 걷는 적만. 비행은 직진·최근접
+- 가장 싼 **경로 전체**를 고른다 → 약한 방벽이 멀면 가까운 멀쩡한 방벽을 뚫을 수 있다
+
+## 습격 — `RaidDirector` (씬 "Defense")
+
+- `RaidState{clockMs,count}`. 주둔지 씬에서만 흐름. 점수 < 6 또는 센터타워 부서짐 = 정지
+- 점수 `Score` = 센터타워 Lv×3 + Σ 나머지 레벨(벨트·방벽 제외). 시작 구성 = 5. **센터타워 이중 계산 금지** — 하면 6이 되어 새 게임부터 시계가 돈다
+- F1로 많이 감아도 예고(60초)에서 멈춘다
+- 방향·구성 = `Seed`+`count` 시드. 표 = `Assets/08.SO/Base/RaidTable.asset`
+- 마지막 파도 300초 넘으면 남은 적 물러남 = 성공
+- 끝은 피해 콜백이 아니라 다음 `Update`에서(`_towerFell`)
+- 저장: 진행 중 금지. `Begin`에서 예고 직전 시계로 저장 → 끄면 없던 일
+- 출격 차단 `SceneFlow.CanSortie`(습격 중·센터타워 부서짐)
+- 실패 = `LoseStorage(200‰)` 칸마다 내림
+
+## 적이 지시를 따른다 — `IEnemyDirector`
+
+- `EnemyAIController.SetDirector` → 대상(`PickTarget`)·방향(`MarchDirection`)을 바깥이 준다. 없으면 필드 AI 그대로
+- 구현 = `RaidDirector`, `OutpostSite`(사거리 안 포탑·탄 기체만)
+- 세워 둔 기체는 안 노린다(빗나간 탄은 맞음)
+
+## 주둔지 기체 대파 — `MechaSpawner.Protect`
+
+`Health.DeathGuard` → 부위 전부 0(장착 유지), 체력 1, 내림. `MechaPartHealth.KeepBrokenParts`. 필드 규칙은 그대로.
+
+## 전초기지 — `OutpostSite`
+
+- `OutpostState{placed,cell,stage,destroyed,health,clockMs}`. 자리 = 시드 구석, 자원 블록을 깐 **뒤에** 정함(기존 시드 배치 불변)
+- 본체 내구도만 저장. 터렛·지키는 적은 씬 들어올 때 새로
+- 파괴 → `LootContainer` + 60분 → 단계 +1(최대 5)
+
+## 치트 "습격" — `RaidCheats`
+
+## 없는 것
+
+- 습격 보상 표·보스, 포탑 모듈·탄 고르기, 전투 중 수리
+- 포탑·전초기지 전용 아트(적 터렛·자리표시 블록 재사용)

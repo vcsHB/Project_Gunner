@@ -148,6 +148,7 @@ public class PanelBaseTasks : UIPanelBase
                 BuildJobType.Build => Localization.Get("ui.build.job.build", "건설"),
                 BuildJobType.Upgrade => $"{Localization.Get("ui.build.job.upgrade", "업그레이드")} Lv{r.level + 1}",
                 BuildJobType.Demolish => Localization.Get("ui.build.job.demolish", "철거"),
+                BuildJobType.Repair => Localization.Get("ui.build.job.repair", "고치기"),
                 _ => string.Empty,
             };
 
@@ -157,6 +158,15 @@ public class PanelBaseTasks : UIPanelBase
             else state = Progress(r.Progress, r.jobEndMs);
 
             Add(r.id, null, BuildingName(r), job, state);
+        }
+
+        // 재료가 모자라 못 고치는 건물.
+        BaseBuilder builder = BaseBuilder.Current;
+        for (int i = 0; builder != null && i < State.Buildings.Count; i++)
+        {
+            BuildingRecord r = State.Buildings[i];
+            if (r.IsDamaged && !r.HasJob && builder.IsRepairStalled(r.id))
+                Add(r.id, null, BuildingName(r), Localization.Get("ui.build.job.repair", "고치기"), Bad(Localization.Get("ui.tasks.noMaterials", "재료 부족")));
         }
 
         EndGroup();

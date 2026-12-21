@@ -227,8 +227,8 @@ public class BuildPlacementController : MonoBehaviour
             BuildingRecord record = _builder.PlanBuild(Selected, cell, Payer, out string reason, _dir);
             if (record == null) Notify(reason);
 
-            // 1×1 돌릴 수 있는 건물(벨트)은 끌어서 이어 깐다.
-            if (Selected.Rotatable && Selected.Size == 1)
+            // 1×1 벨트·방벽은 끌어서 이어 깐다.
+            if (Selected.DragPlace)
             {
                 _dragging = true;
                 _dragCell = cell;

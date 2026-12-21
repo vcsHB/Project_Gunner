@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3dfa52a4c2aff1c45978ba6d18bd7d2a, type: 3}
+  m_Name: UnitWeapon_Defense_Gun
+  m_EditorClassIdentifier: Assembly-CSharp::UnitBurstWeaponSO
+  _projectile: 1
+  _damage: 14
+  _criticalRate: 0
+  _projectileSpeed: 24
+  _range: 10
+  _travelRange: 0
+  _penetration: 0
+  _explosionRadius: 0
+  _hitTargets: 3
+  _hitFactions: 2
+  _damageProfile:
+    element: 0
+    shieldPenetration: 0.1
+    ricochetChance: 0.35
+    lightArmorMultiplier: 1
+    heavyArmorMultiplier: 0.7
+    shieldMultiplier: 1
+    ignites: 0
+    valid: 1
+  _engageDelay: 0.1
+  _shotsPerBurst: 6
+  _shotInterval: 0.12
+  _burstRest: 0.4
+  _pelletsPerShot: 1
+  _pelletFan: 30
+  _spread: 4

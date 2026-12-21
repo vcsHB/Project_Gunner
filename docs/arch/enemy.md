@@ -194,3 +194,6 @@ MechaPartController.ApplyEntries
 적이 가만히 서서 방아쇠만 당긴다. `MechaLoadoutTableSO.HasAmmoFor`가 그걸 판정하고,
 `OnValidate`가 표를 짤 때 경고한다.
 
+### 바깥이 대상과 길을 준다 — `IEnemyDirector`
+
+습격·전초기지 적은 `SetDirector`로 대상·이동 방향을 받는다. 구조는 [defense](defense.md#적이-지시를-따른다--ienemydirector).

@@ -27,6 +27,12 @@ public class UnitWeapon : MonoBehaviour, IAgentComponent
     /// <summary>한 번 쐈다(산탄이면 여러 발이 한 번에). (총구 위치, 방향).</summary>
     public event Action<Vector2, Vector2> OnFiredEvent;
 
+    /// <summary>쏘기 직전에 묻는다. false면 그 발은 안 나간다(포탑의 탄 소비).</summary>
+    public Func<bool> FireGate { get; set; }
+
+    /// <summary>위력 배율(포탑 레벨).</summary>
+    public float DamageScale { get; set; } = 1f;
+
     private Agent _owner;
     private IAimDirectionProvider _aim;
     private IAimTargetProvider _aimTarget;
@@ -118,6 +124,8 @@ public class UnitWeapon : MonoBehaviour, IAgentComponent
             return;
         }
 
+        if (FireGate != null && !FireGate()) return;
+
         Vector2 origin = Muzzle.position;
         Vector2 aim = AimDirection;
 
@@ -126,7 +134,7 @@ public class UnitWeapon : MonoBehaviour, IAgentComponent
             owner = _owner,
             speed = _data.ProjectileSpeed,
             range = _data.TravelRange,
-            power = new CastPower(_data.Damage, _data.CriticalRate, _data.DamageProfile),
+            power = new CastPower(_data.Damage * DamageScale, _data.CriticalRate, _data.DamageProfile),
             penetration = _data.Penetration,
             explosionRadius = _data.ExplosionRadius,
             targetTypes = _data.HitTargets,

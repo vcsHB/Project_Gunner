@@ -247,6 +247,29 @@ public sealed class FabricatorState
         RepeatStalled = stalled;
     }
 
+    /// <summary>건물이 부서졌다 — 타이머만 거둔다. 시각은 그대로 두고 고칠 때 민다(<see cref="Resume"/>).</summary>
+    internal void Pause()
+    {
+        CancelAllTimers();
+        Slots = 0;
+        _changed?.Invoke();
+    }
+
+    /// <summary>고쳤다 — 멈춘 만큼(<paramref name="shiftMs"/>) 밀고 다시 건다.</summary>
+    internal void Resume(int slots, long shiftMs)
+    {
+        Slots = slots;
+        for (int i = 0; i < Queue.Count; i++)
+        {
+            if (!Queue[i].IsWorking) continue;
+            Queue[i].startMs += shiftMs;
+            Queue[i].endMs += shiftMs;
+        }
+
+        ResumeTimers();
+        _changed?.Invoke();
+    }
+
     internal void CancelAllTimers()
     {
         foreach (TimerHandle handle in _timers.Values) WorldClock.Cancel(handle);

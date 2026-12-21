@@ -33,6 +33,31 @@ public class Enemy : Agent
 
     private Vector2 DropPosition => _dropPoint != null ? (Vector2)_dropPoint.position : (Vector2)transform.position;
 
+    /// <summary>적 하나를 세운다. 필드 스포너(<see cref="EnemyManager"/>)·습격·전초기지가 같이 쓴다. 실패하면 null.</summary>
+    public static Enemy Create(UnitDataSO data, Vector2 position)
+    {
+        if (data == null) return null;
+
+        if (data.Prefab == null)
+        {
+            Debug.LogError($"[Enemy] {data.EditorName}에 프리팹이 없습니다.", data);
+            return null;
+        }
+
+        Agent spawned = Instantiate(data.Prefab, position, Quaternion.identity);
+
+        // Agent.Awake가 Instantiate 안에서 이미 끝났다. 그 뒤라야 AgentStatus가 서 있다.
+        if (spawned is not Enemy enemy)
+        {
+            Debug.LogError($"[Enemy] {data.EditorName}의 프리팹이 Enemy가 아닙니다.", data);
+            Destroy(spawned.gameObject);
+            return null;
+        }
+
+        enemy.Setup(data);
+        return enemy;
+    }
+
     /// <summary>
     /// 스포너가 찍어낸 직후 부른다. <see cref="Agent.Awake"/>가 이미 끝난 뒤여야
     /// AgentStatus가 초기화되어 있다.

@@ -146,6 +146,38 @@ public sealed class ResearchState
         if (_timers.Remove(job, out TimerHandle handle)) WorldClock.Cancel(handle);
     }
 
+    /// <summary>도는 연구소가 하나도 없어 멈춘 시각. 0 = 도는 중.</summary>
+    public long PausedMs { get; internal set; }
+
+    public bool IsPaused => PausedMs > 0;
+
+    /// <summary>마지막 연구소가 부서졌다 — 타이머만 거둔다.</summary>
+    internal void Pause(long nowMs)
+    {
+        if (IsPaused) return;
+
+        PausedMs = nowMs;
+        CancelAllTimers();
+        OnJobsChangedEvent?.Invoke();
+    }
+
+    /// <summary>연구소가 다시 돈다 — 멈춘 만큼 밀고 이어 간다.</summary>
+    internal void Resume(long atMs)
+    {
+        if (!IsPaused) return;
+
+        long shift = Math.Max(0L, atMs - PausedMs);
+        PausedMs = 0;
+        for (int i = 0; i < Jobs.Count; i++)
+        {
+            Jobs[i].startMs += shift;
+            Jobs[i].endMs += shift;
+        }
+
+        ResumeTimers();
+        OnJobsChangedEvent?.Invoke();
+    }
+
     internal void CancelAllTimers()
     {
         foreach (TimerHandle handle in _timers.Values) WorldClock.Cancel(handle);

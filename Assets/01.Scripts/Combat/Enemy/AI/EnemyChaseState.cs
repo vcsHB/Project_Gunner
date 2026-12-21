@@ -1,9 +1,7 @@
 /// <summary>
 /// 대상을 향해 직선으로 간다.
 ///
-/// <b>길찾기는 없다.</b> 벽이 아직 없어서 직선으로 충분하고, 지형이 생기면(맵)
-/// 실제로 걸리는 것을 본 뒤에 붙인다. 지금 넣으면 추격이 이상할 때
-/// 길찾기 문제인지 추격 문제인지 갈라낼 수 없다.
+/// 시키는 쪽(<see cref="IEnemyDirector"/> — 습격·전초기지)이 있으면 그쪽이 준 방향으로 간다. 길찾기는 거기 있다.
 /// </summary>
 public class EnemyChaseState : EnemyState
 {
@@ -13,6 +11,20 @@ public class EnemyChaseState : EnemyState
 
     public override void Tick(float deltaTime)
     {
+        if (Ai.Director != null)
+        {
+            if (Ai.HasTarget && Ai.CanHitTarget && Ai.DistanceToTarget <= Ai.AttackRange)
+            {
+                Ai.ChangeState(EnemyStateType.Attack);
+                return;
+            }
+
+            UnityEngine.Vector2 march = Ai.Director.MarchDirection(Ai);
+            if (march.sqrMagnitude > 0.0001f) Ai.Move.Move(march);
+            else Ai.Move.Stop();
+            return;
+        }
+
         if (!Ai.HasTarget)
         {
             Ai.ChangeState(EnemyStateType.Idle);

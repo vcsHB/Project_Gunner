@@ -198,6 +198,12 @@ public class MechaDetailView : MonoBehaviour
             return;
         }
 
+        if (!SceneFlow.CanSortie(out string reason))
+        {
+            Toast.Warn(_message = reason);
+            return;
+        }
+
         if (!pilot.Board(_mecha)) return;
         SceneFlow.Sortie();
     }

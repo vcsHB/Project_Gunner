@@ -49,6 +49,7 @@ public class MechaSpawner : MonoBehaviour
 
         MechaPartController parts = mecha.GetCompo<MechaPartController>();
         if (parts != null) parts.BeginFromRecord(record, leftover, resetWorld);
+        if (GarrisonZone.Current != null) GarrisonZone.Protect(mecha);
 
         return mecha;
     }

@@ -104,6 +104,8 @@ public class CenterTower : MonoBehaviour, IInteractable
     {
         if (who is not Player mecha || mecha.Pilot == null || mecha.Pilot != PlayerPilot.Local) return false;
 
+        if (_building == null || !_building.IsOperational) return false; // 부서지면 출고함도 멈춘다
+
         OutputBin bin = Output;
         return bin != null && !bin.IsEmpty;
     }

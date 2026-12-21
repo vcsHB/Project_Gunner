@@ -58,6 +58,30 @@ public class GarrisonZone : MonoBehaviour
     }
 
     /// <summary>
+    /// 주둔지에서 부서지는 기체는 잃지 않는다 — 체력 1·부위 파괴(대파)로 그 자리에 남고, 타고 있었으면 지휘 시점으로 돌아간다. 수리 시설로 고친다.
+    /// 필드의 기체는 씬이 바뀌며 새로 만들어지니 이 규칙이 따라가지 않는다.
+    /// </summary>
+    public static void Protect(Player mecha)
+    {
+        MechaPartHealth parts = mecha.GetCompo<MechaPartHealth>();
+        Health health = mecha.GetCompo<Health>();
+        if (health == null) return;
+
+        if (parts != null) parts.KeepBrokenParts = true;
+        health.DeathGuard = () =>
+        {
+            if (parts != null) parts.BreakAll();
+            if (mecha.Pilot != null)
+            {
+                Toast.Warn(Localization.Get("ui.mecha.wrecked", "기체 대파 — 수리 시설에서 고칠 수 있습니다"));
+                mecha.Pilot.Disembark();
+            }
+
+            return true;
+        };
+    }
+
+    /// <summary>
     /// 주둔지 기체의 장비 잠금 — 팔·추진체는 풀고 코어만 잠근다. <b>수리 중인 기체는 전부 잠근다</b>(수리비를 낸 파츠를 빼 가지 못하게).
     /// 탈 때와 수리 시설이 묶고 풀 때 부른다.
     /// </summary>

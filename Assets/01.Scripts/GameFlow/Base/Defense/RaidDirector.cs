@@ -1,0 +1,440 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+
+public enum RaidPhase
+{
+    None,       // 기지가 작거나 센터타워가 부서져 시계가 서 있다
+    Counting,
+    Warning,
+    Active,
+}
+
+/// <summary>
+/// 습격 — 시계·예고·파도·끝. 주둔지 씬에 하나. 적에게 대상과 길을 준다(<see cref="IEnemyDirector"/>).
+///
+/// 시계는 <b>주둔지에 있는 동안만</b> 흐르고 기지 상태에 남는다(<see cref="RaidState"/>). F1로 감은 만큼도 흐르되 예고는 건너뛰지 않는다.
+/// 진행 중에는 저장하지 않는다(<see cref="SaveSystem"/>) — 시작할 때 "예고 직전" 시계로 한 번 저장해 두어, 끄면 그 습격은 없던 일이 된다.
+/// </summary>
+[DefaultExecutionOrder(160)]
+public class RaidDirector : MonoBehaviour, IEnemyDirector
+{
+    public static RaidDirector Current { get; private set; }
+
+    /// <summary>습격 중인가 — 저장·출격·드론 고치기가 막힌다.</summary>
+    public static bool IsUnderAttack => Current != null && Current.Phase == RaidPhase.Active;
+
+    [SerializeField] private RaidTableSO _table;
+
+    [Tooltip("적을 하나씩 내보내는 간격(초).")]
+    [SerializeField, Min(0.05f)] private float _spawnInterval = 0.5f;
+
+    private readonly List<Enemy> _alive = new();
+    private readonly List<Vector2Int> _spawnCells = new();
+    private RaidFlowField _flow;
+    private bool _flowDirty = true;
+
+    private double _carryMs;
+    private long _lastSkip;
+    private bool _warned;
+
+    private IRandomSource _random;
+    private int _scoreAtStart;
+    private int _toSpawn;
+    private float _spawnLeft;
+    private float _waveTime;
+    private int _killed;
+    private int _broken;
+    private bool _towerFell;
+
+    public RaidPhase Phase { get; private set; } = RaidPhase.None;
+    public int Wave { get; private set; }
+    public int WaveCount { get; private set; }
+    public int EnemiesLeft => _alive.Count + _toSpawn;
+
+    /// <summary>적이 오는 쪽(안 → 밖). 예고부터 정해져 있다.</summary>
+    public Vector2Int Side => SideOf(State.Raid.count);
+
+    public long RemainingMs => _table != null ? Math.Max(0L, _table.IntervalMs - State.Raid.clockMs) : 0L;
+    public bool ShowsSide => Phase == RaidPhase.Warning || Phase == RaidPhase.Active;
+
+    private static BaseState State => BaseState.Current;
+
+    private void Awake()
+    {
+        Current = this;
+        _lastSkip = WorldClock.SkippedMs;
+    }
+
+    private void Start()
+    {
+        BaseState.OnBuildingChangedEvent += HandleBuildingChanged;
+        BaseState.OnBuildingRemovedEvent += HandleBuildingChanged;
+        BaseState.OnBuildingBrokenEvent += HandleBuildingBroken;
+        if (_table == null) Debug.LogError("[RaidDirector] 습격 표가 없습니다.", this);
+    }
+
+    private void OnDestroy()
+    {
+        BaseState.OnBuildingChangedEvent -= HandleBuildingChanged;
+        BaseState.OnBuildingRemovedEvent -= HandleBuildingChanged;
+        BaseState.OnBuildingBrokenEvent -= HandleBuildingBroken;
+        if (Current == this) Current = null;
+    }
+
+    private void HandleBuildingChanged(BuildingRecord record) => _flowDirty = true;
+
+    private void HandleBuildingBroken(BuildingRecord record)
+    {
+        if (Phase != RaidPhase.Active) return;
+
+        _broken++;
+        if (record == State.FindTower()) _towerFell = true; // 피해를 돌리는 중이다 — 끝내는 건 다음 Update에서
+    }
+
+    private void Update()
+    {
+        if (_table == null || SceneFlow.IsLoading) return;
+
+        long skipped = WorldClock.SkippedMs - _lastSkip;
+        _lastSkip = WorldClock.SkippedMs;
+        long ms = Math.Max(0L, skipped) + TakeMs();
+
+        if (OutpostSite.Current != null) OutpostSite.Current.Advance(ms);
+
+        if (Phase == RaidPhase.Active) TickRaid();
+        else TickClock(ms);
+    }
+
+    // 상태에 남는 시계는 정수 — 소수 몫은 여기 남긴다.
+    private long TakeMs()
+    {
+        _carryMs += Time.deltaTime * 1000.0;
+        long whole = (long)_carryMs;
+        _carryMs -= whole;
+        return whole;
+    }
+
+    #region 시계
+
+    /// <summary>기지 규모 점수 = 센터타워 레벨 × 3 + Σ 나머지 건물 레벨(벨트·방벽 제외). 시작 구성이 문턱 바로 아래가 되게 센터타워는 두 번 세지 않는다.</summary>
+    public static int Score
+    {
+        get
+        {
+            BaseBuilder builder = BaseBuilder.Current;
+            if (builder == null) return 0;
+
+            BuildingRecord tower = State.FindTower();
+            int sum = tower != null ? tower.level * 3 : 0;
+            for (int i = 0; i < State.Buildings.Count; i++)
+            {
+                BuildingRecord r = State.Buildings[i];
+                BuildingDataSO data = builder.FindData(r.dataId);
+                if (r == tower || data == null || data.IsWalkable || data.IsWall) continue;
+                sum += r.level;
+            }
+
+            return sum;
+        }
+    }
+
+    private void TickClock(long ms)
+    {
+        BuildingRecord tower = State.FindTower();
+        if (tower == null || tower.IsBroken || Score < _table.MinScore)
+        {
+            Phase = RaidPhase.None;
+            return;
+        }
+
+        RaidState raid = State.Raid;
+        long warnAt = _table.IntervalMs - _table.WarningMs;
+        long before = raid.clockMs;
+        raid.clockMs += ms;
+
+        // 많이 감아도 예고부터 — 준비할 틈 없이 시작하지 않게.
+        if (before < warnAt && raid.clockMs > warnAt) raid.clockMs = warnAt;
+
+        if (raid.clockMs < warnAt)
+        {
+            Phase = RaidPhase.Counting;
+            _warned = false;
+            return;
+        }
+
+        Phase = RaidPhase.Warning;
+        if (!_warned)
+        {
+            _warned = true;
+            Toast.Warn(Localization.Format("ui.raid.warning", "습격 예고 — {0}초 뒤 {1}에서", Mathf.CeilToInt(RemainingMs * 0.001f), SideName(Side)));
+        }
+
+        if (raid.clockMs >= _table.IntervalMs) Begin();
+    }
+
+    /// <summary>[치트] 예고 직전으로 감는다.</summary>
+    public void WindToWarning()
+    {
+        if (Phase == RaidPhase.Active || _table == null) return;
+        State.Raid.clockMs = _table.IntervalMs - _table.WarningMs;
+        _warned = false;
+    }
+
+    private static readonly Vector2Int[] Sides = { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
+
+    private static Vector2Int SideOf(int count) => Sides[new SeededRandomSource(SeedOf(count)).Range(0, Sides.Length)];
+
+    private static int SeedOf(int count) => unchecked(State.Seed * 486187739 + count * 16777619);
+
+    public static string SideName(Vector2Int side)
+        => side == Vector2Int.up ? Localization.Get("ui.raid.north", "북쪽")
+        : side == Vector2Int.down ? Localization.Get("ui.raid.south", "남쪽")
+        : side == Vector2Int.right ? Localization.Get("ui.raid.east", "동쪽")
+        : Localization.Get("ui.raid.west", "서쪽");
+
+    #endregion
+
+    #region 습격
+
+    /// <summary>지금 시작한다. 시계가 다 되면 저절로, 치트로도.</summary>
+    public void Begin()
+    {
+        BuildingRecord tower = State.FindTower();
+        if (Phase == RaidPhase.Active || _table == null || tower == null || tower.IsBroken || BaseGrid.Current == null) return;
+
+        // 끄면 여기로 돌아온다 — 고치던 것도 재료를 돌려받은 채로.
+        State.Raid.clockMs = _table.IntervalMs - _table.WarningMs;
+        for (int i = 0; i < State.Buildings.Count; i++) State.CancelBuildingRepair(State.Buildings[i]);
+        SaveSystem.SaveGarrison();
+
+        Phase = RaidPhase.Active;
+        _random = new SeededRandomSource(SeedOf(State.Raid.count) ^ 0x5bd1e995);
+        _scoreAtStart = Mathf.Max(1, Score);
+        WaveCount = _table.WavesFor(_scoreAtStart);
+        Wave = 0;
+        _killed = 0;
+        _broken = 0;
+        _towerFell = false;
+        _alive.Clear();
+
+        RebuildFlow();
+        FindSpawnCells();
+        NextWave();
+        Toast.Warn(Localization.Format("ui.raid.begin", "습격 — {0}에서 옵니다", SideName(Side)));
+    }
+
+    private void NextWave()
+    {
+        Wave++;
+        _toSpawn = _table.CountFor(_scoreAtStart);
+        _spawnLeft = 0f;
+        _waveTime = 0f;
+    }
+
+    private void TickRaid()
+    {
+        if (_flowDirty) RebuildFlow();
+
+        for (int i = _alive.Count - 1; i >= 0; i--)
+        {
+            if (_alive[i] != null && !_alive[i].IsDead) continue;
+            _alive.RemoveAt(i);
+            _killed++;
+        }
+
+        if (_towerFell)
+        {
+            Finish(won: false);
+            return;
+        }
+
+        if (_toSpawn > 0)
+        {
+            _spawnLeft -= Time.deltaTime;
+            if (_spawnLeft > 0f) return;
+
+            _spawnLeft = _spawnInterval;
+            _toSpawn--;
+            SpawnOne();
+            return;
+        }
+
+        _waveTime += Time.deltaTime;
+        bool last = Wave >= WaveCount;
+
+        if (_alive.Count == 0)
+        {
+            if (last) Finish(won: true);
+            else NextWave();
+        }
+        else if (!last && _waveTime >= _table.WaveTimeout) NextWave();
+        else if (last && _waveTime >= _table.LastWaveTimeout) Finish(won: true);
+    }
+
+    private void SpawnOne()
+    {
+        UnitDataSO unit = _table.Pick(_scoreAtStart, _random);
+        if (unit == null || _spawnCells.Count == 0) return;
+
+        Vector2Int cell = _spawnCells[_random.Range(0, _spawnCells.Count)];
+        Enemy enemy = Enemy.Create(unit, BaseGrid.Current.Grid.FootprintCenter(cell, 1));
+        if (enemy == null) return;
+
+        EnemyAIController ai = enemy.GetCompo<EnemyAIController>();
+        if (ai != null) ai.SetDirector(this);
+        DefenseTurret.TrackKills(enemy);
+        _alive.Add(enemy);
+    }
+
+    /// <summary>[치트] 이긴 것으로 끝낸다.</summary>
+    public void EndNow()
+    {
+        if (Phase == RaidPhase.Active) Finish(won: true);
+    }
+
+    private void Finish(bool won)
+    {
+        // 남은 적은 물러난다.
+        for (int i = 0; i < _alive.Count; i++)
+            if (_alive[i] != null && !_alive[i].IsDead) Destroy(_alive[i].gameObject);
+
+        _alive.Clear();
+        _toSpawn = 0;
+        State.Raid.clockMs = 0;
+        State.Raid.count++;
+        Phase = RaidPhase.None;
+        _warned = false;
+
+        if (won)
+        {
+            Toast.Show(Localization.Format("ui.raid.won", "방어 성공 — 처치 {0} · 부서진 건물 {1}", _killed, _broken));
+        }
+        else
+        {
+            List<ItemStack> lost = new();
+            State.LoseStorage(_table.LossPermille, lost);
+            Toast.Warn(Localization.Format("ui.raid.lost", "센터타워가 부서졌습니다 — 잃은 자원: {0}", Summary(lost)));
+        }
+
+        SaveSystem.SaveGarrison();
+    }
+
+    private static string Summary(List<ItemStack> lost)
+    {
+        if (lost.Count == 0) return Localization.Get("ui.raid.lostNothing", "없음");
+
+        lost.Sort((a, b) => b.count.CompareTo(a.count));
+        StringBuilder sb = new();
+        for (int i = 0; i < lost.Count && i < 4; i++)
+        {
+            ItemDataSO item = lost[i].Resolve();
+            if (i > 0) sb.Append(", ");
+            sb.Append(item != null ? item.DisplayName : $"#{lost[i].itemId}").Append(' ').Append(lost[i].count);
+        }
+
+        if (lost.Count > 4) sb.Append(' ').Append(Localization.Get("ui.tasks.andMore", "외")).Append(' ').Append(lost.Count - 4);
+        return sb.ToString();
+    }
+
+    // 그 변의 바깥 줄에서, 가운데를 하나 뽑아 그 둘레 — 한 무리로 들어온다. 막힌 변이면 다음 변.
+    private void FindSpawnCells()
+    {
+        BuildGrid grid = BaseGrid.Current.Grid;
+        int start = Array.IndexOf(Sides, Side);
+
+        for (int turn = 0; turn < Sides.Length; turn++)
+        {
+            Vector2Int side = Sides[(start + turn) % Sides.Length];
+            bool horizontal = side.x == 0;
+            int length = horizontal ? grid.Width : grid.Height;
+            int center = _random.Range(length / 4, length * 3 / 4);
+
+            _spawnCells.Clear();
+            for (int reach = 3; reach <= length && _spawnCells.Count == 0; reach *= 2)
+            for (int along = Mathf.Max(0, center - reach); along <= Mathf.Min(length - 1, center + reach); along++)
+            for (int depth = 0; depth < 2; depth++)
+            {
+                Vector2Int cell = horizontal
+                    ? new Vector2Int(along, side.y > 0 ? grid.Height - 1 - depth : depth)
+                    : new Vector2Int(side.x > 0 ? grid.Width - 1 - depth : depth, along);
+                if (_flow.IsFree(cell) && _flow.IsReachable(cell)) _spawnCells.Add(cell);
+            }
+
+            if (_spawnCells.Count > 0) return;
+        }
+
+        Debug.LogWarning("[RaidDirector] 적이 들어올 자리가 없다.", this);
+    }
+
+    #endregion
+
+    #region 길·대상
+
+    public RaidFlowField Flow => _flow;
+
+    public void RebuildFlow()
+    {
+        BaseBuilder builder = BaseBuilder.Current;
+        if (builder == null || BaseGrid.Current == null) return;
+
+        _flow ??= new RaidFlowField(BaseGrid.Current.Grid);
+        _flow.Build(State, builder.FindData, State.FindTower(), OutpostSite.Current != null ? OutpostSite.Current.BlockedCells : default);
+        _flowDirty = false;
+    }
+
+    public TargetBase PickTarget(EnemyAIController ai)
+    {
+        Vector2 from = ai.transform.position;
+
+        // 나는 것은 곧장 — 가장 가까운 것 아무거나.
+        if (ai.Move.Locomotion == EnemyLocomotion.Fly) return Nearest(ai, from, float.MaxValue, turretsOnly: false);
+
+        TargetBase threat = Nearest(ai, from, ai.AttackRange, turretsOnly: true);
+        if (threat != null) return threat;
+
+        BuildingRecord tower = State.FindTower();
+        if (tower == null || _flow == null) return null;
+
+        int id = _flow.FirstBuildingAlong(from, Mathf.CeilToInt(ai.AttackRange) + 2, tower.id);
+        Building building = id != 0 ? BaseBuilder.Current.FindSpawned(id) : null;
+        TargetBase target = building != null && building.Body != null ? building.Body.Target : null;
+        return target != null && target.IsTargetable && ai.CanHit(target) && target.DistanceFrom(from) <= ai.AttackRange ? target : null;
+    }
+
+    public Vector2 MarchDirection(EnemyAIController ai)
+    {
+        if (ai.Move.Locomotion == EnemyLocomotion.Fly) return ai.DirectionToTarget;
+        return _flow != null ? _flow.DirectionFrom(ai.transform.position) : Vector2.zero;
+    }
+
+    /// <summary>가장 가까운 우리 것 — 탄 기체 + 건물(<paramref name="turretsOnly"/>면 포탑만). 세워 둔 기체는 노리지 않는다.</summary>
+    public static TargetBase Nearest(EnemyAIController ai, Vector2 from, float range, bool turretsOnly)
+    {
+        TargetBase best = null;
+        float bestDistance = range;
+
+        IReadOnlyList<BuildingBody> bodies = BuildingBody.All;
+        for (int i = 0; i < bodies.Count; i++)
+            if (!turretsOnly || bodies[i].IsTurret) Consider(bodies[i].Target);
+
+        for (int i = 0; i < PlayerPilot.All.Count; i++)
+            if (PlayerPilot.All[i].Mecha != null) Consider(PlayerPilot.All[i].Mecha.GetCompo<TargetBase>());
+
+        return best;
+
+        void Consider(TargetBase target)
+        {
+            if (target == null || !target.IsTargetable || !ai.CanHit(target)) return;
+
+            float d = target.DistanceFrom(from);
+            if (d > bestDistance) return;
+
+            bestDistance = d;
+            best = target;
+        }
+    }
+
+    #endregion
+}

@@ -1,0 +1,174 @@
+using System;
+using System.Collections.Generic;
+
+/// <summary>습격 시계 — 저장 단위. 진행 중인 습격은 담지 않는다(끄면 없던 일, <see cref="RaidDirector"/>).</summary>
+[Serializable]
+public sealed class RaidState
+{
+    /// <summary>지난 습격 뒤로 주둔지에서 흐른 밀리초.</summary>
+    public long clockMs;
+
+    /// <summary>끝난 습격 수. 방향·구성의 시드에 섞는다.</summary>
+    public int count;
+}
+
+/// <summary>적 전초기지 — 저장 단위. 자리는 처음 한 번 정하고 적어 둔다.</summary>
+[Serializable]
+public sealed class OutpostState
+{
+    public bool placed;
+    public UnityEngine.Vector2Int cell;
+
+    /// <summary>1부터. 다시 설 때마다 오른다.</summary>
+    public int stage = 1;
+
+    public bool destroyed;
+
+    /// <summary>본체의 남은 내구도. 0 이하 = 아직 안 세웠다(세울 때 가득).</summary>
+    public int health;
+
+    /// <summary>부서진 뒤 주둔지에서 흐른 밀리초.</summary>
+    public long clockMs;
+}
+
+// 부서짐·고치기·창고 손실. 부서진 동안 시간 작업은 멈추고, 고치면 멈춘 만큼 끝 시각을 민다 — 꺼진 동안도 같은 식.
+public sealed partial class BaseState
+{
+    /// <summary>내구도가 바뀌었다(맞음·고침). 맞을 때마다 와서 <see cref="OnBuildingChangedEvent"/>와 나눴다.</summary>
+    public static event Action<BuildingRecord> OnBuildingHealthChangedEvent;
+
+    /// <summary>내구도가 0이 됐다.</summary>
+    public static event Action<BuildingRecord> OnBuildingBrokenEvent;
+
+    /// <summary>연구소의 데이터 번호 — 상태는 데이터를 모른다. 기지 씬이 알려 준다(<see cref="BaseBuilder"/>).</summary>
+    public static int LabDataId { get; set; }
+
+    public RaidState Raid { get; private set; } = new();
+    public OutpostState Outpost { get; private set; } = new();
+
+    /// <summary>센터타워 = 드론을 주는 건물. 없으면 null.</summary>
+    public BuildingRecord FindTower()
+    {
+        for (int i = 0; i < Buildings.Count; i++)
+            if (Buildings[i].drones > 0) return Buildings[i];
+
+        return null;
+    }
+
+    public bool IsBroken(int buildingId)
+    {
+        BuildingRecord record = Find(buildingId);
+        return record != null && record.IsBroken;
+    }
+
+    private static int SlotsOf(BuildingRecord record) => record != null && record.IsOperational ? record.level : 0;
+
+    /// <summary>맞은 뒤의 내구도를 적는다. 0이 되면 부서진다.</summary>
+    public void SetBuildingHealth(BuildingRecord record, int health)
+    {
+        if (record == null || !record.IsBuilt || record.IsBroken) return;
+
+        health = Math.Clamp(health, 0, record.maxHealth);
+        if (health == record.health) return;
+
+        // 부서지기 전까지의 몫은 거둔다.
+        if (health == 0)
+        {
+            SettleMiner(record.id);
+            SettleBelts();
+            if (record == FindTower()) SettleTowerExtract();
+        }
+
+        record.health = health;
+        OnBuildingHealthChangedEvent?.Invoke(record);
+        if (health > 0) return;
+
+        PauseWork(record);
+        OnBuildingChangedEvent?.Invoke(record);
+        OnBuildingBrokenEvent?.Invoke(record);
+    }
+
+    private void PauseWork(BuildingRecord record)
+    {
+        record.brokenMs = WorldClock.NowMs;
+
+        if (Fabricators.TryGetValue(record.id, out FabricatorState fab)) fab.Pause();
+        if (Workshops.TryGetValue(record.id, out WorkshopState shop)) shop.Pause();
+        CancelRepairTimer(record.id);
+
+        if (record.dataId == LabDataId && HighestLevel(LabDataId) == 0) Research.Pause(record.brokenMs);
+    }
+
+    private void CompleteBuildingRepair(BuildingRecord record, long atMs)
+    {
+        bool wasBroken = record.IsBroken;
+        record.health = record.maxHealth;
+        record.repairPaid.Clear();
+
+        if (wasBroken) ResumeWork(record, atMs);
+
+        OnBuildingHealthChangedEvent?.Invoke(record);
+        OnBuildingChangedEvent?.Invoke(record);
+    }
+
+    private void ResumeWork(BuildingRecord record, long atMs)
+    {
+        long shift = record.brokenMs > 0 ? Math.Max(0L, atMs - record.brokenMs) : 0L;
+        record.brokenMs = 0;
+
+        if (Miners.TryGetValue(record.id, out MinerState miner)) miner.lastMs = Math.Max(miner.lastMs, atMs);
+        if (record == FindTower())
+            for (int i = 0; i < TowerExtracts.Count; i++) TowerExtracts[i].lastMs = Math.Max(TowerExtracts[i].lastMs, atMs);
+
+        if (Fabricators.TryGetValue(record.id, out FabricatorState fab)) fab.Resume(record.level, shift);
+        if (Workshops.TryGetValue(record.id, out WorkshopState shop)) shop.Resume(record.level, shift);
+
+        if (Repairs.TryGetValue(record.id, out RepairJob repair))
+        {
+            repair.startMs += shift;
+            repair.endMs += shift;
+            ArmRepair(repair);
+        }
+
+        if (record.dataId == LabDataId) Research.Resume(atMs);
+    }
+
+    /// <summary>걸어 둔 고치기를 거두고 낸 재료를 기지 창고로 돌려준다.</summary>
+    public void CancelBuildingRepair(BuildingRecord record)
+    {
+        if (record == null || record.job != BuildJobType.Repair) return;
+
+        for (int i = 0; i < record.repairPaid.Count; i++)
+            if (!record.repairPaid[i].IsEmpty) Storage.Add(record.repairPaid[i].itemId, record.repairPaid[i].count);
+
+        record.repairPaid.Clear();
+        CancelPlan(record);
+    }
+
+    /// <summary>[치트] 깎인 건물을 전부 지금 고친다(재료 없이).</summary>
+    public void RepairAllNow()
+    {
+        for (int i = 0; i < Buildings.Count; i++)
+        {
+            CancelBuildingRepair(Buildings[i]);
+            if (Buildings[i].IsDamaged) CompleteBuildingRepair(Buildings[i], WorldClock.NowMs);
+        }
+    }
+
+    /// <summary>기지 창고의 칸마다 <paramref name="permille"/>‰를 잃는다(내림). 잃은 것은 아이템별로 모아 <paramref name="lost"/>에.</summary>
+    public void LoseStorage(int permille, List<ItemStack> lost)
+    {
+        for (int i = 0; i < Storage.Capacity; i++)
+        {
+            ItemStack stack = Storage[i];
+            int take = stack.IsEmpty ? 0 : (int)((long)stack.count * permille / 1000);
+            if (take <= 0) continue;
+
+            Storage.RemoveAt(i, take);
+
+            int at = lost.FindIndex(s => s.itemId == stack.itemId);
+            if (at < 0) lost.Add(new ItemStack(stack.itemId, take));
+            else lost[at] = new ItemStack(stack.itemId, lost[at].count + take);
+        }
+    }
+}

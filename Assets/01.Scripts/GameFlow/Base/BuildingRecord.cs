@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>건물에 걸린 공사. 건설 드론이 한다(<see cref="BaseState"/>).</summary>
@@ -8,6 +9,7 @@ public enum BuildJobType
     Build = 1,      // 계획한 자리에 처음 짓기 (레벨 0 → 1)
     Upgrade = 2,    // 다음 레벨
     Demolish = 3,   // 헐기 — 끝나면 기록이 사라진다
+    Repair = 4,     // 고치기 — 습격 뒤 저절로 걸린다(BaseBuilder). 끝나면 내구도 가득
 }
 
 /// <summary>
@@ -49,6 +51,15 @@ public sealed class BuildingRecord
     public int health;
     public int maxHealth;
 
+    /// <summary>부서진 시각(UTC 밀리초). 0 = 멀쩡. 고치면 그 사이만큼 시간 작업을 민다(<see cref="BaseState"/>).</summary>
+    public long brokenMs;
+
+    /// <summary>고치기에 낸 재료(기지 창고). 습격이 시작되거나 헐면 돌려준다.</summary>
+    public List<ItemStack> repairPaid = new();
+
+    /// <summary>포탑의 처치 수(표시용).</summary>
+    public int kills;
+
     /// <summary>이 건물이 주는 건설 드론 수(<see cref="BuildingDataSO.Level.drones"/>, 지금 레벨). 기지 드론 수 = 합.</summary>
     public int drones;
 
@@ -85,7 +96,17 @@ public sealed class BuildingRecord
 
     /// <summary>가운데(반 칸 단위 정수). 칸 (x, y)·크기 s → (2x + s, 2y + s).</summary>
     public Vector2Int CenterHalf => new(cell.x * 2 + size, cell.y * 2 + size);
-    public bool IsOperational => level > 0;
+
+    /// <summary>한 번은 다 지었다. 부서져 있어도 true — 자리·레벨·몸의 기준.</summary>
+    public bool IsBuilt => level > 0;
+
+    /// <summary>내구도가 0 — 자리에 남지만 기능이 꺼진다.</summary>
+    public bool IsBroken => level > 0 && maxHealth > 0 && health <= 0;
+
+    public bool IsDamaged => level > 0 && health < maxHealth;
+
+    /// <summary>기능이 도는가 — 다 지었고 부서지지 않았다.</summary>
+    public bool IsOperational => level > 0 && !IsBroken;
 
     public float Progress => IsWorking ? WorldClock.Progress(jobStartMs, jobEndMs) : 0f;
 

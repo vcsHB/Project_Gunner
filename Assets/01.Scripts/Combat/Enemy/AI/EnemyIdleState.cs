@@ -38,6 +38,13 @@ public class EnemyIdleState : EnemyState
 
     public override void Tick(float deltaTime)
     {
+        // 시키는 쪽이 있으면 탐지 거리와 무관하게 움직인다.
+        if (Ai.Director != null)
+        {
+            Ai.ChangeState(EnemyStateType.Chase);
+            return;
+        }
+
         if (ShouldEngage())
         {
             Ai.Squad?.Alert();

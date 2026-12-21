@@ -30,7 +30,12 @@ public class Building : MonoBehaviour
     public BuildingRecord Record { get; private set; }
 
     public int Level => Record != null ? Record.level : 0;
+    public bool IsBuilt => Record != null && Record.IsBuilt;
+    public bool IsBroken => Record != null && Record.IsBroken;
     public bool IsOperational => Record != null && Record.IsOperational;
+
+    /// <summary>맞는 몸. 다 지으면 생긴다. 밟고 다니는 것(벨트)은 없다.</summary>
+    public BuildingBody Body { get; private set; }
     public bool IsWorking => Record != null && Record.IsWorking;
     public float Progress => Record != null ? Record.Progress : 0f;
 
@@ -45,10 +50,40 @@ public class Building : MonoBehaviour
 
     internal void Refresh()
     {
-        if (_constructionVisual != null) _constructionVisual.SetActive(!IsOperational);
-        if (_builtVisual != null) _builtVisual.SetActive(IsOperational);
+        if (_constructionVisual != null) _constructionVisual.SetActive(!IsBuilt);
+        if (_builtVisual != null) _builtVisual.SetActive(IsBuilt);
+        TintBroken(IsBroken);
+
+        if (IsBuilt && Data != null && !Data.IsWalkable && Body == null) Body = BuildingBody.Create(this);
+        if (Body != null) Body.Sync();
+
         if (_planMark != null) _planMark.SetActive(Record != null && Record.IsWaiting);
 
         OnChangedEvent?.Invoke(this);
+    }
+
+    // 부서진 건물은 어둡게 남는다. 원래 색은 처음 어두워질 때 적어 둔다.
+    private const float BrokenDim = 0.35f;
+    private SpriteRenderer[] _tinted;
+    private Color[] _originalColors;
+    private bool _dimmed;
+
+    private void TintBroken(bool broken)
+    {
+        if (_dimmed == broken || _builtVisual == null) return;
+        _dimmed = broken;
+
+        if (_tinted == null)
+        {
+            _tinted = _builtVisual.GetComponentsInChildren<SpriteRenderer>(true);
+            _originalColors = new Color[_tinted.Length];
+            for (int i = 0; i < _tinted.Length; i++) _originalColors[i] = _tinted[i].color;
+        }
+
+        for (int i = 0; i < _tinted.Length; i++)
+        {
+            Color c = _originalColors[i];
+            if (_tinted[i] != null) _tinted[i].color = broken ? new Color(c.r * BrokenDim, c.g * BrokenDim, c.b * BrokenDim, c.a) : c;
+        }
     }
 }

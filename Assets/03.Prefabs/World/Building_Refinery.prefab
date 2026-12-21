@@ -162,6 +162,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5217029553fbd8e4da97e124828808aa, type: 2}
   - {fileID: 11400000, guid: 156e821b8faf914499d8eba4fe61c06f, type: 2}
   - {fileID: 11400000, guid: 305fcc3f5bdd51649ae9a4572b045f7d, type: 2}
+  - {fileID: 11400000, guid: a9bcd4251448a0441b28459f77f1826f, type: 2}
   _interactPoint: {fileID: 6333391056452625451}
 --- !u!1 &1429660187837804247
 GameObject:

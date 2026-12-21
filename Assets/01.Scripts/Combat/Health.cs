@@ -32,6 +32,12 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
     public float MaxHealth => _maxHealth;
     public float Normalized => _maxHealth <= 0f ? 0f : _currentHealth / _maxHealth;
 
+    /// <summary>true를 돌려주면 그 피해는 없던 것(건물 ← 같은 편). 탄은 막힌다.</summary>
+    public Func<DamageData, bool> Ignores { get; set; }
+
+    /// <summary>죽기 직전에 묻는다. true면 죽지 않고 체력 1로 남는다(주둔지의 대파 — <see cref="GarrisonZone"/>).</summary>
+    public Func<bool> DeathGuard { get; set; }
+
     private Agent _owner;
     private AgentStatus _status;
     private ShieldStatus _shield;
@@ -103,6 +109,9 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
     public DamageResponse ApplyDamage(DamageData damageData)
     {
         if (IsDead || IsInvincible || damageData.damage <= 0f)
+            return DamageResponse.Miss;
+
+        if (Ignores != null && Ignores(damageData))
             return DamageResponse.Miss;
 
         DamageProfile profile = damageData.profile.Resolved;
@@ -255,6 +264,15 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
         SetHealth(Mathf.Max(1f, _maxHealth * Mathf.Clamp01(ratio)));
     }
 
+    /// <summary>기록에서 되살린다(건물·전초기지) — 최대·현재를 그대로. 0이면 죽은 채. 사망·부활 알림은 없다.</summary>
+    public void SetRange(float max, float current)
+    {
+        _maxHealth = Mathf.Max(1f, max);
+        IsDead = current <= 0f;
+        IsWrecked = IsDead;
+        SetHealth(current);
+    }
+
     /// <summary>풀에서 재사용하거나 리스폰할 때 호출. 실드도 같이 채운다.</summary>
     public void ResetHealth()
     {
@@ -296,6 +314,12 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
     private void Die(bool allowCrash = true)
     {
         if (IsDead) return;
+
+        if (DeathGuard != null && DeathGuard())
+        {
+            SetHealth(Mathf.Min(1f, _maxHealth));
+            return;
+        }
 
         IsDead = true;
         OnDeadEvent?.Invoke();

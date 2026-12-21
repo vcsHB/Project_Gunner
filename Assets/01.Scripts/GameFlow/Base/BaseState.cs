@@ -74,6 +74,8 @@ public sealed partial class BaseState
         OnRepairStartedEvent = null;
         OnRepairEndedEvent = null;
         OnNodeChangedEvent = null;
+        OnBuildingHealthChangedEvent = null;
+        OnBuildingBrokenEvent = null;
     }
 
     private readonly Dictionary<int, TimerHandle> _timers = new();
@@ -135,7 +137,7 @@ public sealed partial class BaseState
         BuildingRecord record = Find(buildingId);
         fab = new FabricatorState(buildingId, GetOutput(buildingId), () => OnFabricationChangedEvent?.Invoke(buildingId))
         {
-            Slots = record != null ? record.level : 0,
+            Slots = SlotsOf(record),
         };
 
         Fabricators[buildingId] = fab;
@@ -159,7 +161,7 @@ public sealed partial class BaseState
         BuildingRecord record = Find(buildingId);
         shop = new WorkshopState(buildingId, GetOutput(buildingId), () => OnWorkshopChangedEvent?.Invoke(buildingId))
         {
-            Slots = record != null ? record.level : 0,
+            Slots = SlotsOf(record),
         };
 
         Workshops[buildingId] = shop;
@@ -367,11 +369,16 @@ public sealed partial class BaseState
     public void SettleTowerExtract()
     {
         long now = WorldClock.NowMs;
+        BuildingRecord tower = FindTower();
+        bool stopped = tower != null && tower.IsBroken;
 
         for (int i = 0; i < TowerExtracts.Count; i++)
         {
             TowerExtractState e = TowerExtracts[i];
             if (now <= e.lastMs) continue;
+
+            // 부서진 동안의 몫은 없다.
+            if (stopped) { e.lastMs = now; continue; }
 
             long made = (now - e.lastMs) / e.periodMs;
             if (made <= 0) continue;
@@ -691,21 +698,21 @@ public sealed partial class BaseState
         return record;
     }
 
-    /// <summary>그 종류의 건물 중 다 지은 가장 높은 레벨. 없으면 0.</summary>
-    /// <summary>그 종류 건물 레벨의 합(짓는 중 = 0). 연구소 자리 수.</summary>
+    /// <summary>그 종류 건물 레벨의 합(짓는 중·부서짐 = 0). 연구소 자리 수.</summary>
     public int SumLevels(int dataId)
     {
         int sum = 0;
         for (int i = 0; i < Buildings.Count; i++)
-            if (Buildings[i].dataId == dataId) sum += Buildings[i].level;
+            if (Buildings[i].dataId == dataId && Buildings[i].IsOperational) sum += Buildings[i].level;
         return sum;
     }
 
+    /// <summary>그 종류의 건물 중 도는(다 지었고 안 부서진) 가장 높은 레벨. 없으면 0.</summary>
     public int HighestLevel(int dataId)
     {
         int best = 0;
         for (int i = 0; i < Buildings.Count; i++)
-            if (Buildings[i].dataId == dataId && Buildings[i].level > best) best = Buildings[i].level;
+            if (Buildings[i].dataId == dataId && Buildings[i].IsOperational && Buildings[i].level > best) best = Buildings[i].level;
         return best;
     }
 
@@ -891,16 +898,17 @@ public sealed partial class BaseState
 
         Dispatch(WorldClock.NowMs);
 
+        // 부서진 건물의 작업은 고칠 때 이어진다(ResumeWork).
         foreach (FabricatorState fab in Fabricators.Values)
-            fab.ResumeTimers();
+            if (!IsBroken(fab.BuildingId)) fab.ResumeTimers();
 
         foreach (WorkshopState shop in Workshops.Values)
-            shop.ResumeTimers();
+            if (!IsBroken(shop.BuildingId)) shop.ResumeTimers();
 
-        Research.ResumeTimers();
+        if (!Research.IsPaused) Research.ResumeTimers();
 
         foreach (RepairJob job in Repairs.Values)
-            ArmRepair(job);
+            if (!IsBroken(job.buildingId)) ArmRepair(job);
     }
 
     /// <summary>[치트·시작 구성] 드론 수를 덮어쓴다. 음수면 덮어쓰기를 풀고 건물(센터타워 레벨)대로.</summary>
@@ -970,8 +978,13 @@ public sealed partial class BaseState
         {
             RemoveRecord(record);
         }
+        else if (job == BuildJobType.Repair)
+        {
+            CompleteBuildingRepair(record, Math.Min(freedAt, WorldClock.NowMs));
+        }
         else
         {
+            bool broken = record.IsBroken; // 부서진 채 올랐으면 레벨만 — 내구도는 고쳐야 찬다
             record.level++;
             record.drones = jobDrones; // 센터타워가 올랐으면 드론이 는다 — 아래 Dispatch(freedAt)가 그 시각부터 맡긴다.
 
@@ -980,7 +993,7 @@ public sealed partial class BaseState
             {
                 int gained = jobMaxHealth - record.maxHealth;
                 record.maxHealth = jobMaxHealth;
-                record.health = Math.Clamp(record.health + Math.Max(0, gained), 0, record.maxHealth);
+                record.health = broken ? 0 : Math.Clamp(record.health + Math.Max(0, gained), 0, record.maxHealth);
             }
 
             // 다 지은 그 시각부터 캔다.
@@ -990,14 +1003,14 @@ public sealed partial class BaseState
             // 제작소가 올랐다 — 자리가 늘었으니 기다리던 제작을 그 시각부터 넣는다.
             if (Fabricators.TryGetValue(record.id, out FabricatorState fab))
             {
-                fab.Slots = record.level;
+                fab.Slots = SlotsOf(record);
                 fab.Dispatch(freedAt);
                 OnFabricationChangedEvent?.Invoke(record.id);
             }
 
             if (Workshops.TryGetValue(record.id, out WorkshopState shop))
             {
-                shop.Slots = record.level;
+                shop.Slots = SlotsOf(record);
                 OnWorkshopChangedEvent?.Invoke(record.id);
             }
 

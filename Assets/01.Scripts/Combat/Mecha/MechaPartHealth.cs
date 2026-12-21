@@ -47,6 +47,15 @@ public class MechaPartHealth : MonoBehaviour, IAgentComponent
         public bool destroyed;
     }
 
+    /// <summary>켜면 부서진 파츠가 슬롯에 부서진 채 남는다 — 수리하면 되살아난다(주둔지에서 싸울 때).</summary>
+    public bool KeepBrokenParts { get; set; }
+
+    /// <summary>남은 부위를 전부 부순다(대파).</summary>
+    public void BreakAll()
+    {
+        for (int i = 0; i < Parts.Length; i++) TryAbsorb(Parts[i], float.MaxValue);
+    }
+
     private readonly PartState[] _states = new PartState[Parts.Length];
 
     // 지금 붙어 있는 파츠의 개체. 손상을 여기에 써 넣는다. 인스턴스 없는 옛 스택이면 null — 기록 없이 가득 찬 채로 다룬다.
@@ -175,7 +184,7 @@ public class MechaPartHealth : MonoBehaviour, IAgentComponent
             state.destroyed = true;
             ApplyState(i);
             OnPartDestroyedEvent?.Invoke(slot);
-            LosePart(i);
+            if (!KeepBrokenParts) LosePart(i);
         }
 
         return true;

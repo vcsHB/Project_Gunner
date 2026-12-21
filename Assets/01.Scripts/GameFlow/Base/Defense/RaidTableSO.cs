@@ -1,0 +1,79 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>습격 표 — 누가 얼마나 오나 + 시계·파도 수치. 수치는 전부 여기 한 곳.</summary>
+[CreateAssetMenu(menuName = "SO/Base/Raid Table")]
+public class RaidTableSO : ScriptableObject
+{
+    [Serializable]
+    public class Entry
+    {
+        public UnitDataSO unit;
+
+        [Tooltip("기지 규모 점수가 이 이상일 때부터 나온다.")]
+        [Min(0)] public int minScore;
+
+        [Min(0)] public int weight = 1;
+    }
+
+    [SerializeField] private List<Entry> _entries = new();
+
+    [Header("시계 (주둔지에 있는 시간)")]
+    [SerializeField, Min(1f)] private float _intervalMinutes = 20f;
+    [SerializeField, Min(1f)] private float _warningSeconds = 60f;
+
+    [Tooltip("규모 점수가 이 이상이어야 시계가 돈다.")]
+    [SerializeField, Min(0)] private int _minScore = 6;
+
+    [Header("파도")]
+    [SerializeField, Min(1)] private int _waves = 2;
+    [SerializeField, Min(1)] private int _wavesLarge = 3;
+
+    [Tooltip("이 점수부터 파도가 '큰 기지' 수로.")]
+    [SerializeField, Min(0)] private int _largeScore = 20;
+
+    [SerializeField, Min(1)] private int _baseCount = 3;
+
+    [Tooltip("파도당 적 = 기본 + 점수 ÷ 이 값.")]
+    [SerializeField, Min(1)] private int _scorePerEnemy = 4;
+
+    [Tooltip("앞 파도가 안 죽어도 이만큼 지나면 다음 파도(초).")]
+    [SerializeField, Min(1f)] private float _waveTimeout = 90f;
+
+    [Tooltip("마지막 파도가 나온 뒤 이만큼 지나면 남은 적이 물러난다(초). 어딘가 걸린 적 하나 때문에 끝나지 않는 일을 막는다.")]
+    [SerializeField, Min(10f)] private float _lastWaveTimeout = 300f;
+
+    [Header("실패")]
+    [Tooltip("기지 창고 칸마다 잃는 비율(‰).")]
+    [SerializeField, Range(0, 1000)] private int _lossPermille = 200;
+
+    public long IntervalMs => WorldClock.SecondsToMs(_intervalMinutes * 60.0);
+    public long WarningMs => WorldClock.SecondsToMs(_warningSeconds);
+    public int MinScore => _minScore;
+    public float WaveTimeout => _waveTimeout;
+    public float LastWaveTimeout => _lastWaveTimeout;
+    public int LossPermille => _lossPermille;
+
+    public int WavesFor(int score) => score >= _largeScore ? _wavesLarge : _waves;
+    public int CountFor(int score) => _baseCount + score / _scorePerEnemy;
+
+    /// <summary>점수에 맞는 적 하나를 가중치로 뽑는다. 없으면 null.</summary>
+    public UnitDataSO Pick(int score, IRandomSource random)
+    {
+        int total = 0;
+        for (int i = 0; i < _entries.Count; i++)
+            if (_entries[i].unit != null && score >= _entries[i].minScore) total += _entries[i].weight;
+        if (total <= 0) return null;
+
+        int roll = random.Range(0, total);
+        for (int i = 0; i < _entries.Count; i++)
+        {
+            if (_entries[i].unit == null || score < _entries[i].minScore) continue;
+            roll -= _entries[i].weight;
+            if (roll < 0) return _entries[i].unit;
+        }
+
+        return null;
+    }
+}

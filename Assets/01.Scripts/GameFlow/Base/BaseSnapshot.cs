@@ -20,6 +20,9 @@ public sealed class BaseSnapshot
     public long nextOrder;
     public int droneOverride;
     public long lastSeenMs;
+    public long researchPausedMs;
+    public RaidState raid = new();
+    public OutpostState outpost = new();
 
     public List<BuildingRecord> buildings = new();
     public List<int> nodeKeys = new();

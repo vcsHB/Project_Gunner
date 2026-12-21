@@ -61,6 +61,9 @@ public class BuildingDataSO : ScriptableObject
     [Tooltip("비워 둘 자리(출격구·도착 지점 둘레) 위에도 놓을 수 있다 — 지나다닐 수 있는 것(벨트). 센터타워가 그 안에 있어서.")]
     [SerializeField] private bool _overReserved;
 
+    [Tooltip("1×1 건물을 끌어서 이어 놓는다(방벽). 벨트는 돌릴 수 있어서 저절로 된다.")]
+    [SerializeField] private bool _dragPlace;
+
     [Tooltip("헐 수 있는가. 조립기처럼 없으면 갇히는 건물은 끈다.")]
     [SerializeField] private bool _removable = true;
 
@@ -85,6 +88,13 @@ public class BuildingDataSO : ScriptableObject
     public bool Removable => _removable;
     public bool Rotatable => _rotatable;
     public bool OverReserved => _overReserved;
+    public bool DragPlace => _size == 1 && (_rotatable || _dragPlace);
+
+    /// <summary>밟고 지나다닌다(벨트) — 몸이 없어 막지도 맞지도 않는다.</summary>
+    public bool IsWalkable => _overReserved;
+
+    /// <summary>방벽 — 길만 막는다. 기지 규모 점수에 안 든다.</summary>
+    public bool IsWall => _dragPlace && !_overReserved;
     public BuildingDataSO Requires => _requires;
     public int RequiresLevel => _requiresLevel;
     public bool Unique => _unique;

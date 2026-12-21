@@ -61,6 +61,10 @@ public class BaseBuilder : MonoBehaviour
         if (_grid == null) _grid = GetComponentInParent<BaseGrid>();
         if (_grid == null) _grid = FindAnyObjectByType<BaseGrid>();
 
+        // 연구소가 다 부서지면 연구가 멈춘다 — 어느 건물이 연구소인지 상태에 알려 준다.
+        for (int i = 0; i < _catalog.Count; i++)
+            if (_catalog[i] != null && _catalog[i].Prefab != null && _catalog[i].Prefab.GetComponent<ResearchLab>() != null) BaseState.LabDataId = _catalog[i].Id;
+
         // Awake에서 — 주둔지 규칙(GarrisonZone.Start)이 기체가 없을 때 조립기를 찾는다. 그보다 먼저 서 있어야 한다.
         // 자원 블록(Start)보다도 먼저 칸을 잡는다 — 늘 같은 자리라 블록 배치는 시드대로 같게 나온다.
         PlacePreplaced();
@@ -109,7 +113,85 @@ public class BaseBuilder : MonoBehaviour
     private void Update()
     {
         if (_dronePrefab != null && _drones.Count != State.Drones.Count) SyncDrones(snap: false);
+
+        if (Time.time < _nextRepair) return;
+        _nextRepair = Time.time + RepairInterval;
+        if (!RaidDirector.IsUnderAttack) PlanRepairs();
     }
+
+    #region 고치기
+
+    private const float RepairInterval = 1f;
+
+    // 공사 시간이 없는 건물(처음부터 서 있는 센터타워·조립기 Lv1)을 통째로 고치는 시간.
+    private const float DefaultRepairSeconds = 60f;
+
+    private float _nextRepair;
+    private readonly HashSet<int> _repairStalled = new();
+    private readonly List<ItemStack> _repairCost = new();
+
+    /// <summary>재료가 모자라 고치기를 건너뛰고 있는가(표시용).</summary>
+    public bool IsRepairStalled(int buildingId) => _repairStalled.Contains(buildingId);
+
+    // 깎인 건물마다 고치기 공사를 건다 — 드론이 차례로. 재료는 걸 때 기지 창고에서 낸다. 모자라면 건너뛰고 다음에 다시 본다.
+    private void PlanRepairs()
+    {
+        _repairStalled.Clear();
+
+        for (int i = 0; i < State.Buildings.Count; i++)
+        {
+            BuildingRecord record = State.Buildings[i];
+            if (!record.IsDamaged || record.HasJob) continue;
+
+            BuildingDataSO data = FindData(record.dataId);
+            if (data == null) continue;
+
+            RepairCostOf(data, record, _repairCost);
+
+            bool enough = true;
+            for (int c = 0; c < _repairCost.Count; c++)
+                if (!State.Storage.Has(_repairCost[c].itemId, _repairCost[c].count)) enough = false;
+
+            if (!enough) { _repairStalled.Add(record.id); continue; }
+
+            for (int c = 0; c < _repairCost.Count; c++) State.Storage.Remove(_repairCost[c].itemId, _repairCost[c].count);
+            record.repairPaid.Clear();
+            record.repairPaid.AddRange(_repairCost);
+
+            BuildingDataSO.Level level = data.GetLevel(record.level);
+            long full = WorldClock.SecondsToMs(level != null && level.buildSeconds > 0f ? level.buildSeconds : DefaultRepairSeconds);
+            State.Plan(record, BuildJobType.Repair, full * (record.maxHealth - record.health) / record.maxHealth);
+        }
+    }
+
+    /// <summary>고치는 값 = 그 레벨까지 든 건설비 × 잃은 비율(올림). 기지 물자만 — 특수 부품은 다시 내지 않는다.</summary>
+    public static void RepairCostOf(BuildingDataSO data, BuildingRecord record, List<ItemStack> into)
+    {
+        into.Clear();
+        int lost = record.maxHealth - record.health;
+        if (lost <= 0) return;
+
+        for (int l = 1; l <= record.level; l++)
+        {
+            BuildingDataSO.Level level = data.GetLevel(l);
+            if (level == null) continue;
+
+            for (int c = 0; c < level.cost.Count; c++)
+            {
+                ItemAmount cost = level.cost[c];
+                if (!cost.IsValid || !cost.item.IsBaseStock) continue;
+
+                int at = into.FindIndex(s => s.itemId == cost.item.Id);
+                if (at < 0) into.Add(new ItemStack(cost.item.Id, cost.count));
+                else into[at] = new ItemStack(cost.item.Id, into[at].count + cost.count);
+            }
+        }
+
+        for (int i = 0; i < into.Count; i++)
+            into[i] = new ItemStack(into[i].itemId, (int)(((long)into[i].count * lost + record.maxHealth - 1) / record.maxHealth));
+    }
+
+    #endregion
 
     /// <summary>이 기기 플레이어의 번호. 조종권이 아직 없으면(씬의 Awake 순서) 1인 플레이 번호.</summary>
     public static int LocalOwnerId => PlayerPilot.Local != null ? PlayerPilot.Local.Profile.Id : PlayerProfile.LocalId;
@@ -313,6 +395,8 @@ public class BaseBuilder : MonoBehaviour
         reason = null;
         BuildingDataSO data = record != null ? FindData(record.dataId) : null;
 
+        if (record != null && record.IsBroken) { reason = Localization.Get("ui.base.broken", "부서졌습니다 — 고쳐야 합니다"); return false; }
+        if (record != null) State.CancelBuildingRepair(record); // 낸 재료는 돌아온다. 끝난 뒤 다시 고친다
         if (data == null || record.HasJob || !record.IsOperational) { reason = Localization.Get("ui.base.busy", "공사 중입니다"); return false; }
 
         BuildingDataSO.Level next = data.GetLevel(record.level + 1);
@@ -329,6 +413,7 @@ public class BaseBuilder : MonoBehaviour
         reason = null;
         BuildingDataSO data = record != null ? FindData(record.dataId) : null;
 
+        if (record != null) State.CancelBuildingRepair(record);
         if (data == null || record.HasJob) { reason = Localization.Get("ui.base.busy", "공사 중입니다"); return false; }
         if (!data.Removable) { reason = Localization.Get("ui.base.notRemovable", "철거할 수 없는 건물입니다"); return false; }
 
@@ -370,7 +455,7 @@ public class BaseBuilder : MonoBehaviour
     /// <summary>계획을 거둔다. 낸 비용은 돌려준다(헐기는 낸 게 없다).</summary>
     public bool CancelPlan(BuildingRecord record, CostWallet payer)
     {
-        if (record == null || !record.HasJob) return false;
+        if (record == null || !record.HasJob || record.job == BuildJobType.Repair) return false; // 고치기는 저절로 걸린다 — 거둬도 다시 걸린다
 
         BuildingDataSO data = FindData(record.dataId);
         BuildingDataSO.Level paid = record.job switch

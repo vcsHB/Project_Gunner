@@ -252,7 +252,7 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
         }
     }
 
-    public float DistanceToTarget => Vector2.Distance(transform.position, TargetPosition);
+    public float DistanceToTarget => _target != null ? _target.DistanceFrom(transform.position) : 0f;
 
     public void Initialize(Agent owner)
     {
@@ -315,7 +315,17 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
             return;
         }
 
-        if (!HasTarget)
+        if (Director != null)
+        {
+            // 고정한 한 발은 노리던 대상에게 나간다.
+            _retargetLeft -= Time.deltaTime;
+            if ((_retargetLeft <= 0f || !HasTarget) && !IsAimLocked)
+            {
+                _retargetLeft = RetargetInterval;
+                _target = Director.PickTarget(this);
+            }
+        }
+        else if (!HasTarget)
             AcquireTarget();
 
         _current?.Tick(Time.deltaTime);
@@ -347,6 +357,22 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
 
         _target = player != null ? player.GetCompo<TargetBase>() : null;
     }
+
+    private const float RetargetInterval = 0.3f;
+    private float _retargetLeft;
+
+    /// <summary>대상과 갈 길을 정해 주는 쪽(습격·전초기지). 있으면 플레이어만 쫓는 기본 규칙 대신 이것을 따른다.</summary>
+    public IEnemyDirector Director { get; private set; }
+
+    public void SetDirector(IEnemyDirector director)
+    {
+        Director = director;
+        _target = null;
+        _retargetLeft = 0f;
+    }
+
+    /// <summary>이 대상을 맞힐 수 있는 무기인가.</summary>
+    public bool CanHit(TargetBase target) => _weapon == null || _weapon.CanHit(target);
 
     /// <summary>대상을 밖에서 지정한다. 스포너·어그로가 쓴다.</summary>
     public void SetTarget(TargetBase target) => _target = target;

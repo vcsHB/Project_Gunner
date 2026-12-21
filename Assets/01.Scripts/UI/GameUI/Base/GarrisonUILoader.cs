@@ -69,6 +69,7 @@ public class GarrisonUILoader : MonoBehaviour
         {
             SpawnHud("HudBaseResources");
             SpawnHud("HudMinimap");
+            SpawnHud("HudRaid");
         }
 
         if (SceneFlow.IsInGarrison && PanelRunResult.HasPending)

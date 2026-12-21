@@ -41,3 +41,7 @@
 `LastResult`(못 본 결과 화면 버림)·`DepartureCargo`·`Sortie`·개체 번호 카운터(불러올 때 새로 매김). 언어 = `Localization`의 PlayerPrefs `language`(BeforeSceneLoad에서 읽음).
 
 확인(2026-12-18, 플레이): 이어 하기(건물·창고·공사 중) · 끌 때 저장 · 출격 → 저장 inSortie·격납고 0 → 필드에서 끔 → 켜면 기체 0 · 새 게임 두 번 → 시작 구성(건물 3·기체 1), main→prev · 새 게임 버튼 = 종료 버튼 복제(레이아웃 그룹 안, 계속하기와 종료 사이)
+
+## 습격 중 저장 금지
+
+`RaidDirector.IsUnderAttack`이면 저장 안 함(시작 때 예고 직전 상태로 한 번). `raid`·`outpost`·`researchPausedMs`는 덧붙인 필드라 `Version` 1 유지 — 옛 저장은 기본값으로 읽힌다. [defense](defense.md)

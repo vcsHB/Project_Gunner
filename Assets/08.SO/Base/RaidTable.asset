@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43687aac69ee83d459fcbefb2156c647, type: 3}
+  m_Name: RaidTable
+  m_EditorClassIdentifier: Assembly-CSharp::RaidTableSO
+  _entries:
+  - unit: {fileID: 11400000, guid: f3268ea4ac4d9ac43a456b3763141702, type: 2}
+    minScore: 0
+    weight: 5
+  - unit: {fileID: 11400000, guid: 6c280c30f4eda484a82ccc099534a2ac, type: 2}
+    minScore: 0
+    weight: 3
+  - unit: {fileID: 11400000, guid: 17142b6eca16fcf469a7db8c2743aff1, type: 2}
+    minScore: 9
+    weight: 2
+  _intervalMinutes: 20
+  _warningSeconds: 60
+  _minScore: 6
+  _waves: 2
+  _wavesLarge: 3
+  _largeScore: 20
+  _baseCount: 3
+  _scorePerEnemy: 4
+  _waveTimeout: 90
+  _lastWaveTimeout: 300
+  _lossPermille: 200

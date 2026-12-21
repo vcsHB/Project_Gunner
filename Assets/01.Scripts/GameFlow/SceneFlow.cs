@@ -34,8 +34,29 @@ public static class SceneFlow
         SceneManager.sceneLoaded += HandleSceneLoaded;
     }
 
-    /// <summary>출격. 탄 기체를 그대로 들고 필드로.</summary>
-    public static void Sortie() => Go(FieldScene, carryMecha: true);
+    /// <summary>지금 출격할 수 있는가 — 습격 중이거나 센터타워가 부서져 있으면 막힌다.</summary>
+    public static bool CanSortie(out string reason)
+    {
+        reason = null;
+        BuildingRecord tower = BaseState.Current.FindTower();
+
+        if (RaidDirector.IsUnderAttack) reason = Localization.Get("ui.sortie.raid", "습격 중에는 출격할 수 없습니다");
+        else if (tower != null && tower.IsBroken) reason = Localization.Get("ui.sortie.tower", "센터타워를 고쳐야 출격할 수 있습니다");
+
+        return reason == null;
+    }
+
+    /// <summary>출격. 탄 기체를 그대로 들고 필드로. 막혀 있으면 까닭을 띄우고 그대로 있는다.</summary>
+    public static void Sortie()
+    {
+        if (!CanSortie(out string reason))
+        {
+            Toast.Warn(reason);
+            return;
+        }
+
+        Go(FieldScene, carryMecha: true);
+    }
 
     /// <summary>주둔지로. <paramref name="withMecha"/>가 false면 기체를 잃은 채로 돌아온다(조립기에서 새로 만든다).</summary>
     public static void ReturnToGarrison(bool withMecha) => Go(GarrisonScene, withMecha);

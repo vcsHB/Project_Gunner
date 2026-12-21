@@ -134,9 +134,12 @@ public class PopupBuildingInfo : UIPanelBase
 
         RepairJob repair = BaseState.Current.FindRepair(_record.id);
 
-        if (_buttonUpgrade != null) _buttonUpgrade.interactable = !_record.HasJob && _record.IsOperational && next != null && !TechEffects.IsLocked(data, _record.level + 1, out _);
-        if (_buttonDemolish != null) _buttonDemolish.interactable = !_record.HasJob && data.Removable && repair == null;
-        if (_buttonCancel != null) _buttonCancel.interactable = _record.HasJob;
+        // 고치기는 저절로 걸리는 것이라 다른 공사를 막지 않는다 — 걸면 거둬지고 재료가 돌아온다.
+        bool free = !_record.HasJob || _record.job == BuildJobType.Repair;
+
+        if (_buttonUpgrade != null) _buttonUpgrade.interactable = free && _record.IsOperational && next != null && !TechEffects.IsLocked(data, _record.level + 1, out _);
+        if (_buttonDemolish != null) _buttonDemolish.interactable = free && data.Removable && repair == null;
+        if (_buttonCancel != null) _buttonCancel.interactable = !free;
         if (_buttonStopRepair != null)
         {
             _buttonStopRepair.gameObject.SetActive(repair != null);
@@ -186,6 +189,10 @@ public class PopupBuildingInfo : UIPanelBase
 
     private void AppendJob()
     {
+        if (_record.IsBroken) AppendBad(Localization.Get("ui.build.broken", "부서짐 — 고칠 때까지 멈춤"));
+        if (_record.IsDamaged && !_record.HasJob && BaseBuilder.Current != null && BaseBuilder.Current.IsRepairStalled(_record.id))
+            AppendBad(Localization.Get("ui.build.repairStalled", "고칠 재료가 모자랍니다"));
+
         if (_record.IsDroneFlying)
             _sb.Append(JobName(_record.job)).Append(" — ").Append(Localization.Get("ui.build.droneFlying", "드론 이동 중")).Append(' ')
                .Append(PanelBuild.FormatSeconds(WorldClock.RemainingSeconds(_record.jobStartMs)));
@@ -197,6 +204,9 @@ public class PopupBuildingInfo : UIPanelBase
         else
             _sb.Append(Localization.Get("ui.build.idle", "공사 없음"));
     }
+
+    private void AppendBad(string text)
+        => _sb.Append("<color=#").Append(UIPaletteSO.Hex(UIPaletteSO.Current.bad)).Append('>').Append(text).Append("</color>\n");
 
     // 건물 기능별 상태. 기능이 늘면 여기에 줄을 더한다.
     private void AppendFacility(BaseBuilder builder)
@@ -259,6 +269,11 @@ public class PopupBuildingInfo : UIPanelBase
         {
             _sb.Append("\n\n").Append(Localization.Get("ui.belt.broken", "이어지지 않음 — 채굴기·제작소 옆에서 센터타워까지"));
         }
+
+        DefenseTurret turret = builder.Find(_record) is Building turretBuilding ? turretBuilding.GetComponentInChildren<DefenseTurret>(true) : null;
+        if (turret != null && turret.Ammo != null)
+            _sb.Append("\n\n").Append(turret.Ammo.DisplayName).Append(' ').Append(BaseState.Current.Storage.CountOf(turret.Ammo.Id))
+               .Append("  ·  ").Append(Localization.Get("ui.turret.kills", "처치")).Append(' ').Append(_record.kills);
 
         // 출고함은 건물 공통(제작소·센터타워·채굴기).
         OutputBin output = BaseState.Current.FindOutput(_record.id);
@@ -386,6 +401,7 @@ public class PopupBuildingInfo : UIPanelBase
         BuildJobType.Build => Localization.Get("ui.build.job.build", "건설"),
         BuildJobType.Upgrade => Localization.Get("ui.build.job.upgrade", "업그레이드"),
         BuildJobType.Demolish => Localization.Get("ui.build.job.demolish", "철거"),
+        BuildJobType.Repair => Localization.Get("ui.build.job.repair", "고치기"),
         _ => "",
     };
 

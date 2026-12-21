@@ -134,6 +134,8 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
         }
 
         BuildingRecord record = state.Find(owner);
+        if (record != null && record.IsBroken) return Color.Lerp(_ground, UIPaletteSO.Current.bad, 0.5f);
+
         BuildingDataSO data = record != null && builder != null ? builder.FindData(record.dataId) : null;
         if (data == null) return _reserved;
 
@@ -215,7 +217,84 @@ public sealed class MapOverlay
                     Dot(used++, toLocal(WorldToCell(grid, drones[i].transform.position)), Mathf.Max(3f, pixelsPerCell * 0.8f), new Color(0.6f, 0.9f, 1f, 1f));
         }
 
+        // 적 = 붉은 점. 전초기지 본체는 자리만큼 크게.
+        for (int i = 0; i < TargetBase.Active.Count; i++)
+        {
+            TargetBase t = TargetBase.Active[i];
+            if (t == null || t.Owner == null || t.Faction != FactionType.Enemy || !t.IsTargetable) continue;
+            Dot(used++, toLocal(WorldToCell(grid, t.AimPosition)), Mathf.Max(4f, pixelsPerCell * 1.2f), Hostile);
+        }
+
+        OutpostSite outpost = OutpostSite.Current;
+        bool rebuilding = false;
+        if (outpost != null && outpost.IsPlaced)
+        {
+            rebuilding = !outpost.IsStanding;
+            Vector2 at = toLocal(WorldToCell(grid, outpost.Center));
+            Dot(used++, at, OutpostSite.Size * pixelsPerCell, rebuilding ? new Color(0.35f, 0.2f, 0.2f, 0.9f) : new Color(0.8f, 0.2f, 0.2f, 0.9f));
+            if (rebuilding) Label(at, HudRaid.Clock(outpost.RebuildLeftMs));
+        }
+
+        if (_label != null) _label.gameObject.SetActive(rebuilding);
+
         for (int i = used; i < _dots.Count; i++) _dots[i].enabled = false;
+
+        DrawRaidSide(grid, toLocal);
+    }
+
+    private static readonly Color Hostile = new(1f, 0.3f, 0.25f, 1f);
+
+    private Image _raidArrow;
+    private TMPro.TextMeshProUGUI _label;
+
+    // 습격이 올 변에서 안쪽을 가리킨다.
+    private void DrawRaidSide(BuildGrid grid, System.Func<Vector2, Vector2> toLocal)
+    {
+        RaidDirector raid = RaidDirector.Current;
+        if (raid == null || !raid.ShowsSide)
+        {
+            if (_raidArrow != null) _raidArrow.enabled = false;
+            return;
+        }
+
+        if (_raidArrow == null)
+        {
+            GameObject go = new("RaidArrow", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(_root, false);
+            _raidArrow = go.GetComponent<Image>();
+            _raidArrow.raycastTarget = false;
+            _raidArrow.sprite = RaidArrow.Sprite;
+            _raidArrow.rectTransform.anchorMin = _raidArrow.rectTransform.anchorMax = Vector2.zero;
+            _raidArrow.rectTransform.sizeDelta = new Vector2(26f, 26f);
+        }
+
+        Vector2 size = new(grid.Width, grid.Height);
+        Vector2 side = raid.Side;
+
+        _raidArrow.enabled = true;
+        _raidArrow.transform.SetAsLastSibling();
+        _raidArrow.color = new Color(Hostile.r, Hostile.g, Hostile.b, 0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * 6f));
+        _raidArrow.rectTransform.anchoredPosition = toLocal((size + side * size) * 0.5f) - side * 16f;
+        _raidArrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-side.y, -side.x) * Mathf.Rad2Deg - 90f);
+    }
+
+    private void Label(Vector2 at, string text)
+    {
+        if (_label == null)
+        {
+            GameObject go = new("OutpostLabel", typeof(RectTransform), typeof(TMPro.TextMeshProUGUI));
+            go.transform.SetParent(_root, false);
+            _label = go.GetComponent<TMPro.TextMeshProUGUI>();
+            _label.raycastTarget = false;
+            _label.fontSize = 18f;
+            _label.alignment = TMPro.TextAlignmentOptions.Center;
+            _label.rectTransform.anchorMin = _label.rectTransform.anchorMax = Vector2.zero;
+            _label.rectTransform.sizeDelta = new Vector2(90f, 24f);
+        }
+
+        _label.text = text;
+        _label.transform.SetAsLastSibling();
+        _label.rectTransform.anchoredPosition = at;
     }
 
     private void DrawCamera(BuildGrid grid, System.Func<Vector2, Vector2> toLocal)

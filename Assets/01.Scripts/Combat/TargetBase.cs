@@ -47,6 +47,27 @@ public class TargetBase : MonoBehaviour, IAgentComponent
 
     public Vector2 AimPosition => _aimPoint != null ? _aimPoint.position : transform.position;
 
+    /// <summary>몸이 정사각형으로 큰 대상(건물)의 반 변. 0이면 점으로 본다 — 거리를 조준점까지 잰다.</summary>
+    public float BodyHalfSize { get; private set; }
+
+    /// <summary>몸 표면까지의 거리. 큰 건물은 가운데까지 재면 코앞에서도 사정권 밖이다.</summary>
+    public float DistanceFrom(Vector2 point)
+    {
+        Vector2 delta = point - AimPosition;
+        if (BodyHalfSize <= 0f) return delta.magnitude;
+
+        return new Vector2(Mathf.Max(0f, Mathf.Abs(delta.x) - BodyHalfSize), Mathf.Max(0f, Mathf.Abs(delta.y) - BodyHalfSize)).magnitude;
+    }
+
+    /// <summary>코드로 세운 몸(건물·전초기지)의 설정. <b>오브젝트를 켜기 전에</b> — Awake가 이 값으로 레이어를 입힌다.</summary>
+    public void Setup(FactionType faction, TargetType type, Health health, float bodyHalfSize)
+    {
+        _faction = faction;
+        _defaultTargetType = type;
+        _health = health;
+        BodyHalfSize = bodyHalfSize;
+    }
+
     private bool _initialized;
 
     private static readonly System.Collections.Generic.List<TargetBase> s_active = new();

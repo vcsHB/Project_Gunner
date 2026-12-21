@@ -15,6 +15,9 @@ public sealed partial class BaseState
             nextOrder = _nextOrder,
             droneOverride = _droneOverride,
             lastSeenMs = LastSeenMs,
+            researchPausedMs = Research.PausedMs,
+            raid = Raid,
+            outpost = Outpost,
         };
 
         s.buildings.AddRange(Buildings);
@@ -144,7 +147,10 @@ public sealed partial class BaseState
             _nextOrder = s.nextOrder,
             _droneOverride = s.droneOverride,
             LastSeenMs = Shift(s.lastSeenMs),
+            Raid = s.raid ?? new RaidState(),
+            Outpost = s.outpost ?? new OutpostState(),
         };
+        st.Research.PausedMs = Shift(s.researchPausedMs);
 
         foreach (BuildingRecord r in s.buildings)
         {
@@ -152,6 +158,8 @@ public sealed partial class BaseState
             r.jobStartMs = Shift(r.jobStartMs);
             r.jobEndMs = Shift(r.jobEndMs);
             r.jobPlannedMs = Shift(r.jobPlannedMs);
+            r.brokenMs = Shift(r.brokenMs);
+            r.repairPaid ??= new List<ItemStack>();
             st.Buildings.Add(r);
         }
 

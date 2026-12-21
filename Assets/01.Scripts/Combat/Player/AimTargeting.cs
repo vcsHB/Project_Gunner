@@ -48,6 +48,7 @@ public static class AimTargeting
     private static bool IsCandidate(TargetBase t, Agent self)
     {
         if (t == null || !t.isActiveAndEnabled || !t.IsTargetable || t.Owner == self) return false;
+        if (t.Faction == FactionType.Player && t.Owner == null) return false; // 우리 건물은 조준이 끌리지 않는다
         return (t.Faction & (FactionType.Enemy | FactionType.Player)) != 0 && t.Damageable != null;
     }
 }

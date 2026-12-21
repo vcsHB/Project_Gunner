@@ -192,6 +192,7 @@ public static class SaveSystem
     public static void SaveGarrison()
     {
         if (!Enabled || !SceneFlow.IsInGarrison || SceneFlow.IsLoading) return;
+        if (RaidDirector.IsUnderAttack) return; // 습격 중에 끄면 그 습격은 없던 일 — 시작할 때 적은 저장이 남는다
 
         PlayerPilot pilot = PlayerPilot.Local;
         if (pilot == null) return;

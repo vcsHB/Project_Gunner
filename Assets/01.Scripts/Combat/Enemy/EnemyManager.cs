@@ -133,25 +133,9 @@ public class EnemyManager : MonoBehaviour
     /// <summary>이 종류 하나를 이 자리에. 테스트·배치용.</summary>
     public Enemy SpawnAt(UnitDataSO data, Vector2 position)
     {
-        if (data == null) return null;
+        Enemy enemy = Enemy.Create(data, position);
+        if (enemy == null) return null;
 
-        if (data.Prefab == null)
-        {
-            Debug.LogError($"[EnemyManager] {data.EditorName}에 프리팹이 없습니다.", data);
-            return null;
-        }
-
-        Agent spawned = Instantiate(data.Prefab, position, Quaternion.identity);
-
-        // Agent.Awake가 Instantiate 안에서 이미 끝났다. 그 뒤라야 AgentStatus가 서 있다.
-        if (spawned is not Enemy enemy)
-        {
-            Debug.LogError($"[EnemyManager] {data.EditorName}의 프리팹이 Enemy가 아닙니다.", data);
-            Destroy(spawned.gameObject);
-            return null;
-        }
-
-        enemy.Setup(data);
         _alive.Add(enemy);
 
         return enemy;

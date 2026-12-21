@@ -1,0 +1,304 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// 적 전초기지 — 주둔지 구석에 하나. 본체 + 터렛 + 지키는 적. 본체를 부수면 잔해 적재함이 남고 나머지는 사라진다.
+/// 주둔지 시간으로 일정 시간 뒤 한 단계 강해져서 다시 선다. 단계·본체 내구도·재건 시계는 기지 상태에 남는다(<see cref="OutpostState"/>), 터렛·적은 씬을 열 때마다 새로.
+///
+/// 먼저 쳐들어오지 않는다 — 사거리에 든 <b>포탑·탄 기체</b>만 쏜다(다른 건물은 건드리지 않는다).
+/// 자리는 자원 블록·건물이 다 깔린 뒤에 고른다 — 이미 하던 기지의 블록 배치가 바뀌지 않게.
+/// </summary>
+[DefaultExecutionOrder(150)]
+public class OutpostSite : MonoBehaviour, IEnemyDirector
+{
+    public static OutpostSite Current { get; private set; }
+
+    /// <summary>한 변 칸 수.</summary>
+    public const int Size = 4;
+
+    // 건설을 막는 둘레 칸 수.
+    private const int Clearance = 3;
+
+    // 구석에서 이만큼까지 들어오며 빈 자리를 찾는다.
+    private const int CornerReach = 10;
+
+    [Header("구성")]
+    [SerializeField] private GameObject _bodyVisual;
+    [SerializeField] private UnitDataSO _turret;
+    [SerializeField] private UnitDataSO _guard;
+
+    [SerializeField, Min(1)] private int _bodyHealth = 2000;
+    [SerializeField, Min(0)] private int _turrets = 2;
+    [SerializeField, Min(0)] private int _maxTurrets = 4;
+    [SerializeField, Min(0)] private int _guards = 2;
+
+    [Tooltip("이 안에 들어온 기체를 지키는 적이 쫓는다(본체 가운데 기준, 유닛).")]
+    [SerializeField, Min(0f)] private float _guardRadius = 11f;
+
+    [Header("단계")]
+    [SerializeField, Min(1)] private int _maxStage = 5;
+
+    [Tooltip("단계마다 본체 내구도에 더해지는 비율(%).")]
+    [SerializeField, Min(0)] private int _healthPerStage = 25;
+
+    [SerializeField, Min(1f)] private float _rebuildMinutes = 60f;
+
+    [Header("잔해")]
+    [SerializeField] private List<ItemDataSO> _tier1 = new();
+    [SerializeField] private List<ItemDataSO> _tier2 = new();
+    [SerializeField] private Vector2Int _tier1Count = new(2, 3);
+
+    [Tooltip("단계 하나마다 2등급 부품이 하나 더 나올 확률.")]
+    [SerializeField, Range(0f, 1f)] private float _tier2PerStage = 0.25f;
+
+    private readonly List<Enemy> _units = new();
+    private readonly Dictionary<EnemyAIController, Vector2> _posts = new();
+    private GameObject _body;
+    private GameObject _wreck;
+    private DurabilityBar _bar;
+    private bool _fell;
+
+    private static OutpostState State => BaseState.Current.Outpost;
+
+    public bool IsPlaced => State.placed;
+    public bool IsStanding => State.placed && !State.destroyed;
+    public long RebuildLeftMs => System.Math.Max(0L, WorldClock.SecondsToMs(_rebuildMinutes * 60.0) - State.clockMs);
+    public Vector2 Center => BaseGrid.Current != null ? BaseGrid.Current.Grid.FootprintCenter(State.cell, Size) : (Vector2)transform.position;
+
+    /// <summary>습격의 길 지도가 못 지나는 칸 — 본체가 서 있을 때만.</summary>
+    public RectInt BlockedCells => IsStanding ? new RectInt(State.cell, new Vector2Int(Size, Size)) : default;
+
+    private void Awake() => Current = this;
+
+    private void OnDestroy()
+    {
+        if (Current == this) Current = null;
+    }
+
+    private void Start()
+    {
+        BuildGrid grid = BaseGrid.Current != null ? BaseGrid.Current.Grid : null;
+        if (grid == null) return;
+
+        if (!State.placed && !TryPlace(grid))
+        {
+            Debug.LogWarning("[OutpostSite] 전초기지를 세울 구석이 없다.", this);
+            return;
+        }
+
+        grid.ReserveRect(State.cell - Vector2Int.one * Clearance, Vector2Int.one * (Size + Clearance * 2));
+        if (!State.destroyed) Build();
+    }
+
+    #region 자리
+
+    // 센터타워에서 먼 구석부터. 같은 거리면 시드 순서.
+    private static bool TryPlace(BuildGrid grid)
+    {
+        BuildingRecord tower = BaseState.Current.FindTower();
+        Vector2 from = tower != null ? (Vector2)tower.cell + Vector2.one * (tower.size * 0.5f) : new Vector2(grid.Width, grid.Height) * 0.5f;
+
+        int right = grid.Width - Size, top = grid.Height - Size;
+        List<Vector2Int> corners = new() { new(0, 0), new(right, 0), new(0, top), new(right, top) };
+
+        SeededRandomSource random = new(unchecked(BaseState.Current.Seed * 31 + 7919));
+        for (int i = corners.Count - 1; i > 0; i--)
+        {
+            int j = random.Range(0, i + 1);
+            (corners[i], corners[j]) = (corners[j], corners[i]);
+        }
+
+        // 삽입 정렬 — 거리가 같으면 섞은 순서를 지킨다.
+        for (int i = 1; i < corners.Count; i++)
+            for (int j = i; j > 0 && SqrDistance(corners[j], from) > SqrDistance(corners[j - 1], from) + 1f; j--)
+                (corners[j], corners[j - 1]) = (corners[j - 1], corners[j]);
+
+        for (int c = 0; c < corners.Count; c++)
+        {
+            Vector2Int step = new(corners[c].x == 0 ? 1 : -1, corners[c].y == 0 ? 1 : -1);
+
+            for (int reach = 1; reach <= CornerReach; reach++)
+            for (int a = 1; a <= reach; a++)
+            {
+                Vector2Int cell = corners[c] + new Vector2Int(step.x * reach, step.y * a);
+                if (!grid.CanPlace(cell, Size)) cell = corners[c] + new Vector2Int(step.x * a, step.y * reach);
+                if (!grid.CanPlace(cell, Size)) continue;
+
+                State.placed = true;
+                State.cell = cell;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static float SqrDistance(Vector2Int corner, Vector2 from) => ((Vector2)corner + Vector2.one * (Size * 0.5f) - from).sqrMagnitude;
+
+    #endregion
+
+    #region 세우기
+
+    private int MaxHealth => _bodyHealth * (100 + _healthPerStage * (State.stage - 1)) / 100;
+
+    private void Build()
+    {
+        if (_wreck != null) Destroy(_wreck);
+        if (State.health <= 0) State.health = MaxHealth;
+
+        float size = Size * BaseGrid.Current.Grid.CellSize;
+
+        _body = Instantiate(_bodyVisual, Center, Quaternion.identity, transform);
+        _body.name = "OutpostBody";
+        Health health = StructureBody.Build(_body.transform, size - 0.2f, FactionType.Enemy, MaxHealth, State.health);
+
+        DurabilityBar bar = DurabilityBar.Create(_body.transform, size);
+        bar.Set(State.health, MaxHealth);
+        _bar = bar;
+
+        health.OnHealthChangedEvent += (current, _) =>
+        {
+            State.health = Mathf.CeilToInt(current);
+            bar.Set(State.health, MaxHealth);
+        };
+        health.OnWreckedEvent += () => _fell = true; // 피해를 돌리는 중이다 — 치우는 건 Update에서
+
+        int extra = State.stage - 1;
+        SpawnRing(_turret, Mathf.Min(_maxTurrets, _turrets + extra), size * 0.5f + 1f, 25f);
+        SpawnRing(_guard, _guards + extra, size * 0.5f + 2.4f, 0f);
+    }
+
+    // 본체 둘레에 고르게 — 맵 안쪽부터 채운다. 맵 밖·막힌 칸은 건너뛴다.
+    private void SpawnRing(UnitDataSO unit, int count, float radius, float angleOffset)
+    {
+        if (unit == null) return;
+
+        BuildGrid grid = BaseGrid.Current.Grid;
+        Vector2 inward = grid.Origin + new Vector2(grid.Width, grid.Height) * (grid.CellSize * 0.5f) - Center;
+        float start = Mathf.Atan2(inward.y, inward.x) * Mathf.Rad2Deg + angleOffset;
+
+        for (int i = 0, placed = 0; i < 9 && placed < count; i++)
+        {
+            float angle = (start + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * 40f) * Mathf.Deg2Rad;
+            Vector2 at = Center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+
+            Vector2Int cell = grid.WorldToCell(at);
+            if (!grid.IsInside(cell) || (grid[cell] != BuildGrid.Empty && grid[cell] != BuildGrid.Reserved)) continue;
+
+            Enemy enemy = Enemy.Create(unit, at);
+            if (enemy == null) return;
+
+            placed++;
+            _units.Add(enemy);
+            DefenseTurret.TrackKills(enemy);
+
+            EnemyAIController ai = enemy.GetCompo<EnemyAIController>();
+            if (ai == null) continue;
+            _posts[ai] = at;
+            ai.SetDirector(this);
+        }
+    }
+
+    #endregion
+
+    #region 부서짐·재건
+
+    private void Update()
+    {
+        if (!_fell) return;
+        _fell = false;
+        Fall();
+    }
+
+    private void Fall()
+    {
+        State.destroyed = true;
+        State.health = 0;
+        State.clockMs = 0;
+
+        for (int i = 0; i < _units.Count; i++)
+            if (_units[i] != null && !_units[i].IsDead) Destroy(_units[i].gameObject);
+        _units.Clear();
+        _posts.Clear();
+
+        List<ItemStack> loot = new();
+        RollLoot(loot);
+
+        // 본체가 그대로 잔해가 된다 — 몸과 막대만 떼고 어둡게.
+        _wreck = _body;
+        _body = null;
+        Destroy(_wreck.GetComponentInChildren<Health>(true).gameObject);
+        Destroy(_bar.gameObject);
+        foreach (SpriteRenderer r in _wreck.GetComponentsInChildren<SpriteRenderer>())
+            r.color = new Color(r.color.r * 0.35f, r.color.g * 0.35f, r.color.b * 0.35f, r.color.a);
+        _wreck.AddComponent<LootContainer>().Fill(loot);
+
+        EffectPlayer.Play(PoolType.FX_Explosion_Small, Center, 0f);
+        Toast.Show(Localization.Format("ui.outpost.destroyed", "전초기지 파괴 — 잔해에 특수 부품이 있습니다. {0}분 뒤 다시 섭니다", Mathf.CeilToInt(_rebuildMinutes)));
+    }
+
+    private void RollLoot(List<ItemStack> loot)
+    {
+        if (_tier1.Count > 0)
+        {
+            int count = GameRandom.World.Range(_tier1Count.x, _tier1Count.y + 1);
+            for (int i = 0; i < count; i++) loot.Add(new ItemStack(_tier1[GameRandom.World.Range(0, _tier1.Count)].Id, 1));
+        }
+
+        if (_tier2.Count > 0 && GameRandom.World.Value < _tier2PerStage * (State.stage - 1))
+            loot.Add(new ItemStack(_tier2[GameRandom.World.Range(0, _tier2.Count)].Id, 1));
+    }
+
+    /// <summary>주둔지 시간이 흘렀다(<see cref="RaidDirector"/>의 시계).</summary>
+    internal void Advance(long ms)
+    {
+        if (!State.placed || !State.destroyed) return;
+
+        State.clockMs += ms;
+        if (RebuildLeftMs <= 0 && !RaidDirector.IsUnderAttack) Rebuild();
+    }
+
+    /// <summary>한 단계 올려 다시 세운다. 재건 시계가 다 되면 저절로, 치트로도.</summary>
+    public void Rebuild()
+    {
+        if (!State.placed || !State.destroyed) return;
+
+        State.destroyed = false;
+        State.health = 0;
+        State.clockMs = 0;
+        State.stage = Mathf.Min(_maxStage, State.stage + 1);
+        Build();
+        Toast.Warn(Localization.Format("ui.outpost.rebuilt", "전초기지가 다시 섰습니다 — {0}단계", State.stage));
+    }
+
+    /// <summary>[치트] 지금 부순다.</summary>
+    public void DestroyNow()
+    {
+        if (_body != null) _body.GetComponentInChildren<Health>().Kill();
+    }
+
+    #endregion
+
+    #region 지키기
+
+    public TargetBase PickTarget(EnemyAIController ai) => RaidDirector.Nearest(ai, ai.transform.position, ai.AttackRange, turretsOnly: true);
+
+    public Vector2 MarchDirection(EnemyAIController ai)
+    {
+        Vector2 at = ai.transform.position;
+
+        for (int i = 0; i < PlayerPilot.All.Count; i++)
+        {
+            Player mecha = PlayerPilot.All[i].Mecha;
+            if (mecha != null && !mecha.IsDead && ((Vector2)mecha.transform.position - Center).sqrMagnitude <= _guardRadius * _guardRadius)
+                return (Vector2)mecha.transform.position - at;
+        }
+
+        // 제자리로.
+        if (!_posts.TryGetValue(ai, out Vector2 post)) return Vector2.zero;
+        Vector2 back = post - at;
+        return back.sqrMagnitude > 0.5f ? back : Vector2.zero;
+    }
+
+    #endregion
+}
