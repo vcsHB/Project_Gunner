@@ -9,7 +9,7 @@ using UnityEngine;
 /// | 편대 대장 | 집(스폰 자리) 근처의 지점을 골라 느리게 순찰하고, 닿으면 잠깐 쉰다 |
 /// | 편대 나머지 | 대장 뒤 대열 자리를 따라간다. 자리에 있으면 대장이 보는 쪽을 본다 |
 ///
-/// 대상을 보면 쫓는다. 편대면 <b>동료가 본 것도 본 것</b>이다 — 경보(<see cref="EnemySquad.IsAlerted"/>) 중이고
+/// 대상을 보면(벽에 안 가리고 탐지 거리 안) 쫓는다. 편대면 <b>동료가 본 것도 본 것</b>이다 — 경보(<see cref="EnemySquad.IsAlerted"/>) 중이고
 /// 대상이 놓치는 거리 안이면 같이 간다.
 /// </summary>
 public class EnemyIdleState : EnemyState
@@ -25,6 +25,10 @@ public class EnemyIdleState : EnemyState
     private Vector2 _waypoint;
     private bool _hasWaypoint;
     private float _pauseLeft;
+    private float _waypointLeft;
+
+    // 순찰 지점 하나에 쓰는 최대 시간(초).
+    private const float WaypointTimeout = 8f;
 
     public EnemyIdleState(EnemyAIController ai) : base(ai) { }
 
@@ -64,7 +68,7 @@ public class EnemyIdleState : EnemyState
         if (!Ai.HasTarget) return false;
 
         float distance = Ai.DistanceToTarget;
-        if (distance <= Ai.DetectRange) return true;
+        if (distance <= Ai.DetectRange && Ai.SeesTarget) return true;
 
         return Ai.Squad != null && Ai.Squad.IsAlerted && distance <= Ai.LoseRange;
     }
@@ -86,12 +90,23 @@ public class EnemyIdleState : EnemyState
 
         if (!_hasWaypoint)
         {
-            // 순찰 지점은 판정(어디서 마주치나)에 영향을 준다 — 시드 난수.
-            float angle = GameRandom.Combat.Range(0f, Mathf.PI * 2f);
-            float radius = Mathf.Sqrt(GameRandom.Combat.Value) * Ai.PatrolRadius;
+            if (!TryPickWaypoint(squad.Home))
+            {
+                _pauseLeft = Ai.RollPatrolPause();
+                Ai.Move.Stop();
+                return;
+            }
 
-            _waypoint = squad.Home + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
             _hasWaypoint = true;
+            _waypointLeft = WaypointTimeout;
+        }
+
+        // 서로 밀려 영영 못 닿는 자리면 다시 고른다.
+        _waypointLeft -= deltaTime;
+        if (_waypointLeft <= 0f)
+        {
+            _hasWaypoint = false;
+            return;
         }
 
         Vector2 to = _waypoint - (Vector2)Ai.transform.position;
@@ -106,9 +121,36 @@ public class EnemyIdleState : EnemyState
         Ai.Move.Move(to, Ai.PatrolSpeed);
     }
 
+    /// <summary>곧장 갈 수 있는 순찰 지점. 집이 벽 너머면(쫓다가 멀리 왔다) 지금 자리 둘레에서 고른다.</summary>
+    private bool TryPickWaypoint(Vector2 home)
+    {
+        const int Tries = 6;
+        MapGrid grid = MapGrid.Current;
+        Vector2 me = Ai.transform.position;
+        Vector2 center = MapGrid.IsBlocked(me, home) ? me : home;
+        bool flying = Ai.Move.Locomotion != EnemyLocomotion.Walk;
+
+        for (int i = 0; i < Tries; i++)
+        {
+            // 순찰 지점은 판정(어디서 마주치나)에 영향을 준다 — 시드 난수.
+            float angle = GameRandom.Combat.Range(0f, Mathf.PI * 2f);
+            float radius = Mathf.Sqrt(GameRandom.Combat.Value) * Ai.PatrolRadius;
+            _waypoint = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+
+            if (grid == null) return true;
+            if (!grid.OverlapsWall(_waypoint, Ai.Move.WallRadius) && FieldPaths.IsClear(grid, me, _waypoint, Ai.Move.WallRadius, flying)) return true;
+        }
+
+        return false;
+    }
+
     private void TickFollow(EnemySquad squad)
     {
         Vector2 slot = squad.FormationSlot(Ai, Ai.FormationSpacing);
+
+        // 대열 자리가 벽 너머면 벽 앞까지.
+        EnemyAIController front = squad.Leader;
+        if (front != null) slot = MapGrid.ClipLine(front.transform.position, slot);
         Vector2 to = slot - (Vector2)Ai.transform.position;
         float distance = to.magnitude;
 

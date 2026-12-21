@@ -113,6 +113,9 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
 
     private float _strafeSign = 1f;
     private float _strafeFlipAt;
+    private float _strafeWallAt;
+    private Vector2 _strafeLast;
+    private const float StrafeWallCooldown = 0.8f;
 
     /// <summary>사정권 안에서 어떻게 움직이나.</summary>
     public EnemyAttackMove AttackMove => _attackMove;
@@ -171,6 +174,14 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
                 _strafeFlipAt = Time.time + GameRandom.Combat.Range(_strafeFlipInterval.x, Mathf.Max(_strafeFlipInterval.x, _strafeFlipInterval.y));
             }
 
+            // 벽을 만나면 반대로 돈다 — 벽에 붙어 미끄러지지 않게. 양쪽이 다 막힌 좁은 곳에서 떨지 않게 간격을 둔다.
+            if (Time.time >= _strafeWallAt && MapGrid.Current != null && _strafeLast != Vector2.zero
+                && MapGrid.Current.OverlapsWall((Vector2)transform.position + _strafeLast * 0.8f, Move.WallRadius))
+            {
+                _strafeSign = -_strafeSign;
+                _strafeWallAt = Time.time + StrafeWallCooldown;
+            }
+
             Vector2 to = DirectionToTarget;
             Vector2 tangent = new Vector2(-to.y, to.x) * _strafeSign;
 
@@ -178,7 +189,8 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
             float error = DistanceToTarget - desired;
             Vector2 radial = to * Mathf.Clamp(error / Mathf.Max(0.5f, desired * 0.3f), -1f, 1f);
 
-            return (tangent + radial).normalized;
+            _strafeLast = (tangent + radial).normalized;
+            return _strafeLast;
         }
     }
 
@@ -241,6 +253,15 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
     public bool HasTarget => _target != null && _target.IsTargetable;
 
     public Vector2 TargetPosition => _target != null ? _target.AimPosition : (Vector2)transform.position;
+
+    /// <summary>대상과의 사이에 벽이 없나. 맵이 없으면 늘 보인다.</summary>
+    public bool SeesTarget => _target != null && !MapGrid.IsBlocked(transform.position, _target.AimPosition);
+
+    /// <summary>대상 쪽으로 갈 방향 — 곧장 갈 수 있으면 곧장, 벽·구렁이 막으면 길 지도(<see cref="FieldPaths"/>)를 따라.</summary>
+    public Vector2 PathDirection
+        => _target != null
+            ? FieldPaths.DirectionTo(_target, transform.position, Move.WallRadius, Move.Locomotion != EnemyLocomotion.Walk)
+            : Vector2.zero;
 
     public Vector2 DirectionToTarget
     {
@@ -346,8 +367,7 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
     /// <summary>
     /// 노릴 대상을 고른다. 지금은 플레이어 하나뿐이다.
     ///
-    /// 씬에서 직접 찾는 것은 <b>임시</b>다. 스폰 흐름이 생기면(맵) 스포너가 넣어주는 쪽으로
-    /// 바꾼다 — 멀티에서는 "플레이어 하나"라는 전제가 깨진다.
+    /// 로컬 기체를 직접 찾는 것은 <b>임시</b>다. 멀티에서는 "플레이어 하나"라는 전제가 깨진다 — 가장 가까운 기체로 바꾼다.
     /// </summary>
     private void AcquireTarget()
     {

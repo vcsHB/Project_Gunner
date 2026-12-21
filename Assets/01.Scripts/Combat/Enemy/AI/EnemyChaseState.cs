@@ -1,5 +1,5 @@
 /// <summary>
-/// 대상을 향해 직선으로 간다.
+/// 대상을 향해 간다. 벽·구렁이 막으면 길 지도를 따라 돌아간다(<see cref="FieldPaths"/>).
 ///
 /// 시키는 쪽(<see cref="IEnemyDirector"/> — 습격·전초기지)이 있으면 그쪽이 준 방향으로 간다. 길찾기는 거기 있다.
 /// </summary>
@@ -43,12 +43,13 @@ public class EnemyChaseState : EnemyState
             return;
         }
 
-        if (distance <= Ai.AttackRange)
+        // 사정권이어도 벽 너머면 계속 다가간다.
+        if (distance <= Ai.AttackRange && Ai.SeesTarget)
         {
             Ai.ChangeState(EnemyStateType.Attack);
             return;
         }
 
-        Ai.Move.Move(Ai.DirectionToTarget);
+        Ai.Move.Move(Ai.PathDirection);
     }
 }

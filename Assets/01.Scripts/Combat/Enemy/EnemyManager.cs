@@ -4,13 +4,12 @@ using UnityEngine;
 /// <summary>
 /// 적을 찍어낸다. <b>스폰만 한다</b> — 어떤 적이 무엇을 하는지는 적 자신이 안다.
 ///
-/// 플레이어 주위의 <b>고리</b>에 놓는다. 너무 가까우면 눈앞에 튀어나오고,
-/// 너무 멀면 영영 안 만난다. 화면 밖인지까지 보는 것은 맵이 생긴 뒤다 —
-/// 지금은 벽이 없어서 "화면 밖"이 곧 "아무것도 없는 곳"이다.
+/// 맵이 있으면(<see cref="FieldMap"/>) 때맞춰 찍지 않는다 — 맵에 찍은 자리를 <see cref="FieldEnemySpawner"/>가 부른다.
+/// 맵이 없는 시험 씬에서만 플레이어 주위의 <b>고리</b>에 계속 놓는다.
 ///
 /// <b>풀링하지 않는다.</b> <see cref="Agent"/>와 <see cref="PoolableMono"/>가 둘 다
 /// MonoBehaviour 직계라 <see cref="Enemy"/>가 양쪽을 상속할 수 없다. 스폰이 잦아지는
-/// 시점(맵 생성)에 다시 본다. (docs/MILESTONE.md)
+/// 시점에 다시 본다. (docs/MILESTONE.md)
 /// </summary>
 public class EnemyManager : MonoBehaviour
 {
@@ -75,7 +74,7 @@ public class EnemyManager : MonoBehaviour
 
     private void Update()
     {
-        if (!_spawnEnabled) return;
+        if (!_spawnEnabled || FieldMap.Current != null) return;
 
         _timer -= Time.deltaTime;
         if (_timer > 0f) return;
@@ -101,23 +100,20 @@ public class EnemyManager : MonoBehaviour
         UnitDataSO data = PickUnit();
         if (data == null) return null;
 
-        int count = GameRandom.World.Range(data.GroupMin, data.GroupMax + 1);
-        Vector2 center = PickPosition();
+        return SpawnGroup(data, PickPosition(), GameRandom.World.Range(data.GroupMin, data.GroupMax + 1));
+    }
+
+    /// <summary>이 자리에 무리를. 벽·구렁에 걸린 자리는 다시 굴린다. <paramref name="into"/>가 있으면 찍은 적을 담는다. 첫 적을 준다.</summary>
+    public Enemy SpawnGroup(UnitDataSO data, Vector2 center, int count, List<Enemy> into = null)
+    {
         Enemy first = null;
         _squadBuffer.Clear();
 
         for (int i = 0; i < count; i++)
         {
-            Vector2 offset = Vector2.zero;
-            if (count > 1)
-            {
-                float angle = GameRandom.World.Range(0f, Mathf.PI * 2f);
-                float radius = Mathf.Sqrt(GameRandom.World.Value) * _groupSpread;
-                offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
-            }
-
-            Enemy enemy = SpawnAt(data, center + offset);
+            Enemy enemy = SpawnAt(data, count > 1 ? ScatterAround(center) : center);
             if (enemy == null) continue;
+            into?.Add(enemy);
             if (first == null) first = enemy;
 
             EnemyAIController ai = enemy.GetCompo<EnemyAIController>();
@@ -128,6 +124,24 @@ public class EnemyManager : MonoBehaviour
         _squadBuffer.Clear();
 
         return first;
+    }
+
+    private Vector2 ScatterAround(Vector2 center)
+    {
+        const int Tries = 8;
+        MapGrid grid = MapGrid.Current;
+
+        for (int i = 0; i < Tries; i++)
+        {
+            float angle = GameRandom.World.Range(0f, Mathf.PI * 2f);
+            float radius = Mathf.Sqrt(GameRandom.World.Value) * _groupSpread;
+            Vector2 at = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+
+            if (grid == null || (!grid.OverlapsWall(at, 0.9f) && grid.At(at) != TerrainType.Chasm && !MapGrid.IsBlocked(center, at)))
+                return at;
+        }
+
+        return center;
     }
 
     /// <summary>이 종류 하나를 이 자리에. 테스트·배치용.</summary>

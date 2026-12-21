@@ -37,6 +37,15 @@ public class EnemyAttackState : EnemyState
     // 자리에 닿은 것으로 보는 거리(유닛).
     private const float SpotTolerance = 0.35f;
 
+    // 자리로 가는 데 이보다 오래 걸리면(벽·동료에 막힘) 지금 자리에서 쏜다(초).
+    private const float SpotTimeout = 2.5f;
+
+    // 시야가 이만큼 끊기면 쫓기로 돌아간다(초). 모서리를 스치는 것으로는 안 바뀌게.
+    private const float SightGrace = 0.3f;
+
+    private float _spotLeft;
+    private float _blindFor;
+
     public EnemyAttackState(EnemyAIController ai) : base(ai) { }
 
     public override void Enter()
@@ -52,6 +61,8 @@ public class EnemyAttackState : EnemyState
         if (Ai.AttackMove == EnemyAttackMove.Reposition) _spotAngle = ClaimSpot(_spotAngle);
 
         _atSpot = false;
+        _spotLeft = SpotTimeout;
+        _blindFor = 0f;
         _lastPhase = Ai.WeaponPhase;
 
         // 들어오자마자 때리지 않는다. 붙는 순간 피해를 입으면 접근을 피할 방법이 없다.
@@ -79,6 +90,15 @@ public class EnemyAttackState : EnemyState
 
         Ai.Squad?.Alert();
 
+        // 벽 뒤로 숨었다. 고정한 한 발과 이미 휘두른 한 대는 마저 나간다.
+        bool sees = Ai.SeesTarget;
+        _blindFor = sees ? 0f : _blindFor + deltaTime;
+        if (_blindFor > SightGrace && !Ai.IsAimLocked && !_swinging)
+        {
+            Ai.ChangeState(EnemyStateType.Chase);
+            return;
+        }
+
         EnemyAttackMove move = Ai.IsArmed ? Ai.AttackMove : EnemyAttackMove.Stand;
         bool ready = true;
 
@@ -101,7 +121,7 @@ public class EnemyAttackState : EnemyState
 
         if (Ai.IsArmed)
         {
-            TickRanged(deltaTime, ready);
+            TickRanged(deltaTime, ready && sees);
             return;
         }
 
@@ -132,6 +152,7 @@ public class EnemyAttackState : EnemyState
             _spotAngle += Ai.RollRepositionTurn();
             _spotAngle = ClaimSpot(_spotAngle);
             _atSpot = false;
+            _spotLeft = SpotTimeout;
         }
 
         _lastPhase = phase;
@@ -144,9 +165,12 @@ public class EnemyAttackState : EnemyState
 
         float rad = _spotAngle * Mathf.Deg2Rad;
         Vector2 spot = Ai.TargetPosition + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * Ai.HoldDistance;
+        spot = PullOffWall(spot);
         Vector2 to = spot - (Vector2)Ai.transform.position;
 
-        if (to.magnitude > SpotTolerance)
+        if (!_atSpot) _spotLeft -= Time.deltaTime;
+
+        if (to.magnitude > SpotTolerance && _spotLeft > 0f)
         {
             _atSpot = false;
             Ai.Move.Move(to);
@@ -157,6 +181,15 @@ public class EnemyAttackState : EnemyState
         _atSpot = true;
         StandAndFace();
         return _atSpot;
+    }
+
+    // 자리가 벽 너머면 대상 쪽으로 당겨 벽 앞에 선다 — 늘 대상이 보이는 자리다.
+    private Vector2 PullOffWall(Vector2 spot)
+    {
+        if (MapGrid.Current == null || !MapGrid.Current.Raycast(Ai.TargetPosition, spot, out MapGrid.Hit hit)) return spot;
+
+        Vector2 back = Ai.TargetPosition - hit.Point;
+        return hit.Point + Vector2.ClampMagnitude(back, Ai.Move.WallRadius + 0.2f);
     }
 
     // 같은 대상을 노리는 다른 적(편대가 달라도)과 자리가 겹치지 않게 예약한다.
