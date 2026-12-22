@@ -9,7 +9,7 @@ using UnityEngine;
 /// |---|---|
 /// | 왼쪽 목록 | 격납고 기체(세워 둔 것 전부) — 코어 이름 · 코어 체력 · 상태(대기 / 수리 중 남은 시간 / 손상). <see cref="UIListRow"/> |
 /// | 오른쪽 상세 | 고른 기체 — <see cref="MechaDetailView"/>(맵에서 기체를 눌렀을 때와 같은 부품: 출격·탑승·수리) |
-/// | 목적지 | "목적지: 기본 구역" 한 줄 — 자리만(출격 목적지는 아직) |
+/// | 목적지 | "목적지: 지역 이름"(<see cref="BaseState.SelectedRegion"/>) + 행성 지도 버튼(<see cref="PanelPlanetMap"/>) |
 /// | 타워 줄 | 레벨 · 건설 드론 수 · 기본 채굴(광석 n/상한) |
 /// | 업그레이드 | 다음 레벨 시간·드론 + 비용 칸 + 버튼(센터타워 레벨 = 드론 수) |
 /// | 아래 | 센터타워 출고함 받기 |
@@ -28,6 +28,8 @@ public class PopupCenterTower : UIPanelBase
 
     [SerializeField] private MechaDetailView _detail;
     [SerializeField] private TextMeshProUGUI _textDestination;
+    [Tooltip("행성 지도(PanelPlanetMap) 열기 — 출격 목적지 고르기.")]
+    [SerializeField] private UnityEngine.UI.Button _buttonPlanet;
 
     [UnityEngine.Serialization.FormerlySerializedAs("_textCore")]
     [SerializeField] private TextMeshProUGUI _textTower;
@@ -60,6 +62,13 @@ public class PopupCenterTower : UIPanelBase
         if (_buttonCollect != null) _buttonCollect.onClick.AddListener(Collect);
         if (_buttonUpgrade != null) _buttonUpgrade.onClick.AddListener(Upgrade);
         if (_buttonTasks != null) _buttonTasks.onClick.AddListener(OpenTasks);
+        if (_buttonPlanet != null) _buttonPlanet.onClick.AddListener(OpenPlanet);
+    }
+
+    private static void OpenPlanet()
+    {
+        PanelPlanetMap panel = GarrisonUILoader.Current != null ? GarrisonUILoader.Current.Get<PanelPlanetMap>() : null;
+        if (panel != null) panel.Show();
     }
 
     private static void OpenTasks()
@@ -92,13 +101,11 @@ public class PopupCenterTower : UIPanelBase
         _record = record;
         Show();
 
-        if (_textDestination != null)
-            _textDestination.text = Localization.Get("ui.hangar.destination", "목적지: 기본 구역");
-
         RenderList();
         if (_detail != null && !MechaDetailView.IsShowable(_detail.Mecha)) Pick(_mechas.Count > 0 ? _mechas[0] : null, moveCamera: false);
         RenderOutput();
         RenderTower();
+        RenderDestination();
     }
 
     protected override void OnHide()
@@ -129,7 +136,16 @@ public class PopupCenterTower : UIPanelBase
             RenderList();
             RenderOutput();
             RenderTower();
+            RenderDestination();
         }
+    }
+
+    private void RenderDestination()
+    {
+        if (_textDestination == null) return;
+
+        RegionDataSO region = BaseState.Current.SelectedRegion;
+        _textDestination.text = Localization.Format("ui.hangar.destination", "목적지: {0}", region != null ? region.DisplayName : Localization.Get("ui.hangar.destinationNone", "없음"));
     }
 
     private void RenderTower()
