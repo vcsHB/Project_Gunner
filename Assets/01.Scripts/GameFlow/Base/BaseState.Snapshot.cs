@@ -67,6 +67,7 @@ public sealed partial class BaseState
         {
             AddSlots(profile.Storage, s.personal);
             for (int i = 0; i < profile.Hangar.Count; i++) s.hangar.Add(profile.Hangar[i].ToSnapshot());
+            s.supportPicks.AddRange(profile.SupportPicks);
         }
 
         if (parked != null)
@@ -260,6 +261,12 @@ public sealed partial class BaseState
             p.Hangar.Clear();
             foreach (MechaSnapshot m in s.hangar) p.Hangar.Add(MechaRecord.FromSnapshot(m, Remap));
             p.Sortie = null;
+
+            p.SupportPicks.Clear();
+            if (s.supportPicks != null)
+                for (int i = 0; i < s.supportPicks.Count && p.SupportPicks.Count < SupportService.Slots; i++)
+                    if (s.supportPicks[i] != (int)SupportType.None) p.SupportPicks.Add(s.supportPicks[i]);
+            p.SupportLoaded.Clear();
         }
 
         if (profile != null) Personal(profile);

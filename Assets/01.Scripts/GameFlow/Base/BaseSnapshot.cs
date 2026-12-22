@@ -44,6 +44,9 @@ public sealed class BaseSnapshot
 
     public List<SlotSnapshot> personal = new();
     public List<MechaSnapshot> hangar = new();
+
+    /// <summary>담아 둔 출격 지원(<see cref="SupportType"/>). 없던 저장 = 빈 목록.</summary>
+    public List<int> supportPicks = new();
     public List<InstanceSnapshot> instances = new();
 
     public static string PathOf(int slot) => Path.Combine(Application.persistentDataPath, "DevSaves", $"slot{slot}.json");

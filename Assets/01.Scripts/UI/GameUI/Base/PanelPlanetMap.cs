@@ -36,6 +36,8 @@ public class PanelPlanetMap : UIPanelBase
     [SerializeField] private UnityEngine.UI.Button _tabContracts;
     [SerializeField] private GameObject _infoRoot;
     [SerializeField] private GameObject _contractsRoot;
+    [SerializeField] private UnityEngine.UI.Button _tabSupport;
+    [SerializeField] private PlanetSupportTab _support;
     [Tooltip("의뢰 상세(평판 줄 포함).")]
     [SerializeField] private TextMeshProUGUI _textContracts;
     [SerializeField] private RectTransform _contractRowRoot;
@@ -61,7 +63,8 @@ public class PanelPlanetMap : UIPanelBase
     private PlanetView _planet;
     private RegionDataSO _viewed;
     private Texture2D _previewTexture;
-    private bool _contractsTab;
+    private const int TabInfo = 0, TabContracts = 1, TabSupport = 2;
+    private int _tab;
     private readonly List<UIListRow> _contractRows = new();
     private readonly List<ContractDataSO> _shownContracts = new();
     private readonly List<ContractDataSO> _offerBuffer = new();
@@ -78,8 +81,9 @@ public class PanelPlanetMap : UIPanelBase
             _planetInput.OnClickEvent += HandleClick;
         }
 
-        if (_tabInfo != null) _tabInfo.onClick.AddListener(() => SetTab(false));
-        if (_tabContracts != null) _tabContracts.onClick.AddListener(() => SetTab(true));
+        if (_tabInfo != null) _tabInfo.onClick.AddListener(() => SetTab(TabInfo));
+        if (_tabContracts != null) _tabContracts.onClick.AddListener(() => SetTab(TabContracts));
+        if (_tabSupport != null) _tabSupport.onClick.AddListener(() => SetTab(TabSupport));
         if (_buttonSetDestination != null) _buttonSetDestination.onClick.AddListener(SetDestination);
         if (_buttonContract != null) _buttonContract.onClick.AddListener(HandleContractButton);
     }
@@ -102,7 +106,7 @@ public class PanelPlanetMap : UIPanelBase
 
         RegionDataSO destination = BaseState.Current.SelectedRegion;
         View(destination != null ? destination : FirstRegion(), focus: true);
-        SetTab(_contractsTab);
+        SetTab(_tab);
         RefreshLocalization();
     }
 
@@ -156,14 +160,17 @@ public class PanelPlanetMap : UIPanelBase
         Render();
     }
 
-    private void SetTab(bool contracts)
+    private void SetTab(int tab)
     {
-        _contractsTab = contracts;
-        if (_infoRoot != null) _infoRoot.SetActive(!contracts);
-        if (_contractsRoot != null) _contractsRoot.SetActive(contracts);
-        if (_tabInfo != null) _tabInfo.interactable = contracts;
-        if (_tabContracts != null) _tabContracts.interactable = !contracts;
-        if (contracts) RenderContracts();
+        _tab = tab;
+        if (_infoRoot != null) _infoRoot.SetActive(tab == TabInfo);
+        if (_contractsRoot != null) _contractsRoot.SetActive(tab == TabContracts);
+        if (_support != null) _support.gameObject.SetActive(tab == TabSupport);
+        if (_tabInfo != null) _tabInfo.interactable = tab != TabInfo;
+        if (_tabContracts != null) _tabContracts.interactable = tab != TabContracts;
+        if (_tabSupport != null) _tabSupport.interactable = tab != TabSupport;
+        if (tab == TabContracts) RenderContracts();
+        if (tab == TabSupport && _support != null) _support.Render();
     }
 
     private void SetDestination()
@@ -183,7 +190,8 @@ public class PanelPlanetMap : UIPanelBase
         RenderList();
         RenderInfo();
         RenderDestination();
-        if (_contractsTab) RenderContracts();
+        if (_tab == TabContracts) RenderContracts();
+        if (_tab == TabSupport && _support != null) _support.Render();
     }
 
     private void RenderList()

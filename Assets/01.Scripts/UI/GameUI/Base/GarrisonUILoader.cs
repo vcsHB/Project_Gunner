@@ -73,7 +73,11 @@ public class GarrisonUILoader : MonoBehaviour
             SpawnHud("HudMinimap");
             SpawnHud("HudRaid");
         }
-        else if (FieldMap.Current != null) SpawnHud("HudFieldMinimap");
+        else if (FieldMap.Current != null)
+        {
+            SpawnHud("HudFieldMinimap");
+            SpawnHud("HudComms");
+        }
 
         if (SceneFlow.IsInGarrison && PanelRunResult.HasPending)
         {
