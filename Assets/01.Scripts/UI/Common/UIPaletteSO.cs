@@ -25,6 +25,8 @@ public class UIPaletteSO : ScriptableObject
 
     [Header("창")]
     public Color windowBackground = new(0.09f, 0.1f, 0.13f, 0.94f);
+    [Tooltip("전체 화면 창 바탕 — 불투명. 뒤가 비치지 않게.")]
+    public Color screenBackground = new(0.06f, 0.07f, 0.09f, 1f);
     public Color header = new(0.16f, 0.18f, 0.23f, 1f);
     public Color rowNormal = new(0.15f, 0.17f, 0.21f, 0.9f);
     public Color rowSelected = new(0.32f, 0.27f, 0.12f, 1f);

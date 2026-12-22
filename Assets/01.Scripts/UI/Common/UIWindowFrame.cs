@@ -21,6 +21,8 @@ public class UIWindowFrame : MonoBehaviour
     [SerializeField] private Image _header;
     [SerializeField] private TextMeshProUGUI _title;
     [SerializeField] private UnityEngine.UI.Button _buttonClose;
+    [Tooltip("전체 화면 창(지도 등) — 루트를 화면 끝까지 늘리고 바탕을 불투명(screenBackground)으로. 레이아웃은 프리팹에서.")]
+    [SerializeField] private bool _fullScreen;
 
     private UIPanelBase _panel;
 
@@ -45,7 +47,7 @@ public class UIWindowFrame : MonoBehaviour
     public void ApplyPalette()
     {
         UIPaletteSO palette = UIPaletteSO.Current;
-        if (_background != null) _background.color = palette.windowBackground;
+        if (_background != null) _background.color = _fullScreen ? palette.screenBackground : palette.windowBackground;
         if (_header != null) _header.color = palette.header;
         if (_title != null) _title.color = palette.text;
     }
