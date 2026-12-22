@@ -470,6 +470,7 @@ GameObject:
   - component: {fileID: 4014379228078876398}
   - component: {fileID: 3824655704494910910}
   - component: {fileID: 6775838981069571157}
+  - component: {fileID: 2044069546720457884}
   m_Layer: 9
   m_Name: Enemy_Turret_Cannon
   m_TagString: Untagged
@@ -648,6 +649,7 @@ MonoBehaviour:
   _acceleration: 25
   _locomotion: 2
   _edgeMargin: 0.3
+  _wallRadius: 0.6
   _visualRoot: {fileID: 1222181487046550858}
   _spriteFacing: 2
   _turnSpeed: 60
@@ -708,9 +710,9 @@ MonoBehaviour:
   _wreckTint: {r: 0.22, g: 0.22, b: 0.25, a: 1}
   _wreckLifetime: 3.5
   _bodyRoot: {fileID: 3356411197735613492}
-  _breakEffect: 0
+  _breakEffect: 10
   _breakSound: {fileID: 0}
-  _wreckEffect: 0
+  _wreckEffect: 10
   _wreckSound: {fileID: 0}
 --- !u!114 &4014379228078876398
 MonoBehaviour:
@@ -761,6 +763,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09673dd379ac57c4f90375d5118e8637, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AgentConditionEffector
+--- !u!114 &2044069546720457884
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6118006364926195526}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b73e3e2eb89dac749998b44793e3933d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HitFlashFeedback
+  _flashMaterial: {fileID: 2100000, guid: bb8171b0297168149bafdd9f687eca37, type: 2}
+  _duration: 0.06
 --- !u!1 &7014448948064617805
 GameObject:
   m_ObjectHideFlags: 0

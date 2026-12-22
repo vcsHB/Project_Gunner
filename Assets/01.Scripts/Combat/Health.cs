@@ -7,6 +7,11 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
     [SerializeField] private float _maxHealth = 100f;
 
     public event Action<DamageData> OnDamagedEvent;
+
+    /// <summary>누군가 맞았다(맞은 쪽, 피해). 화면 전체가 듣는 연출(피해 숫자 <see cref="DamageNumbers"/>)용 — 판정은 듣지 말 것.</summary>
+    public static event Action<Health, DamageData> OnAnyDamagedEvent;
+
+    public Agent Owner => _owner;
     public event Action<float, float> OnHealthChangedEvent; // (current, max)
     /// <summary>
     /// 죽었다 — <b>조종을 잃은 순간.</b> 입력·AI·조준·판정이 여기서 꺼진다.
@@ -21,6 +26,15 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
     public event Action OnRevivedEvent;
 
     public bool IsDead { get; private set; }
+
+    private void RaiseDamaged(DamageData damageData)
+    {
+        OnDamagedEvent?.Invoke(damageData);
+        OnAnyDamagedEvent?.Invoke(this, damageData);
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => OnAnyDamagedEvent = null;
 
     /// <summary>몸이 부서졌다. 죽었지만 아직 추락 중이면 false.</summary>
     public bool IsWrecked { get; private set; }
@@ -180,7 +194,7 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
 
         if (finalDamage <= 0f)
         {
-            OnDamagedEvent?.Invoke(damageData);
+            RaiseDamaged(damageData);
             return DamageResponse.Hit();
         }
 
@@ -195,12 +209,12 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
         // 팔·추진체에 맞았으면 그 부위가 받는다. 부위가 없거나 이미 부서졌으면 본체(코어)로 온다.
         if (_parts != null && _parts.TryAbsorb(part, finalDamage))
         {
-            OnDamagedEvent?.Invoke(damageData);
+            RaiseDamaged(damageData);
             return DamageResponse.Hit();
         }
 
         SetHealth(_currentHealth - finalDamage);
-        OnDamagedEvent?.Invoke(damageData);
+        RaiseDamaged(damageData);
 
         if (_currentHealth <= 0f)
             Die();

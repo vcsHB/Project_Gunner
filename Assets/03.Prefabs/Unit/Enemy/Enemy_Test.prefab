@@ -222,6 +222,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6772078797291221747, guid: 22e660d3a1509be4182ab647d7b0d8df, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6443840663508768532}
+    - targetCorrespondingSourceObject: {fileID: 6772078797291221747, guid: 22e660d3a1509be4182ab647d7b0d8df, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3401985836153503097}
   m_SourcePrefab: {fileID: 100100000, guid: 22e660d3a1509be4182ab647d7b0d8df, type: 3}
 --- !u!4 &690746450218609567 stripped
 Transform:
@@ -450,9 +453,9 @@ MonoBehaviour:
   _wreckTint: {r: 0.22, g: 0.22, b: 0.25, a: 1}
   _wreckLifetime: 3.5
   _bodyRoot: {fileID: 0}
-  _breakEffect: 0
+  _breakEffect: 10
   _breakSound: {fileID: 0}
-  _wreckEffect: 0
+  _wreckEffect: 10
   _wreckSound: {fileID: 0}
 --- !u!114 &7333690727559057382
 MonoBehaviour:
@@ -517,6 +520,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09673dd379ac57c4f90375d5118e8637, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AgentConditionEffector
+--- !u!114 &3401985836153503097
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9219351393936960037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b73e3e2eb89dac749998b44793e3933d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HitFlashFeedback
+  _flashMaterial: {fileID: 2100000, guid: bb8171b0297168149bafdd9f687eca37, type: 2}
+  _duration: 0.06
 --- !u!1001 &4705430795961994299
 PrefabInstance:
   m_ObjectHideFlags: 0

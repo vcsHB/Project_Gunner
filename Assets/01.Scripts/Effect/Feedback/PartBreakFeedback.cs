@@ -11,6 +11,12 @@ using UnityEngine;
 /// </summary>
 public class PartBreakFeedback : MonoBehaviour
 {
+    /// <summary>어디서든 부위가 떨어졌다(자리, 기체 전체 파괴인가). 화면 전체 연출(멈칫 <see cref="HitStopFeedback"/>)이 듣는다.</summary>
+    public static event System.Action<Vector2, bool> OnAnyBrokenEvent;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => OnAnyBrokenEvent = null;
+
     /// <summary>잔해 오브젝트를 만들었다. 잔해에 적재함을 얹는 쪽(<see cref="WreckLoot"/>)이 듣는다.</summary>
     public event System.Action<GameObject> OnWreckSpawnedEvent;
 
@@ -107,6 +113,7 @@ public class PartBreakFeedback : MonoBehaviour
         SoundManager.Play(_breakSound, partCenter);
 
         OnPartWreckSpawnedEvent?.Invoke(slot, debris);
+        OnAnyBrokenEvent?.Invoke(partCenter, false);
     }
 
     /// <summary>
@@ -144,6 +151,7 @@ public class PartBreakFeedback : MonoBehaviour
         SoundManager.Play(_wreckSound, root.position);
 
         OnWreckSpawnedEvent?.Invoke(wreck);
+        OnAnyBrokenEvent?.Invoke(root.position, true);
     }
 
     private static void CopyInto(Transform parent, SpriteRenderer source, Color tint)

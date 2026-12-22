@@ -35,6 +35,7 @@ MonoBehaviour:
   _shotsPerBurst: 4
   _shotInterval: 0.28
   _burstRest: 3.5
+  _windup: 0.6
   _pelletsPerShot: 1
   _pelletFan: 30
   _spread: 12

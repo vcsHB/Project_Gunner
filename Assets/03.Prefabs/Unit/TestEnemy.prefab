@@ -368,6 +368,7 @@ GameObject:
   - component: {fileID: 8660885068136156224}
   - component: {fileID: 2599351197248423581}
   - component: {fileID: 4665972537614994361}
+  - component: {fileID: 3807351495597675997}
   m_Layer: 9
   m_Name: TestEnemy
   m_TagString: Untagged
@@ -545,6 +546,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09673dd379ac57c4f90375d5118e8637, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AgentConditionEffector
+--- !u!114 &3807351495597675997
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6772078797291221747}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b73e3e2eb89dac749998b44793e3933d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HitFlashFeedback
+  _flashMaterial: {fileID: 2100000, guid: bb8171b0297168149bafdd9f687eca37, type: 2}
+  _duration: 0.06
 --- !u!1001 &8508185609329996602
 PrefabInstance:
   m_ObjectHideFlags: 0

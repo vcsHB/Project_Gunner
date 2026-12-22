@@ -13,14 +13,20 @@ using UnityEngine;
 /// 시간은 흐른다 — 메뉴는 뜨고 게임은 계속된다. 싱글 캠페인에서는 의도대로 멈춘다.
 ///
 /// 정적인 이유 — 시간은 프로세스에 하나라 플레이어별 상태가 아니다(<see cref="GameRandom"/>과 같은 판단).
-/// 슬로우모션 같은 배율이 생기면 여기에 요청으로 붙인다. 다른 곳에서 timeScale을 직접 만지지 말 것.
+/// <b>멈칫(히트스톱)</b>도 요청이다(<see cref="RequestHitStop"/>) — 멈춤이 이긴다. 멀티에서는 무시(시간이 같이 흘러야 한다).
+/// 다른 곳에서 timeScale을 직접 만지지 말 것.
 /// </summary>
 public static class GameTime
 {
     /// <summary>멈춤 상태가 바뀌었다. true = 멈춤.</summary>
     public static event Action<bool> OnPausedChangedEvent;
 
+    /// <summary>멈칫 중 시간 배율. 0이 아니다 — 0이면 물리·애니메이터가 한 프레임 통째로 빠져 끊겨 보인다.</summary>
+    public const float HitStopScale = 0.05f;
+
     private static readonly HashSet<object> s_pauseRequests = new();
+    private static readonly HashSet<object> s_hitStopRequests = new();
+    private static float s_appliedScale = 1f;
     private static bool s_pauseAllowed = true;
     private static bool s_applied;
 
@@ -48,6 +54,23 @@ public static class GameTime
         Apply();
     }
 
+    /// <summary>멈칫을 걸어 달라(<see cref="HitStopScale"/>). 푸는 것은 요청자가 실시간으로 잰다.</summary>
+    public static void RequestHitStop(object requester)
+    {
+        if (requester == null) return;
+
+        s_hitStopRequests.Add(requester);
+        Apply();
+    }
+
+    public static void ReleaseHitStop(object requester)
+    {
+        if (requester == null) return;
+
+        s_hitStopRequests.Remove(requester);
+        Apply();
+    }
+
     /// <summary>멀티 세션이 시작되면 false. 멈춰 있었으면 바로 풀린다.</summary>
     public static void SetPauseAllowed(bool allowed)
     {
@@ -58,11 +81,16 @@ public static class GameTime
     private static void Apply()
     {
         bool paused = IsPaused;
+        float scale = paused ? 0f : s_pauseAllowed && s_hitStopRequests.Count > 0 ? HitStopScale : 1f;
+        if (!Mathf.Approximately(scale, s_appliedScale))
+        {
+            s_appliedScale = scale;
+            Time.timeScale = scale;
+        }
+
         if (paused == s_applied) return;
 
         s_applied = paused;
-
-        Time.timeScale = paused ? 0f : 1f;
 
         // 소리도 같이 멈춘다. 멈춘 화면에서 총소리·엔진음이 이어지면 멈춘 것 같지 않다.
         // 메뉴 소리처럼 멈춤 중에도 나야 하는 것은 AudioSource.ignoreListenerPause를 켠다.
@@ -76,6 +104,8 @@ public static class GameTime
     private static void ResetOnPlay()
     {
         s_pauseRequests.Clear();
+        s_hitStopRequests.Clear();
+        s_appliedScale = 1f;
         s_pauseAllowed = true;
         s_applied = false;
         OnPausedChangedEvent = null;

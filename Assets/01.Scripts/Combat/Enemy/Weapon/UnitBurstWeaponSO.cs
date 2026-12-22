@@ -24,6 +24,9 @@ public class UnitBurstWeaponSO : UnitWeaponSO
     [Tooltip("연발이 끝나고 다음 연발까지 쉬는 시간(초).")]
     [SerializeField, Min(0f)] private float _burstRest = 1.5f;
 
+    [Tooltip("연발 전 예고(초) — 조준선(Charging)을 켜고 기다린다. 0이면 바로 쏜다. 큰 공격은 0.5 이상(예고 규칙).")]
+    [SerializeField, Min(0f)] private float _windup;
+
     [Header("탄 퍼짐")]
     [Tooltip("한 번 쏠 때 나가는 탄 수. 2 이상이면 산탄.")]
     [SerializeField, Min(1)] private int _pelletsPerShot = 1;
@@ -37,6 +40,7 @@ public class UnitBurstWeaponSO : UnitWeaponSO
     public int ShotsPerBurst => _shotsPerBurst;
     public float ShotInterval => _shotInterval;
     public float BurstRest => _burstRest;
+    public float Windup => _windup;
     public int PelletsPerShot => _pelletsPerShot;
     public float PelletFan => _pelletFan;
     public float Spread => _spread;
@@ -53,6 +57,8 @@ public class UnitBurstWeaponSO : UnitWeaponSO
         private float _shotLeft;
         private int _shotsLeft;
         private bool _engaged;
+        private bool _winding;
+        private float _windupUntil;
 
         public BurstPattern(UnitBurstWeaponSO data) => _data = data;
 
@@ -84,8 +90,26 @@ public class UnitBurstWeaponSO : UnitWeaponSO
                 Weapon.SetPhase(UnitWeaponPhase.Idle, 0f);
             }
 
-            // 대상 쪽을 보고 있을 때만 새 연발을 시작한다.
-            if (!aimed) return;
+            // 예고 중 — 조준선을 켜 두고 기다린다. 끝나면 대상 쪽을 보고 있을 때 쏜다.
+            if (_winding)
+            {
+                if (Now < _windupUntil) return;
+                if (!aimed) return;
+                _winding = false;
+            }
+            else
+            {
+                // 대상 쪽을 보고 있을 때만 새 연발을 시작한다.
+                if (!aimed) return;
+
+                if (_data.Windup > 0f)
+                {
+                    _winding = true;
+                    _windupUntil = Now + _data.Windup;
+                    Weapon.SetPhase(UnitWeaponPhase.Charging, _data.Windup);
+                    return;
+                }
+            }
 
             _shotsLeft = _data.ShotsPerBurst;
             _shotLeft = 0f;
@@ -123,6 +147,13 @@ public class UnitBurstWeaponSO : UnitWeaponSO
         {
             _engaged = false;
             _engageLeft = 0f;
+
+            // 예고 중에 끊기면 조준선만 거둔다 — 아직 쏘지 않았으니 쉼은 없다.
+            if (_winding)
+            {
+                _winding = false;
+                Weapon.SetPhase(UnitWeaponPhase.Idle, 0f);
+            }
 
             if (cancel)
             {
