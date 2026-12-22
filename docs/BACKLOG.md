@@ -150,7 +150,7 @@ HUD는 잔탄·탄종·탄 없음(빨강 + 빈 방아쇠 깜빡임)을 보여 �
 
 - `CameraFollowEffector` — 비어 있음
 - 오디오 믹서 에셋 없음 — 볼륨을 나눠 조절할 수 없다 (M3 완료 조건 4). BGM 재생기도 없음
-- `MapGenerator.cs` — 빈 MonoBehaviour(옛 자리). 랜덤 시험 맵은 `MapCheats`가 함. 지울지 사용자 결정 필요(에셋 삭제)
+- `MapGenerator.cs` — 빈 MonoBehaviour(옛 자리). 랜덤 시험 맵은 `MapCheats`가 함. 레거시 표시하고 유지(사용자 결정)
 - 설치 블록 — 저장 없음(출격마다 처음). 블록 그림은 지형 타일 하나, 깎인 모양 없음. 드릴·설치 소리·불꽃 없음(`ToolHandAction.OnTargetChangedEvent` 듣는 곳 없음)
 - 설치기 미리보기 = 런타임 흰 사각형 텍스처. 아트 생기면 교체
 - 조준점 칸 치트 — 치트 창을 클릭하면 포인터가 창 위라 칸이 어긋날 수 있음
