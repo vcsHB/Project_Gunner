@@ -364,3 +364,9 @@ assets.Sort((a, b) => {
 
 - Bash로 만든 새 파일 → `refresh_unity compile=request scope=scripts`만으로는 임포트 안 됨 → 기존 파일의 참조가 CS0246
 - 해결: `refresh_unity mode=force compile=request`(에셋 임포트 포함). 확인은 `System.Type.GetType("X, Assembly-CSharp") != null`
+
+## 번쩍임 재질 교체가 잔해에 옮아 하얗게 남는다
+
+- 증상: 피격 번쩍임(재질 교체) 직후 죽거나 부위가 떨어진 적 → 잔해·조각이 흰색 그대로
+- 원인: `PartBreakFeedback.CopyInto`가 `source.sharedMaterial`을 복사 — 번쩍이는 순간이면 흰 재질. 복사본은 `HitFlashFeedback`이 모르니 복구 안 됨
+- 결론: 렌더러 재질을 잠깐 바꾸는 연출은 원래 재질 조회 경로를 둔다(`HitFlashFeedback.OriginalMaterial`). 복사하는 쪽은 그걸로. CommonUnit 재질이면 MPB로(재질 안 바꿈)

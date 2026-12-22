@@ -22,7 +22,7 @@ public static class GameTime
     public static event Action<bool> OnPausedChangedEvent;
 
     /// <summary>멈칫 중 시간 배율. 0이 아니다 — 0이면 물리·애니메이터가 한 프레임 통째로 빠져 끊겨 보인다.</summary>
-    public const float HitStopScale = 0.05f;
+    public const float HitStopScale = 0.15f;
 
     private static readonly HashSet<object> s_pauseRequests = new();
     private static readonly HashSet<object> s_hitStopRequests = new();

@@ -72,11 +72,10 @@ half4 SampleSpriteMasked(float2 uv)
     return inside ? SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv, 0) : half4(0, 0, 0, 0);
 }
 
-// 피격 깜빡임 — 셰이더 그래프의 Blend(Negation)를 그대로 옮겼다.
+// 피격 번쩍임 — _HitBlinkColor 쪽으로 _HitBlinkLevel만큼 섞는다. HitFlashFeedback이 렌더러별 MaterialPropertyBlock으로 올린다.
 half3 ApplyHitBlink(half3 rgb)
 {
-    half3 negation = 1.0 - abs(1.0 - _HitBlinkColor.rgb - rgb);
-    return lerp(rgb, negation, _HitBlinkLevel);
+    return lerp(rgb, _HitBlinkColor.rgb, _HitBlinkLevel);
 }
 
 // 이 픽셀의 색. isSide = 옆면인가. hitUV = 색을 가져온 uv(마스크·노멀맵을 같은 자리에서 읽게).

@@ -8,11 +8,15 @@ using UnityEngine;
 /// </summary>
 public class HitStopFeedback : MonoBehaviour
 {
-    public const float PartDuration = 0.05f;
-    public const float WreckDuration = 0.08f;
+    public const float PartDuration = 0.035f;
+    public const float WreckDuration = 0.05f;
     public const float Range = 22f;
 
+    /// <summary>멈칫이 끝난 뒤 이 시간(실시간) 안의 파괴는 멈칫 없이 넘긴다 — 연사로 줄줄이 부술 때 툭툭 끊기지 않게.</summary>
+    public const float Cooldown = 0.35f;
+
     private float _until = -1f;
+    private float _readyAt = -1f;
     private bool _active;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -36,8 +40,10 @@ public class HitStopFeedback : MonoBehaviour
         Camera cam = Camera.main;
         if (cam != null && ((Vector2)cam.transform.position - position).sqrMagnitude > Range * Range) return;
 
-        _until = Mathf.Max(_until, Time.unscaledTime + (wreck ? WreckDuration : PartDuration));
-        if (_active) return;
+        // 멈칫 중에 또 부서져도 늘리지 않는다 — 쌓이면 답답하다.
+        if (_active || Time.unscaledTime < _readyAt) return;
+
+        _until = Time.unscaledTime + (wreck ? WreckDuration : PartDuration);
 
         _active = true;
         GameTime.RequestHitStop(this);
@@ -53,6 +59,7 @@ public class HitStopFeedback : MonoBehaviour
         if (!_active) return;
 
         _active = false;
+        _readyAt = Time.unscaledTime + Cooldown;
         GameTime.ReleaseHitStop(this);
     }
 }

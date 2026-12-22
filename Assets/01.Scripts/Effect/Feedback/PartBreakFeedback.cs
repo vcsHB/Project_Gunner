@@ -165,7 +165,7 @@ public class PartBreakFeedback : MonoBehaviour
         copy.sprite = source.sprite;
         copy.flipX = source.flipX;
         copy.flipY = source.flipY;
-        copy.sharedMaterial = source.sharedMaterial;
+        copy.sharedMaterial = HitFlashFeedback.OriginalMaterial(source); // 번쩍이는 중이면 흰 재질을 물려받지 않게
         copy.sortingLayerID = source.sortingLayerID;
         copy.sortingOrder = source.sortingOrder;
         copy.color = source.color * tint;
