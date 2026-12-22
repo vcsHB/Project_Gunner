@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>맵 치트(단계 8). 공개 API만 부른다 — <see cref="FieldMap"/>, <see cref="MapGrid"/>, <see cref="MapBlocks"/>, <see cref="HudFieldMinimap"/>, <see cref="FieldEnemySpawner"/>.</summary>
+/// <summary>맵 치트. 공개 API만 부른다 — <see cref="FieldMap"/>, <see cref="MapGrid"/>, <see cref="MapBlocks"/>, <see cref="HudFieldMinimap"/>, <see cref="FieldEnemySpawner"/>.</summary>
 internal static class MapCheats
 {
     private const string Category = "맵";

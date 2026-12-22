@@ -1,7 +1,7 @@
 # Backlog
 
 미뤄둔 작업. **왜 미뤘는지**와 **언제 해야 하는지**를 같이 적습니다.
-바로 다음에 할 일은 [STATUS.md](STATUS.md) 아래쪽에 있습니다.
+바로 다음에 할 일은 [PLAN.md](PLAN.md) 맨 끝에 있습니다.
 
 메카 전환([PIVOT.md](PIVOT.md))으로 **없어진 기능의 항목은 지웠습니다.** 핫바 숫자키, 정조준 이동속도, 투척무기 마무리, 소모품 효과 정의가 그랬습니다.
 
@@ -9,37 +9,28 @@
 
 ## 지금 막고 있진 않지만 언젠가 터지는 것
 
-### `ItemInstanceRegistry.Clear()`를 부르는 곳이 없다
-정적이라 플레이 모드를 나가도 이전 판의 인스턴스가 남습니다. 지금은 월드 로드 개념이 없어 증상이 안 보일 뿐입니다.
-
-> **해야 하는 시점** — 새 게임 / 월드 로드 흐름이 생길 때.
-
-### ~~`Random.value` 직접 호출~~ → 해결됨 (2026-08-10)
-`IRandomSource` / `GameRandom`이 들어갔습니다. `DamageHandler`, `ConditionCastEffector`, 산탄 각도가 전부 `GameRandom.Combat`을 씁니다.
-
-`WorldItemSpawner`의 흩뿌리기만 `UnityEngine.Random`으로 남겨뒀습니다 — 연출이라 판정 순서에 끼면 오히려 재현이 깨집니다.
-
-> **남은 것** — `GameRandom.Reseed`를 부르는 곳이 없습니다. 새 게임/월드 로드 흐름이 생길 때 붙이세요. 재현은 시드가 같고 **호출 순서가 같을 때만** 보장된다는 점도 기억할 것.
-
 ### `Resources` 아래에 아이템 에셋이 통째로 들어가 있다
 `Resources`는 참조된 것을 시작할 때 전부 메모리에 올립니다. 아이템이 수백 개가 되고 아이콘까지 물리면 부담이 됩니다.
 
 > **해야 하는 시점** — 아이템이 100개를 넘어가거나 로딩이 눈에 띌 때. Addressables로 옮기면 `ItemDatabaseSO`의 로더만 갈면 됩니다.
+
+### `WorldItemSpawner` 흩뿌리기는 `UnityEngine.Random`
+연출이라 판정 순서에 끼면 오히려 재현이 깨져서 남겨 둠. 위치가 동기화 상태가 되면(멀티) 시드로.
 
 ### `PlayerInput`이 SO라 로컬 1인 전용
 에셋 하나를 공유하므로 플레이어가 둘 이상이면 입력이 섞입니다.
 
 > **해야 하는 시점** — 로컬 협동이나 멀티를 붙일 때.
 
-### `MechaLoadoutApplier.PendingLoadout`이 정적이다
+### `MechaPartController.PendingLoadout`이 정적이다
 격납고가 정한 구성을 씬 너머로 넘기는 임시 통로입니다. **플레이어별 상태를 전역에 둔 것**이라 [RULES.md](RULES.md#멀티플레이-대비)를 어기고 있습니다. 지금은 로컬 1인이라 증상이 없습니다.
 
 > **해야 하는 시점** — 플레이어 스폰 흐름이 생길 때. 스폰하는 쪽이 `SetLoadout()`으로 넘기면 정적 필드가 통째로 없어집니다.
 
-### 새 판 리셋이 `MechaLoadoutApplier`에 얹혀 있다
-`ItemInstanceRegistry.Clear()`와 `GameRandom.Reseed()`를 로드아웃 적용 직전에 부릅니다. 호출처가 없던 것보다는 낫지만, **"새 판 시작"이라는 개념이 따로 없어서 장비를 채우는 쪽에 얹은 것**입니다. `_resetWorldState`를 켠 Applier가 씬에 둘 이상이면 서로의 인스턴스를 지웁니다.
+### 새 판 리셋이 `MechaPartController`에 얹혀 있다
+`ItemInstanceRegistry.ClearExcept()`와 `GameRandom.Reseed()`를 로드아웃 적용 직전에 부릅니다(새 게임은 `SaveSystem`이 `Clear()`). 호출처가 없던 것보다는 낫지만, **"새 판 시작"이라는 개념이 따로 없어서 장비를 채우는 쪽에 얹은 것**입니다. 기체가 씬에 둘 이상이면(멀티) 서로의 인스턴스를 지웁니다.
 
-> **해야 하는 시점** — 죽음·리스폰 흐름을 만들 때(M2). 그쪽으로 옮기고 Applier에서는 빼세요.
+> **해야 하는 시점** — 멀티 스폰 흐름을 만들 때. 출격 시작 쪽으로 옮기세요.
 
 ---
 
@@ -52,13 +43,6 @@
 지금 반동은 조준점을 밀었다가 **스스로 회복**합니다. 플레이어가 마우스를 내려서 잡는 조작이 아닙니다.
 
 > **바꾸려면** — 상대 조준(커서 잠금 + 마우스 이동량)으로 가야 합니다. 인벤토리가 커서를 쓰므로 `UIInputBlocker`가 열릴 때 커서 모드를 갈아타는 처리가 함께 필요합니다.
-
-### `AimRange` 스탯을 읽는 곳이 없다
-조준점을 자르는 데 쓰다가 뺐습니다 — 사거리 밖이라고 조준점을 붙들면 커서와 갈라져서 조작이 어긋난 것처럼 보입니다.
-
-스탯·필드(`WeaponStatType.AimRange`, `PlayerAimController.AimRange`)는 남아 있고 무기 에셋에도 값이 들어 있습니다(Scatter 17, IronSpear 21). **지금은 아무도 읽지 않습니다.**
-
-> **전환에서 정리됩니다** — 좌우 무기가 서로 다른 `AimRange`를 주장하는 문제가 생기므로 **코어 스탯으로 옮기는 쪽**이 유력합니다. 쓸 데가 없으면 빼는 것도 방법입니다.
 
 ### `Crawl` / `Interact`
 입력은 받고 있는데 동작이 없습니다.
@@ -102,9 +86,6 @@
 ### 컨테이너(상자) 인벤토리
 `SectionLootingInventory`가 비어 있습니다. `Inventory`를 가진 `ItemContainer` 컴포넌트를 만들고 `SectionInventoryGrid.Bind`를 부르면 됩니다. **`SectionInventoryGrid`는 이미 재사용 가능한 상태입니다** (`_bindPlayerInventory`를 끄고 직접 Bind).
 
-### ~~`EquipSlotType`의 무기 3종~~ → 전환에서 해소 (2026-10-25)
-`PrimaryWeapon` / `SecondaryWeapon`이 `ArmLeft` / `ArmRight`가 되고, 무장이 **다시 장비 슬롯에서 나옵니다.** 핫바가 없어지므로 "쓰이는 곳이 없는 슬롯" 문제 자체가 사라집니다. ([PIVOT.md](PIVOT.md#슬롯))
-
 ### 아이템 버리기 입력
 `ItemDropArea`(드래그해서 버리기)는 있는데, "선택 후 키를 눌러 버리기"는 없습니다. 버리기 액션이 필요합니다.
 
@@ -112,27 +93,10 @@
 
 ## 무기 / 전투
 
-### ~~메카 적의 탄이 다른 적을 맞힌다~~ → 해결됨 (2026-11-26)
-`PlayerRangedWeapon.ResolveHitFactions` — 주인이 적 편이면 "적 제외"를 탄에 싣는다. 플레이어 손에서는 그대로(전부, PVP).
-
-옛 기록: 단일 기체 무기는 맞힐 편(`UnitWeaponSO._hitFactions`, 기본 플레이어·중립)을 탄에 실어 보내지만(2026-11-25), **팔에 플레이어 무기를 단 메카 적**(`EnemyHandController` → `PlayerRangedWeapon`)은 아직 안 실어 보내 탄 프리팹 값(전부)을 쓴다. 메카 적이 무리로 다니면(소대) 서로 맞힌다. 무기를 든 주인의 편에서 "적이 아닌 편"을 정해 `ProjectileLaunchData.hitFactions`에 넣으면 된다 — 소대 작업 때 같이.
-
-### 투사체가 지형을 뚫는다
-벽 충돌 판정이 없습니다. 맵/블럭 시스템 자체가 없어서 지금은 증상이 안 보일 뿐입니다.
-
-`TargetType`은 유닛 분류라 지형에는 대응 값이 없습니다. 지형 전용 LayerMask를 `Projectile`에 둘지, `TargetType`에 지형을 추가할지 정해야 합니다.
-
-> **해야 하는 시점** — `MapGenerator`를 만들 때 같이.
-
 ### 근접 무기
 `PlayerWeaponBase`를 상속해 `OnUsePressed`에서 캐스터를 직접 `Cast()`하면 됩니다. 탄약을 쓰지 않는 무기는 `PlayerWeaponDataSO.Calibers`를 비워두면 됩니다.
 
 **버튼이 하나뿐입니다.** 좌우 무장이 각자 버튼 하나를 받으므로, 막기나 설치 미리보기 같은 보조 동작을 넣으려면 누르는 시간이나 별도 키로 풀어야 합니다.
-
-### 도구 (채굴 / 설치)
-팔 슬롯을 무기와 공유하되 **판정은 분리**합니다. 블럭 시스템이 없어서 아직 시작하지 않았습니다.
-
-> 슬롯을 공유하는 것과 판정을 공유하는 것은 다릅니다. 캐스터 레벨에서 갈라야 합니다.
 
 ### 넉백
 `Knockback` 스탯과 `ProjectileLaunchData`가 값을 나르지만 **소비하는 이펙터가 없습니다.** `KnockbackCastEffector`가 필요합니다.
