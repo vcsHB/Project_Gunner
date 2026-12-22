@@ -95,7 +95,7 @@ public static class MapValidator
         foreach (MapDataSO.EnemySpot e in map.Enemies)
         {
             Floor(e.cell, "적 자리");
-            if (e.unit == null) errors.Add($"적 자리 {e.cell}의 종류가 비었다");
+            if (e.unit == null && e.squad == null) errors.Add($"적 자리 {e.cell}의 종류가 비었다");
         }
     }
 

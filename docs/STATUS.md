@@ -47,11 +47,12 @@
 | 터렛 공격 범위 | ✅ | `UnitRangeIndicator` — 지상 = 실선 원 + 옅은 채움, 공중 = 활공 높이만큼 띄운 점선 원(색도 다름). 반경 = 무기 사거리. 공격 중이면 진해짐. 조준선 `UnitWeaponFeedback` |
 | 떠 있는 적 | ✅ | `EnemyMoveController._altitude`(로직) + `UnitHoverFeedback`(몸 띄움·흔들림·그림자). 떠 있다 죽으면 추락(`IDeathCrash` — 그때 속도로 미끄러지며 고도를 잃고 땅에서 부서짐). `_crashOnDeath` 끄면 그 자리에서(부표) |
 | 드론 | 🟡 | `Enemy_Drone_Gun`(사격 — 2026-11-26 교체: 아트 `Unit_Drone_1`, **편대**로 순찰 → 목표를 보면 산개 → 붉은 조준선 0.6초 + 고정 0.2초 → 조준선 따라 6연발 → 조준선 끄고 1초 쉬는 동안 자리 옮김, 사거리 9·탄 14, 속도 6, 탐지 18, 무리 3~5. 공격 자리는 같은 대상을 노리는 적끼리 2.2 이상 벌려 예약 `AttackSpotRegistry`) / `Enemy_Drone_Bomb`(자폭 — 돌진, 0.9 안이면 0.6초 멈춰 깜빡임 후 폭발 60, 격추되면 추락 지점에서. **아트는 터렛 스프라이트 축소·색칠**). 둘 다 `EnemyManager` 스폰 목록에 |
-| 편대 (`EnemySquad`) | ✅ | 무리 스폰 때 프리팹이 편대를 쓰면(`_formationSpacing` > 0) 묶는다. 대장(살아 있는 첫 멤버) 순찰, 나머지 V자 대열. 하나가 보면 경보 공유. 산개 각도는 자리 번호로. 소대의 바탕 |
+| 편대 (`EnemySquad`) | ✅ | 무리 스폰 때 프리팹이 편대를 쓰면(`_formationSpacing` > 0) 묶는다. 대장(살아 있는 첫 멤버) 순찰, 나머지 V자 대열. 하나가 보면 경보 공유. 산개 각도는 자리 번호로. 소대도 같은 클래스(편성 있으면) |
 | 미사일 | ✅ | `Missile_0`(풀) — 유도(초당 110°), 체력 6, 맞히면 폭발 1.1. 총으로 떨어뜨리면 그 자리에서 **모든 편**을 맞히며 터진다. 폭발 연출 `ProjectileExplodeFeedback` + `FX_Explosion_Small`(FX_DefaultHit 복제 확대, 임시) |
 | 부표(기뢰) | 🟡 | `Enemy_Buoy` — AI 없음, 제자리 떠 있음. 플레이어·적이 닿거나 맞으면 폭발(반경 2, 80, **모든 편**). 0.12초 뒤 이어 터져 연쇄. 중립 편. **배치는 맵 작업**(스폰 목록에 없음) |
 | 폭발 (`UnitDetonator`) | ✅ | 자식 폭발 캐스터를 떼어(`DelayedCast`) 고정 위력으로 터뜨림. 불붙는 조건(반경·편·퓨즈·멈춤)과 죽을 때 터짐. 스스로 터질 땐 `Health.Kill(allowCrash: false)` |
-| 무리 스폰 | ✅ | `UnitDataSO._groupSize` — 한 자리 근처(`_groupSpread`)에 여럿. 소대 편성은 별도(MILESTONE) |
+| 무리 스폰 | ✅ | `UnitDataSO._groupSize` — 한 자리 근처(`_groupSpread`)에 여럿. 소대 편성은 `SquadDataSO` |
+| 소대 (`SquadDataSO`) | 🟡 | 엘리트 9011 + 호위 9012(지상, 임시 그림) + 위협 2부터 드론 편대. 호위가 대장 앞을 막고, 대장이 죽으면 풀려 각자/광폭. 엘리트 특수 부품 확정 드롭. 맵 `Tile_Squad_Scout`. 순찰 경로·손 확인 남음 — arch/enemy.md 소대 |
 | 테스트 터렛 | 🟡 | `Enemy_Turret_Test`(기관포, 지상) / `_Sniper_Test`(정밀, 둘 다) / `_Flak_Test`(산탄, 공중만). 무기 `08.SO/UnitWeapon/`. 아트·이펙트·소리 임시, 셋 다 `Item_Unit_TurretTest`(9001) 데이터 공유 |
 | 대포·미사일 포탑 | 🟡 | (2026-11-26, 아트 있음) `Enemy_Turret_Cannon`(정밀 한 발 40, 사거리 11, 둘 다, 9005) / `Enemy_Turret_Missile`(좌우 발사관 번갈아 4연발 → 쉼 3.5초, 유도 미사일, 사거리 15, 둘 다, 9006). 씬에 놓임(더미 `TestTurret_1/2` 자리). 소리 없음 |
 | `IAimDirectionProvider` | ✅ | 무기가 겨누는 쪽을 인터페이스로 묻는다 |

@@ -50,6 +50,27 @@ public class EnemyChaseState : EnemyState
             return;
         }
 
+        // 소대 호위는 대상이 아니라 대장 앞 자리로 간다 — 곧장 갈 수 있을 때만. 막히면 길 지도로 대상 쪽.
+        if (Ai.Squad != null && Ai.Squad.Screens(Ai))
+        {
+            UnityEngine.Vector2 me = Ai.transform.position;
+            UnityEngine.Vector2 spot = Ai.Squad.ScreenSpot(Ai, Ai.TargetPosition);
+            if (!MapGrid.IsBlocked(me, spot))
+            {
+                UnityEngine.Vector2 to = spot - me;
+                if (to.sqrMagnitude > ScreenTolerance * ScreenTolerance) Ai.Move.Move(to);
+                else
+                {
+                    Ai.Move.Stop();
+                    Ai.Move.LookAt(Ai.DirectionToTarget);
+                }
+
+                return;
+            }
+        }
+
         Ai.Move.Move(Ai.PathDirection);
     }
+
+    private const float ScreenTolerance = 0.35f;
 }

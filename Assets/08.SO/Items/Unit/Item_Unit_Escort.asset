@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0eaf7e09a5b77104ba0e84004a62f37f, type: 3}
+  m_Name: Item_Unit_Escort
+  m_EditorClassIdentifier: Assembly-CSharp::UnitDataSO
+  _id: 9012
+  <ItemGrade>k__BackingField: 1
+  <ItemCategory>k__BackingField: 5
+  <IconSprite>k__BackingField: {fileID: 0}
+  _worldSprite: {fileID: 0}
+  _maxStackCount: 1
+  _editorName: Escort
+  _displayName: "\uD638\uC704\uAE30"
+  _description: 
+  _localizationKey: item.unit.escort
+  _composition:
+  - item: {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
+    count: 1
+  _disassemblable: 0
+  _prefab: {fileID: 2494443894999911409, guid: 4fc373ee83a85ad409678a396d46dacf, type: 3}
+  _maxHealth: 80
+  _moveSpeed: 3.2
+  _damage: 4
+  _defense: 0
+  _loadoutTable: {fileID: 0}
+  _armor:
+    armorClass: 0
+    fireproof: 0
+  _overridePartArmor: 0
+  _shieldTraits:
+    fireResistant: 0
+    reflective: 0
+  _partShields: []
+  _loot:
+  - item: {fileID: 11400000, guid: 4f5afc375243769488308d4cc06f99a0, type: 2}
+    chance: 0.3
+    minCount: 1
+    maxCount: 1
+  _guaranteedSalvageTier: 0
+  _groupSize: {x: 1, y: 1}

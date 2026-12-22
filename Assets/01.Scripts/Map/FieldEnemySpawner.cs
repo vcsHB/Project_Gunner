@@ -127,8 +127,7 @@ public class FieldEnemySpawner : MonoBehaviour
         {
             int threat = _map != null ? _map.Threat : RegionThreat.Min;
             int n = 0;
-            for (int i = 0; i < _sites.Count; i++)
-                if (_sites[i].spot.unit != null) n += RegionThreat.EnemyCount(_sites[i].spot.count, threat);
+            for (int i = 0; i < _sites.Count; i++) n += _sites[i].spot.CountAt(threat);
             return n;
         }
     }
@@ -143,9 +142,17 @@ public class FieldEnemySpawner : MonoBehaviour
     private void Spawn(Site site)
     {
         site.spawned = true;
-        if (site.spot.unit == null || _enemies == null) return;
+        if (_enemies == null) return;
 
         int threat = _map.Threat;
+        Vector2 at = _map.Grid.CellCenter(site.spot.cell);
+        if (site.spot.squad != null)
+        {
+            _enemies.SpawnSquad(site.spot.squad, at, site.members, threat);
+            return;
+        }
+
+        if (site.spot.unit == null) return;
         _enemies.SpawnGroup(site.spot.unit, _map.Grid.CellCenter(site.spot.cell), RegionThreat.EnemyCount(site.spot.count, threat), site.members, threat);
     }
 

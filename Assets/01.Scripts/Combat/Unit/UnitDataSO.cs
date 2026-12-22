@@ -71,8 +71,11 @@ public class UnitDataSO : ItemDataSO
     [Tooltip("죽을 때 떨구는 것. 줄마다 따로 굴린다 — 여러 줄이 동시에 나올 수 있다.")]
     [SerializeField] private List<LootEntry> _loot = new();
 
+    [Tooltip("죽으면 반드시 주는 특수 부품의 기본 등급(계열은 굴린다). 0이면 없음. 지역 위협이 더한다(RegionThreat.SalvageTier). 엘리트.")]
+    [SerializeField, Range(0, 3)] private int _guaranteedSalvageTier;
+
     [Header("Spawn")]
-    [Tooltip("한 번에 몇 기가 무리로 나오는가(최소~최대). 드론처럼 떼로 다니는 적. 소대(엘리트+호위+하급) 편성은 나중에 따로 만든다.")]
+    [Tooltip("한 번에 몇 기가 무리로 나오는가(최소~최대). 드론처럼 떼로 다니는 적. 소대(엘리트+호위) 편성은 SquadDataSO.")]
     [SerializeField] private Vector2Int _groupSize = new(1, 1);
 
     public Agent Prefab => _prefab;
@@ -114,9 +117,17 @@ public class UnitDataSO : ItemDataSO
     /// <see cref="GameRandom.World"/>를 쓴다. 전리품은 월드를 만드는 판정이라
     /// 전투 판정(치명타·산탄)과 소스를 섞으면 호출 순서가 깨져 재현이 안 된다.
     /// </summary>
-    public void RollLoot(List<ItemStack> results)
+    public void RollLoot(List<ItemStack> results, int threat = RegionThreat.Min)
     {
         if (results == null) return;
+
+        if (_guaranteedSalvageTier > 0)
+        {
+            // 계열 굴림도 늘 한 번 — 호출 횟수를 고정한다.
+            SalvageFamilyType family = (SalvageFamilyType)GameRandom.World.Range(0, 3);
+            SalvageDataSO salvage = SalvageDataSO.Find(family, RegionThreat.SalvageTier(_guaranteedSalvageTier, threat));
+            if (salvage != null && salvage.IsRegistered) results.Add(new ItemStack(salvage.Id, 1));
+        }
 
         for (int i = 0; i < _loot.Count; i++)
         {

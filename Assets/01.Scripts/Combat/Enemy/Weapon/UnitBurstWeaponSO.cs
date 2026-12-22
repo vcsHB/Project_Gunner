@@ -114,8 +114,9 @@ public class UnitBurstWeaponSO : UnitWeaponSO
         {
             _shotsLeft = 0;
             _resting = true;
-            _restUntil = Now + _data.BurstRest;
-            Weapon.SetPhase(UnitWeaponPhase.Resting, _data.BurstRest);
+            float rest = _data.BurstRest * Weapon.RestScale;
+            _restUntil = Now + rest;
+            Weapon.SetPhase(UnitWeaponPhase.Resting, rest);
         }
 
         public override void Stop(bool cancel)

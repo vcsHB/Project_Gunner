@@ -102,6 +102,7 @@ public static class MapBaker
                     case MarkerTile { marker: MarkerTile.MarkerType.Stronghold }: strongholds.Add(cell); break;
                     case MarkerTile { marker: MarkerTile.MarkerType.Interact }: interacts.Add(cell); break;
                     case EnemyTile enemy: enemies.Add(new MapDataSO.EnemySpot { cell = cell, unit = enemy.unit, count = enemy.count }); break;
+                    case SquadTile squad: enemies.Add(new MapDataSO.EnemySpot { cell = cell, squad = squad.squad, count = 1 }); break;
                 }
             }
 

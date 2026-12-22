@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 068c91bd23ff03c4d91f18068b1bb997, type: 3}
+  m_Name: Squad_Scout
+  m_EditorClassIdentifier: Assembly-CSharp::SquadDataSO
+  _leader: {fileID: 11400000, guid: 122054e9d898a7446aa85df189fb287d, type: 2}
+  _escort: {fileID: 11400000, guid: 7099667eb10ef5a4ebe9a1d153ec88d1, type: 2}
+  _escortCount: 2
+  _formationSpacing: 2.4
+  _patrolRadius: 12
+  _screenDistance: 3
+  _screenSpread: 2.2
+  _onLeaderLost: 2
+  _berserkRestScale: 0.5
+  _drones: {fileID: 11400000, guid: 6c280c30f4eda484a82ccc099534a2ac, type: 2}
+  _droneCount: 3
+  _droneOffset: 4

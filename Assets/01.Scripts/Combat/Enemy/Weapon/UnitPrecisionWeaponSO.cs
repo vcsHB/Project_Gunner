@@ -158,8 +158,9 @@ public class UnitPrecisionWeaponSO : UnitWeaponSO
         private void Rest()
         {
             _shotsLeft = 0;
-            _restUntil = Now + _data.Cooldown;
-            Enter(UnitWeaponPhase.Resting, _data.Cooldown);
+            float rest = _data.Cooldown * Weapon.RestScale;
+            _restUntil = Now + rest;
+            Enter(UnitWeaponPhase.Resting, rest);
         }
 
         private void Enter(UnitWeaponPhase phase, float duration)

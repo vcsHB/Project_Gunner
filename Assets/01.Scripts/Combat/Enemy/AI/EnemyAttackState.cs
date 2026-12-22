@@ -102,7 +102,9 @@ public class EnemyAttackState : EnemyState
         EnemyAttackMove move = Ai.IsArmed ? Ai.AttackMove : EnemyAttackMove.Stand;
         bool ready = true;
 
-        switch (move)
+        // 소대 호위는 자기 자리 대신 대장 앞을 막는다.
+        if (Ai.Squad != null && Ai.Squad.Screens(Ai)) ScreenTick();
+        else switch (move)
         {
             // 도는 적은 서지 않고 대상 주위를 돌며 대상을 본다.
             case EnemyAttackMove.Strafe:
@@ -126,6 +128,25 @@ public class EnemyAttackState : EnemyState
         }
 
         TickMelee(deltaTime);
+    }
+
+    /// <summary>소대 호위 — 대장과 대상 사이의 자리로 가며 쏜다. 고정한 한 발이 있으면 선다.</summary>
+    private void ScreenTick()
+    {
+        Vector2 me = Ai.transform.position;
+        Vector2 spot = Ai.Squad.ScreenSpot(Ai, Ai.TargetPosition);
+        EnemyAIController leader = Ai.Squad.Leader;
+        if (leader != null) spot = MapGrid.ClipLine(leader.transform.position, spot);
+
+        Vector2 to = spot - me;
+        if (to.magnitude > SpotTolerance && !Ai.IsAimLocked)
+        {
+            Ai.Move.Move(to);
+            Ai.Move.LookAt(Ai.DirectionToTarget, true);
+            return;
+        }
+
+        StandAndFace();
     }
 
     private void StandAndFace()

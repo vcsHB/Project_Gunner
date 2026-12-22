@@ -150,6 +150,14 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
     /// <summary>무리가 묶을 때 부른다(<see cref="EnemySquad"/> 생성자).</summary>
     public void JoinSquad(EnemySquad squad) => Squad = squad;
 
+    /// <summary>소대가 풀렸다(대장 쓰러짐). 그 무리가 아니면 무시.</summary>
+    public void LeaveSquad(EnemySquad squad)
+    {
+        if (Squad == squad) Squad = null;
+    }
+
+    public Agent Owner => _owner;
+
     #endregion
 
     /// <summary>죽었거나 사라졌다. 무리가 대장·자리를 셀 때 본다.</summary>

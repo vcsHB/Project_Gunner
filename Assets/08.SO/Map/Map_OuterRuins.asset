@@ -26,69 +26,91 @@ MonoBehaviour:
   - cell: {x: 73, y: 14}
     unit: {fileID: 11400000, guid: 8952efe0e6fb6d6489997c66ee0290fc, type: 2}
     count: 1
+    squad: {fileID: 0}
   - cell: {x: 125, y: 19}
     unit: {fileID: 11400000, guid: f3268ea4ac4d9ac43a456b3763141702, type: 2}
     count: 2
+    squad: {fileID: 0}
   - cell: {x: 95, y: 20}
     unit: {fileID: 11400000, guid: 274ce275866f50f4da0ed87809bb8415, type: 2}
     count: 1
+    squad: {fileID: 0}
   - cell: {x: 150, y: 20}
     unit: {fileID: 11400000, guid: b7e6b766a20dd41458230634babffae7, type: 2}
     count: 1
+    squad: {fileID: 0}
   - cell: {x: 50, y: 24}
     unit: {fileID: 11400000, guid: 17142b6eca16fcf469a7db8c2743aff1, type: 2}
     count: 3
+    squad: {fileID: 0}
   - cell: {x: 96, y: 36}
     unit: {fileID: 11400000, guid: 17142b6eca16fcf469a7db8c2743aff1, type: 2}
     count: 3
+    squad: {fileID: 0}
   - cell: {x: 26, y: 46}
     unit: {fileID: 11400000, guid: 6c280c30f4eda484a82ccc099534a2ac, type: 2}
     count: 3
+    squad: {fileID: 0}
   - cell: {x: 146, y: 46}
     unit: {fileID: 11400000, guid: 6c280c30f4eda484a82ccc099534a2ac, type: 2}
     count: 3
+    squad: {fileID: 0}
   - cell: {x: 52, y: 48}
-    unit: {fileID: 11400000, guid: f3268ea4ac4d9ac43a456b3763141702, type: 2}
+    unit: {fileID: 0}
     count: 1
+    squad: {fileID: 11400000, guid: 5104c866a6ef8294ca4bf5e160fe060b, type: 2}
   - cell: {x: 80, y: 60}
     unit: {fileID: 11400000, guid: b7e6b766a20dd41458230634babffae7, type: 2}
     count: 1
+    squad: {fileID: 0}
   - cell: {x: 92, y: 60}
     unit: {fileID: 11400000, guid: f3268ea4ac4d9ac43a456b3763141702, type: 2}
     count: 2
+    squad: {fileID: 0}
   - cell: {x: 150, y: 60}
     unit: {fileID: 11400000, guid: 9f23eb8ffc8c6ac4c9007c8154f74a66, type: 2}
     count: 1
+    squad: {fileID: 0}
   - cell: {x: 67, y: 72}
     unit: {fileID: 11400000, guid: 6c280c30f4eda484a82ccc099534a2ac, type: 2}
     count: 3
+    squad: {fileID: 0}
   - cell: {x: 112, y: 72}
     unit: {fileID: 11400000, guid: f3268ea4ac4d9ac43a456b3763141702, type: 2}
     count: 1
+    squad: {fileID: 0}
   - cell: {x: 135, y: 72}
     unit: {fileID: 11400000, guid: 78f369e9ab6c5c24a9167a23d0c17d77, type: 2}
     count: 1
+    squad: {fileID: 0}
   - cell: {x: 14, y: 80}
     unit: {fileID: 11400000, guid: d48b0359aa2fdff4ea6f81263b9557db, type: 2}
     count: 2
+    squad: {fileID: 0}
   - cell: {x: 25, y: 92}
     unit: {fileID: 11400000, guid: f3268ea4ac4d9ac43a456b3763141702, type: 2}
     count: 1
+    squad: {fileID: 0}
   - cell: {x: 54, y: 96}
     unit: {fileID: 11400000, guid: 6c280c30f4eda484a82ccc099534a2ac, type: 2}
     count: 3
+    squad: {fileID: 0}
   - cell: {x: 94, y: 99}
     unit: {fileID: 11400000, guid: ee9eab110afbb8145a3b8cd87dc914ef, type: 2}
     count: 1
+    squad: {fileID: 0}
   - cell: {x: 149, y: 99}
     unit: {fileID: 11400000, guid: 274ce275866f50f4da0ed87809bb8415, type: 2}
     count: 1
+    squad: {fileID: 0}
   - cell: {x: 128, y: 104}
     unit: {fileID: 11400000, guid: 17142b6eca16fcf469a7db8c2743aff1, type: 2}
     count: 3
+    squad: {fileID: 0}
   - cell: {x: 73, y: 105}
     unit: {fileID: 11400000, guid: b7e6b766a20dd41458230634babffae7, type: 2}
     count: 1
+    squad: {fileID: 0}
   _ores:
   - cell: {x: 24, y: 8}
     ore: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
@@ -128,3 +150,5 @@ MonoBehaviour:
     ore: {fileID: 11400000, guid: ec2ab48fc9c0f9640a03ed765b2b0e9d, type: 2}
   - cell: {x: 30, y: 110}
     ore: {fileID: 11400000, guid: a8b3f246de625484ca8643f4288e14b0, type: 2}
+  _strongholds: []
+  _interacts: []

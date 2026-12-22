@@ -33,6 +33,9 @@ public class UnitWeapon : MonoBehaviour, IAgentComponent
     /// <summary>위력 배율(포탑 레벨).</summary>
     public float DamageScale { get; set; } = 1f;
 
+    /// <summary>쉼 배율 — 1보다 작으면 자주 쏜다(소대 호위의 광폭, <see cref="EnemySquad"/>). 기체가 사라지면 같이 사라진다(풀 아님).</summary>
+    public float RestScale { get; set; } = 1f;
+
     private Agent _owner;
     private IAimDirectionProvider _aim;
     private IAimTargetProvider _aimTarget;

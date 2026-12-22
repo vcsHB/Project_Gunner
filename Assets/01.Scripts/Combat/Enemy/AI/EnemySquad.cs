@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 함께 다니는 무리 하나 — 지금은 <b>드론 편대</b>. 스포너가 무리를 찍어낼 때 묶는다(<see cref="EnemyManager.Spawn"/>).
+/// 함께 다니는 무리 하나 — <b>드론 편대</b>(스포너가 무리를 찍어낼 때 묶는다, <see cref="EnemyManager.Spawn"/>) 또는
+/// <b>소대</b>(편성 <see cref="SquadDataSO"/>, <see cref="EnemyManager.SpawnSquad"/>).
 ///
 /// | | 평시 | 목표를 보면 |
 /// |---|---|---|
@@ -13,7 +14,14 @@ using UnityEngine;
 /// 대장이 죽으면 다음 생존자가 대장이다. 자리 번호는 <b>살아 있는 순서</b>로 매긴다 — 빠진 자리를 메운다.
 ///
 /// MonoBehaviour가 아니다. 무리가 남긴 것은 멤버 참조뿐이고, 마지막 멤버가 사라지면 아무도 붙잡지 않는다.
-/// 나중의 <b>소대</b>(엘리트+호위+하급, 대열 모양 데이터)는 이것을 넓혀 쓴다 — 대장·대열 자리·경보 공유가 같다.
+///
+/// <b>소대</b>는 대장이 정해져 있다(첫 멤버 = 엘리트). 다르게 하는 것:
+///
+/// | | 편대 | 소대 |
+/// |---|---|---|
+/// | 대장이 죽으면 | 다음 생존자가 대장 | <b>소대가 풀린다</b> — 호위는 각자 싸운다. 편성에 따라 광폭(무기 쉼 ×<see cref="SquadDataSO.BerserkRestScale"/>) |
+/// | 싸울 때 호위 | 산개 | 대장과 대상 사이에 선다(<see cref="ScreenSpot"/>) — 몸으로 막는다 |
+/// | 대열 간격·순찰 반경 | 멤버 프리팹 값 | 편성 값 |
 /// </summary>
 public class EnemySquad
 {
@@ -24,14 +32,24 @@ public class EnemySquad
 
     private float _alertUntil = -1f;
 
+    private readonly SquadDataSO _data;
+    private readonly EnemyAIController _fixedLeader;
+
     /// <summary>순찰의 중심. 스폰 자리.</summary>
     public Vector2 Home { get; }
 
     public bool IsAlerted => Time.time < _alertUntil;
 
-    public EnemySquad(IEnumerable<EnemyAIController> members, Vector2 home)
+    /// <summary>소대(편성이 있다)인가. 편대면 null.</summary>
+    public SquadDataSO Data => _data;
+
+    /// <summary>
+    /// <paramref name="data"/>가 있으면 소대 — 첫 멤버가 대장이다. 대장이 죽으면 풀린다.
+    /// </summary>
+    public EnemySquad(IEnumerable<EnemyAIController> members, Vector2 home, SquadDataSO data = null)
     {
         Home = home;
+        _data = data;
 
         foreach (EnemyAIController member in members)
         {
@@ -40,13 +58,76 @@ public class EnemySquad
             _members.Add(member);
             member.JoinSquad(this);
         }
+
+        if (_data == null || _members.Count == 0) return;
+
+        _fixedLeader = _members[0];
+        Health health = _fixedLeader.Owner != null ? _fixedLeader.Owner.AgentHealth : null;
+        if (health != null) health.OnDeadEvent += Disband;
     }
 
-    /// <summary>지금 대장. 살아 있는 첫 멤버. 전멸이면 null.</summary>
+    /// <summary>대열 간격. 소대는 편성 값, 편대는 멤버 프리팹 값.</summary>
+    public float SpacingFor(EnemyAIController member) => _data != null ? _data.FormationSpacing : member.FormationSpacing;
+
+    public float PatrolRadiusFor(EnemyAIController member) => _data != null ? _data.PatrolRadius : member.PatrolRadius;
+
+    /// <summary>이 멤버가 싸울 때 대장 앞을 막아서는가(소대 호위, 대장 생존).</summary>
+    public bool Screens(EnemyAIController member) => _data != null && member != _fixedLeader && IsAlive(_fixedLeader);
+
+    /// <summary>
+    /// 막아설 자리(월드) — 대장에서 <paramref name="target"/> 쪽으로 <see cref="SquadDataSO.ScreenDistance"/>, 호위끼리 옆으로 벌린다.
+    /// </summary>
+    public Vector2 ScreenSpot(EnemyAIController member, Vector2 target)
+    {
+        Vector2 leader = _fixedLeader.transform.position;
+        Vector2 toTarget = target - leader;
+        float distance = toTarget.magnitude;
+        if (distance < 0.01f) return member.transform.position;
+
+        Vector2 forward = toTarget / distance;
+        Vector2 side = new(-forward.y, forward.x);
+
+        // 대상 바로 앞까지 나가지 않는다 — 대장과 대상의 가운데를 넘지 않게.
+        float reach = Mathf.Min(_data.ScreenDistance, distance * 0.5f);
+
+        int slot = SlotOf(member) - 1; // 대장 0 → 호위 0부터
+        int escorts = Mathf.Max(1, AliveCount - 1);
+        float offset = (slot - (escorts - 1) * 0.5f) * _data.ScreenSpread;
+
+        return leader + forward * reach + side * offset;
+    }
+
+    // 소대 대장이 쓰러졌다 — 호위는 각자. 광폭이면 무기 쉼을 줄인다.
+    private void Disband()
+    {
+        Health health = _fixedLeader != null && _fixedLeader.Owner != null ? _fixedLeader.Owner.AgentHealth : null;
+        if (health != null) health.OnDeadEvent -= Disband;
+
+        int escort = 0;
+        for (int i = 0; i < _members.Count; i++)
+        {
+            EnemyAIController member = _members[i];
+            if (member == _fixedLeader) continue;
+
+            if (IsAlive(member))
+            {
+                if (_data.BerserksAt(escort) && member.Weapon != null) member.Weapon.RestScale = _data.BerserkRestScale;
+                member.LeaveSquad(this);
+            }
+
+            escort++;
+        }
+
+        _members.Clear();
+    }
+
+    /// <summary>지금 대장. 편대 = 살아 있는 첫 멤버, 소대 = 정해진 대장(죽으면 풀려서 null). 전멸이면 null.</summary>
     public EnemyAIController Leader
     {
         get
         {
+            if (_data != null) return IsAlive(_fixedLeader) ? _fixedLeader : null;
+
             for (int i = 0; i < _members.Count; i++)
                 if (IsAlive(_members[i])) return _members[i];
 

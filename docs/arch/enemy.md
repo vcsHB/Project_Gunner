@@ -152,6 +152,27 @@ MechaPartController.ApplyEntries
 
 **탄 거리와 사거리는 따로** — `UnitWeaponSO._travelRange`(0이면 사거리). 사거리 끝에서 탄이 뚝 끊기지 않게 드론은 9 / 14.
 
+### 소대 — 엘리트 + 호위 (단계 7-1)
+
+`SquadDataSO`(`08.SO/Squad/Squad_*`) = 편성. 맵 `SquadTile`(`Tile_Squad_<이름>`) → `MapBaker` → `EnemySpot.squad` → `FieldEnemySpawner.Spawn` → `EnemyManager.SpawnSquad`. 규모는 편성 표, `RegionThreat.EnemyCount` 배율 안 씀(`EnemySpot.CountAt`).
+
+| 위협 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| 대장 위협 | 1 | 2 | 4 | 5 | 5 (`LeaderThreat` = +1, 3부터) |
+| 호위 | 2 | 2 | 2 | 3 | 3 (`EscortsAt`) |
+| 드론 편대(따로 `SpawnGroup`, 위 `_droneOffset`) | 0 | 3 | 3 | 3 | 3 (`DronesAt`) |
+| 소대 수 | 1 | 1 | 1 | 1 | 2 (`CopiesAt`, 둘째는 옆 `간격×3`) |
+
+`EnemySquad(members, home, data)` — data 있으면 소대:
+- 대장 고정 = 첫 멤버. `Leader`는 대장 죽으면 null(편대처럼 승계 안 함)
+- 대열 간격·순찰 반경 = 편성 값(`SpacingFor`·`PatrolRadiusFor`). 순찰은 아직 집 반경 원(경로는 질문 A)
+- 싸울 때 호위 `Screens` → `ScreenSpot` = 대장 + (대상 방향 × min(`_screenDistance`, 거리/2)) + 옆 × 슬롯 × `_screenSpread`. Attack `ScreenTick`(대장→자리 `ClipLine`, 자리 닿으면 `StandAndFace`), Chase는 곧장 갈 수 있으면 자리로, 막히면 길 지도
+- 대장 `AgentHealth.OnDeadEvent` → `Disband`: 호위 `LeaveSquad`(혼자 싸움). `SquadLeaderLostType` Scatter/Berserk/Mixed(홀수 번째만) — 광폭 = `UnitWeapon.RestScale` = `_berserkRestScale`(0.5). 버스트 `BeginRest`·정밀 `Rest`가 곱함
+
+기체: `Item_Unit_Elite`(9011, `Enemy_Test` 프리팹 재사용, 체력 120) · `Item_Unit_Escort`(9012, `Enemy_Escort` = `Enemy_Drone_Gun` 복제 → Walk·고도 0·Ground·추락 끔·호버 끔, 체력 80). 엘리트 드롭 = `UnitDataSO._guaranteedSalvageTier`(1) — `RollLoot(results, threat)`가 계열 굴림 + `RegionThreat.SalvageTier`로 특수 부품 하나 확정. `WreckLoot`·`Enemy`가 `Threat`을 넘긴다.
+
+배치: `Map_OuterRuins` (-28,-12) 셀 `Tile_Squad_Scout`(옛 TestEnemy_x1 자리).
+
 ### 미사일 — 맞는 탄 (2026-11-26)
 
 `Missile_0`은 `Projectile` 그대로다. 두 가지가 붙었다 — 판정은 [combat-core](combat-core.md#agent-없이-맞는-것)에.

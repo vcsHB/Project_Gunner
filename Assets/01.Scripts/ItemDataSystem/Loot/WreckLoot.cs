@@ -69,6 +69,6 @@ public class WreckLoot : MonoBehaviour
         }
 
         if (_owner is Enemy enemy && enemy.Data != null)
-            enemy.Data.RollLoot(results);
+            enemy.Data.RollLoot(results, enemy.Threat);
     }
 }

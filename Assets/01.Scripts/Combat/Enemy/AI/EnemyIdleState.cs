@@ -75,7 +75,8 @@ public class EnemyIdleState : EnemyState
 
     private void TickPatrol(EnemySquad squad, float deltaTime)
     {
-        if (Ai.PatrolRadius <= 0f)
+        float patrolRadius = squad.PatrolRadiusFor(Ai);
+        if (patrolRadius <= 0f)
         {
             Ai.Move.Stop();
             return;
@@ -90,7 +91,7 @@ public class EnemyIdleState : EnemyState
 
         if (!_hasWaypoint)
         {
-            if (!TryPickWaypoint(squad.Home))
+            if (!TryPickWaypoint(squad.Home, patrolRadius))
             {
                 _pauseLeft = Ai.RollPatrolPause();
                 Ai.Move.Stop();
@@ -122,7 +123,7 @@ public class EnemyIdleState : EnemyState
     }
 
     /// <summary>곧장 갈 수 있는 순찰 지점. 집이 벽 너머면(쫓다가 멀리 왔다) 지금 자리 둘레에서 고른다.</summary>
-    private bool TryPickWaypoint(Vector2 home)
+    private bool TryPickWaypoint(Vector2 home, float patrolRadius)
     {
         const int Tries = 6;
         MapGrid grid = MapGrid.Current;
@@ -134,7 +135,7 @@ public class EnemyIdleState : EnemyState
         {
             // 순찰 지점은 판정(어디서 마주치나)에 영향을 준다 — 시드 난수.
             float angle = GameRandom.Combat.Range(0f, Mathf.PI * 2f);
-            float radius = Mathf.Sqrt(GameRandom.Combat.Value) * Ai.PatrolRadius;
+            float radius = Mathf.Sqrt(GameRandom.Combat.Value) * patrolRadius;
             _waypoint = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
 
             if (grid == null) return true;
@@ -146,7 +147,7 @@ public class EnemyIdleState : EnemyState
 
     private void TickFollow(EnemySquad squad)
     {
-        Vector2 slot = squad.FormationSlot(Ai, Ai.FormationSpacing);
+        Vector2 slot = squad.FormationSlot(Ai, squad.SpacingFor(Ai));
 
         // 대열 자리가 벽 너머면 벽 앞까지.
         EnemyAIController front = squad.Leader;

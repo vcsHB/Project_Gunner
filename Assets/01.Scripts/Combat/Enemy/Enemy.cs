@@ -230,7 +230,7 @@ public class Enemy : Agent
         if (wreckLoot != null && wreckLoot.HandlesLoot) return;
 
         s_lootBuffer.Clear();
-        _data.RollLoot(s_lootBuffer);
+        _data.RollLoot(s_lootBuffer, Threat);
 
         if (s_lootBuffer.Count == 0) return;
 

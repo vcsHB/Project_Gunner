@@ -16,6 +16,12 @@ public class MapDataSO : ScriptableObject
         public Vector2Int cell;
         public UnitDataSO unit;
         [Min(1)] public int count;
+
+        [Tooltip("소대 자리면 편성(unit·count 대신). SquadTile이 굽는다.")]
+        public SquadDataSO squad;
+
+        /// <summary>이 위협에서 나오는 기체 수. 소대는 편성 표, 그 밖엔 위협 배율.</summary>
+        public int CountAt(int threat) => squad != null ? squad.CountAt(threat) : unit != null ? RegionThreat.EnemyCount(count, threat) : 0;
     }
 
     [Serializable]

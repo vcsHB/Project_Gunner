@@ -126,6 +126,45 @@ public class EnemyManager : MonoBehaviour
         return first;
     }
 
+    /// <summary>
+    /// 소대 하나(위협 5면 둘)를 이 자리에. 대장(엘리트) + 호위로 <see cref="EnemySquad"/>를 묶고, 위협 2부터 드론 편대가 따로 붙는다.
+    /// 규모는 편성 표(<see cref="SquadDataSO"/>) — 위협 배율로 늘리지 않는다. 찍은 적을 <paramref name="into"/>에 담는다.
+    /// </summary>
+    public void SpawnSquad(SquadDataSO squad, Vector2 center, List<Enemy> into, int threat)
+    {
+        if (squad == null || squad.Leader == null) return;
+
+        int copies = squad.CopiesAt(threat);
+        for (int copy = 0; copy < copies; copy++)
+        {
+            // 둘째 소대는 옆에 — 같은 자리에 겹쳐 서지 않게.
+            Vector2 home = copy == 0 ? center : center + new Vector2(squad.FormationSpacing * 3f, 0f);
+            _squadBuffer.Clear();
+
+            Enemy leader = SpawnAt(squad.Leader, home, squad.LeaderThreat(threat));
+            if (leader == null) continue;
+            into?.Add(leader);
+            EnemyAIController leaderAi = leader.GetCompo<EnemyAIController>();
+            if (leaderAi != null) _squadBuffer.Add(leaderAi);
+
+            int escorts = squad.EscortsAt(threat);
+            for (int i = 0; i < escorts; i++)
+            {
+                Enemy escort = SpawnAt(squad.Escort, ScatterAround(home), threat);
+                if (escort == null) continue;
+                into?.Add(escort);
+                EnemyAIController ai = escort.GetCompo<EnemyAIController>();
+                if (ai != null) _squadBuffer.Add(ai);
+            }
+
+            if (leaderAi != null) new EnemySquad(_squadBuffer, home, squad);
+            _squadBuffer.Clear();
+
+            int drones = squad.DronesAt(threat);
+            if (drones > 0) SpawnGroup(squad.Drones, ScatterAround(home + new Vector2(0f, squad.DroneOffset)), drones, into, threat);
+        }
+    }
+
     private Vector2 ScatterAround(Vector2 center)
     {
         const int Tries = 8;
