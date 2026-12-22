@@ -1,0 +1,159 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEngine;
+
+/// <summary>
+/// 저장 형식 회귀 — <see cref="SaveFile"/>(+ <see cref="BaseSnapshot"/> 전체)를 JsonUtility로 왕복.
+/// 리플렉션으로 <b>모든 저장 필드</b>를 채우므로 새 필드를 더하면 자동으로 검사된다.
+/// 싱글턴·디스크는 건드리지 않는다(<see cref="SaveSystem"/>의 읽기·쓰기 흐름은 손 확인).
+/// </summary>
+public class SaveTests
+{
+    private const int MaxDepth = 8;
+
+    [Test]
+    public void RoundTrip_EveryFieldSurvives()
+    {
+        int counter = 0;
+        var file = (SaveFile)Fill(typeof(SaveFile), ref counter, 0);
+
+        string json = JsonUtility.ToJson(file);
+        var back = JsonUtility.FromJson<SaveFile>(json);
+
+        var mismatches = new List<string>();
+        Compare(file, back, "SaveFile", mismatches, 0);
+        Assert.IsEmpty(mismatches, "왕복에서 사라지거나 바뀐 값 — [Serializable] 빠짐·지원 안 되는 타입(Dictionary·중첩 List 등):\n" + string.Join("\n", mismatches));
+        Assert.Greater(counter, 50, "채운 값이 너무 적다 — 리플렉션이 필드를 못 찾는다");
+    }
+
+    /// <summary>옛 저장 = 키가 없는 JSON. 없는 값은 기본값으로 읽히고, 목록·묶음이 null로 남지 않아야 한다(이어 하기가 NRE로 죽지 않게).</summary>
+    [Test]
+    public void MissingKeys_ReadAsDefaultsNotNull()
+    {
+        var nulls = new List<string>();
+        var visited = new HashSet<Type>();
+        CheckEmptyJson(typeof(SaveFile), "SaveFile", nulls, visited, 0);
+        Assert.IsEmpty(nulls, "빈 JSON에서 null로 남는 필드 — 필드 초기값(= new())이 필요:\n" + string.Join("\n", nulls));
+    }
+
+    [Test]
+    public void VersionIsStable()
+    {
+        // 올리면 지금 저장이 전부 새 게임으로 밀린다(save.md). 단계 6은 "없으면 0"으로 버전 유지가 추천안.
+        Assert.AreEqual(1, SaveSystem.Version);
+    }
+
+    #region 채우기·비교
+
+    private static IEnumerable<FieldInfo> SavedFields(Type type)
+    {
+        for (Type t = type; t != null && t != typeof(object); t = t.BaseType)
+        {
+            foreach (FieldInfo f in t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+            {
+                if (f.IsInitOnly || f.IsNotSerialized) continue;
+                if (!f.IsPublic && f.GetCustomAttribute<SerializeField>() == null) continue;
+                if (typeof(UnityEngine.Object).IsAssignableFrom(f.FieldType)) continue;
+                yield return f;
+            }
+        }
+    }
+
+    private static bool IsList(Type t) => t.IsGenericType && t.GetGenericTypeDefinition() == typeof(List<>);
+
+    private static bool IsLeaf(Type t)
+        => t.IsPrimitive || t.IsEnum || t == typeof(string) || t == typeof(Vector2) || t == typeof(Vector2Int)
+           || t == typeof(Vector3) || t == typeof(Vector3Int) || t == typeof(Color);
+
+    private static object Leaf(Type t, int n)
+    {
+        if (t == typeof(bool)) return n % 2 == 1;
+        if (t == typeof(string)) return "s" + n;
+        if (t == typeof(float)) return n * 0.5f;
+        if (t == typeof(double)) return n * 0.5;
+        if (t == typeof(Vector2)) return new Vector2(n, -n * 0.5f);
+        if (t == typeof(Vector2Int)) return new Vector2Int(n, -n);
+        if (t == typeof(Vector3)) return new Vector3(n, -n, n * 0.5f);
+        if (t == typeof(Vector3Int)) return new Vector3Int(n, -n, n);
+        if (t == typeof(Color)) return new Color(0.25f, 0.5f, 0.75f, 1f);
+        if (t.IsEnum)
+        {
+            Array values = Enum.GetValues(t);
+            return values.Length == 0 ? Activator.CreateInstance(t) : values.GetValue(values.Length - 1);
+        }
+        return Convert.ChangeType(n % 100 + 1, t);
+    }
+
+    private static object Fill(Type type, ref int counter, int depth)
+    {
+        if (IsLeaf(type)) return Leaf(type, ++counter);
+
+        if (IsList(type))
+        {
+            var list = (IList)Activator.CreateInstance(type);
+            if (depth >= MaxDepth) return list;
+            Type item = type.GetGenericArguments()[0];
+            for (int i = 0; i < 2; i++) list.Add(Fill(item, ref counter, depth + 1));
+            return list;
+        }
+
+        if (type.IsArray)
+        {
+            Type item = type.GetElementType();
+            Array array = Array.CreateInstance(item, depth >= MaxDepth ? 0 : 2);
+            for (int i = 0; i < array.Length; i++) array.SetValue(Fill(item, ref counter, depth + 1), i);
+            return array;
+        }
+
+        object obj = Activator.CreateInstance(type);
+        if (depth >= MaxDepth) return obj;
+        foreach (FieldInfo f in SavedFields(type)) f.SetValue(obj, Fill(f.FieldType, ref counter, depth + 1));
+        return obj;
+    }
+
+    private static void Compare(object a, object b, string path, List<string> mismatches, int depth)
+    {
+        if (a == null && b == null) return;
+        if (a == null || b == null) { mismatches.Add($"{path}: {a ?? "null"} → {b ?? "null"}"); return; }
+
+        Type type = a.GetType();
+        if (IsLeaf(type))
+        {
+            if (!a.Equals(b)) mismatches.Add($"{path}: {a} → {b}");
+            return;
+        }
+
+        if (a is IList la)
+        {
+            var lb = (IList)b;
+            if (la.Count != lb.Count) { mismatches.Add($"{path}: 개수 {la.Count} → {lb.Count}"); return; }
+            for (int i = 0; i < la.Count; i++) Compare(la[i], lb[i], $"{path}[{i}]", mismatches, depth + 1);
+            return;
+        }
+
+        if (depth >= MaxDepth) return;
+        foreach (FieldInfo f in SavedFields(type)) Compare(f.GetValue(a), f.GetValue(b), $"{path}.{f.Name}", mismatches, depth + 1);
+    }
+
+    private static void CheckEmptyJson(Type type, string path, List<string> nulls, HashSet<Type> visited, int depth)
+    {
+        if (depth >= MaxDepth || !visited.Add(type)) return;
+
+        object obj = JsonUtility.FromJson("{}", type);
+        foreach (FieldInfo f in SavedFields(type))
+        {
+            Type ft = f.FieldType;
+            if (IsLeaf(ft)) continue; // 문자열 null은 JsonUtility가 ""로 쓴다 — 읽는 쪽 문제 아님
+
+            if (f.GetValue(obj) == null && !ft.IsValueType) nulls.Add($"{path}.{f.Name}");
+
+            Type inner = IsList(ft) ? ft.GetGenericArguments()[0] : ft.IsArray ? ft.GetElementType() : ft;
+            if (!IsLeaf(inner)) CheckEmptyJson(inner, $"{path}.{f.Name}", nulls, visited, depth + 1);
+        }
+    }
+
+    #endregion
+}
