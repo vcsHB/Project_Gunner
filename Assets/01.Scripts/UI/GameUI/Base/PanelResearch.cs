@@ -365,7 +365,7 @@ public class PanelResearch : UIPanelBase
 
             Color color;
             if (job != null) color = _colorRunning;
-            else if (level >= node.MaxLevel) color = _colorMaxed;
+            else if (node.IsMaxed(level)) color = _colorMaxed;
             else if (level > 0) color = _colorOpened;
             else if (TechEffects.PrereqsMet(node)) color = _colorAvailable;
             else color = _colorLocked;
@@ -378,7 +378,7 @@ public class PanelResearch : UIPanelBase
             _sb.Append("<b>").Append(node.DisplayName).Append("</b>\n<size=80%>");
             if (job != null) _sb.Append((job.Progress * 100f).ToString("0")).Append("%  ").Append(PanelBuild.FormatSeconds(WorldClock.RemainingSeconds(job.endMs)));
             else if (node.IsBarrier && level == 0) _sb.Append(Localization.Get("ui.research.barrierShort", "앞 줄")).Append(' ').Append(TechEffects.CountOpenedBefore(node)).Append('/').Append(node.BarrierCount);
-            else _sb.Append(level).Append(" / ").Append(node.MaxLevel);
+            else _sb.Append(level).Append(" / ").Append(node.MaxText);
             _sb.Append("</size>");
 
             // 다른 페이지 선행 — 노드 안 꼬리표. 충족이면 초록, 아니면 흐리게.
@@ -416,7 +416,7 @@ public class PanelResearch : UIPanelBase
         }
 
         int level = State.LevelOf(node);
-        _sb.Append("<b>").Append(node.DisplayName).Append("</b>   ").Append(level).Append(" / ").Append(node.MaxLevel).Append('\n');
+        _sb.Append("<b>").Append(node.DisplayName).Append("</b>   ").Append(level).Append(" / ").Append(node.MaxText).Append('\n');
         if (!string.IsNullOrEmpty(node.Description)) _sb.Append("<size=85%>").Append(node.Description).Append("</size>\n");
 
         if (node.IsBarrier)
@@ -439,7 +439,10 @@ public class PanelResearch : UIPanelBase
         if (level > 0)
         {
             _sb.Append('\n').Append(Localization.Get("ui.research.current", "지금")).Append('\n');
-            for (int l = 1; l <= level; l++) AppendEffects(node.GetLevel(l));
+            // 무한 연구는 되풀이한 단계를 한 줄로 — ×n.
+            int listed = node.IsRepeatable ? Mathf.Min(level, node.MaxLevel - 1) : level;
+            for (int l = 1; l <= listed; l++) AppendEffects(node.GetLevel(l));
+            if (listed < level) AppendEffects(node.GetLevel(node.MaxLevel), level - listed);
         }
 
         TechLevel next = node.GetLevel(level + 1);
@@ -469,13 +472,16 @@ public class PanelResearch : UIPanelBase
         SetRow(_actionRows[0], label, reason == null, next.cost);
     }
 
-    private void AppendEffects(TechLevel level)
+    private void AppendEffects(TechLevel level, int times = 1)
     {
         if (level == null) return;
         for (int i = 0; i < level.effects.Count; i++)
         {
             string text = Describe(level.effects[i]);
-            if (!string.IsNullOrEmpty(text)) _sb.Append("  · ").Append(text).Append('\n');
+            if (string.IsNullOrEmpty(text)) continue;
+            _sb.Append("  · ").Append(text);
+            if (times > 1) _sb.Append(" ×").Append(times);
+            _sb.Append('\n');
         }
     }
 

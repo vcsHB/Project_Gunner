@@ -68,6 +68,7 @@ public class TechLevel
 /// | 선행 | (노드, 단계). 다른 페이지 노드도 된다 |
 /// | 배리어 | N &gt; 0이면 같은 페이지에서 이 노드보다 앞 줄(tier) 노드를 N개 이상 연 뒤에만 |
 /// | 단계 | 단계마다 비용·시간·연구소 레벨·효과. 효과는 누적(단계 n = 1~n) |
+/// | 무한 | <see cref="IsRepeatable"/>면 마지막 단계를 끝없이 되풀이 — 비용 ×1.5씩(정수, 올림), 효과는 그대로 한 번 더 |
 ///
 /// <b>Id는 재사용 금지</b>(RULES 식별자) — 연구 상태(<see cref="ResearchState.Levels"/>)·스냅샷이 Id로 적는다.
 /// 전역 조회 = <see cref="Find"/>/<see cref="All"/>(<c>Resources/Tech</c>). 효과 계산은 <see cref="TechEffects"/>.
@@ -98,6 +99,15 @@ public class TechNodeSO : ScriptableObject
 
     [SerializeField] private List<TechLevel> _levels = new() { new TechLevel() };
 
+    [Tooltip("무한 연구 — 마지막 단계를 끝없이 되풀이한다. 비용은 한 번마다 ×1.5.")]
+    [SerializeField] private bool _repeatable;
+
+    /// <summary>무한 연구 비용 증가(천분율). 1500 = ×1.5.</summary>
+    public const int RepeatGrowthPermille = 1500;
+
+    // 마지막 단계 너머(무한) — 비용만 키운 사본. 매 프레임 그리는 창이 있어 단계별로 한 번만 만든다.
+    [System.NonSerialized] private Dictionary<int, TechLevel> _repeatCache;
+
     public int Id => _id;
     public TechPageType Page => _page;
     public int Tier => _tier;
@@ -105,15 +115,53 @@ public class TechNodeSO : ScriptableObject
     public IReadOnlyList<TechPrereq> Prereqs => _prereqs;
     public int BarrierCount => _barrierCount;
     public bool IsBarrier => _barrierCount > 0;
+    /// <summary>에셋에 적힌 단계 수. 무한 연구면 그 너머도 된다(<see cref="IsMaxed"/>).</summary>
     public int MaxLevel => _levels.Count;
+    public bool IsRepeatable => _repeatable && _levels.Count > 0;
+
+    /// <summary>더 올릴 수 없다. 무한 연구는 끝이 없다.</summary>
+    public bool IsMaxed(int level) => !IsRepeatable && level >= MaxLevel;
+
+    /// <summary>"n / 최대" — 무한이면 ∞.</summary>
+    public string MaxText => IsRepeatable ? "∞" : MaxLevel.ToString();
     public IReadOnlyList<TechLevel> Levels => _levels;
 
     public string NameKey => $"tech.{_id}.name";
     public string DisplayName => Localization.Get(NameKey, string.IsNullOrEmpty(_displayName) ? name : _displayName);
     public string Description => Localization.Get($"tech.{_id}.desc", _description);
 
-    /// <summary>단계는 1부터. 범위를 벗어나면 null.</summary>
-    public TechLevel GetLevel(int level) => level >= 1 && level <= _levels.Count ? _levels[level - 1] : null;
+    /// <summary>단계는 1부터. 범위를 벗어나면 null — 무한 연구는 마지막 단계 너머도 준다(<see cref="RepeatCost"/>).</summary>
+    public TechLevel GetLevel(int level)
+    {
+        if (level >= 1 && level <= _levels.Count) return _levels[level - 1];
+        if (level <= _levels.Count || !IsRepeatable) return null;
+
+        _repeatCache ??= new Dictionary<int, TechLevel>();
+        if (_repeatCache.TryGetValue(level, out TechLevel cached)) return cached;
+
+        TechLevel last = _levels[_levels.Count - 1];
+        TechLevel made = new()
+        {
+            seconds = last.seconds,
+            requiredLabLevel = last.requiredLabLevel,
+            effects = last.effects,
+        };
+        int steps = level - _levels.Count;
+        for (int i = 0; i < last.cost.Count; i++)
+            made.cost.Add(new ItemAmount { item = last.cost[i].item, count = RepeatCost(last.cost[i].count, steps) });
+        _repeatCache[level] = made;
+        return made;
+    }
+
+    /// <summary>마지막 단계 비용에서 steps번 ×1.5(올림) — 정수 계산(RULES).</summary>
+    public static int RepeatCost(int baseCount, int steps)
+    {
+        long c = baseCount;
+        for (int i = 0; i < steps && c < int.MaxValue; i++) c = (c * RepeatGrowthPermille + 999) / 1000;
+        return (int)System.Math.Min(c, int.MaxValue);
+    }
+
+    private void OnValidate() => _repeatCache = null;
 
 #if UNITY_EDITOR
     // 편집기 창만 쓴다.

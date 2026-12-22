@@ -187,7 +187,7 @@ public static class TechEffects
         for (int n = 0; n < all.Count; n++)
         {
             TechNodeSO node = all[n];
-            int reached = System.Math.Min(state.LevelOf(node), node.MaxLevel);
+            int reached = node.IsRepeatable ? state.LevelOf(node) : System.Math.Min(state.LevelOf(node), node.MaxLevel);
 
             for (int l = 1; l <= reached; l++)
             {
