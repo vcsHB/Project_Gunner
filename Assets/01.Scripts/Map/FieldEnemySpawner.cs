@@ -97,6 +97,42 @@ public class FieldEnemySpawner : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 이 칸 가까운(<paramref name="radius"/> 칸) 적 자리가 다 나왔고 살아 있는 것이 없는가 — 의뢰의 적 거점 파괴.
+    /// 가까운 자리가 하나도 없으면 false(맵·의뢰 자리 오류 — 끝낼 수 없게 둔다).
+    /// </summary>
+    public bool IsCleared(Vector2Int cell, int radius)
+    {
+        bool any = false;
+        int sqr = radius * radius;
+
+        for (int i = 0; i < _sites.Count; i++)
+        {
+            Site site = _sites[i];
+            if ((site.spot.cell - cell).sqrMagnitude > sqr) continue;
+
+            any = true;
+            if (!site.spawned) return false;
+            for (int k = 0; k < site.members.Count; k++)
+                if (site.members[k] != null && !site.members[k].IsDead) return false;
+        }
+
+        return any;
+    }
+
+    /// <summary>이번 판 맵 전체 적 수(위협 반영) — 의뢰 처치 비율의 분모.</summary>
+    public int TotalEnemies
+    {
+        get
+        {
+            int threat = _map != null ? _map.Threat : RegionThreat.Min;
+            int n = 0;
+            for (int i = 0; i < _sites.Count; i++)
+                if (_sites[i].spot.unit != null) n += RegionThreat.EnemyCount(_sites[i].spot.count, threat);
+            return n;
+        }
+    }
+
     /// <summary>자리를 전부 깨운다(치트). 먼 것은 다음 검사에서 멈춘다.</summary>
     public void SpawnAll()
     {

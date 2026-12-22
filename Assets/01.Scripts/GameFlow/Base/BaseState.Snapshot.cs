@@ -19,6 +19,7 @@ public sealed partial class BaseState
             raid = Raid,
             outpost = Outpost,
             regions = Regions,
+            contracts = Contracts,
         };
 
         s.buildings.AddRange(Buildings);
@@ -151,6 +152,7 @@ public sealed partial class BaseState
             Raid = s.raid ?? new RaidState(),
             Outpost = s.outpost ?? new OutpostState(),
             Regions = s.regions ?? new RegionState(),
+            Contracts = s.contracts ?? new ContractState(),
         };
         st.Research.PausedMs = Shift(s.researchPausedMs);
 

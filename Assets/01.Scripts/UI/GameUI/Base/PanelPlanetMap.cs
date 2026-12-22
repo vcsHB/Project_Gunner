@@ -11,7 +11,7 @@ using UnityEngine.UI;
 /// |---|---|
 /// | 왼쪽 목록 | 지역 전부(<see cref="RegionDatabaseSO"/>) — 이름 · 위협/탐사도 또는 "잠김" · 목적지 표시. <see cref="UIListRow"/> |
 /// | 가운데 | 3D 행성(<see cref="PlanetView"/>, RawImage) — 끌어 돌리기, 눌러 고르기. 고르면 그 지역이 앞으로 돈다 |
-/// | 오른쪽 탭 | 지역 정보(위협·다음 변동까지·특수 부품 계열·탐사도·밝힌 곳 미리보기) / 의뢰(자리만 — 의뢰는 다음 조각) |
+/// | 오른쪽 탭 | 지역 정보(위협·다음 변동까지·특수 부품 계열·탐사도·밝힌 곳 미리보기) / 의뢰(받은 것 위·제안 아래, 고르면 그 지역이 앞으로, 받기·포기, 평판) |
 /// | 아래 | 목적지 줄 + "목적지로 정하기"(열린 지역만) |
 ///
 /// 고르기(보기)와 목적지(<see cref="RegionState.selectedId"/>, 기지 저장)는 다르다 — 정하기를 눌러야 목적지가 바뀐다. 출격은 격납고 창에서.
@@ -36,7 +36,11 @@ public class PanelPlanetMap : UIPanelBase
     [SerializeField] private UnityEngine.UI.Button _tabContracts;
     [SerializeField] private GameObject _infoRoot;
     [SerializeField] private GameObject _contractsRoot;
+    [Tooltip("의뢰 상세(평판 줄 포함).")]
     [SerializeField] private TextMeshProUGUI _textContracts;
+    [SerializeField] private RectTransform _contractRowRoot;
+    [SerializeField] private UnityEngine.UI.Button _buttonContract;
+    [SerializeField] private TextMeshProUGUI _textContractButton;
 
     [Header("지역 정보")]
     [SerializeField] private TextMeshProUGUI _textName;
@@ -58,6 +62,10 @@ public class PanelPlanetMap : UIPanelBase
     private RegionDataSO _viewed;
     private Texture2D _previewTexture;
     private bool _contractsTab;
+    private readonly List<UIListRow> _contractRows = new();
+    private readonly List<ContractDataSO> _shownContracts = new();
+    private readonly List<ContractDataSO> _offerBuffer = new();
+    private ContractDataSO _pickedContract;
     private float _nextTick;
 
     protected override void Awake()
@@ -73,6 +81,7 @@ public class PanelPlanetMap : UIPanelBase
         if (_tabInfo != null) _tabInfo.onClick.AddListener(() => SetTab(false));
         if (_tabContracts != null) _tabContracts.onClick.AddListener(() => SetTab(true));
         if (_buttonSetDestination != null) _buttonSetDestination.onClick.AddListener(SetDestination);
+        if (_buttonContract != null) _buttonContract.onClick.AddListener(HandleContractButton);
     }
 
     private void OnDestroy()
@@ -105,7 +114,6 @@ public class PanelPlanetMap : UIPanelBase
     protected override void RefreshLocalization()
     {
         if (_frame != null) _frame.Title = Localization.Get("ui.planet.title", "행성 지도");
-        if (_textContracts != null) _textContracts.text = Localization.Get("ui.planet.contractsSoon", "받을 수 있는 의뢰가 없습니다");
     }
 
     private void Update()
@@ -155,6 +163,7 @@ public class PanelPlanetMap : UIPanelBase
         if (_contractsRoot != null) _contractsRoot.SetActive(contracts);
         if (_tabInfo != null) _tabInfo.interactable = contracts;
         if (_tabContracts != null) _tabContracts.interactable = !contracts;
+        if (contracts) RenderContracts();
     }
 
     private void SetDestination()
@@ -174,6 +183,7 @@ public class PanelPlanetMap : UIPanelBase
         RenderList();
         RenderInfo();
         RenderDestination();
+        if (_contractsTab) RenderContracts();
     }
 
     private void RenderList()
@@ -287,6 +297,149 @@ public class PanelPlanetMap : UIPanelBase
         // 칸 비율 유지 — 미리보기 틀 안에 맞춘다.
         AspectRatioFitter fitter = _preview.GetComponent<AspectRatioFitter>();
         if (fitter != null) fitter.aspectRatio = map.Width / (float)map.Height;
+    }
+
+    // ── 의뢰 ──
+
+    private void RenderContracts()
+    {
+        ContractState state = ContractService.State;
+        _shownContracts.Clear();
+        if (state != null)
+        {
+            ContractService.Offers(_offerBuffer); // Sync 포함 — 열린 메인이 받은 상태가 된다
+            for (int i = 0; i < state.active.Count; i++)
+            {
+                ContractDataSO c = ContractDatabaseSO.Find(state.active[i].contractId);
+                if (c != null) _shownContracts.Add(c);
+            }
+            _shownContracts.AddRange(_offerBuffer);
+        }
+
+        if (_pickedContract != null && !_shownContracts.Contains(_pickedContract)) _pickedContract = null;
+        if (_pickedContract == null && _shownContracts.Count > 0) _pickedContract = _shownContracts[0];
+
+        UIListRow.EnsureRows(_contractRows, _rowTemplate, _contractRowRoot, _shownContracts.Count, HandleContractClicked);
+        UIPaletteSO palette = UIPaletteSO.Current;
+        for (int i = 0; i < _shownContracts.Count; i++)
+        {
+            ContractDataSO c = _shownContracts[i];
+            bool taken = state.IsActive(c.Id);
+            _contractRows[i].Payload = c;
+            string sub = $"{ContractService.KindName(c.Kind)} · {c.GiverName()} · {RegionName(ContractService.RegionOf(c))}";
+            string mark = taken ? $"<color=#{UIPaletteSO.Hex(palette.accent)}>{Localization.Get("ui.contract.taken", "받음")}</color>" : string.Empty;
+            _contractRows[i].Set(null, c.DisplayName, sub, mark, c == _pickedContract);
+        }
+
+        RenderContractDetail(state, palette);
+    }
+
+    private void RenderContractDetail(ContractState state, UIPaletteSO palette)
+    {
+        if (_textContracts == null) return;
+
+        StringBuilder sb = new();
+        sb.Append(Localization.Get("ui.contract.reputation", "평판")).Append("  ")
+          .Append(ReputationText(ContractFactionType.Frontier, state, palette)).Append("   ")
+          .Append(ReputationText(ContractFactionType.Consortium, state, palette)).Append("\n\n");
+
+        int count = state != null ? state.active.Count : 0;
+        if (_pickedContract == null)
+        {
+            sb.Append(Localization.Get("ui.planet.contractsNone", "받을 수 있는 의뢰가 없습니다"));
+            _textContracts.text = sb.ToString();
+            SetContractButton(null, false);
+            return;
+        }
+
+        ContractDataSO c = _pickedContract;
+        ActiveContract active = state.Find(c.Id);
+        string dim = UIPaletteSO.Hex(palette.textDim);
+
+        sb.Append("<b>").Append(c.DisplayName).Append("</b>\n");
+        sb.Append($"<color=#{dim}>{ContractService.KindName(c.Kind)} · {c.GiverName()}</color>\n");
+        if (!string.IsNullOrEmpty(c.Description)) sb.Append(c.Description).Append('\n');
+        sb.Append('\n').Append(Localization.Get("ui.contract.goal", "목표")).Append("  ").Append(ContractService.ObjectiveText(c, active)).Append('\n');
+
+        sb.Append(Localization.Get("ui.contract.reward", "보상")).Append("  ");
+        bool anyReward = false;
+        for (int i = 0; i < c.Rewards.Count; i++)
+        {
+            if (!c.Rewards[i].IsValid) continue;
+            if (anyReward) sb.Append(" · ");
+            sb.Append(c.Rewards[i].item.DisplayName).Append(" ×").Append(c.Rewards[i].count);
+            anyReward = true;
+        }
+        if (!anyReward) sb.Append('-');
+        sb.Append('\n');
+
+        if (c.Anonymous)
+            sb.Append($"<color=#{dim}>{Localization.Get("ui.contract.repHidden", "평판 — 누구의 의뢰인지 알 수 없습니다")}</color>");
+        else
+        {
+            sb.Append(Localization.Get("ui.contract.reputation", "평판")).Append("  ")
+              .Append($"<color=#{UIPaletteSO.Hex(palette.good)}>{c.Faction.DisplayName()} +{c.Reputation}</color>");
+            if (c.RivalPenalty > 0)
+                sb.Append("  ").Append($"<color=#{UIPaletteSO.Hex(palette.bad)}>{c.Faction.Rival().DisplayName()} -{c.RivalPenalty}</color>");
+        }
+
+        sb.Append("\n\n").Append($"<color=#{dim}>{Localization.Format("ui.contract.slots", "받은 의뢰 {0}/{1}", count, ContractState.MaxActive)}</color>");
+        _textContracts.text = sb.ToString();
+        SetContractButton(c, active != null);
+    }
+
+    private void SetContractButton(ContractDataSO c, bool taken)
+    {
+        if (_buttonContract == null) return;
+
+        bool show = c != null && c.Kind != ContractKindType.Main;
+        _buttonContract.gameObject.SetActive(show);
+        if (!show) return;
+
+        _buttonContract.interactable = taken || ContractService.AcceptBlockReason(c) == null;
+        if (_textContractButton != null)
+            _textContractButton.text = taken ? Localization.Get("ui.contract.abandon", "포기") : Localization.Get("ui.contract.accept", "받기");
+    }
+
+    private void HandleContractClicked(UIListRow row)
+    {
+        _pickedContract = row.Payload as ContractDataSO;
+        RegionDataSO region = _pickedContract != null ? RegionDatabaseSO.Find(ContractService.RegionOf(_pickedContract)) : null;
+        if (region != null && region != _viewed) View(region, focus: true);
+        else RenderContracts();
+    }
+
+    private void HandleContractButton()
+    {
+        ContractDataSO c = _pickedContract;
+        ContractState state = ContractService.State;
+        if (c == null || state == null) return;
+
+        if (state.IsActive(c.Id))
+        {
+            if (ContractService.Abandon(c)) Toast.Show(Localization.Format("ui.contract.abandoned", "의뢰 포기 — {0}", c.DisplayName));
+        }
+        else
+        {
+            string reason = ContractService.AcceptBlockReason(c);
+            if (reason != null) { Toast.Warn(reason); return; }
+            if (ContractService.Accept(c)) Toast.Show(Localization.Format("ui.contract.accepted", "의뢰 수락 — {0}", c.DisplayName));
+        }
+
+        RenderContracts();
+    }
+
+    private static string ReputationText(ContractFactionType faction, ContractState state, UIPaletteSO palette)
+    {
+        int value = state != null ? state.Reputation(faction) : 0;
+        Color color = value > 0 ? palette.good : value < 0 ? palette.bad : palette.text;
+        return $"{faction.DisplayName()} <color=#{UIPaletteSO.Hex(color)}>{(value > 0 ? "+" : "")}{value}</color>";
+    }
+
+    private static string RegionName(int regionId)
+    {
+        RegionDataSO region = RegionDatabaseSO.Find(regionId);
+        return region != null ? region.DisplayName : Localization.Get("contract.anywhere", "아무 지역");
     }
 
     // ── 글 ──

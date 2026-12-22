@@ -106,6 +106,8 @@ public class PanelRunResult : UIPanelBase
                 .Append("\n\n");
         }
 
+        AppendContracts(result.Contracts);
+
         AppendList(result.Extracted ? _broughtHeader : _lostHeader, result.Items);
 
         if (!result.Extracted)
@@ -149,6 +151,40 @@ public class PanelRunResult : UIPanelBase
         // 붉은 판은 칸이 아니라 결과가 정한다 — 같은 칸 프리팹을 인벤토리에서도 쓴다.
         foreach (CellInventorySlot cell in _grid.GetComponentsInChildren<CellInventorySlot>(true))
             cell.SetLost(!result.Extracted && !cell.IsEmpty);
+    }
+
+    /// <summary>끝낸 의뢰와 평판 변화. 익명 의뢰는 <see cref="ContractDataSO.RevealOnComplete"/>일 때만 세력을 드러낸다.</summary>
+    private void AppendContracts(List<ContractOutcome> outcomes)
+    {
+        if (outcomes == null || outcomes.Count == 0) return;
+
+        UIPaletteSO palette = UIPaletteSO.Current;
+        _builder.Append("<b>").Append(Localization.Get("ui.result.contracts", "완료한 의뢰")).Append("</b>\n");
+
+        for (int i = 0; i < outcomes.Count; i++)
+        {
+            ContractDataSO c = outcomes[i].contract;
+            if (c == null) continue;
+
+            bool hidden = c.Anonymous && !c.RevealOnComplete;
+            _builder.Append("· ").Append(c.DisplayName).Append(" — ").Append(c.GiverName(c.RevealOnComplete));
+            if (!hidden)
+            {
+                AppendDelta(c.Faction, outcomes[i].giverDelta, palette);
+                AppendDelta(c.Faction.Rival(), outcomes[i].rivalDelta, palette);
+            }
+            _builder.Append('\n');
+        }
+
+        _builder.Append('\n');
+    }
+
+    private void AppendDelta(ContractFactionType faction, int delta, UIPaletteSO palette)
+    {
+        if (delta == 0) return;
+        string color = palette != null ? UIPaletteSO.Hex(delta > 0 ? palette.good : palette.bad) : (delta > 0 ? "8CFF99" : "FF7366");
+        _builder.Append("  <color=#").Append(color).Append('>').Append(faction.DisplayName()).Append(' ')
+            .Append(delta > 0 ? "+" : "").Append(delta).Append("</color>");
     }
 
     private void AppendList(string header, List<ItemStack> stacks)

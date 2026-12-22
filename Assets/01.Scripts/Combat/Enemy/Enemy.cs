@@ -200,6 +200,15 @@ public class Enemy : Agent
         }
     }
 
+    /// <summary>어느 적이든 죽은 순간. 의뢰 처치 비율(<see cref="ContractTracker"/>)이 센다.</summary>
+    public static event System.Action<Enemy> OnAnyDeadEvent;
+
+    protected override void HandleDead()
+    {
+        base.HandleDead();
+        OnAnyDeadEvent?.Invoke(this);
+    }
+
     // 죽는 순간이 아니라 부서지는 순간에 치운다 — 나는 적은 추락하는 동안 몸이 남아 있어야 한다.
     protected override void HandleWrecked()
     {

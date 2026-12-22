@@ -35,6 +35,10 @@ public class MapDataSO : ScriptableObject
     [SerializeField] private List<EnemySpot> _enemies = new();
     [SerializeField] private List<OreSpot> _ores = new();
 
+    [Tooltip("의뢰 목표 — 적 거점(가까운 적 자리를 다 없애면 파괴)·통신 지점.")]
+    [SerializeField] private List<Vector2Int> _strongholds = new();
+    [SerializeField] private List<Vector2Int> _interacts = new();
+
     public string DisplayName => _displayName;
     public int Width => _width;
     public int Height => _height;
@@ -44,12 +48,15 @@ public class MapDataSO : ScriptableObject
     public IReadOnlyList<Vector2Int> Extractions => _extractions;
     public IReadOnlyList<EnemySpot> Enemies => _enemies;
     public IReadOnlyList<OreSpot> Ores => _ores;
+    public IReadOnlyList<Vector2Int> Strongholds => _strongholds;
+    public IReadOnlyList<Vector2Int> Interacts => _interacts;
 
     public bool IsValid => _width > 0 && _height > 0 && _terrain != null && _terrain.Length == _width * _height;
 
     /// <summary>굽기·랜덤 시험 맵이 채운다.</summary>
     public void Write(string displayName, int width, int height, Vector2Int origin, byte[] terrain,
-        List<Vector2Int> spawns, List<Vector2Int> extractions, List<EnemySpot> enemies, List<OreSpot> ores)
+        List<Vector2Int> spawns, List<Vector2Int> extractions, List<EnemySpot> enemies, List<OreSpot> ores,
+        List<Vector2Int> strongholds = null, List<Vector2Int> interacts = null)
     {
         _displayName = displayName;
         _width = width;
@@ -60,5 +67,7 @@ public class MapDataSO : ScriptableObject
         _extractions = extractions;
         _enemies = enemies;
         _ores = ores;
+        _strongholds = strongholds ?? new List<Vector2Int>();
+        _interacts = interacts ?? new List<Vector2Int>();
     }
 }

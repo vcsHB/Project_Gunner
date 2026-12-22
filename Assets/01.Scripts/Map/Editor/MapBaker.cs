@@ -82,7 +82,7 @@ public static class MapBaker
                 cells[(p.y - bounds.yMin) * w + p.x - bounds.xMin] = (byte)tile.terrain;
 
         Vector2Int origin = new(bounds.xMin, bounds.yMin);
-        List<Vector2Int> spawns = new(), extractions = new();
+        List<Vector2Int> spawns = new(), extractions = new(), strongholds = new(), interacts = new();
         List<MapDataSO.EnemySpot> enemies = new();
         List<MapDataSO.OreSpot> ores = new();
 
@@ -99,11 +99,13 @@ public static class MapBaker
                 {
                     case MarkerTile { marker: MarkerTile.MarkerType.Spawn }: spawns.Add(cell); break;
                     case MarkerTile { marker: MarkerTile.MarkerType.Extraction }: extractions.Add(cell); break;
+                    case MarkerTile { marker: MarkerTile.MarkerType.Stronghold }: strongholds.Add(cell); break;
+                    case MarkerTile { marker: MarkerTile.MarkerType.Interact }: interacts.Add(cell); break;
                     case EnemyTile enemy: enemies.Add(new MapDataSO.EnemySpot { cell = cell, unit = enemy.unit, count = enemy.count }); break;
                 }
             }
 
-        target.Write(source.DisplayName, w, h, origin, cells, spawns, extractions, enemies, ores);
+        target.Write(source.DisplayName, w, h, origin, cells, spawns, extractions, enemies, ores, strongholds, interacts);
     }
 }
 

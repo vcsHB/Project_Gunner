@@ -193,7 +193,12 @@ public class PlayerPilot : MonoBehaviour
 
         if (recordResult)
         {
+            // 의뢰는 기지 것 — 로컬 조종권이 한 번만 닫는다.
+            bool local = _isLocal && Local == this;
+            if (local) ContractService.EndRun(carried);
+
             Profile.LastResult = RunResult.Capture(Mecha, carried, Time.timeSinceLevelLoad, Profile.DepartureCargo);
+            if (local) Profile.LastResult.Contracts.AddRange(ContractService.TakeRunLog());
             if (carried) ConsumePrototype(Mecha, Profile.LastResult);
             Profile.DepartureCargo.Clear();
 
