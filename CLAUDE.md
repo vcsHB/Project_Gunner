@@ -17,6 +17,7 @@
 | [docs/BACKLOG.md](docs/BACKLOG.md) | 미뤄둔 작업과 그 이유 | 뭘 할지 고를 때 |
 | [docs/MILESTONE.md](docs/MILESTONE.md) | 마일스톤별 결정과 근거 (가장 큼) | **결정 이유를 찾을 때만** — 통째로 읽지 않는다 |
 | [docs/WORLD.md](docs/WORLD.md) | 세계관 — 세력 셋(프론티어·컨소시엄·하이브), 네스트, 루트 분기 | 이름·설정·적·의뢰를 만들 때 |
+| [docs/ART.md](docs/ART.md) | 사용자가 그려야 할 리소스 목록 | 그림이 필요한 걸 만들 때 — 줄을 더한다 |
 | [docs/PIVOT.md](docs/PIVOT.md) | 메카 전환 기록 — 용어, 남은 2항목 | 용어가 헷갈리거나 전환 이력이 필요할 때 |
 
 새 시스템을 만들면 STATUS와 ARCHITECTURE(해당 `arch/` 파일 + 목차 표)를, 함정에 빠졌다 나오면 INCIDENTS를 갱신할 것. 문서는 **지금 상태**를 적는다 — 끝난 일의 경과는 줄이고, 해결된 항목은 취소선으로 남기지 말고 지운다(근거가 필요하면 한 줄).
