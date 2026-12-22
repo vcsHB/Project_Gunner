@@ -9,6 +9,7 @@
 | `TechNodeSO` | `Resources/Tech/{페이지}/Tech_###`. Id(재사용 금지)·페이지(`TechPageType` 건설0·무기1·증강2)·줄(tier)·위치(px, 위 0)·선행(`TechPrereq` 노드+단계, 다른 페이지 OK)·배리어 N·단계(`TechLevel` 비용·초·연구소 레벨·효과). 조회 `Find`/`All`(Id 순) |
 | `TechEffect` | `TechEffectType` Recipe1·Building2(레벨 1 = 짓기)·Upgrade3(upgrade null = 전부, n단계까지)·AgentStat4·WeaponStat5·CraftTime6(‰). 단계 효과 **누적**(단계 n = 1~n 전부) |
 | `ResearchState` | `BaseState.Research`. `Levels`(Id → 단계)·`Jobs`(`ResearchJob`). 대기열 없음, 건 즉시 시작. 정적 이벤트 `OnLevelsChangedEvent`·`OnJobsChangedEvent`. `SetLevel`/`Clear`(치트) |
+| 무한 노드 | `_repeatable`. 정의된 마지막 단계 너머도 `GetLevel` — 효과 = 마지막 단계 것 그대로(누적이라 단계마다 한 번 더), 비용 = 마지막 단계 × 1.5^n(`RepeatCost`, 정수 올림, int 상한), 초·연구소 레벨 그대로. 캐시 `_repeatCache`(OnValidate 비움). `IsMaxed`·`MaxText`(∞). `TechEffects`는 무한 노드만 `MaxLevel`로 안 자름. 연구 창 지금 효과 = 마지막 단계 효과 "×n" |
 | `TechEffects` | 정적 캐시. 잠금 `IsLocked(recipe)`·`IsLocked(building, level)`·`UpgradeCap`·`UpgradeUnlocker`, 수치 `AgentDeltas`·`WeaponDeltas`·`CraftTimePermille`(0~500)·`ApplyCraftTime(ms)`, 연구 가능 `PrereqsMet`·`CountOpenedBefore`. 단계 바뀜 → `Invalidate` |
 | `ResearchLab` | 건물 기능(Id 10). `Slots` = 연구소 레벨 **합**(`BaseState.SumLevels`), 필요 레벨 = 최고 레벨(`HighestLevel`). `BlockReason`·`StartResearch`·`Cancel`(환불) |
 | `PanelResearch` | `Resources/UI/Base/PanelResearch`. 탭 3 · 트리(ScrollRect, 노드 = `Position`(크기 = 견본 180×68 + 다른 페이지 선행당 18), 같은 페이지 선행 = 꺾인 선(아래 가운데 → 중간 높이 → 위 가운데 + ◆ 머리). 고른 노드: 선행·후행 테두리(`Outline`), 관련 선 강조, 나머지 선 흐리게. 선 색 = 충족 초록/미충족 회색. 다른 페이지 선행 = 노드 안 꼬리표 줄(✓/×) · 상세(선행 ✓/×, 지금·다음 효과) · 연구 줄(비용 칸) · 진행 줄(취소) |
@@ -25,6 +26,10 @@
 - 연구소 헐기: 진행 중 연구 있으면 막음. 연 단계는 남는다
 - 스냅샷: `researchKeys/Values` + `research`(작업, 시각 밈). 불러온 뒤 `NotifyLevels`
 - 치트: 연구 전부 열기 · 연구 초기화 · 제작 전부 끝내기(연구 포함)
+
+## 무한 연구 (6-3)
+
+23 공정 최적화 ∞(제작 시간 −2% = 20‰, ⇠공정 자동화 2) · 24 화력 보정 ∞(무기 피해 +2%, ⇠개량 심화) · 25 장갑 보강 ∞(체력 +2%, ⇠프로토타입 심화). 1단계 = 강철 80·회로 40·특수 부품 2등급 3, 300초, 연구소 Lv2. 제작 시간 합은 여전히 500‰ 상한. 테스트 `TechRepeatTests`.
 
 ## 첫 트리 (18노드, 비용은 줄마다 한 틀 — SPEC 7절)
 
