@@ -72,6 +72,19 @@ public class DamageCastEffector : MonoBehaviour, ICastEffector
         }
 
         damageable.ApplyDamage(damageData);
+        ApplyKnockback(hit.Target, direction);
+    }
+
+    // 위력에 실린 넉백 — 피해와 같은 한 번의 맞음이라 여기서 같이 건다. 움직이는 적만 밀린다(기체·건물·고정 포탑은 안 밀림).
+    private void ApplyKnockback(TargetBase target, Vector2 direction)
+    {
+        if (_caster == null || !_caster.Power.HasValue) return;
+
+        float distance = _caster.Power.Value.knockback;
+        if (distance <= 0f || target == null || target.Owner == null || direction.sqrMagnitude <= Mathf.Epsilon) return;
+
+        EnemyMoveController mover = target.Owner.GetCompo<EnemyMoveController>();
+        if (mover != null) mover.Push(direction.normalized, distance);
     }
 
     /// <summary>

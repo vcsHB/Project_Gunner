@@ -156,6 +156,18 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     }
 
     /// <summary>선다. 공격 중에도 몸은 계속 대상을 바라본다.</summary>
+    /// <summary>
+    /// 넉백 — 속도를 한 번 얹고 평소 가속(<see cref="_acceleration"/>)이 깎아 먹게 둔다. 그 감속으로 약 <paramref name="distance"/>만큼 밀린다.
+    /// 벽·건물 막기는 FixedUpdate가 그대로 건다.
+    /// </summary>
+    public void Push(Vector2 direction, float distance)
+    {
+        if (_locomotion == EnemyLocomotion.Fixed || _crashing || _owner == null || _owner.IsDead) return;
+        if (distance <= 0f) return;
+
+        _rigidbody.linearVelocity += direction * Mathf.Sqrt(2f * _acceleration * distance);
+    }
+
     public void Stop()
     {
         _moveDirection = Vector2.zero;

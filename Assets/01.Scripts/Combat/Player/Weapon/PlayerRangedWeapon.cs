@@ -327,7 +327,10 @@ public class PlayerRangedWeapon : PlayerWeaponBase
             power = new CastPower(
                 Status.Value(WeaponStatType.Damage) * powerRatio,
                 Status.Value(WeaponStatType.CriticalRate),
-                ResolveDamageProfile()),
+                ResolveDamageProfile())
+            {
+                knockback = Mathf.Max(0f, Status.Value(WeaponStatType.Knockback)),
+            },
             penetration = Mathf.Max(0, Mathf.RoundToInt(Status.Value(WeaponStatType.Penetration))),
             explosionRadius = Mathf.Max(0f, Status.Value(WeaponStatType.ExplosionRadius)),
             hitFactions = ResolveHitFactions(),

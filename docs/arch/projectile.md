@@ -52,6 +52,8 @@ PlayerRangedWeapon ──(발사 시점의 스탯을 값으로 복사)──▶ 
 
 `DamageCastEffector`는 원래 `Owner.AgentStatus.Damage`를 씁니다. 그대로 두면 무기 스탯도 탄종 차이도 전혀 반영되지 않습니다. 그래서 `CasterBase.Power`(nullable)에 발사자가 계산한 위력을 실어 보내고, 이펙터는 그게 있으면 우선합니다. 없으면 기존 동작 그대로입니다.
 
+넉백: `CastPower.knockback`(밀리는 거리, 무기 `Knockback` 스탯) → `DamageCastEffector.ApplyKnockback` → `EnemyMoveController.Push`(속도 √(2·가속·거리) 얹기, 평소 가속이 감속). Fixed·추락·죽음·기체·건물은 안 밀림. 적 무기는 0
+
 ### 왜 경로를 훑는가
 
 원형 질의만 하면 빠른 탄이 한 프레임에 적을 통째로 지나쳐 버립니다(터널링). `ProjectileCaster`는 직전 위치에서 현재 위치까지를 `CircleCast`로 쓸어 담습니다.

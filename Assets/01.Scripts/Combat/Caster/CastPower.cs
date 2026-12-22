@@ -15,11 +15,15 @@ public struct CastPower
     /// <summary>실드·장갑을 깎는 방식. 비워 두면(<see cref="DamageProfile.valid"/> false) 옛 규칙.</summary>
     public DamageProfile profile;
 
+    /// <summary>맞은 몸이 밀려나는 거리(월드). 0이면 안 민다. 무기 <see cref="WeaponStatType.Knockback"/>.</summary>
+    public float knockback;
+
     public CastPower(float damage, float criticalRate)
     {
         this.damage = damage;
         this.criticalRate = criticalRate;
         profile = default;
+        knockback = 0f;
     }
 
     public CastPower(float damage, float criticalRate, DamageProfile profile)
@@ -27,5 +31,6 @@ public struct CastPower
         this.damage = damage;
         this.criticalRate = criticalRate;
         this.profile = profile;
+        knockback = 0f;
     }
 }
