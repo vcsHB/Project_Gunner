@@ -258,6 +258,7 @@ TextMeshPro와 UI 스프라이트 시트가 들어와 있습니다.
 | CameraShakeEffector | ✅ (`CameraRig` 아래 `MainCamera`를 흔든다) |
 | 두께 셰이더 | 🟡 (2026-11-30) `Gunner/CommonUnit`(HLSL, 셰이더 그래프 대체) — 화면 아래로 옆면. `Unit_Common` 0.12 / `World_Block` 0.45. 시트 스프라이트는 `SpriteExtrusion`. Y 정렬 없음 ([rendering](arch/rendering.md)) |
 | 필드 맵 | 🟡 (2026-12-22) 시험 맵 외곽 폐허(160×120), 굽기·검사, 타일 팔레트, 청크 그림, 벽 판정(이동·탄·폭발·조준·시야), 적 자리·길 지도, 광석 자리, 필드 미니맵·안개·전체 지도, 약한 벽 드릴 파괴, 설치기(5001)·설치 블록, 맵 치트 5종. 코드 확인 ✅(벽 통과 0, 길 2,091칸 도달, 드릴 1.5초, 블록 적 탄에 부서짐, 적 다 깨워 평균 12.4ms). **손 확인 전, 실제 맵은 사용자** ([map](arch/map.md)) |
+| 지역 · 위협 · 행성 지도 | 🟡 (2026-12-22) 지역 6(열림 1), 위협 1~3 시간 주기(적 수·체력 +25%/등급·피해 +10%·개량·부품 등급), 탐사 기록 저장(안개가 판을 넘어 남음), 행성 지도 창(로우폴리 구체·지역 윤곽·미리보기·목적지). 코드 확인 ✅(위협 3 적 체력 135/90·피해 7.2/6·개량 4, 탐사 935/19200 저장). **손 확인 전** ([region](arch/region.md)) |
 | 이펙트 / 사운드 재생 | ✅ 구조 + 이펙트 4종 (`WeaponFeedback` 총구 화염, `HitFeedback` 몸체·실드 피격, `SkidFeedback` 긁힘). 소리 에셋 없음 ([arch/feedback](arch/feedback.md)) |
 | 오디오 믹서 | ⬜ (`Master / BGM / SFX / UI`. `SoundManager._defaultGroup`에 SFX를 넣으면 된다) |
 | 블럭 파괴·설치 | ⬜ |
