@@ -1,0 +1,56 @@
+# 의뢰·평판 (단계 6-2)
+
+의뢰 SO 하나 = Id 하나(1부터, 재사용 금지). 상태는 기지 저장(`BaseState.Contracts`). 필드에서 `ContractTracker`가 재고, 끝나면 `ContractService.Complete`.
+
+## 데이터
+
+| 것 | 위치 | 메모 |
+|---|---|---|
+| `ContractDataSO` | `08.SO/Contracts/Contract_NN_*.asset` | id · nameKey/displayName/description · kind · faction · anonymous · revealOnComplete · requiresId(선행) · branchGroup(0 = 없음) · regionId(0 = 열린 지역 중 시드) · objective · amount · points(맵 칸) · requiresExtraction · rewards(`ItemAmount`) · reputation · rivalPenalty |
+| `ContractDatabaseSO` | `Resources/Contracts/ContractDatabase` | `Instance` · `Find(id)`. OnValidate로 Id 중복 경고 |
+| enum | `ContractTypes.cs` | `ContractFactionType` None0·Frontier1·Consortium2 (`Rival()`, `DisplayName()`) · `ContractKindType` Main0·Branch1·Misc2 · `ContractObjectiveType` None0·DestroyStrongholds1·Explore2·Interact3·KillRatio4 — 뒤에만 추가 |
+| 지금 에셋 | 12개 | 메인 1~3(익명·faction None, 사슬: 탐사15% → 거점2 → 통신3+탈출) · 분기 묶음1(4 프론티어 거점 / 5 컨소 통신, 1 뒤) · 묶음2 익명(6 블랙박스 통신+탈출 / 7 처치50%, 2 뒤, 완료 때 공개) · 잡다한 것 8~12(지역 0) |
+
+amount 뜻: Explore·KillRatio = permille, 거점·통신 = 개수(0 = points 전부, points 없으면 맵 표시 전부).
+
+## 상태 (`ContractState`, `BaseState.Contracts.cs`, 저장 `BaseSnapshot.contracts`)
+
+| 필드 | |
+|---|---|
+| `active` | `ActiveContract{contractId, regionId, progress, met}` — 최대 `MaxActive`=3. 메인은 칸 차지, 다 차도 끼어든다(잠깐 4) |
+| `completed` | 메인·분기 완료 + 분기 묶음에서 닫힌 것 |
+| `reputation` | faction 값 인덱스. −100..100 clamp(`AddReputation`은 실제 변화량 반환) |
+| `miscPeriod`/`miscDone` | 잡다한 것은 영구 완료 없음 — 이번 주기에 끝낸 것만 숨김. 주기 = `RegionThreat.PeriodOf`(1시간) |
+
+- `Sync` — 주기 바뀌면 miscDone 비움 + 열린(선행 완료) 메인 하나를 active[0]에
+- `Offers` — 분기(열림·묶음 안 잡힘) + `RollMisc`(misc 틀 시드 셔플 앞 `MiscOffers`=3자리, 받은 것·끝낸 것은 자리째 빈다 → 주기 안에서 안정)
+- `ResolveRegion` — regionId 0이면 열린 지역 중 (seed, period, id) 시드
+- `Complete` → (giver, rival) 평판 변화. 같은 묶음 나머지는 active에서 빼고 completed로
+- 메인은 받기·포기 불가(`AcceptBlockReason`, `Abandon`)
+
+## 서비스 (`ContractService`, 정적)
+
+`State`·`All`·`Period`·`OpenRegions()` · `Sync`/`Offers`/`Accept`/`Abandon`(UI용 래퍼) · `BeginRun`(진행·met 리셋, 로그 비움) · `EndRun(extracted)`(met 중 탈출 요구 → 탈출이면 완료, 아니면 met 해제) · `Complete`(상태 + 보상 `StorageRoute.Store` — 넘치면 경고 토스트 + 로그 `ContractOutcome`) · `TakeRunLog` · 글: `KindName`, `ObjectiveText`
+
+진행은 판마다 0부터(탐사는 지역 기록이라 남는다).
+
+## 필드 (`ContractTracker`, IngameScene FieldMap 오브젝트)
+
+- 배선: `_map`(FieldMap) · `_spawner`(FieldEnemySpawner) · `_uplinkPrefab`(`03.Prefabs/World/ContractUplink`)
+- Start: BeginRun, `Enemy.OnAnyDeadEvent` 구독(처치 수), `FieldMap.OnLoadedEvent` → `Setup` — 이 지역 active만 트랙
+- 점: SO points, 없으면 맵 표시(`MapDataSO.Strongholds`/`Interacts`, 표시 타일 `Tile_Marker_Stronghold`·`Tile_Marker_Interact`)
+- 0.5초마다 Measure: Explore = `ExplorePermille` · KillRatio = 처치×1000/`TotalEnemies`(이번 위협 기준 맵 전체) · 거점 = `FieldEnemySpawner.IsCleared(점, 8칸)` 개수 · Interact = 연결된 uplink 수
+- 다 채우면: 탈출 요구 → `met` + 토스트, 아니면 즉시 `Complete`
+- `PlayerPilot.LeaveScene`(로컬, 결과 기록 때) → `EndRun(carried)` → `RunResult.Contracts`
+
+`ContractUplink` — `IInteractable`. E → `_reach` 3 안에 `_holdSeconds` 2.5초 머물면 연결. 벗어나면 끊김 토스트.
+
+## UI
+
+- `PanelPlanetMap` 의뢰 탭: 목록(`ContractList` ScrollRect, 받은 것 위 → 제안) · 상세(평판 둘·주는 곳·목표/진행·보상·평판 변화·칸 수) · 받기/포기 버튼(메인은 숨김). 줄 고르면 그 지역으로 행성 회전
+- 익명: 주는 곳 "익명", 평판 줄 "알 수 없음". `revealOnComplete`면 결과 화면에서 실제 세력
+- `PanelRunResult` "완료한 의뢰" — 이름 · 주는 곳 · 평판 ±(색)
+
+## 함정
+
+- 목록 칸이 모자라면 VerticalLayoutGroup이 줄 높이를 깎아 제목 TMP가 세로 넘침 → Ellipsis로 글자 0개. 목록은 ScrollRect + ContentSizeFitter
