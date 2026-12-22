@@ -16,7 +16,7 @@ public class PartWreckLoot : MonoBehaviour
     [Tooltip("부위가 부서졌을 때 그 계열 특수 부품이 나올 확률.")]
     [SerializeField, Range(0f, 1f)] private float _salvageChance = 0.5f;
 
-    [Tooltip("나오는 특수 부품의 등급.")]
+    [Tooltip("나오는 특수 부품의 등급. 지역 위협이 더한다(RegionThreat.SalvageTier).")]
     [SerializeField, Range(1, 3)] private int _salvageTier = 1;
 
     private Agent _owner;
@@ -70,7 +70,8 @@ public class PartWreckLoot : MonoBehaviour
         // 확률은 항상 굴린다 — 호출 횟수가 달라지면 이후 굴림이 어긋난다(UnitDataSO.RollLoot와 같은 규칙).
         bool hit = GameRandom.World.Value < _salvageChance;
 
-        SalvageDataSO salvage = SalvageDataSO.Find(FamilyOf(slot), _salvageTier);
+        int threat = _owner is Enemy enemy ? enemy.Threat : RegionThreat.Min;
+        SalvageDataSO salvage = SalvageDataSO.Find(FamilyOf(slot), RegionThreat.SalvageTier(_salvageTier, threat));
         if (hit && salvage != null && salvage.IsRegistered) results.Add(new ItemStack(salvage.Id, 1));
     }
 

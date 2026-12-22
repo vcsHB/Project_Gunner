@@ -29,12 +29,15 @@ public class Enemy : Agent
 
     public UnitDataSO Data => _data;
 
+    /// <summary>지역 위협 등급(1~3, <see cref="RegionThreat"/>). 체급·무기 개량·특수 부품 등급을 정한다. 습격·씬에 놓은 적은 1.</summary>
+    public int Threat { get; private set; } = RegionThreat.Min;
+
     private bool _dataApplied;
 
     private Vector2 DropPosition => _dropPoint != null ? (Vector2)_dropPoint.position : (Vector2)transform.position;
 
     /// <summary>적 하나를 세운다. 필드 스포너(<see cref="EnemyManager"/>)·습격·전초기지가 같이 쓴다. 실패하면 null.</summary>
-    public static Enemy Create(UnitDataSO data, Vector2 position)
+    public static Enemy Create(UnitDataSO data, Vector2 position, int threat = RegionThreat.Min)
     {
         if (data == null) return null;
 
@@ -54,7 +57,7 @@ public class Enemy : Agent
             return null;
         }
 
-        enemy.Setup(data);
+        enemy.Setup(data, threat);
         return enemy;
     }
 
@@ -62,11 +65,12 @@ public class Enemy : Agent
     /// 스포너가 찍어낸 직후 부른다. <see cref="Agent.Awake"/>가 이미 끝난 뒤여야
     /// AgentStatus가 초기화되어 있다.
     /// </summary>
-    public void Setup(UnitDataSO data)
+    public void Setup(UnitDataSO data, int threat = RegionThreat.Min)
     {
         if (data == null) return;
 
         _data = data;
+        Threat = Mathf.Clamp(threat, RegionThreat.Min, RegionThreat.Max);
         ApplyData();
     }
 
@@ -95,6 +99,7 @@ public class Enemy : Agent
         // 파츠를 먼저 달아야 한다. 파츠 스탯(체력 +50 등)이 올라간 뒤에 체력을 채워야
         // 가득 찬 상태로 시작한다.
         ApplyLoadout();
+        ApplyThreat();
 
         if (AgentHealth != null)
             AgentHealth.SetDefense(_data.Armor, _data.ShieldTraits, _data.OverridePartArmor);
@@ -113,6 +118,43 @@ public class Enemy : Agent
     ///
     /// 테이블이 없으면 아무것도 하지 않는다 — 파츠로 만들어지지 않는 적(짐승·드론)이 그렇다.
     /// </summary>
+    // modifier origin — 박싱된 enum 금지(RULES). 적은 풀링하지 않아 떼지 않는다.
+    private static readonly object s_threatOrigin = new();
+
+    /// <summary>
+    /// 위협 등급만큼 체급(체력·피해 %)을 올리고 무기에 개량을 건다(<see cref="RegionThreat"/>). 조립 뒤·체력 채우기 전.
+    /// 개량은 그 무기가 허용하는 것 중에서 <see cref="GameRandom.World"/>로 고른다 — 같은 개량에 여러 단계가 쌓일 수 있다.
+    /// </summary>
+    private void ApplyThreat()
+    {
+        if (Threat <= RegionThreat.Min || AgentStatus == null) return;
+
+        AgentStatus.Health.AddModifier(s_threatOrigin, RegionThreat.HealthBonus(Threat), ModifierMode.Percent);
+        AgentStatus.Damage.AddModifier(s_threatOrigin, RegionThreat.DamageBonus(Threat), ModifierMode.Percent);
+
+        EquipmentController equipment = GetCompo<EquipmentController>();
+        if (equipment == null) return;
+
+        UpgradeArm(equipment.GetStack(EquipSlotType.ArmLeft));
+        UpgradeArm(equipment.GetStack(EquipSlotType.ArmRight));
+    }
+
+    private void UpgradeArm(ItemStack stack)
+    {
+        if (stack.IsEmpty || stack.instanceId == 0) return;
+
+        WeaponItemInstance weapon = ItemInstanceRegistry.Get<WeaponItemInstance>(stack.instanceId);
+        PlayerWeaponDataSO data = weapon != null ? weapon.WeaponData : null;
+        if (data == null || data.AllowedUpgrades.Count == 0) return;
+
+        int levels = RegionThreat.UpgradeLevels(Threat);
+        for (int i = 0; i < levels * 4 && levels > 0; i++)
+        {
+            UpgradeSO pick = data.AllowedUpgrades[GameRandom.World.Range(0, data.AllowedUpgrades.Count)];
+            if (pick != null && weapon.TryLevelUp(pick)) levels--;
+        }
+    }
+
     private void ApplyLoadout()
     {
         MechaLoadoutTableSO table = _data.LoadoutTable;

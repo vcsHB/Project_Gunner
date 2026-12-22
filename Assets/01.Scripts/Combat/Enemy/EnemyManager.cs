@@ -104,14 +104,14 @@ public class EnemyManager : MonoBehaviour
     }
 
     /// <summary>이 자리에 무리를. 벽·구렁에 걸린 자리는 다시 굴린다. <paramref name="into"/>가 있으면 찍은 적을 담는다. 첫 적을 준다.</summary>
-    public Enemy SpawnGroup(UnitDataSO data, Vector2 center, int count, List<Enemy> into = null)
+    public Enemy SpawnGroup(UnitDataSO data, Vector2 center, int count, List<Enemy> into = null, int threat = RegionThreat.Min)
     {
         Enemy first = null;
         _squadBuffer.Clear();
 
         for (int i = 0; i < count; i++)
         {
-            Enemy enemy = SpawnAt(data, count > 1 ? ScatterAround(center) : center);
+            Enemy enemy = SpawnAt(data, count > 1 ? ScatterAround(center) : center, threat);
             if (enemy == null) continue;
             into?.Add(enemy);
             if (first == null) first = enemy;
@@ -145,9 +145,9 @@ public class EnemyManager : MonoBehaviour
     }
 
     /// <summary>이 종류 하나를 이 자리에. 테스트·배치용.</summary>
-    public Enemy SpawnAt(UnitDataSO data, Vector2 position)
+    public Enemy SpawnAt(UnitDataSO data, Vector2 position, int threat = RegionThreat.Min)
     {
-        Enemy enemy = Enemy.Create(data, position);
+        Enemy enemy = Enemy.Create(data, position, threat);
         if (enemy == null) return null;
 
         _alive.Add(enemy);

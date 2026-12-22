@@ -109,7 +109,8 @@ public class FieldEnemySpawner : MonoBehaviour
         site.spawned = true;
         if (site.spot.unit == null || _enemies == null) return;
 
-        _enemies.SpawnGroup(site.spot.unit, _map.Grid.CellCenter(site.spot.cell), site.spot.count, site.members);
+        int threat = _map.Threat;
+        _enemies.SpawnGroup(site.spot.unit, _map.Grid.CellCenter(site.spot.cell), RegionThreat.EnemyCount(site.spot.count, threat), site.members, threat);
     }
 
     private static float NearestMecha(Vector2 at)

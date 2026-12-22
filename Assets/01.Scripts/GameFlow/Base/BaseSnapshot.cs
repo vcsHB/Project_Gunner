@@ -23,6 +23,7 @@ public sealed class BaseSnapshot
     public long researchPausedMs;
     public RaidState raid = new();
     public OutpostState outpost = new();
+    public RegionState regions = new();
 
     public List<BuildingRecord> buildings = new();
     public List<int> nodeKeys = new();

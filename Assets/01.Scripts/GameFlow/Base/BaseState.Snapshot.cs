@@ -18,6 +18,7 @@ public sealed partial class BaseState
             researchPausedMs = Research.PausedMs,
             raid = Raid,
             outpost = Outpost,
+            regions = Regions,
         };
 
         s.buildings.AddRange(Buildings);
@@ -149,6 +150,7 @@ public sealed partial class BaseState
             LastSeenMs = Shift(s.lastSeenMs),
             Raid = s.raid ?? new RaidState(),
             Outpost = s.outpost ?? new OutpostState(),
+            Regions = s.regions ?? new RegionState(),
         };
         st.Research.PausedMs = Shift(s.researchPausedMs);
 

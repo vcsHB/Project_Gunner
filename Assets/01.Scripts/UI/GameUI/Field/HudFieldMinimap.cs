@@ -7,7 +7,8 @@ using UnityEngine.UI;
 /// <summary>
 /// 필드 미니맵 — 오른쪽 위, 기체 둘레만. <b>한 칸 = 1픽셀</b> 텍스처(<see cref="Texture"/>)를 전체 지도(<see cref="PanelFieldMap"/>)와 같이 쓴다. 누르거나 M → 전체 지도.
 ///
-/// <b>안개</b> — 기체에서 <see cref="_revealRadius"/> 안에 들어온 칸을 밝힌다. 판이 다시 시작되면 다시 덮는다. 이 화면만의 것(저장·동기화 없음).
+/// <b>안개</b> — 기체에서 <see cref="_revealRadius"/> 안에 들어온 칸을 밝힌다. 지역 맵이면 밝힌 칸을 지역 탐사 기록(<see cref="RegionRecord"/>, 기지 저장)에 같이 적는다 —
+/// 판이 다시 시작돼도, 다음 출격에도 밝힌 채다. 행성 지도의 탐사도·미리보기가 이것. 지역이 없는 맵(시험 맵)은 이 판에만.
 /// 적은 지금 가까이 있는 것만, 광석은 밝힌 칸만, 탈출 지점은 늘 보인다.
 /// <see cref="GarrisonUILoader"/>가 필드에 들어올 때 만든다.
 /// </summary>
@@ -35,6 +36,8 @@ public class HudFieldMinimap : MonoBehaviour, IPointerClickHandler
 
     private MapGrid _grid;
     private bool[] _seen;
+    private RegionRecord _record;
+    private byte[] _terrain;
     private Color32[] _pixels;
     private bool _dirty;
     private Vector2Int _lastCell;
@@ -88,7 +91,7 @@ public class HudFieldMinimap : MonoBehaviour, IPointerClickHandler
     {
         if (_grid == null) return;
 
-        for (int i = 0; i < _seen.Length; i++) _seen[i] = true;
+        for (int i = 0; i < _seen.Length; i++) Mark(i);
         PaintAll();
     }
 
@@ -108,6 +111,17 @@ public class HudFieldMinimap : MonoBehaviour, IPointerClickHandler
 
         _pixels = new Color32[grid.Width * grid.Height];
         _seen = new bool[_pixels.Length];
+
+        FieldMap field = FieldMap.Current;
+        _record = null;
+        _terrain = null;
+        if (field != null && field.Region != null && field.Data != null && field.Data.Width == grid.Width && field.Data.Height == grid.Height)
+        {
+            _terrain = field.Data.Terrain;
+            _record = BaseState.Current.Regions.Prepare(field.Region.Id, field.Data);
+            for (int i = 0; i < _seen.Length; i++) _seen[i] = _record.IsSeen(i);
+        }
+
         _lastCell = new Vector2Int(int.MinValue, 0);
         PaintAll();
     }
@@ -126,9 +140,15 @@ public class HudFieldMinimap : MonoBehaviour, IPointerClickHandler
             int dy = y - center.y;
             if (_seen[i] || dx * dx + dy * dy > r * r) continue;
 
-            _seen[i] = true;
+            Mark(i);
             Paint(x, y);
         }
+    }
+
+    private void Mark(int i)
+    {
+        _seen[i] = true;
+        _record?.Mark(i, _terrain[i] != (byte)TerrainType.Empty);
     }
 
     private void HandleCellChanged(Vector2Int cell, TerrainType before, TerrainType after) => Paint(cell.x, cell.y);

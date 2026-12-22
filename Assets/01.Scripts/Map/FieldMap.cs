@@ -23,6 +23,12 @@ public class FieldMap : MonoBehaviour
     public event Action OnLoadedEvent;
 
     public MapDataSO Data => _map;
+
+    /// <summary>이 판의 지역. 지역 목록에 없는 맵(씬에 박힌 맵·시험 맵)이면 null.</summary>
+    public RegionDataSO Region { get; private set; }
+
+    /// <summary>이 판의 위협 등급 — 출격 때 굳는다(<see cref="RegionThreat"/>). 지역이 없으면 1.</summary>
+    public int Threat { get; private set; } = RegionThreat.Min;
     public MapGrid Grid { get; private set; }
     public MapBlocks Blocks { get; private set; }
     public MapTileSetSO TileSet => _view != null ? _view.TileSet : null;
@@ -37,6 +43,7 @@ public class FieldMap : MonoBehaviour
     private void Awake()
     {
         Current = this;
+        PickRegion();
         if (_map == null || !_map.IsValid)
         {
             Debug.LogError("[FieldMap] 맵 데이터가 비었습니다. Tools/Map/Bake로 구우세요.", this);
@@ -76,6 +83,8 @@ public class FieldMap : MonoBehaviour
         if (map == null || !map.IsValid) return;
 
         _map = map;
+        Region = null;
+        Threat = RegionThreat.Min;
         Lay();
         Teleport(SpawnPosition);
         OnLoadedEvent?.Invoke();
@@ -88,6 +97,17 @@ public class FieldMap : MonoBehaviour
 
         CameraFollowEffector follow = FindAnyObjectByType<CameraFollowEffector>();
         if (follow != null) follow.SnapToTarget();
+    }
+
+    // 목적지 = 기지의 고른 지역(BaseState.SelectedRegion). 지역 맵이 없으면 씬에 박힌 맵 그대로.
+    private void PickRegion()
+    {
+        RegionDataSO region = BaseState.Current.SelectedRegion;
+        if (region == null || !region.IsOpen) return;
+
+        Region = region;
+        _map = region.Map;
+        Threat = RegionThreat.Of(region, WorldClock.NowMs);
     }
 
     private void Lay()

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4acc0790180600d49807f64c68334c97, type: 3}
+  m_Name: Region_OldCommand
+  m_EditorClassIdentifier: Assembly-CSharp::RegionDataSO
+  _id: 5
+  _nameKey: region.oldcommand
+  _displayName: "\uAD6C \uC0AC\uB839\uBD80"
+  _description: "\uD504\uB860\uD2F0\uC5B4 \uAD6C \uC0AC\uB839\uBD80. \uBE14\uB799\uBC15\uC2A4\uC640
+    \uBC29\uC5B4 \uC2DC\uC2A4\uD15C \uC6D0\uBCF8\uC774 \uC7A0\uB4E4\uC5B4 \uC788\uB2E4."
+  _map: {fileID: 0}
+  _latLon: {x: 55, y: -70}
+  _size: 0.8
+  _color: {r: 0.42, g: 0.5, b: 0.36, a: 1}
+  _maxThreat: 3
+  _salvageFamilies: 0000000002000000
