@@ -114,6 +114,8 @@ dotnet build Assembly-CSharp-Editor.csproj -v:q -nologo -clp:ErrorsOnly   # 에�
 
 경고까지 봐야 할 때만 `-clp:ErrorsOnly`를 뺍니다.
 
+**자동 테스트** — `Assets/01.Scripts/Tests/Editor/`(EditMode, asmdef 없이 Assembly-CSharp-Editor). MCP `run_tests mode=EditMode`. 맵 판정(`MapTests`)·피해 계산(`DamageTests`). 맵·전투 판정을 고치면 돌린다. 씬·싱글턴을 건드리는 테스트는 만들지 않는다(열린 에디터 상태를 더럽힌다).
+
 **주의** — `.csproj`는 유니티가 생성하며 **새로 만든 파일은 유니티가 한 번 갱신하기 전까지 포함되지 않습니다.** 파일을 추가한 직후 CLI 빌드가 통과해도 그 파일은 검사되지 않은 것입니다. 자세한 내용과 우회 방법은 [INCIDENTS.md](docs/INCIDENTS.md#csproj가-오래되어-새-파일이-빌드에-빠진다).
 
 ## 토큰 절약

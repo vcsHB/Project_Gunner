@@ -1,0 +1,250 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>맵 판정 회귀 — <see cref="MapGrid"/>·<see cref="MapBlocks"/>·<see cref="FieldPathMap"/>·<see cref="MapValidator"/>. 씬·플레이 모드 없이.</summary>
+public class MapTests
+{
+    private readonly List<Object> _made = new();
+
+    [TearDown]
+    public void TearDown()
+    {
+        for (int i = 0; i < _made.Count; i++) Object.DestroyImmediate(_made[i]);
+        _made.Clear();
+    }
+
+    // 외벽으로 두른 w×h 바닥. 가운데 세로줄(x = wallX)을 type으로 채운다(-1이면 없음).
+    private MapDataSO Make(int w, int h, int wallX = -1, TerrainType wall = TerrainType.OuterWall, int gapY = -1)
+    {
+        var terrain = new byte[w * h];
+        for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+        {
+            bool edge = x == 0 || y == 0 || x == w - 1 || y == h - 1;
+            TerrainType t = edge ? TerrainType.OuterWall : TerrainType.Floor;
+            if (!edge && x == wallX && y != gapY) t = wall;
+            terrain[y * w + x] = (byte)t;
+        }
+
+        var map = ScriptableObject.CreateInstance<MapDataSO>();
+        _made.Add(map);
+        map.Write("test", w, h, Vector2Int.zero, terrain,
+            new List<Vector2Int> { new(3, h / 2) }, new List<Vector2Int> { new(w - 4, h / 2) },
+            new List<MapDataSO.EnemySpot>(), new List<MapDataSO.OreSpot>());
+        return map;
+    }
+
+    [Test]
+    public void Raycast_StopsAtWall_AndReportsCell()
+    {
+        var grid = new MapGrid(Make(20, 10, 10));
+        Assert.IsTrue(grid.Raycast(new Vector2(3.5f, 5.5f), new Vector2(16.5f, 5.5f), out MapGrid.Hit hit));
+        Assert.AreEqual(new Vector2Int(10, 5), hit.Cell);
+        Assert.Less(hit.Point.x, 10f + 0.001f);
+        Assert.AreEqual(-1f, hit.Normal.x, 0.001f);
+    }
+
+    [Test]
+    public void Raycast_FastDiagonal_NeverSkipsWall()
+    {
+        var grid = new MapGrid(Make(40, 40, 20));
+        for (int i = 0; i < 200; i++)
+        {
+            float y0 = 2f + i * 0.17f % 36f;
+            float y1 = 2f + (i * 0.71f + 5f) % 36f;
+            Assert.IsTrue(grid.Raycast(new Vector2(3.3f, y0), new Vector2(37.7f, y1), out _), $"ray {i} passed the wall");
+        }
+    }
+
+    [Test]
+    public void Chasm_DoesNotBlockShots()
+    {
+        var grid = new MapGrid(Make(20, 10, 10, TerrainType.Chasm));
+        Assert.IsFalse(grid.Raycast(new Vector2(3.5f, 5.5f), new Vector2(16.5f, 5.5f), out _));
+    }
+
+    [Test]
+    public void Block_StopsShots_ButNotSight()
+    {
+        var grid = new MapGrid(Make(20, 10, 10, TerrainType.Block));
+        Vector2 a = new(3.5f, 5.5f), b = new(16.5f, 5.5f);
+        Assert.IsTrue(grid.Raycast(a, b, false, out _));
+        Assert.IsFalse(grid.Raycast(a, b, true, out _));
+    }
+
+    [Test]
+    public void ClampVelocity_NeverEntersWall()
+    {
+        var grid = new MapGrid(Make(20, 10, 10));
+        MapGrid.SetCurrent(grid);
+        try
+        {
+            Vector2 pos = new(5f, 5.5f);
+            for (int i = 0; i < 300; i++)
+            {
+                Vector2 v = MapGrid.ClampVelocity(pos, new Vector2(30f, 3f * Mathf.Sin(i)), 0.02f, 0.9f);
+                pos += v * 0.02f;
+                Assert.IsFalse(grid.OverlapsWall(pos, 0.9f - 0.01f), $"step {i} at {pos}");
+            }
+            Assert.Less(pos.x, 10f);
+        }
+        finally { MapGrid.SetCurrent(null); }
+    }
+
+    [Test]
+    public void Set_BumpsVersion_AndRaisesEvent()
+    {
+        var grid = new MapGrid(Make(20, 10));
+        int v = grid.Version, calls = 0;
+        grid.OnCellChangedEvent += (_, from, to) => { calls++; Assert.AreEqual(TerrainType.Floor, from); Assert.AreEqual(TerrainType.Block, to); };
+        grid.Set(new Vector2Int(5, 5), TerrainType.Block);
+        Assert.Greater(grid.Version, v);
+        Assert.AreEqual(1, calls);
+    }
+
+    [Test]
+    public void Blocks_PlaceDamageDig()
+    {
+        var grid = new MapGrid(Make(20, 10));
+        var blocks = new MapBlocks(grid, 150);
+        var cell = new Vector2Int(5, 5);
+
+        Assert.IsTrue(blocks.Place(cell, new ItemStack(1, 1)));
+        Assert.AreEqual(TerrainType.Block, grid.Get(cell));
+        Assert.AreEqual(150, blocks.HealthOf(cell));
+        Assert.IsFalse(blocks.Place(cell, ItemStack.Empty), "두 번 놓였다");
+
+        blocks.Damage(cell, 49.6f, null);
+        Assert.AreEqual(100, blocks.HealthOf(cell));
+        blocks.Damage(cell, 0.2f, null);
+        Assert.AreEqual(99, blocks.HealthOf(cell), "최소 1");
+
+        ItemStack refund = blocks.Dig(cell);
+        Assert.AreEqual(1u, refund.itemId);
+        Assert.AreEqual(TerrainType.Floor, grid.Get(cell));
+        Assert.AreEqual(0, blocks.Count);
+    }
+
+    [Test]
+    public void Blocks_BreakAtZero()
+    {
+        var grid = new MapGrid(Make(20, 10));
+        var blocks = new MapBlocks(grid, 150);
+        var cell = new Vector2Int(5, 5);
+        blocks.Place(cell, ItemStack.Empty);
+        blocks.Damage(cell, 999f, null);
+        Assert.AreEqual(TerrainType.Floor, grid.Get(cell));
+        Assert.AreEqual(0, blocks.Count);
+    }
+
+    [Test]
+    public void Blocks_CannotPlaceOnWall_OrOutside()
+    {
+        var grid = new MapGrid(Make(20, 10, 10));
+        var blocks = new MapBlocks(grid, 150);
+        Assert.IsFalse(blocks.Place(new Vector2Int(10, 5), ItemStack.Empty));
+        Assert.IsFalse(blocks.Place(new Vector2Int(-1, 5), ItemStack.Empty));
+        Assert.IsFalse(blocks.Place(new Vector2Int(0, 5), ItemStack.Empty));
+    }
+
+    [Test]
+    public void Blocks_CircleSkipsBlockBehindWall()
+    {
+        var grid = new MapGrid(Make(20, 10, 10));
+        var blocks = new MapBlocks(grid, 150);
+        var near = new Vector2Int(9, 5);
+        var behind = new Vector2Int(11, 5);
+        blocks.Place(near, ItemStack.Empty);
+        blocks.Place(behind, ItemStack.Empty);
+
+        blocks.DamageCircle(grid.CellCenter(new Vector2Int(8, 5)), 4f, 40f, null);
+        Assert.AreEqual(110, blocks.HealthOf(near));
+        Assert.AreEqual(150, blocks.HealthOf(behind));
+    }
+
+    [Test]
+    public void WeakWall_DiggableOuterWallNot()
+    {
+        var grid = new MapGrid(Make(20, 10, 10, TerrainType.WeakWall));
+        var blocks = new MapBlocks(grid, 150);
+        Assert.IsTrue(blocks.IsDiggable(new Vector2Int(10, 5)));
+        Assert.IsFalse(blocks.IsDiggable(new Vector2Int(0, 5)));
+        blocks.Dig(new Vector2Int(10, 5));
+        Assert.AreEqual(TerrainType.Floor, grid.Get(new Vector2Int(10, 5)));
+    }
+
+    [Test]
+    public void PathMap_GoesAroundWallThroughGap()
+    {
+        var grid = new MapGrid(Make(30, 20, 15, TerrainType.OuterWall, -1));
+        // 틈(4칸 폭)을 아래쪽에 연다
+        for (int y = 2; y < 6; y++) grid.Set(new Vector2Int(15, y), TerrainType.Floor);
+
+        var path = new FieldPathMap(grid, false);
+        var target = new Vector2Int(25, 15);
+        path.Build(target);
+
+        Vector2Int cell = new(4, 15);
+        bool crossed = false;
+        for (int i = 0; i < 200 && cell != target; i++)
+        {
+            Assert.IsTrue(path.TryNext(cell, out Vector2Int next), $"길이 끊김 {cell}");
+            Assert.IsFalse(grid.IsWall(next), $"벽으로 감 {next}");
+            if (next.x == 15) { crossed = true; Assert.Less(next.y, 6); }
+            cell = next;
+        }
+        Assert.IsTrue(crossed);
+    }
+
+    [Test]
+    public void PathMap_Walk_AvoidsChasm_FlyCrosses()
+    {
+        var grid = new MapGrid(Make(30, 12, 15, TerrainType.Chasm));
+        var target = new Vector2Int(25, 6);
+        var walk = new FieldPathMap(grid, false);
+        var fly = new FieldPathMap(grid, true);
+        walk.Build(target);
+        fly.Build(target);
+        Assert.IsTrue(fly.TryNext(new Vector2Int(10, 6), out _));
+        Assert.IsFalse(walk.TryNext(new Vector2Int(10, 6), out _), "걷는 적이 구렁 건너편 길을 받았다");
+    }
+
+    [Test]
+    public void Validator_FlagsLeak_AndMissingExit()
+    {
+        var map = Make(20, 10);
+        var terrain = (byte[])map.Terrain.Clone();
+        terrain[5 * 20 + 0] = (byte)TerrainType.Floor; // 가장자리 구멍
+        map.Write("leak", 20, 10, Vector2Int.zero, terrain,
+            new List<Vector2Int> { new(3, 5) }, new List<Vector2Int>(),
+            new List<MapDataSO.EnemySpot>(), new List<MapDataSO.OreSpot>());
+
+        var errors = new List<string>();
+        MapValidator.Validate(map, errors, new List<string>());
+        Assert.GreaterOrEqual(errors.Count, 2, string.Join(" / ", errors));
+    }
+
+    [Test]
+    public void Validator_CleanMapPasses()
+    {
+        var errors = new List<string>();
+        MapValidator.Validate(Make(20, 10), errors, new List<string>());
+        CollectionAssert.IsEmpty(errors);
+    }
+
+    [Test]
+    public void ShippedMaps_PassValidator()
+    {
+        string[] guids = AssetDatabase.FindAssets("t:MapDataSO", new[] { "Assets/08.SO/Map" });
+        Assert.IsNotEmpty(guids);
+        foreach (string guid in guids)
+        {
+            var map = AssetDatabase.LoadAssetAtPath<MapDataSO>(AssetDatabase.GUIDToAssetPath(guid));
+            var errors = new List<string>();
+            MapValidator.Validate(map, errors, new List<string>());
+            CollectionAssert.IsEmpty(errors, map.name);
+        }
+    }
+}
