@@ -15596,6 +15596,7 @@ MonoBehaviour:
   _windowSlot: 0
   canvasGroup: {fileID: 2560208874637581885}
   _animation: {fileID: 0}
+  _buttonNewGame: {fileID: 0}
 --- !u!1 &4726645711134350650
 GameObject:
   m_ObjectHideFlags: 0
@@ -16948,7 +16949,7 @@ MonoBehaviour:
   m_UiScaleMode: 1
   m_ReferencePixelsPerUnit: 100
   m_ScaleFactor: 1
-  m_ReferenceResolution: {x: 1920, y: 1080}
+  m_ReferenceResolution: {x: 2304, y: 1296}
   m_ScreenMatchMode: 0
   m_MatchWidthOrHeight: 0
   m_PhysicalUnit: 3
@@ -17179,6 +17180,8 @@ MonoBehaviour:
   _textCurrentAmmo: {fileID: 2680555332696048389}
   _textAmmoType: {fileID: 1595722190389641940}
   _noAmmoText: '-'
+  _emptyColor: {r: 1, g: 0.3, b: 0.25, a: 1}
+  _dryPulseDuration: 0.25
   _heatGaugeImage: {fileID: 2891009756972659905}
   _heatCoolColor: {r: 1, g: 1, b: 1, a: 1}
   _heatHotColor: {r: 1, g: 0.47614014, b: 0, a: 1}
@@ -25877,6 +25880,8 @@ MonoBehaviour:
   _textCurrentAmmo: {fileID: 3431704818329907127}
   _textAmmoType: {fileID: 7581657099662312576}
   _noAmmoText: '-'
+  _emptyColor: {r: 1, g: 0.3, b: 0.25, a: 1}
+  _dryPulseDuration: 0.25
   _heatGaugeImage: {fileID: 2519141181760389368}
   _heatCoolColor: {r: 1, g: 1, b: 1, a: 1}
   _heatHotColor: {r: 1, g: 0.47614014, b: 0, a: 1}
