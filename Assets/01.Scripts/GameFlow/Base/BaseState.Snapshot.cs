@@ -20,6 +20,7 @@ public sealed partial class BaseState
             outpost = Outpost,
             regions = Regions,
             contracts = Contracts,
+            projects = Projects,
         };
 
         s.buildings.AddRange(Buildings);
@@ -154,8 +155,14 @@ public sealed partial class BaseState
             Outpost = s.outpost ?? new OutpostState(),
             Regions = s.regions ?? new RegionState(),
             Contracts = s.contracts ?? new ContractState(),
+            Projects = s.projects ?? new ProjectState(),
         };
         st.Research.PausedMs = Shift(s.researchPausedMs);
+        foreach (ProjectRecord pr in st.Projects.records)
+        {
+            pr.startMs = Shift(pr.startMs);
+            pr.endMs = Shift(pr.endMs);
+        }
 
         foreach (BuildingRecord r in s.buildings)
         {

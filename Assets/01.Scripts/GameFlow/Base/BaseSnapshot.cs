@@ -25,6 +25,7 @@ public sealed class BaseSnapshot
     public OutpostState outpost = new();
     public RegionState regions = new();
     public ContractState contracts = new();
+    public ProjectState projects = new();
 
     public List<BuildingRecord> buildings = new();
     public List<int> nodeKeys = new();

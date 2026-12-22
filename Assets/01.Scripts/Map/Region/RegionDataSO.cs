@@ -28,7 +28,7 @@ public class RegionDataSO : ScriptableObject
 
     [Header("위협")]
     [Tooltip("이 지역이 오를 수 있는 위협 상한(1~3). 대형 프로젝트가 올린다.")]
-    [SerializeField, Range(1, RegionThreat.Max)] private int _maxThreat = RegionThreat.Max;
+    [SerializeField, Range(1, RegionThreat.RegionMax)] private int _maxThreat = RegionThreat.RegionMax;
 
     [Tooltip("표시용 — 나오는 특수 부품 계열.")]
     [SerializeField] private List<SalvageFamilyType> _salvageFamilies = new();
@@ -37,7 +37,9 @@ public class RegionDataSO : ScriptableObject
     public string DisplayName => Localization.Get(_nameKey, string.IsNullOrEmpty(_displayName) ? name : _displayName);
     public string Description => string.IsNullOrEmpty(_nameKey) ? _description : Localization.Get(_nameKey + ".desc", _description);
     public MapDataSO Map => _map;
-    public bool IsOpen => _map != null && _map.IsValid;
+    /// <summary>출격할 수 있다 — 맵이 있고, 전진 게이트로 잠겼으면 밝혔다.</summary>
+    public bool IsOpen => HasMap && ProjectService.IsReachable(_id);
+    public bool HasMap => _map != null && _map.IsValid;
     public Vector2 LatLon => _latLon;
     public float Size => _size;
     public Color Color => _color;

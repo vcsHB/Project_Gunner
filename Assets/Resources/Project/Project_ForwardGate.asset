@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7ac4b67c3f5d50419e5dd136b5c688f, type: 3}
+  m_Name: Project_ForwardGate
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectDataSO
+  _id: 1
+  _displayName: "\uC804\uC9C4 \uAC8C\uC774\uD2B8"
+  _description: "\uC13C\uD130\uD0C0\uC6CC \uC704\uC131 \uD68C\uC120\uC744 \uB113\uD600
+    \uB354 \uBA3C \uACF3\uAE4C\uC9C0 \uAC15\uD558 \uC88C\uD45C\uB97C \uC7A1\uB294\uB2E4.
+    \uB2E8\uACC4\uB9C8\uB2E4 \uB354 \uAE4A\uC740 \uACF3\uC774 \uC5F4\uB9AC\uACE0,
+    \uADF8\uB9CC\uD07C \uC801\uB3C4 \uAC70\uC138\uC9C4\uB2E4."
+  _stages:
+  - displayName: "\uC2E0\uD638 \uC99D\uD3ED\uAE30"
+    description: "\uD68C\uC120\uC744 \uC99D\uD3ED\uD574 \uC704\uD611\uC774 \uB354
+      \uB192\uC740 \uC2DC\uAC04\uB300\uC5D0\uB3C4 \uAC15\uD558\uD55C\uB2E4."
+    cost:
+    - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+      count: 150
+    - item: {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
+      count: 40
+    - item: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
+      count: 60
+    seconds: 1200
+    effect: 1
+    value: 1
+  - displayName: "\uC6A9\uAD11\uB85C \uC9C0\uB300 \uC88C\uD45C"
+    description: "\uC6A9\uAD11\uB85C \uC9C0\uB300\uB85C \uAC00\uB294 \uAC15\uD558
+      \uC88C\uD45C\uB97C \uD655\uBCF4\uD55C\uB2E4."
+    cost:
+    - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+      count: 250
+    - item: {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
+      count: 80
+    - item: {fileID: 11400000, guid: e33b253691234ca4db3188b78704e6ab, type: 2}
+      count: 60
+    - item: {fileID: 11400000, guid: ec2ab48fc9c0f9640a03ed765b2b0e9d, type: 2}
+      count: 30
+    seconds: 2400
+    effect: 2
+    value: 2
+  - displayName: "\uADA4\uB3C4 \uC911\uACC4\uB9DD"
+    description: "\uC911\uACC4 \uC704\uC131\uC744 \uB744\uC6CC \uD55C\uCE35 \uB354
+      \uC704\uD5D8\uD55C \uC804\uC7A5\uAE4C\uC9C0 \uBC1B\uC544\uB0B8\uB2E4."
+    cost:
+    - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+      count: 400
+    - item: {fileID: 11400000, guid: ec2ab48fc9c0f9640a03ed765b2b0e9d, type: 2}
+      count: 120
+    - item: {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
+      count: 80
+    - item: {fileID: 11400000, guid: 11d4c9ac1a49fc24cb86b497c81a63a7, type: 2}
+      count: 20
+    seconds: 5400
+    effect: 1
+    value: 1
+  - displayName: "\uB124\uC2A4\uD2B8 \uC2EC\uCE35 \uC88C\uD45C"
+    description: "\uB124\uC2A4\uD2B8\uC758 \uC2EC\uCE35 \u2014 \uCD5C\uC885 \uC9C0\uC5ED\uC758
+      \uC88C\uD45C\uB97C \uBC1D\uD78C\uB2E4."
+    cost:
+    - item: {fileID: 11400000, guid: ec2ab48fc9c0f9640a03ed765b2b0e9d, type: 2}
+      count: 150
+    - item: {fileID: 11400000, guid: a8b3f246de625484ca8643f4288e14b0, type: 2}
+      count: 40
+    - item: {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
+      count: 200
+    - item: {fileID: 11400000, guid: 11d4c9ac1a49fc24cb86b497c81a63a7, type: 2}
+      count: 50
+    seconds: 10800
+    effect: 3
+    value: 6

@@ -11,7 +11,7 @@ using UnityEngine.UI;
 /// |---|---|
 /// | 왼쪽 목록 | 지역 전부(<see cref="RegionDatabaseSO"/>) — 이름 · 위협/탐사도 또는 "잠김" · 목적지 표시. <see cref="UIListRow"/> |
 /// | 가운데 | 3D 행성(<see cref="PlanetView"/>, RawImage) — 끌어 돌리기, 눌러 고르기. 고르면 그 지역이 앞으로 돈다 |
-/// | 오른쪽 탭 | 지역 정보(위협·다음 변동까지·특수 부품 계열·탐사도·밝힌 곳 미리보기) / 의뢰(받은 것 위·제안 아래, 고르면 그 지역이 앞으로, 받기·포기, 평판) |
+/// | 오른쪽 탭 | 지역 정보(위협·다음 변동까지·특수 부품 계열·탐사도·밝힌 곳 미리보기) / 의뢰(받은 것 위·제안 아래, 고르면 그 지역이 앞으로, 받기·포기, 평판) / 지원(<see cref="PlanetSupportTab"/>) / 게이트(<see cref="PlanetGateTab"/>). 목적지 버튼은 정보 탭에서만 |
 /// | 아래 | 목적지 줄 + "목적지로 정하기"(열린 지역만) |
 ///
 /// 고르기(보기)와 목적지(<see cref="RegionState.selectedId"/>, 기지 저장)는 다르다 — 정하기를 눌러야 목적지가 바뀐다. 출격은 격납고 창에서.
@@ -38,6 +38,8 @@ public class PanelPlanetMap : UIPanelBase
     [SerializeField] private GameObject _contractsRoot;
     [SerializeField] private UnityEngine.UI.Button _tabSupport;
     [SerializeField] private PlanetSupportTab _support;
+    [SerializeField] private UnityEngine.UI.Button _tabGate;
+    [SerializeField] private PlanetGateTab _gate;
     [Tooltip("의뢰 상세(평판 줄 포함).")]
     [SerializeField] private TextMeshProUGUI _textContracts;
     [SerializeField] private RectTransform _contractRowRoot;
@@ -63,7 +65,7 @@ public class PanelPlanetMap : UIPanelBase
     private PlanetView _planet;
     private RegionDataSO _viewed;
     private Texture2D _previewTexture;
-    private const int TabInfo = 0, TabContracts = 1, TabSupport = 2;
+    private const int TabInfo = 0, TabContracts = 1, TabSupport = 2, TabGate = 3;
     private int _tab;
     private readonly List<UIListRow> _contractRows = new();
     private readonly List<ContractDataSO> _shownContracts = new();
@@ -84,6 +86,7 @@ public class PanelPlanetMap : UIPanelBase
         if (_tabInfo != null) _tabInfo.onClick.AddListener(() => SetTab(TabInfo));
         if (_tabContracts != null) _tabContracts.onClick.AddListener(() => SetTab(TabContracts));
         if (_tabSupport != null) _tabSupport.onClick.AddListener(() => SetTab(TabSupport));
+        if (_tabGate != null) _tabGate.onClick.AddListener(() => SetTab(TabGate));
         if (_buttonSetDestination != null) _buttonSetDestination.onClick.AddListener(SetDestination);
         if (_buttonContract != null) _buttonContract.onClick.AddListener(HandleContractButton);
     }
@@ -166,11 +169,16 @@ public class PanelPlanetMap : UIPanelBase
         if (_infoRoot != null) _infoRoot.SetActive(tab == TabInfo);
         if (_contractsRoot != null) _contractsRoot.SetActive(tab == TabContracts);
         if (_support != null) _support.gameObject.SetActive(tab == TabSupport);
+        if (_gate != null) _gate.gameObject.SetActive(tab == TabGate);
+        // 목적지 버튼은 패널 오른쪽 아래 — 다른 탭의 버튼 줄과 겹친다.
+        if (_buttonSetDestination != null) _buttonSetDestination.gameObject.SetActive(tab == TabInfo);
         if (_tabInfo != null) _tabInfo.interactable = tab != TabInfo;
         if (_tabContracts != null) _tabContracts.interactable = tab != TabContracts;
         if (_tabSupport != null) _tabSupport.interactable = tab != TabSupport;
+        if (_tabGate != null) _tabGate.interactable = tab != TabGate;
         if (tab == TabContracts) RenderContracts();
         if (tab == TabSupport && _support != null) _support.Render();
+        if (tab == TabGate && _gate != null) _gate.Render();
     }
 
     private void SetDestination()
@@ -192,6 +200,7 @@ public class PanelPlanetMap : UIPanelBase
         RenderDestination();
         if (_tab == TabContracts) RenderContracts();
         if (_tab == TabSupport && _support != null) _support.Render();
+        if (_tab == TabGate && _gate != null) _gate.Render();
     }
 
     private void RenderList()
@@ -209,7 +218,7 @@ public class PanelPlanetMap : UIPanelBase
 
             string sub = region.IsOpen
                 ? $"{ThreatText(region)}  ·  {Localization.Get("ui.planet.explored", "탐사")} {ExploreText(region)}"
-                : $"<color=#{UIPaletteSO.Hex(palette.textDim)}>{Localization.Get("ui.planet.locked", "잠김")}</color>";
+                : $"<color=#{UIPaletteSO.Hex(palette.textDim)}>{(ProjectService.IsRevealed(region.Id) ? Localization.Get("ui.planet.revealed", "좌표 확보 · 지형 자료 없음") : Localization.Get("ui.planet.locked", "잠김"))}</color>";
             string state = region == destination ? $"<color=#{UIPaletteSO.Hex(palette.accent)}>{Localization.Get("ui.planet.destination", "목적지")}</color>" : string.Empty;
 
             _rows[i].Set(null, region.DisplayName, sub, state, region == _viewed);
@@ -233,7 +242,7 @@ public class PanelPlanetMap : UIPanelBase
 
         if (!_viewed.IsOpen)
         {
-            sb.Append(Localization.Get("ui.planet.lockedLong", "아직 갈 수 없는 지역입니다"));
+            sb.Append(LockedText(_viewed));
             _textBody.text = sb.ToString();
             return;
         }
@@ -460,6 +469,16 @@ public class PanelPlanetMap : UIPanelBase
         UIPaletteSO palette = UIPaletteSO.Current;
         Color color = threat >= 3 ? palette.bad : threat == 2 ? palette.warn : palette.good;
         return $"<color=#{UIPaletteSO.Hex(color)}>{Localization.Get("ui.planet.threat", "위협")} {threat}</color>";
+    }
+
+    /// <summary>잠긴 까닭 — 전진 게이트가 아직 / 밝혔지만 맵 없음 / 그냥 맵 없음.</summary>
+    private static string LockedText(RegionDataSO region)
+    {
+        if (!ProjectService.IsReachable(region.Id))
+            return Localization.Get("ui.planet.lockedGate", "전진 게이트를 더 지어야 갈 수 있는 지역입니다");
+        if (ProjectService.IsRevealed(region.Id))
+            return Localization.Get("ui.planet.lockedRevealed", "게이트로 좌표를 밝혔지만 아직 지형 자료가 없습니다");
+        return Localization.Get("ui.planet.lockedLong", "아직 갈 수 없는 지역입니다");
     }
 
     private static string ThreatEffectText(int threat)
