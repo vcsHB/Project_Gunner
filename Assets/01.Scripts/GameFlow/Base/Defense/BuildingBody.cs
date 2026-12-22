@@ -62,6 +62,93 @@ public class BuildingBody : MonoBehaviour
     private void OnEnable() => s_all.Add(this);
     private void OnDisable() => s_all.Remove(this);
 
+    #region 걷는 몸 막기
+
+    // 기체·적은 Kinematic이라 충돌체가 몸을 막지 않는다(MapGrid 벽과 같은 사정) — 사각형 계산으로 막는다.
+    private const float SlideStep = 0.25f;
+    private const int PushIterations = 3;
+
+    /// <summary>
+    /// 원 몸이 서 있는 건물(안 부서진 것)을 뚫지 않게 속도를 고친다. 들어가는 성분만 사라져 모서리를 따라 미끄러진다.
+    /// 걷는 몸만 부른다 — 활공은 위로 지나간다.
+    /// </summary>
+    public static Vector2 ClampVelocity(Vector2 position, Vector2 velocity, float deltaTime, float radius)
+    {
+        if (s_all.Count == 0 || deltaTime <= 0f) return velocity;
+
+        Vector2 delta = velocity * deltaTime;
+        float reach = radius + delta.magnitude;
+        if (!AnyNear(position, reach)) return velocity;
+
+        int steps = Mathf.Max(1, Mathf.CeilToInt(delta.magnitude / SlideStep));
+        Vector2 step = delta / steps;
+        Vector2 p = position;
+        for (int i = 0; i < steps; i++) p = PushOut(p + step, radius);
+
+        // 건물이 몸 위에 다 지어졌을 때 한 번에 튕기지 않게.
+        float limit = Mathf.Max(velocity.magnitude, 6f) * deltaTime;
+        return Vector2.ClampMagnitude(p - position, limit) / deltaTime;
+    }
+
+    private static bool AnyNear(Vector2 p, float reach)
+    {
+        for (int i = 0; i < s_all.Count; i++)
+        {
+            if (!s_all[i].Blocks(out Vector2 min, out Vector2 max)) continue;
+            if (p.x + reach > min.x && p.x - reach < max.x && p.y + reach > min.y && p.y - reach < max.y) return true;
+        }
+        return false;
+    }
+
+    private static Vector2 PushOut(Vector2 p, float radius)
+    {
+        for (int it = 0; it < PushIterations; it++)
+        {
+            bool moved = false;
+            for (int i = 0; i < s_all.Count; i++)
+            {
+                if (!s_all[i].Blocks(out Vector2 min, out Vector2 max)) continue;
+
+                Vector2 closest = new(Mathf.Clamp(p.x, min.x, max.x), Mathf.Clamp(p.y, min.y, max.y));
+                Vector2 away = p - closest;
+                float distance = away.magnitude;
+                if (distance >= radius) continue;
+
+                if (distance > 1e-5f)
+                {
+                    p = closest + away / distance * radius;
+                }
+                else
+                {
+                    // 중심이 사각형 안 — 가장 가까운 변으로 낸다.
+                    float left = p.x - min.x, right = max.x - p.x, down = p.y - min.y, up = max.y - p.y;
+                    float best = Mathf.Min(Mathf.Min(left, right), Mathf.Min(down, up));
+                    if (best == left) p.x = min.x - radius;
+                    else if (best == right) p.x = max.x + radius;
+                    else if (best == down) p.y = min.y - radius;
+                    else p.y = max.y + radius;
+                }
+                moved = true;
+            }
+            if (!moved) break;
+        }
+        return p;
+    }
+
+    // 막는 사각형(월드). 부서졌으면(충돌체 꺼짐) 지나간다.
+    private bool Blocks(out Vector2 min, out Vector2 max)
+    {
+        min = max = Vector2.zero;
+        if (_collider == null || !_collider.enabled) return false;
+
+        Bounds b = _collider.bounds;
+        min = b.min;
+        max = b.max;
+        return true;
+    }
+
+    #endregion
+
     private void HandleHealthChanged(float current, float max)
     {
         if (_syncing) return;

@@ -6,6 +6,7 @@
 
 - 다 지은 건물 + `!IsWalkable`(벨트 제외)만 몸. `Building`이 만든다. `Health` ↔ `BuildingRecord.health`(정수) 다리, 저장 원본 = 기록
 - 몸은 적·탄·**플레이어 기체도** 막는다. 비행은 통과. 아군 탄은 막히되 피해 없음
+- 기체·적 Kinematic → 콜라이더로 안 막힘. `BuildingBody.ClampVelocity`(사각형 = 켜진 콜라이더 bounds, 부서지면 꺼져 통과) — `PlayerMoveController.SetVelocity`(활공 아닐 때)·`EnemyMoveController`(Walk만)
 - `StructureBody.Build(parent,size,faction,max,health)` = 콜라이더+Health+TargetBase 공용 조립(전초기지도 씀). 거리 = 가장자리 기준(`TargetBase.DistanceFrom`)
 - 부서짐 = `BuildingRecord.brokenMs`. 기능 판정은 전부 `IsOperational`(level>0 && !broken) — 새 시설도 이걸 본다
 - 시간 작업 = `Pause`/`Resume(shift)`(제작·작업장·연구). 시설 추가 시 여기 연결

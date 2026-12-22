@@ -207,7 +207,10 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
             : Vector2.MoveTowards(_rigidbody.linearVelocity, target, _acceleration * deltaTime);
 
         if (_locomotion == EnemyLocomotion.Walk)
+        {
             velocity = NoLandingZone.ClampWalk(_rigidbody.position, velocity, deltaTime, _edgeMargin);
+            velocity = BuildingBody.ClampVelocity(_rigidbody.position, velocity, deltaTime, _wallRadius);
+        }
 
         // 벽은 나는 몸도 막는다.
         if (_locomotion != EnemyLocomotion.Fixed)
