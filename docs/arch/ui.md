@@ -173,3 +173,9 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 `11.Fonts/MonaS10 SDF`를 **Static**으로 바꿨다. 한글 완성형 11172자 전부 + 자모 + ASCII + 자주 쓰는 기호(11416자), 30pt(원본 10px 도트의 3배), 4096 아틀라스 한 장(Alpha8).
 - 동적이었을 때 아틀라스(1024, 60pt)가 290자쯤에서 가득 차 "미" 같은 글자가 □로 나왔고, 에디터에서 글자가 늘 때마다 에셋이 git에 수정으로 떴다
 - 글자를 더 넣을 일이 생기면 아틀라스를 다시 만든다 — 런타임에 늘지 않는다
+
+## 팔 HUD — `PartEquipmentStatus`
+- 좌우 2개(`MainCanvas`). 잔탄 = 적재함 재고 하나(분모 없음). 탄종 이름
+- 갱신: `Ammo.OnAmmoChangedEvent`(발사) + 적재함 `Inventory.OnSlotChangedEvent`(줍기·잃기 — 발사 이벤트 안 남) → `Ammo.Invalidate`
+- 탄 0: 잔탄·탄종 `_emptyColor`, 탄종 자리 `ui.weapon.noAmmo`("탄 없음"). `OnDryFireEvent` → 잔탄 글자 0.25초 커졌다 돌아옴(unscaled)
+- 과열 게이지·OVERHEAT 표시도 여기

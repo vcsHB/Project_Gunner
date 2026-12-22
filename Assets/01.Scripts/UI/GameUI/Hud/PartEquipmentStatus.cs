@@ -17,6 +17,12 @@ public class PartEquipmentStatus : WeaponPartBase
     [Tooltip("탄약을 쓰지 않는 무기일 때 잔탄 자리에 표시할 문자열.")]
     [SerializeField] private string _noAmmoText = "-";
 
+    [Tooltip("적재함이 비었을 때 잔탄·탄종 글자 색. 재장전이 없어 0이 되는 순간이 유일한 신호다.")]
+    [SerializeField] private Color _emptyColor = new(1f, 0.3f, 0.25f);
+
+    [Tooltip("빈 무기를 당겼을 때 잔탄 글자가 커졌다 돌아오는 시간(초).")]
+    [SerializeField, Min(0.05f)] private float _dryPulseDuration = 0.25f;
+
     [Header("과열")]
     [Tooltip("열 게이지. 과열로 잠기면 남은 시간이 줄어드는 것으로 바뀐다.")]
     [SerializeField] private Image _heatGaugeImage;
@@ -34,9 +40,19 @@ public class PartEquipmentStatus : WeaponPartBase
     // 잠긴 동안에는 열이 안 변해서 이벤트가 오지 않는다. 남은 시간은 직접 세야 한다.
     private bool _locked;
 
+    // 프리팹에 칠해 둔 색 — 탄이 다시 생기면 돌아간다.
+    private Color _countColor, _typeColor;
+    private bool _colorsCaptured;
+    private float _dryPulseLeft;
+
+    // 잔탄 = 적재함 재고. 줍기·잃기는 발사 이벤트가 안 나므로 적재함 변경을 직접 듣는다.
+    private Inventory _cargo;
+
     protected override void OnWeaponAttached(PlayerRangedWeapon weapon)
     {
         weapon.Ammo.OnAmmoChangedEvent += HandleAmmoChanged;
+        weapon.OnDryFireEvent += HandleDryFire;
+        WatchCargo(weapon);
 
         if (weapon.Heat != null)
         {
@@ -53,6 +69,8 @@ public class PartEquipmentStatus : WeaponPartBase
     protected override void OnWeaponDetached(PlayerRangedWeapon weapon)
     {
         weapon.Ammo.OnAmmoChangedEvent -= HandleAmmoChanged;
+        weapon.OnDryFireEvent -= HandleDryFire;
+        WatchCargo(null);
 
         if (weapon.Heat != null)
         {
@@ -61,10 +79,12 @@ public class PartEquipmentStatus : WeaponPartBase
         }
 
         SetOverheat(false);
+        StopDryPulse();
     }
 
     protected override void OnWeaponCleared()
     {
+        WatchCargo(null);
         SetOverheat(false);
         Hide();
     }
@@ -72,6 +92,22 @@ public class PartEquipmentStatus : WeaponPartBase
     #region 무기·탄약
 
     private void HandleAmmoChanged(AmmoDataSO ammo, int count) => RefreshAmmoText();
+
+    private void WatchCargo(PlayerRangedWeapon weapon)
+    {
+        if (_cargo != null) _cargo.OnSlotChangedEvent -= HandleCargoChanged;
+
+        InventoryController controller = weapon != null && weapon.Owner != null ? weapon.Owner.GetCompo<InventoryController>() : null;
+        _cargo = controller != null ? controller.Inventory : null;
+
+        if (_cargo != null) _cargo.OnSlotChangedEvent += HandleCargoChanged;
+    }
+
+    private void HandleCargoChanged(int slot)
+    {
+        Ammo?.Invalidate();
+        RefreshAmmoText();
+    }
 
     // 탄종 이름이 언어를 탄다. 잔탄 숫자는 안 타지만 같이 다시 그려도 비용이 없다.
     protected override void RefreshLocalization() => RefreshAmmoText();
@@ -83,13 +119,51 @@ public class PartEquipmentStatus : WeaponPartBase
     private void RefreshAmmoText()
     {
         WeaponAmmoController ammo = Ammo;
+        bool uses = ammo != null && ammo.UsesAmmo;
 
-        SetText(_textCurrentAmmo, ammo != null && ammo.UsesAmmo
-            ? ammo.Loaded.ToString()
-            : _noAmmoText);
+        SetText(_textCurrentAmmo, uses ? ammo.Loaded.ToString() : _noAmmoText);
 
+        // 비면 탄종 자리에 "탄 없음" — 적재함 재고가 끝이라 보급 전까지 이 팔은 못 쏜다.
+        bool empty = uses && ammo.Loaded <= 0;
         AmmoDataSO loaded = ammo != null ? ammo.LoadedAmmo : null;
-        SetText(_textAmmoType, loaded != null ? loaded.DisplayName : string.Empty);
+        SetText(_textAmmoType, empty
+            ? Localization.Get("ui.weapon.noAmmo", "탄 없음")
+            : loaded != null ? loaded.DisplayName : string.Empty);
+
+        CaptureColors();
+        if (_textCurrentAmmo != null) _textCurrentAmmo.color = empty ? _emptyColor : _countColor;
+        if (_textAmmoType != null) _textAmmoType.color = empty ? _emptyColor : _typeColor;
+    }
+
+    private void CaptureColors()
+    {
+        if (_colorsCaptured) return;
+        _colorsCaptured = true;
+        if (_textCurrentAmmo != null) _countColor = _textCurrentAmmo.color;
+        if (_textAmmoType != null) _typeColor = _textAmmoType.color;
+    }
+
+    // 빈 무기(또는 부서진 무기)를 당겼다 — 왜 안 나가는지 눈이 잔탄으로 가게.
+    private void HandleDryFire()
+    {
+        if (_textCurrentAmmo == null) return;
+        _dryPulseLeft = _dryPulseDuration;
+    }
+
+    private void TickDryPulse()
+    {
+        if (_dryPulseLeft <= 0f || _textCurrentAmmo == null) return;
+
+        _dryPulseLeft -= Time.unscaledDeltaTime;
+        float t = Mathf.Clamp01(_dryPulseLeft / _dryPulseDuration);
+        _textCurrentAmmo.transform.localScale = Vector3.one * (1f + 0.35f * Mathf.Sin(t * Mathf.PI));
+        if (_dryPulseLeft <= 0f) StopDryPulse();
+    }
+
+    private void StopDryPulse()
+    {
+        _dryPulseLeft = 0f;
+        if (_textCurrentAmmo != null) _textCurrentAmmo.transform.localScale = Vector3.one;
     }
 
     private static void SetText(TextMeshProUGUI target, string value)
@@ -104,11 +178,13 @@ public class PartEquipmentStatus : WeaponPartBase
     #region 과열
 
     /// <summary>
-    /// 잠긴 동안에만 돈다. 열은 이벤트로 오지만 <b>남은 락 시간은 아무도 알려주지 않는다</b> —
+    /// 빈 탄 깜빡임 + 과열 잠금 동안의 게이지. 열은 이벤트로 오지만 <b>남은 락 시간은 아무도 알려주지 않는다</b> —
     /// 열이 용량에 멈춰 있어서 변경 이벤트가 나지 않기 때문이다.
     /// </summary>
     private void Update()
     {
+        TickDryPulse();
+
         if (!_locked) return;
 
         PlayerRangedWeapon weapon = Weapon;
