@@ -111,7 +111,7 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 |---|---|
 | 창 틀 `UIWindowFrame` | 창 루트에 붙는다. 머리 띠(`Header`, 높이 64) — 제목(`Title`) + 닫기 X(`ButtonClose` → `Hide`). 바탕·머리 색은 팔레트. 도구 막대(`PanelBuild`)는 X 없음 |
 | 자리 `UIPanelBase._windowSlot` | `Info` = 오른쪽 아래(pivot (1,0), (-40, 36)) — 건물·기체·센터타워 창. `Work` = 가운데 — 제작·조립. **같은 자리에는 하나만** — 열 때 같은 자리의 다른 창을 닫는다(`CloseSameSlot`). `None` = 규칙 없음 |
-| 전체 화면 `UIWindowFrame._fullScreen` | 루트 stretch + 바탕 `UIPaletteSO.screenBackground`(불투명). 행성 지도(고정 내용은 `Body` 1400×860 가운데)·필드 지도·기지 지도 |
+| 전체 화면 `UIWindowFrame._fullScreen` | 루트 stretch + 바탕 `UIPaletteSO.screenBackground`(불투명). 행성 지도(`Content` > `LeftPanel` 420 · `Center`(행성 1:1 맞춤·목적지 줄) · `RightPanel` 460 > `Tabs`·`Pages`·`Footer`)·필드 지도·기지 지도 |
 | 닫기 | X · ESC(`_closesOnCancel`, 틀을 단 창은 전부 켬) · 빈 땅 클릭(건설 컨트롤러가 고르기를 거둔다 → 정보 창이 닫힌다) |
 | 정보 창의 고르기 | 정보 창은 `OnHide`에서 **자기 것이 골라져 있을 때만** 고르기를 거둔다 — 같은 자리의 다른 창이 열려 닫힌 것이면 새 고르기를 건드리지 않는다 |
 | 팔레트 `UIPaletteSO` | `Resources/UI/UIPalette` 하나(없으면 코드 기본값). 글·흐린 글·강조, 상태 넷(좋음·정보·주의·나쁨), 창·머리·줄 바탕, 버튼 3종, 등급색(`ItemGradeType` 순서). 창마다 있던 `_lackColor` 등은 지웠다 |
