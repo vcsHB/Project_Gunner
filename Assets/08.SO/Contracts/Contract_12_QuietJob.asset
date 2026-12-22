@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67eec27e97d50634d85002c4dabad9bf, type: 3}
+  m_Name: Contract_12_QuietJob
+  m_EditorClassIdentifier: Assembly-CSharp::ContractDataSO
+  _id: 12
+  _nameKey: 
+  _displayName: "\uC870\uC6A9\uD55C \uC77C"
+  _description: "\uC9C0\uC5ED \uC9C0\uD615\uC744 \uAE4A\uC774 \uBC1D\uD600\uB77C.
+    \uB204\uAC00 \uB9E1\uACBC\uB294\uC9C0\uB294 \uBB3B\uC9C0 \uB9C8\uB77C."
+  _kind: 2
+  _faction: 2
+  _anonymous: 1
+  _revealOnComplete: 0
+  _requiresId: 0
+  _branchGroup: 0
+  _regionId: 0
+  _objective: 2
+  _amount: 600
+  _points: []
+  _requiresExtraction: 0
+  _rewards:
+  - item: {fileID: 11400000, guid: 11d4c9ac1a49fc24cb86b497c81a63a7, type: 2}
+    count: 4
+  _reputation: 3
+  _rivalPenalty: 0

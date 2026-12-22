@@ -451,6 +451,7 @@ GameObject:
   - component: {fileID: 71793118}
   - component: {fileID: 71793117}
   - component: {fileID: 71793120}
+  - component: {fileID: 71793121}
   m_Layer: 0
   m_Name: FieldMap
   m_TagString: Untagged
@@ -474,6 +475,7 @@ MonoBehaviour:
   _view: {fileID: 71793118}
   _extractionPrefab: {fileID: 3907882557394305575, guid: 5b5aca5a925fbd74e8adc09fd791e469, type: 3}
   _run: {fileID: 253598720}
+  _blockHealth: 150
 --- !u!114 &71793118
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -522,6 +524,23 @@ MonoBehaviour:
   _wakeDistance: 32
   _sleepDistance: 44
   _checkInterval: 0.25
+--- !u!114 &71793121
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 71793116}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: faad25a63a2a2f5489cd316403e4705e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ContractTracker
+  _map: {fileID: 71793117}
+  _spawner: {fileID: 71793120}
+  _uplinkPrefab: {fileID: 6505941855160440207, guid: 2902ce55d9206d445b76bf8695ab1cb9, type: 3}
+  _strongholdRadius: 8
+  _checkInterval: 0.5
 --- !u!1 &80906676
 GameObject:
   m_ObjectHideFlags: 0
@@ -2780,6 +2799,7 @@ MonoBehaviour:
   _nodeCells: 2
   _nodeFill: 0.92
   _persistInBase: 0
+  _mapAmountScale: 0.33333334
 --- !u!4 &2125312849
 Transform:
   m_ObjectHideFlags: 0

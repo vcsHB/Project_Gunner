@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67eec27e97d50634d85002c4dabad9bf, type: 3}
+  m_Name: Contract_08_ScoutReport
+  m_EditorClassIdentifier: Assembly-CSharp::ContractDataSO
+  _id: 8
+  _nameKey: 
+  _displayName: "\uC815\uCC30 \uBCF4\uACE0"
+  _description: "\uC9C0\uC5ED \uC9C0\uD615\uC744 \uB354 \uBC1D\uD600 \uBCF4\uACE0\uD55C\uB2E4."
+  _kind: 2
+  _faction: 1
+  _anonymous: 0
+  _revealOnComplete: 0
+  _requiresId: 0
+  _branchGroup: 0
+  _regionId: 0
+  _objective: 2
+  _amount: 250
+  _points: []
+  _requiresExtraction: 0
+  _rewards:
+  - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+    count: 15
+  _reputation: 3
+  _rivalPenalty: 0

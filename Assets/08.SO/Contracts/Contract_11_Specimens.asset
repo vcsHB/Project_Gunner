@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67eec27e97d50634d85002c4dabad9bf, type: 3}
+  m_Name: Contract_11_Specimens
+  m_EditorClassIdentifier: Assembly-CSharp::ContractDataSO
+  _id: 11
+  _nameKey: 
+  _displayName: "\uAC1C\uCCB4 \uD45C\uBCF8"
+  _description: "\uC9C0\uC5ED\uC758 \uD558\uC774\uBE0C \uAC1C\uCCB4\uB97C \uC808\uBC18
+    \uC774\uC0C1 \uC4F0\uB7EC\uB728\uB9B0\uB2E4."
+  _kind: 2
+  _faction: 2
+  _anonymous: 0
+  _revealOnComplete: 0
+  _requiresId: 0
+  _branchGroup: 0
+  _regionId: 0
+  _objective: 4
+  _amount: 500
+  _points: []
+  _requiresExtraction: 0
+  _rewards:
+  - item: {fileID: 11400000, guid: e33b253691234ca4db3188b78704e6ab, type: 2}
+    count: 15
+  _reputation: 3
+  _rivalPenalty: 0

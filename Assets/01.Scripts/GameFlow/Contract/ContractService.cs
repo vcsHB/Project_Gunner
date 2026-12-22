@@ -128,16 +128,17 @@ public static class ContractService
         string where = region != null ? region.DisplayName : Localization.Get("contract.anywhere", "아무 지역");
         int amount = c.Amount;
         int points = c.Points.Count;
+        int count = amount > 0 ? amount : points; // 거점·통신 지점 목표 수. 0이면 맵 표시 전부(수는 필드에서 안다)
 
         string goal = c.Objective switch
         {
             ContractObjectiveType.Explore => Localization.Format("contract.obj.explore", "{0} 탐사 {1}%", where, amount / 10),
             ContractObjectiveType.KillRatio => Localization.Format("contract.obj.kill", "{0} 적 {1}% 처치", where, amount / 10),
-            ContractObjectiveType.DestroyStrongholds => amount > 0
-                ? Localization.Format("contract.obj.stronghold.n", "{0} 적 거점 {1}곳 파괴", where, amount)
+            ContractObjectiveType.DestroyStrongholds => count > 0
+                ? Localization.Format("contract.obj.stronghold.n", "{0} 적 거점 {1}곳 파괴", where, count)
                 : Localization.Format("contract.obj.stronghold", "{0} 적 거점 전부 파괴", where),
-            ContractObjectiveType.Interact => amount > 0 || points > 0
-                ? Localization.Format("contract.obj.interact.n", "{0} 통신 지점 {1}곳 연결", where, amount > 0 ? amount : points)
+            ContractObjectiveType.Interact => count > 0
+                ? Localization.Format("contract.obj.interact.n", "{0} 통신 지점 {1}곳 연결", where, count)
                 : Localization.Format("contract.obj.interact", "{0} 통신 지점 연결", where),
             _ => where,
         };
@@ -148,7 +149,7 @@ public static class ContractService
         string progress = c.Objective switch
         {
             ContractObjectiveType.Explore or ContractObjectiveType.KillRatio => $"{active.progress / 10}%",
-            _ => active.progress.ToString(),
+            _ => count > 0 ? $"{active.progress}/{count}" : active.progress.ToString(),
         };
         return active.met ? $"{goal} ({Localization.Get("contract.met", "탈출 대기")})" : $"{goal} — {progress}";
     }

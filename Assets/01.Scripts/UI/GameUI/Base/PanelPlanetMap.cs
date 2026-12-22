@@ -373,9 +373,11 @@ public class PanelPlanetMap : UIPanelBase
         if (!anyReward) sb.Append('-');
         sb.Append('\n');
 
-        if (c.Anonymous)
+        // 메인처럼 평판이 움직이지 않는 의뢰는 줄을 뺀다.
+        bool moves = c.Faction != ContractFactionType.None && (c.Reputation != 0 || c.RivalPenalty != 0);
+        if (moves && c.Anonymous)
             sb.Append($"<color=#{dim}>{Localization.Get("ui.contract.repHidden", "평판 — 누구의 의뢰인지 알 수 없습니다")}</color>");
-        else
+        else if (moves)
         {
             sb.Append(Localization.Get("ui.contract.reputation", "평판")).Append("  ")
               .Append($"<color=#{UIPaletteSO.Hex(palette.good)}>{c.Faction.DisplayName()} +{c.Reputation}</color>");
