@@ -143,7 +143,10 @@
 | 센터타워 | `PopupCenterTower`(2026-12-16) | 격납고 목록 → 고른 기체의 출격·탑승·수리 + 센터타워 출고함 받기. [ui](ui.md#커맨더-코어-창--popupcommandercore-2026-12-16) |
 | 세워 둔 기체(반경 `_mechaPickRadius`, 건물보다 먼저) | `PopupMechaInfo`(`Resources/UI/Base`, 처음 고를 때 `GarrisonUILoader`가 만든다) | 본문·버튼은 `MechaDetailView`(센터타워 창과 같은 부품): **출격**(탄 뒤 `SceneFlow.Sortie`, 수리 중이면 막힘) · **탑승**(시험 운전) · **수리**(가장 가까운 빈 `RepairBay.NearestFree`에 건다 — 주인은 누른 사람 `TryStart(…, ownerId)`) |
 
-- **가장자리 스크롤**(2026-12-16) — 기체를 안 탔을 때 커서가 화면 가장자리 `_edgeScrollPixels`(12px) 안이면 그쪽으로(WASD와 같은 속도, 합쳐서 정규화). 창 포커스가 없거나 끌기·영역 헐기 중이거나 커서가 화면 밖이면 끈다
+- **가장자리 스크롤**(2026-12-16) — 기체를 안 탔을 때 커서가 화면 가장자리 `_edgeScrollPixels`(12px) 안이면 그쪽으로(WASD와 같은 속도, 합쳐서 정규화). 창 포커스가 없거나 끌기·영역 헐기 중이거나 커서가 화면 밖이면 끈다. 에디터: `EditorWindow.mouseOverWindow`가 GameView일 때만(다른 창 위에서도 포커스가 남고 커서 자리가 가장자리에 남아 끝없이 흐르던 것 — 다듬기 1)
+- **시점 범위** — `CameraFollowEffector.SetBuildBounds`(격자 + `_panMarginCells` 6칸). `PanBuildView`·`CenterBuildView` 둘 다 자른다. 지휘 시점 켤 때 `BuildPlacementController.SetActive`가 넣는다
+- **센터타워로** — 입력 `CenterView`(Home·Space) → `HandleCenterView`. 탔으면(Space=활공) 무시, TMP 입력 칸 선택 중이면 무시
+- **이름표** — `Building.EnsureLabel`: 크기 2 이상 건물 아래 `Resources/World/BuildingLabel`(TextMeshPro, MonaS10, 8). 광맥 블록과 구분용. 그림은 ART `Building_*` 슬롯
 
 - 탑승하면 지휘 모드가 꺼지고(입력 막기·건설 시점 해제) **B = 내려서 지휘로**(`Toggle`)
 - 아무것도 저절로 타지 않는다 — 귀환 기체·시작 구성·조립기의 새 기체 모두 세우기만(`PlayerPilot.EnterScene`의 주둔지 분기, `GarrisonBootstrap.ApplyMecha`, `AssemblyStation.Execute`)

@@ -199,6 +199,15 @@ public partial class @Controls: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""CenterView"",
+                    ""type"": ""Button"",
+                    ""id"": ""5e2a9c41-8d7b-4f36-a1e0-7c3b9d2f6a18"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
                 }
             ],
             ""bindings"": [
@@ -485,6 +494,28 @@ public partial class @Controls: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""groups"": ""Keyboard&Mouse"",
                     ""action"": ""Build"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""a4c7e1d9-3b62-4f8a-9e05-1d6b8c2f7a34"",
+                    ""path"": ""<Keyboard>/home"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard&Mouse"",
+                    ""action"": ""CenterView"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b8d3f2a6-5c91-4e7b-8a40-2f9c6e1d3b57"",
+                    ""path"": ""<Keyboard>/space"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard&Mouse"",
+                    ""action"": ""CenterView"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -1172,6 +1203,7 @@ public partial class @Controls: IInputActionCollection2, IDisposable
         m_Player_Pause = m_Player.FindAction("Pause", throwIfNotFound: true);
         m_Player_Build = m_Player.FindAction("Build", throwIfNotFound: true);
         m_Player_AutoAim = m_Player.FindAction("AutoAim", throwIfNotFound: true);
+        m_Player_CenterView = m_Player.FindAction("CenterView", throwIfNotFound: true);
         // UI
         m_UI = asset.FindActionMap("UI", throwIfNotFound: true);
         m_UI_Navigate = m_UI.FindAction("Navigate", throwIfNotFound: true);
@@ -1277,6 +1309,7 @@ public partial class @Controls: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_Pause;
     private readonly InputAction m_Player_Build;
     private readonly InputAction m_Player_AutoAim;
+    private readonly InputAction m_Player_CenterView;
     /// <summary>
     /// Provides access to input actions defined in input action map "Player".
     /// </summary>
@@ -1336,6 +1369,10 @@ public partial class @Controls: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Player/AutoAim".
         /// </summary>
         public InputAction @AutoAim => m_Wrapper.m_Player_AutoAim;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/CenterView".
+        /// </summary>
+        public InputAction @CenterView => m_Wrapper.m_Player_CenterView;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -1398,6 +1435,9 @@ public partial class @Controls: IInputActionCollection2, IDisposable
             @AutoAim.started += instance.OnAutoAim;
             @AutoAim.performed += instance.OnAutoAim;
             @AutoAim.canceled += instance.OnAutoAim;
+            @CenterView.started += instance.OnCenterView;
+            @CenterView.performed += instance.OnCenterView;
+            @CenterView.canceled += instance.OnCenterView;
         }
 
         /// <summary>
@@ -1445,6 +1485,9 @@ public partial class @Controls: IInputActionCollection2, IDisposable
             @AutoAim.started -= instance.OnAutoAim;
             @AutoAim.performed -= instance.OnAutoAim;
             @AutoAim.canceled -= instance.OnAutoAim;
+            @CenterView.started -= instance.OnCenterView;
+            @CenterView.performed -= instance.OnCenterView;
+            @CenterView.canceled -= instance.OnCenterView;
         }
 
         /// <summary>
@@ -1829,6 +1872,13 @@ public partial class @Controls: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnAutoAim(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "CenterView" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnCenterView(InputAction.CallbackContext context);
     }
     /// <summary>
     /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "UI" which allows adding and removing callbacks.

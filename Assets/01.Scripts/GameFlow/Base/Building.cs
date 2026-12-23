@@ -45,7 +45,27 @@ public class Building : MonoBehaviour
     {
         Data = data;
         Record = record;
+        EnsureLabel();
         Refresh();
+    }
+
+    // 이름표 — 2×2 이상만(벨트·벽 제외). 자원 블록과 헷갈리지 않게(다듬기 1). 모양은 Resources/World/BuildingLabel.
+    private const string LabelPath = "World/BuildingLabel";
+    private static GameObject s_labelPrefab;
+    private TMPro.TextMeshPro _label;
+
+    private void EnsureLabel()
+    {
+        if (Data == null || Data.Size < 2) return;
+        if (_label == null)
+        {
+            if (s_labelPrefab == null) s_labelPrefab = Resources.Load<GameObject>(LabelPath);
+            if (s_labelPrefab == null) return;
+            _label = Instantiate(s_labelPrefab, transform).GetComponent<TMPro.TextMeshPro>();
+            _label.transform.localPosition = new Vector3(0f, -Data.Size * 0.5f - 0.6f, 0f); // 건물 바로 아래
+            _label.rectTransform.sizeDelta = new Vector2(Data.Size + 2f, 0.7f);
+        }
+        _label.text = Data.DisplayName;
     }
 
     internal void Refresh()

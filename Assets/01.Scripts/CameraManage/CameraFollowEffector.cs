@@ -123,16 +123,33 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
         _blendUntil = Time.unscaledTime + _buildBlendTime;
     }
 
-    /// <summary>건설 시점을 옮긴다(월드 유닛).</summary>
+    /// <summary>건설 시점을 옮긴다(월드 유닛). 범위(<see cref="SetBuildBounds"/>) 안으로 자른다.</summary>
     public void PanBuildView(Vector2 delta)
     {
-        if (_buildView) _buildPosition += (Vector3)delta;
+        if (_buildView) _buildPosition = ClampBuild(_buildPosition + (Vector3)delta);
     }
 
     /// <summary>건설 시점을 그곳으로 미끄러져 옮긴다(센터타워 창에서 기체를 고를 때).</summary>
     public void CenterBuildView(Vector2 at)
     {
-        if (_buildView) _buildPosition = new Vector3(at.x, at.y, _buildPosition.z);
+        if (_buildView) _buildPosition = ClampBuild(new Vector3(at.x, at.y, _buildPosition.z));
+    }
+
+    /// <summary>건설 시점 중심이 머물 수 있는 범위(월드). 기지 격자 + 여유 — 가장자리 스크롤로 끝없이 흘러가지 않게.</summary>
+    public void SetBuildBounds(Rect bounds)
+    {
+        _buildBounds = bounds;
+        _hasBuildBounds = true;
+        _buildPosition = ClampBuild(_buildPosition);
+    }
+
+    private Rect _buildBounds;
+    private bool _hasBuildBounds;
+
+    private Vector3 ClampBuild(Vector3 p)
+    {
+        if (!_hasBuildBounds) return p;
+        return new Vector3(Mathf.Clamp(p.x, _buildBounds.xMin, _buildBounds.xMax), Mathf.Clamp(p.y, _buildBounds.yMin, _buildBounds.yMax), p.z);
     }
 
     /// <summary>건설 시점 줌(휠). 1보다 크면 멀리. 범위는 <see cref="_buildZoomRange"/>.</summary>

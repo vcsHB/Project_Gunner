@@ -541,6 +541,8 @@ MonoBehaviour:
   _cooldownFill: {fileID: 1177008087419780033}
   _durabilityFill: {fileID: 3730643014747113325}
   _concealedMark: {fileID: 0}
+  _lostCover: {fileID: 0}
+  _highlighter: {fileID: 0}
   _slotType: 4
   _displayName: 
   _textSlotName: {fileID: 8633170814872868713}
@@ -762,7 +764,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: New Text
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 99588682f400ffd4db0536d1220af29c, type: 2}
   m_sharedMaterial: {fileID: -2235965939311300084, guid: 99588682f400ffd4db0536d1220af29c, type: 2}

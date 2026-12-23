@@ -38,6 +38,9 @@ public class PlayerInput : ScriptableObject, Controls.IPlayerActions
     /// <summary>휠 클릭. 자동 조준 켜고 끄기(<see cref="PlayerAimController.AutoAim"/>). 누른 순간 한 번.</summary>
     public event Action OnAutoAimToggleEvent;
 
+    /// <summary>Home·Space. 지휘 시점을 센터타워로(<see cref="BuildPlacementController"/>). 탔을 때 Space는 활공이라 듣는 쪽이 거른다.</summary>
+    public event Action OnCenterViewEvent;
+
     /// <summary>
     /// ESC(패드 Start). 일시정지 — 또는 떠 있는 창을 닫는다(<see cref="UIPanelBase.TryCloseTop"/>). 누른 순간 한 번.
     /// 게임플레이 입력이 막혀 있어도 온다 — 막힌 걸 풀어야 하는 키라서.
@@ -170,6 +173,12 @@ public class PlayerInput : ScriptableObject, Controls.IPlayerActions
     {
         if (context.performed)
             OnAutoAimToggleEvent?.Invoke();
+    }
+
+    public void OnCenterView(InputAction.CallbackContext context)
+    {
+        if (context.performed)
+            OnCenterViewEvent?.Invoke();
     }
 
     public void OnPause(InputAction.CallbackContext context)

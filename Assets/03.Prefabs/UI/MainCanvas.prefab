@@ -8517,7 +8517,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Enter text...
+  m_text: "\uC218\uB7C9"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 99588682f400ffd4db0536d1220af29c, type: 2}
   m_sharedMaterial: {fileID: -2235965939311300084, guid: 99588682f400ffd4db0536d1220af29c, type: 2}
@@ -11489,7 +11489,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Ammo Type
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 99588682f400ffd4db0536d1220af29c, type: 2}
   m_sharedMaterial: {fileID: -2235965939311300084, guid: 99588682f400ffd4db0536d1220af29c, type: 2}
@@ -18064,6 +18064,7 @@ MonoBehaviour:
   _lockedText: "\uCC29\uB959"
   _noFuelText: "\uC5F0\uB8CC \uC5C6\uC74C"
   _brokenText: "\uCD94\uC9C4\uCCB4 \uD30C\uC190"
+  _missingText: "\uCD94\uC9C4\uCCB4 \uC5C6\uC74C"
   _noLandingText: "\uCC29\uB959 \uBD88\uAC00 \uC9C0\uC5ED"
   _readyColor: {r: 1, g: 1, b: 1, a: 0.7}
   _glidingColor: {r: 0.45, g: 0.9, b: 1, a: 1}
@@ -26994,7 +26995,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &309309846366079898
 RectTransform:
   m_ObjectHideFlags: 0
@@ -29109,7 +29110,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: ItemName
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 99588682f400ffd4db0536d1220af29c, type: 2}
   m_sharedMaterial: {fileID: -2235965939311300084, guid: 99588682f400ffd4db0536d1220af29c, type: 2}
@@ -30434,7 +30435,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Ammo Type
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 99588682f400ffd4db0536d1220af29c, type: 2}
   m_sharedMaterial: {fileID: -2235965939311300084, guid: 99588682f400ffd4db0536d1220af29c, type: 2}
@@ -31372,7 +31373,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: ItemName
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 99588682f400ffd4db0536d1220af29c, type: 2}
   m_sharedMaterial: {fileID: -2235965939311300084, guid: 99588682f400ffd4db0536d1220af29c, type: 2}
@@ -31754,6 +31755,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 0}
     - target: {fileID: 8633170814872868713, guid: a464d4491a088104e8f7de0a579be5f9, type: 3}
+      propertyPath: m_text
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 8633170814872868713, guid: a464d4491a088104e8f7de0a579be5f9, type: 3}
       propertyPath: m_fontSize
       value: 21.65
       objectReference: {fileID: 0}
@@ -31911,6 +31916,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8133609275985172006, guid: a464d4491a088104e8f7de0a579be5f9, type: 3}
       propertyPath: _displayName
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 8633170814872868713, guid: a464d4491a088104e8f7de0a579be5f9, type: 3}
+      propertyPath: m_text
       value: 
       objectReference: {fileID: 0}
     - target: {fileID: 8633170814872868713, guid: a464d4491a088104e8f7de0a579be5f9, type: 3}
@@ -32967,6 +32976,10 @@ PrefabInstance:
       propertyPath: _slotType
       value: 13
       objectReference: {fileID: 0}
+    - target: {fileID: 8633170814872868713, guid: a464d4491a088104e8f7de0a579be5f9, type: 3}
+      propertyPath: m_text
+      value: 
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -33619,6 +33632,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 0}
     - target: {fileID: 8633170814872868713, guid: a464d4491a088104e8f7de0a579be5f9, type: 3}
+      propertyPath: m_text
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 8633170814872868713, guid: a464d4491a088104e8f7de0a579be5f9, type: 3}
       propertyPath: m_fontSize
       value: 21.65
       objectReference: {fileID: 0}
@@ -33776,6 +33793,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8133609275985172006, guid: a464d4491a088104e8f7de0a579be5f9, type: 3}
       propertyPath: _displayName
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 8633170814872868713, guid: a464d4491a088104e8f7de0a579be5f9, type: 3}
+      propertyPath: m_text
       value: 
       objectReference: {fileID: 0}
     - target: {fileID: 8633170814872868713, guid: a464d4491a088104e8f7de0a579be5f9, type: 3}

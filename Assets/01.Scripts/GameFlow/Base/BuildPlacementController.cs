@@ -67,6 +67,9 @@ public class BuildPlacementController : MonoBehaviour
     [Tooltip("지휘 시점에서 커서가 화면 가장자리 몇 픽셀 안이면 그쪽으로 옮긴다(WASD와 같은 속도). 0이면 끈다(2026-12-16).")]
     [SerializeField, Min(0f)] private float _edgeScrollPixels = 12f;
 
+    [Tooltip("지휘 시점 중심이 기지 격자 밖으로 나갈 수 있는 여유(칸).")]
+    [SerializeField, Min(0f)] private float _panMarginCells = 6f;
+
     private CameraFollowEffector _cameraFollow;
 
     private SpriteRenderer _ghost;
@@ -157,6 +160,7 @@ public class BuildPlacementController : MonoBehaviour
             _input.OnSecondaryEvent -= HandleSecondary;
             _input.OnRepairEvent -= HandleRotate;
             _input.OnSlotCycleEvent -= HandleScroll;
+            _input.OnCenterViewEvent -= HandleCenterView;
         }
 
         _input = input;
@@ -168,7 +172,31 @@ public class BuildPlacementController : MonoBehaviour
             _input.OnSecondaryEvent += HandleSecondary;
             _input.OnRepairEvent += HandleRotate;
             _input.OnSlotCycleEvent += HandleScroll;
+            _input.OnCenterViewEvent += HandleCenterView;
         }
+    }
+
+    /// <summary>Home·Space — 지휘 시점을 센터타워로. 기체에 타 있으면(Space = 활공) 무시.</summary>
+    private void HandleCenterView()
+    {
+        if (!IsActive || PlayerPilot.LocalMecha != null || _cameraFollow == null || IsTyping()) return;
+
+        BuildingRecord tower = BaseState.Current != null ? BaseState.Current.FindTower() : null;
+        BaseBuilder builder = BaseBuilder.Current;
+        if (tower == null || builder == null) return;
+
+        Vector2 at = builder.FindSpawned(tower.id) is Building b && b != null
+            ? (Vector2)b.transform.position
+            : (Vector2)builder.HalfCellToWorld(tower.CenterHalf.x, tower.CenterHalf.y);
+        _cameraFollow.CenterBuildView(at);
+    }
+
+    // 입력 칸에 쓰는 중이면 Space를 카메라가 가로채지 않는다.
+    private static bool IsTyping()
+    {
+        UnityEngine.EventSystems.EventSystem es = UnityEngine.EventSystems.EventSystem.current;
+        GameObject selected = es != null ? es.currentSelectedGameObject : null;
+        return selected != null && selected.GetComponent<TMPro.TMP_InputField>() != null;
     }
 
     /// <summary>B — 지휘 모드에서는 할 일이 없다(늘 켜져 있다). 기체에 타 있으면(시험 운전) 내려서 지휘로 돌아간다.</summary>
@@ -191,7 +219,17 @@ public class BuildPlacementController : MonoBehaviour
         {
             UIInputBlocker.Push();
             UIInputBlocker.PushMove();
-            if (_cameraFollow != null) _cameraFollow.EnterBuildView();
+            if (_cameraFollow != null)
+            {
+                _cameraFollow.EnterBuildView();
+                BuildGrid grid = _builder.Grid;
+                if (grid != null)
+                {
+                    float margin = _panMarginCells * grid.CellSize;
+                    _cameraFollow.SetBuildBounds(new Rect(grid.Origin.x - margin, grid.Origin.y - margin,
+                        grid.Width * grid.CellSize + margin * 2f, grid.Height * grid.CellSize + margin * 2f));
+                }
+            }
         }
         else
         {
@@ -581,6 +619,11 @@ public class BuildPlacementController : MonoBehaviour
 
         Vector2 p = _input.PointerPosition;
         if (p.x < 0f || p.y < 0f || p.x > Screen.width || p.y > Screen.height) return Vector2.zero;
+#if UNITY_EDITOR
+        // 에디터는 다른 창(인스펙터·콘솔) 위에서도 포커스가 남고, 커서가 게임 뷰를 나가면 마지막 자리(가장자리)가 남는다 → 끝없이 흐른다.
+        UnityEditor.EditorWindow over = UnityEditor.EditorWindow.mouseOverWindow;
+        if (over == null || over.GetType().Name != "GameView") return Vector2.zero;
+#endif
 
         Vector2 dir = Vector2.zero;
         if (p.x <= _edgeScrollPixels) dir.x = -1f;

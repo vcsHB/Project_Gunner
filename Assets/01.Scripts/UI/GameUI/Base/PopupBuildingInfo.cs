@@ -139,7 +139,7 @@ public class PopupBuildingInfo : UIPanelBase
 
         if (_buttonUpgrade != null) _buttonUpgrade.interactable = free && _record.IsOperational && next != null && !TechEffects.IsLocked(data, _record.level + 1, out _);
         if (_buttonDemolish != null) _buttonDemolish.interactable = free && data.Removable && repair == null;
-        if (_buttonCancel != null) _buttonCancel.interactable = !free;
+        if (_buttonCancel != null) _buttonCancel.gameObject.SetActive(!free); // 계획이 없으면 숨김(다듬기 1)
         if (_buttonStopRepair != null)
         {
             _buttonStopRepair.gameObject.SetActive(repair != null);
