@@ -51,8 +51,12 @@ public class GarrisonLoadoutSO : ScriptableObject
 
     [SerializeField, Min(0)] private int _droneCount;
 
+    [Tooltip("이 구성으로 시작하면 안내(TutorialDirector)를 처음부터 켠다. 새 게임 구성만 — 개발 구성은 끔.")]
+    [SerializeField] private bool _startsTutorial;
+
     public IReadOnlyList<ItemEntry> Storage => _storage;
     public MechaLoadoutSO Mecha => _mecha;
     public IReadOnlyList<BuildingEntry> Buildings => _buildings;
     public int DroneCount => _droneCount;
+    public bool StartsTutorial => _startsTutorial;
 }

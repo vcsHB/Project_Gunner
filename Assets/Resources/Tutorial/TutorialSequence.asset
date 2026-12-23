@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc1bb933db27d7648baf895c450dc6eb, type: 3}
+  m_Name: TutorialSequence
+  m_EditorClassIdentifier: Assembly-CSharp::TutorialSequenceSO
+  _steps:
+  - {fileID: 11400000, guid: 726ef543950dc08469da2fa8c4d7f224, type: 2}
+  - {fileID: 11400000, guid: ca3a1b18752e04841abdf802ad2373f8, type: 2}
+  - {fileID: 11400000, guid: 57d6eccfb1445ed4b909bd5beacc89c8, type: 2}

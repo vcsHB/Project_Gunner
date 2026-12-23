@@ -1,0 +1,14 @@
+/// <summary>
+/// 안내가 강조하는 자리 — 단계 에셋이 이 값으로 가리키고, 그 자리의 <see cref="TutorialMarker"/>가 같은 값을 든다.
+/// 에셋에 저장되는 값이다 — <b>재사용 금지, 뒤에만 추가</b>(RULES 식별자).
+/// </summary>
+public enum TutorialTargetType
+{
+    None = 0,
+
+    /// <summary>주둔지 조립기(<c>Building_Assembler</c>).</summary>
+    Assembler = 1,
+
+    /// <summary>센터타워(<c>Building_CenterTower</c>) — 출격.</summary>
+    CenterTower = 2,
+}

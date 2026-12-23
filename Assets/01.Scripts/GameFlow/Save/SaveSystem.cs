@@ -366,6 +366,7 @@ public static class SaveSystem
                 profile.Sortie = null;
                 profile.LastResult = null;
                 profile.DepartureCargo.Clear();
+                profile.Tutorial.Reset(); // 새 게임 구성이 다시 켠다(GarrisonBootstrap)
             }
 
             ItemInstanceRegistry.Clear();

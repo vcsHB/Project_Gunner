@@ -6,8 +6,8 @@
 
 | 조각 | 하는 일 |
 |---|---|
-| `HighlightType` | 종류. **비트 플래그**(None=0, Quest=1, NewItem=2). 값 재사용 금지, 뒤에만 추가 |
-| `HighlightKey` | 대상. `None`(늘 0) · `Any`(종류 전체 합계) · `ForItem(stack)`(개체면 그 개체, 겹치는 것이면 그 Id 전부) · `Of(band, id)`(그 밖 — 대역은 2부터 종류마다 하나) |
+| `HighlightType` | 종류. **비트 플래그**(None=0, Quest=1, NewItem=2, Tutorial=4). 값 재사용 금지, 뒤에만 추가 |
+| `HighlightKey` | 대상. `None`(늘 0) · `Any`(종류 전체 합계) · `ForItem(stack)`(개체면 그 개체, 겹치는 것이면 그 Id 전부) · `Of(band, id)`(그 밖 — 대역은 2부터 종류마다 하나. 2 = 안내 대상 `TutorialMarker.HighlightBand`) |
 | `Highlight` (정적) | 상태. 값 = **찍은 수** + **관측 소스가 답한 수** |
 | `IHighlightSource` | 관측되는 데이터 모델. 값을 물어보면 답하고, 바뀌면 알린다 |
 | `HighlighterBase` | 표시의 바탕. 볼 종류(`_highlightType`) − 뺄 종류(`_ignoreHighlightType`). `_aggregate`면 전체 합계(탭 배지), 아니면 주인이 `SetKey`. `Acknowledge()`로 지운다(`_clearOnAcknowledge`) |

@@ -88,3 +88,7 @@ MonoBehaviour:
       \uAC15\uD558\uC120 \u2014 PanelPrologue(\uC9C0\uAE08 \uC5B4\uB450\uC6B4 \uD310)"
     placeholder: {fileID: 0}
     art: {fileID: 0}
+  - slot: Portrait_Broker
+    usedBy: "HudTutorialComms \uCD08\uC0C1"
+    placeholder: {fileID: 0}
+    art: {fileID: 0}

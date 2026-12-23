@@ -51,6 +51,9 @@ public sealed class BaseSnapshot
 
     /// <summary>한 번 이상 잡은 보스 유닛 Id(<see cref="BaseState.BossKills"/>). 없던 저장 = 빈 목록(덧붙인 필드, Version 유지).</summary>
     public List<uint> bossKills = new();
+
+    /// <summary>로컬 플레이어의 안내 진행. 없던 저장 = 끝남(<see cref="TutorialSnapshot.finished"/> 기본 true, 덧붙인 필드 — Version 유지).</summary>
+    public TutorialSnapshot tutorial = new();
     public List<InstanceSnapshot> instances = new();
 
     public static string PathOf(int slot) => Path.Combine(Application.persistentDataPath, "DevSaves", $"slot{slot}.json");

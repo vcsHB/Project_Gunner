@@ -58,6 +58,8 @@ public class GarrisonBootstrap : MonoBehaviour
         ApplyBuildings();
         if (_loadout.DroneCount > 0) BaseState.Current.SetDroneCount(_loadout.DroneCount);
         ApplyMecha(pilot);
+        if (_loadout.StartsTutorial) pilot.Profile.Tutorial.Begin();
+        else pilot.Profile.Tutorial.Reset();
 
         Debug.Log($"[GarrisonBootstrap] 시작 구성 '{_loadout.name}'을 입혔다.", _loadout);
     }

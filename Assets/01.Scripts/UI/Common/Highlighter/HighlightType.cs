@@ -15,4 +15,7 @@ public enum HighlightType
 
     /// <summary>새로 얻은 아이템. 탈출하고 들고 나온 것. 커서를 올리면 사라진다.</summary>
     NewItem = 1 << 1,
+
+    /// <summary>안내가 가리키는 곳(<see cref="TutorialMarker"/>). 키 = <see cref="HighlightKey.Of"/>(<see cref="TutorialMarker.HighlightBand"/>, 대상).</summary>
+    Tutorial = 1 << 2,
 }

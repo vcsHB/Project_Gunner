@@ -52,6 +52,8 @@ public class PanelGamePause : UIPanelBase
         GameTime.RequestPause(this);
         // 습격 중엔 저장하지 않는다(SaveGarrison) — 나가면 진행을 잃으니 버튼을 감춘다
         if (_buttonTitle != null) _buttonTitle.gameObject.SetActive(CanGoToTitle);
+        if (_buttonTutorial != null) _buttonTutorial.gameObject.SetActive(TutorialDirector.HasUnfinished);
+        RenderTutorial();
     }
 
     protected override void OnHide()
@@ -79,6 +81,7 @@ public class PanelGamePause : UIPanelBase
         base.Awake();
         EnsureNewGameButton();
         EnsureTitleButton();
+        EnsureTutorialButton();
         Localization.OnChangedEvent += RefreshLabels; // 복제한 버튼은 LocalizedText를 뗐다 — 글은 여기서
     }
 
@@ -86,6 +89,7 @@ public class PanelGamePause : UIPanelBase
     {
         RenderNewGame(_newGameArmedUntil > 0f);
         RenderTitle();
+        RenderTutorial();
     }
 
     private void EnsureNewGameButton()
@@ -218,4 +222,37 @@ public class PanelGamePause : UIPanelBase
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetOnPlay() => IsOpen = false;
+
+    #region 안내 끄기
+
+    private UnityEngine.UI.Button _buttonTutorial;
+    private TMPro.TextMeshProUGUI _tutorialLabel;
+
+    // 안내가 끝나지 않았을 때만 보인다. 끄면 그 단계에서 멈추고, 다시 켜면 거기서부터(TutorialProgress.Disabled — 저장됨).
+    private void EnsureTutorialButton()
+    {
+        _buttonTutorial = CloneQuitButton("ButtonTutorial");
+        if (_buttonTutorial == null) return;
+
+        _buttonTutorial.onClick.AddListener(OnClickTutorial);
+        _tutorialLabel = _buttonTutorial.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
+        _buttonTutorial.gameObject.SetActive(false);
+    }
+
+    private void RenderTutorial()
+    {
+        if (_tutorialLabel == null) return;
+        _tutorialLabel.text = TutorialDirector.IsDisabled
+            ? Localization.Get("tut.on", "안내 켜기")
+            : Localization.Get("tut.off", "안내 끄기");
+    }
+
+    /// <summary>버튼: 안내 끄기/켜기(<see cref="TutorialDirector.SetDisabled"/>).</summary>
+    public void OnClickTutorial()
+    {
+        TutorialDirector.SetDisabled(!TutorialDirector.IsDisabled);
+        RenderTutorial();
+    }
+
+    #endregion
 }

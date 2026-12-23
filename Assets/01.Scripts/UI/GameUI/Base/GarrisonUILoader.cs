@@ -82,6 +82,7 @@ public class GarrisonUILoader : MonoBehaviour
             SpawnHud("HudComms");
             SpawnHud("HudBoss");
         }
+        SpawnHud("HudTutorialComms"); // 두 씬 다 — 안 돌면 스스로 숨는다
 
         if (SceneFlow.IsInGarrison && PanelRunResult.HasPending)
         {

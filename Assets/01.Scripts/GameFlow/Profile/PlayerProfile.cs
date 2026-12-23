@@ -47,6 +47,9 @@ public class PlayerProfile
     /// <summary>이번 출격에 실은 지원(값을 낸 것). 돌아오면 안 쓴 것을 환불하고 비운다. 저장하지 않는다.</summary>
     public List<SupportCharge> SupportLoaded { get; } = new();
 
+    /// <summary>안내 진행(단계·끝남·꺼짐). 저장된다. 기본 = 끝남 — 새 게임 구성이 켠다(<see cref="TutorialDirector"/>).</summary>
+    public TutorialProgress Tutorial { get; } = new();
+
     /// <summary>이 프로필이 붙잡고 있는 아이템 인스턴스. 새 판에 레지스트리를 비울 때 남긴다.</summary>
     public void CollectInstanceIds(ICollection<uint> into)
     {

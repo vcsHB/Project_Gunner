@@ -70,6 +70,7 @@ public sealed partial class BaseState
             AddSlots(profile.Storage, s.personal);
             for (int i = 0; i < profile.Hangar.Count; i++) s.hangar.Add(profile.Hangar[i].ToSnapshot());
             s.supportPicks.AddRange(profile.SupportPicks);
+            s.tutorial = profile.Tutorial.ToSnapshot();
         }
 
         if (parked != null)
@@ -278,6 +279,7 @@ public sealed partial class BaseState
                 for (int i = 0; i < s.supportPicks.Count && p.SupportPicks.Count < SupportService.Slots; i++)
                     if (s.supportPicks[i] != (int)SupportType.None) p.SupportPicks.Add(s.supportPicks[i]);
             p.SupportLoaded.Clear();
+            p.Tutorial.Restore(s.tutorial);
         }
 
         if (profile != null) Personal(profile);

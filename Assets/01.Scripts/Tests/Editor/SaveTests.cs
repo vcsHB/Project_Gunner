@@ -40,6 +40,31 @@ public class SaveTests
     }
 
     [Test]
+    public void OldSaveWithoutTutorial_ReadsFinished()
+    {
+        // 안내(9-3) 전 저장 — 이어 하던 사람은 안내를 다시 보지 않는다.
+        var file = JsonUtility.FromJson<SaveFile>("{\"version\":1,\"data\":{\"day\":3}}");
+        Assert.IsNotNull(file.data.tutorial);
+        Assert.IsTrue(file.data.tutorial.finished);
+
+        var progress = new TutorialProgress();
+        progress.Begin();
+        progress.Restore(file.data.tutorial);
+        Assert.IsFalse(progress.IsActive);
+
+        // 진행 중 저장 → 왕복 → 같은 단계
+        progress.Begin();
+        progress.SetStep(2);
+        progress.SetDisabled(true);
+        var back = JsonUtility.FromJson<TutorialSnapshot>(JsonUtility.ToJson(progress.ToSnapshot()));
+        var again = new TutorialProgress();
+        again.Restore(back);
+        Assert.AreEqual(2, again.StepId);
+        Assert.IsFalse(again.Finished);
+        Assert.IsTrue(again.Disabled);
+    }
+
+    [Test]
     public void VersionIsStable()
     {
         // 올리면 지금 저장이 전부 새 게임으로 밀린다(save.md). 단계 6은 "없으면 0"으로 버전 유지가 추천안.
