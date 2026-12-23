@@ -34,6 +34,15 @@
 - Y 정렬(아래 물체가 앞) — 옆면이 아래 물체와 겹칠 때 필요. 정렬 레이어 구성 전체에 걸리는 일이라 따로
 - 격자 블록(M6)은 구역별 메시(윗면+앞면)가 더 싸다 — 그때 다시
 
+## 아트 슬롯 — `ArtSlotTableSO` (결정 I)
+
+- 폴더 `Assets/02.Sprites/Art/` — 파일 이름(확장자 뺀) = 슬롯 이름. 목록·상태 = docs/ART.md 슬롯 표
+- `ArtSlotImporter`(AssetPostprocessor, `Effect/Art/Editor/`): 그 폴더 텍스처 = Sprite Single · Point · Uncompressed · mip 끔 · **Full Rect**(두께 셰이더·Sliced 늘이기 조건) · PPU `ArtSlotTableSO.PixelsPerUnit`(16). 들여올 때마다 덮어씀. 넣기·지우기·옮기기 → `delayCall` `Sync`(메뉴 `Tools/Art Slots/Sync Table`도) — 표 `art` 채우기/비우기, 표에 없는 이름 경고
+- `ArtSlotTableSO`(`Resources/ArtSlotTable`): `Entry{slot, usedBy, placeholder(메모), art}`. `GetArt(slot)` → 없으면 null
+- `ArtSlotSprite`(SpriteRenderer 옆): `Awake`에서 `GetArt` 있으면 교체, 없으면 그대로. `_fitPlaceholderBox`(기본 켬) = drawMode Sliced + size = 임시 그림 크기 → Transform·콜라이더 그대로. 꺼진 오브젝트(약점)는 처음 켜질 때 바뀜
+- 연결됨: `Enemy_Boss_Spider` Head/Visual = `Boss_Spider_Body`, Leg_0~5 = `Boss_Spider_Leg`, WeakPoint = `Boss_Spider_WeakPoint`. 공용 프리팹(Enemy_Test·드론)은 안 붙임 — 붙이면 같은 프리팹 쓰는 적 전부 바뀜
+- 확인(2026-12-23): Circle_128 복사 → PPU 16·Point·FullRect, 표 채움, 약점 Sliced size 4(임시와 같음), 엉뚱한 이름 경고, 지우면 표 비움
+
 ## 바닥 격자 — `Gunner/GridBackground` (2026-12-08)
 
 주둔지 바닥(`Environment/Background`, `Garrison_Grid.mat`). 2D Lit, 월드 좌표로 선을 긋는다.
