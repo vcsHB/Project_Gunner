@@ -48,6 +48,13 @@ public class MapDataSO : ScriptableObject
     [SerializeField] private List<Vector2Int> _strongholds = new();
     [SerializeField] private List<Vector2Int> _interacts = new();
 
+    [Header("소대 순찰")]
+    [Tooltip("소대 자리 둘레에 자동으로 만드는 순찰 고리 모양. 굽기가 덮어쓰지 않는다.")]
+    [SerializeField] private PatrolShapeType _squadPatrolShape = PatrolShapeType.Ring;
+
+    [Tooltip("순찰 고리 반경(칸). 0이면 고리 없이 편성의 순찰 반경 안을 아무 데나.")]
+    [SerializeField, Min(0)] private int _squadPatrolRadius = 12;
+
     public string DisplayName => _displayName;
     public int Width => _width;
     public int Height => _height;
@@ -59,6 +66,8 @@ public class MapDataSO : ScriptableObject
     public IReadOnlyList<OreSpot> Ores => _ores;
     public IReadOnlyList<Vector2Int> Strongholds => _strongholds;
     public IReadOnlyList<Vector2Int> Interacts => _interacts;
+    public PatrolShapeType SquadPatrolShape => _squadPatrolShape;
+    public int SquadPatrolRadius => _squadPatrolRadius;
 
     public bool IsValid => _width > 0 && _height > 0 && _terrain != null && _terrain.Length == _width * _height;
 

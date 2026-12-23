@@ -130,7 +130,9 @@ public class EnemyManager : MonoBehaviour
     /// 소대 하나(위협 5면 둘)를 이 자리에. 대장(엘리트) + 호위로 <see cref="EnemySquad"/>를 묶고, 위협 2부터 드론 편대가 따로 붙는다.
     /// 규모는 편성 표(<see cref="SquadDataSO"/>) — 위협 배율로 늘리지 않는다. 찍은 적을 <paramref name="into"/>에 담는다.
     /// </summary>
-    public void SpawnSquad(SquadDataSO squad, Vector2 center, List<Enemy> into, int threat)
+    /// <param name="map">순찰 고리 모양·반경을 읽는 맵. null이면 고리 없음(집 반경 안 아무 데나).</param>
+    /// <param name="seedCell">고리 회전을 정하는 칸 — 맵의 소대 자리.</param>
+    public void SpawnSquad(SquadDataSO squad, Vector2 center, List<Enemy> into, int threat, MapDataSO map = null, Vector2Int seedCell = default)
     {
         if (squad == null || squad.Leader == null) return;
 
@@ -157,7 +159,15 @@ public class EnemyManager : MonoBehaviour
                 if (ai != null) _squadBuffer.Add(ai);
             }
 
-            if (leaderAi != null) new EnemySquad(_squadBuffer, home, squad);
+            if (leaderAi != null)
+            {
+                var unit = new EnemySquad(_squadBuffer, home, squad);
+                if (map != null && map.SquadPatrolRadius > 0)
+                {
+                    bool flying = leaderAi.Move.Locomotion != EnemyLocomotion.Walk;
+                    unit.SetRoute(SquadPatrolRoute.Build(home, seedCell, map.SquadPatrolShape, map.SquadPatrolRadius, leaderAi.Move.WallRadius, flying));
+                }
+            }
             _squadBuffer.Clear();
 
             int drones = squad.DronesAt(threat);

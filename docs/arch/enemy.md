@@ -165,7 +165,12 @@ MechaPartController.ApplyEntries
 
 `EnemySquad(members, home, data)` — data 있으면 소대:
 - 대장 고정 = 첫 멤버. `Leader`는 대장 죽으면 null(편대처럼 승계 안 함)
-- 대열 간격·순찰 반경 = 편성 값(`SpacingFor`·`PatrolRadiusFor`). 순찰은 아직 집 반경 원(경로는 질문 A)
+- 대열 간격 = 편성 값(`SpacingFor`). 순찰 = **자동 고리** `SquadPatrolRoute`(답 A, 경로 타일 없음):
+  - 맵 `MapDataSO._squadPatrolShape`(`PatrolShapeType` Ring 0 8점 / Square 1 모서리+변 가운데 8점 / FigureEight 2 렘니스케이트 10점) · `_squadPatrolRadius`(칸, 기본 12, 0 = 고리 없음 → 옛 방식 `PatrolRadiusFor` 안 아무 데나). 굽기(`Write`)가 안 덮음
+  - `EnemyManager.SpawnSquad(…, map, seedCell)` → `EnemySquad.SetRoute`. 회전·방향 = 소대 자리 칸 정수 해시(난수 X). 위협 5 둘째 소대 = 같은 seedCell, 옆 집 → 나란한 고리
+  - 지점 스냅: 벽(`OverlapsWall` 몸 반경)·구렁(걷기) → 집 쪽으로 최대 반까지 당김 → 둘레 3칸 빈 칸. 집에서 `FieldPathMap` 거리 없음(45칸 상한) = 뺌. 2점 미만 = 고리 없음
+  - 대장 Idle `TickRoute`: `RouteIndex`(소대에 남음) 차례로, 닿거나 8초 → 다음. `PauseEvery`(4, 8자 5)마다 `RollPatrolPause`. 곧장 막히면 고리 전용 `FieldPathMap`. Idle `Enter` = `NearestIndex`(곧장 갈 수 있는 것 먼저) → 놓친 뒤 가까운 지점 복귀. 호위 대열·교전은 그대로
+  - 확인(플레이): 외곽 폐허 소대 8점 모두 살아남음(일부 안쪽으로 당김), 지점 차례로 진행, 다른 자리로 옮기고 Idle 재진입 → 가장 가까운 지점
 - 싸울 때 호위 `Screens` → `ScreenSpot` = 대장 + (대상 방향 × min(`_screenDistance`, 거리/2)) + 옆 × 슬롯 × `_screenSpread`. Attack `ScreenTick`(대장→자리 `ClipLine`, 자리 닿으면 `StandAndFace`), Chase는 곧장 갈 수 있으면 자리로, 막히면 길 지도
 - 대장 `AgentHealth.OnDeadEvent` → `Disband`: 호위 `LeaveSquad`(혼자 싸움). `SquadLeaderLostType` Scatter/Berserk/Mixed(홀수 번째만) — 광폭 = `UnitWeapon.RestScale` = `_berserkRestScale`(0.5). 버스트 `BeginRest`·정밀 `Rest`가 곱함
 

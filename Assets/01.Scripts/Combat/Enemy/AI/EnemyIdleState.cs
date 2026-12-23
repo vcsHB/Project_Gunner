@@ -7,6 +7,7 @@ using UnityEngine;
 /// |---|---|
 /// | 혼자 | 서 있는다 |
 /// | 편대 대장 | 집(스폰 자리) 근처의 지점을 골라 느리게 순찰하고, 닿으면 잠깐 쉰다 |
+/// | 소대 대장(고리 있음) | 순찰 고리(<see cref="SquadPatrolRoute"/>)를 차례로 돈다. 놓친 뒤엔 가장 가까운 지점부터 |
 /// | 편대 나머지 | 대장 뒤 대열 자리를 따라간다. 자리에 있으면 대장이 보는 쪽을 본다 |
 ///
 /// 대상을 보면(벽에 안 가리고 탐지 거리 안) 쫓는다. 편대면 <b>동료가 본 것도 본 것</b>이다 — 경보(<see cref="EnemySquad.IsAlerted"/>) 중이고
@@ -38,6 +39,44 @@ public class EnemyIdleState : EnemyState
 
         _hasWaypoint = false;
         _pauseLeft = 0f;
+        _routeLeft = WaypointTimeout;
+
+        // 쫓다 놓쳤으면 고리의 가장 가까운 지점부터 다시 돈다.
+        EnemySquad squad = Ai.Squad;
+        if (squad != null && squad.Route != null && squad.IsLeader(Ai)) squad.RouteIndex = squad.Route.NearestIndex(Ai.transform.position);
+    }
+
+    private float _routeLeft;
+
+    // 고리 — 지점을 차례로 돈다. 몇 지점마다 잠깐 선다. 막혀 못 닿으면 다음 지점.
+    private void TickRoute(EnemySquad squad, SquadPatrolRoute route, float deltaTime)
+    {
+        if (_pauseLeft > 0f)
+        {
+            _pauseLeft -= deltaTime;
+            Ai.Move.Stop();
+            return;
+        }
+
+        int index = squad.RouteIndex % route.Points.Count;
+        Vector2 me = Ai.transform.position;
+        Vector2 to = route.Points[index] - me;
+
+        _routeLeft -= deltaTime;
+        if (to.magnitude <= WaypointTolerance || _routeLeft <= 0f)
+        {
+            squad.RouteIndex = (index + 1) % route.Points.Count;
+            _routeLeft = WaypointTimeout;
+
+            if (squad.RouteIndex % route.PauseEvery == 0)
+            {
+                _pauseLeft = Ai.RollPatrolPause();
+                Ai.Move.Stop();
+            }
+            return;
+        }
+
+        Ai.Move.Move(route.DirectionTo(index, me), Ai.PatrolSpeed);
     }
 
     public override void Tick(float deltaTime)
@@ -75,6 +114,12 @@ public class EnemyIdleState : EnemyState
 
     private void TickPatrol(EnemySquad squad, float deltaTime)
     {
+        if (squad.Route != null)
+        {
+            TickRoute(squad, squad.Route, deltaTime);
+            return;
+        }
+
         float patrolRadius = squad.PatrolRadiusFor(Ai);
         if (patrolRadius <= 0f)
         {

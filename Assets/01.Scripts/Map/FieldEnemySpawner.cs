@@ -148,7 +148,7 @@ public class FieldEnemySpawner : MonoBehaviour
         Vector2 at = _map.Grid.CellCenter(site.spot.cell);
         if (site.spot.squad != null)
         {
-            _enemies.SpawnSquad(site.spot.squad, at, site.members, threat);
+            _enemies.SpawnSquad(site.spot.squad, at, site.members, threat, _map.Data, site.spot.cell);
             return;
         }
 

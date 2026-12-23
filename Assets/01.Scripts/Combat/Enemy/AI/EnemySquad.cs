@@ -66,6 +66,21 @@ public class EnemySquad
         if (health != null) health.OnDeadEvent += Disband;
     }
 
+    /// <summary>순찰 고리(소대, 맵 모양). 없거나 지점 2개 미만이면 대장은 집 반경 안을 아무 데나 돈다.</summary>
+    public SquadPatrolRoute Route { get; private set; }
+
+    /// <summary>대장이 향하는 고리 지점. 상태가 바뀌어도 남는다 — 놓친 뒤엔 가장 가까운 지점부터(<see cref="SquadPatrolRoute.NearestIndex"/>).</summary>
+    public int RouteIndex { get; set; }
+
+    /// <summary>스폰 직후 한 번. 대장 자리에서 가장 가까운 지점부터 돈다.</summary>
+    public void SetRoute(SquadPatrolRoute route)
+    {
+        Route = route != null && route.IsValid ? route : null;
+
+        EnemyAIController leader = Leader;
+        RouteIndex = Route != null && leader != null ? Route.NearestIndex(leader.transform.position) : 0;
+    }
+
     /// <summary>대열 간격. 소대는 편성 값, 편대는 멤버 프리팹 값.</summary>
     public float SpacingFor(EnemyAIController member) => _data != null ? _data.FormationSpacing : member.FormationSpacing;
 
