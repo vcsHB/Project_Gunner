@@ -48,6 +48,21 @@ public class RaidTableSO : ScriptableObject
     [Tooltip("기지 창고 칸마다 잃는 비율(‰).")]
     [SerializeField, Range(0, 1000)] private int _lossPermille = 200;
 
+    [Header("정해진 첫 습격 (새 게임 안내)")]
+    [Tooltip("파도마다 적 수. 길이 = 파도 수. 적은 위 표에서 최소 점수 0인 것만.")]
+    [SerializeField] private int[] _firstRaidCounts = { 2, 3 };
+
+    [Tooltip("첫 습격 적의 피해 보정(-0.5 = 절반).")]
+    [SerializeField, Range(-0.9f, 0f)] private float _firstRaidDamageBonus = -0.5f;
+
+    [Tooltip("첫 습격 적의 체력 보정.")]
+    [SerializeField, Range(-0.9f, 0f)] private float _firstRaidHealthBonus = -0.3f;
+
+    public int FirstRaidWaves => Mathf.Max(1, _firstRaidCounts != null ? _firstRaidCounts.Length : 0);
+    public int FirstRaidCount(int wave) => _firstRaidCounts != null && _firstRaidCounts.Length > 0 ? Mathf.Max(1, _firstRaidCounts[Mathf.Clamp(wave - 1, 0, _firstRaidCounts.Length - 1)]) : 2;
+    public float FirstRaidDamageBonus => _firstRaidDamageBonus;
+    public float FirstRaidHealthBonus => _firstRaidHealthBonus;
+
     public long IntervalMs => WorldClock.SecondsToMs(_intervalMinutes * 60.0);
     public long WarningMs => WorldClock.SecondsToMs(_warningSeconds);
     public int MinScore => _minScore;

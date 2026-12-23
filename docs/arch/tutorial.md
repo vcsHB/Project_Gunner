@@ -1,4 +1,4 @@
-# 안내(튜토리얼) — 틀 9-3 · 주둔지 첫 안내 9-4 · 첫 출격 9-5 (2026-12-24)
+# 안내(튜토리얼) — 틀 9-3 · 주둔지 첫 안내 9-4 · 첫 출격 9-5 · 세 고리·첫 습격 9-6 (2026-12-24)
 
 코드: `GameFlow/Tutorial/`, 화면 `UI/GameUI/Hud/HudTutorialComms.cs`. 데이터: `Resources/Tutorial/`.
 
@@ -6,15 +6,15 @@
 
 | 것 | 메모 |
 |---|---|
-| `TutorialStepSO` | 단계 에셋. `_id`(저장됨, 1부터, **재사용 금지** — 순서 바꿔도 그대로) · `_lineKeys`(통신 글, 차례로) · `_objectiveKey` · `_highlight`(`TutorialTargetType`) · `_condition`(`[SerializeReference]`) |
+| `TutorialStepSO` | 단계 에셋. `_id`(저장됨, 1부터, **재사용 금지** — 순서 바꿔도 그대로) · `_lineKeys`(통신 글, 차례로) · `_objectiveKey` · `_highlight`(`TutorialTargetType`) · `_condition`(`[SerializeReference]`) · `_showWhen`(SerializeReference, null = 바로 보임. 안 맞으면 숨은 채 대기 — 상자·강조·시간 없음) · `_rewards`(`List<ItemAmount>`, 끝날 때 `StorageRoute.Store` → 토스트 `tut.reward`) · `_startsFirstRaid`(보이는 동안 주둔지면 Tick마다 `RaidDirector.CallFirstRaid()` — 멱등) |
 | `TutorialSequenceSO` | `Resources/Tutorial/TutorialSequence` 하나. 순서 = 목록. `IndexOf(id)` — 0·없는 Id = 첫 non-null(경고), 단계 없음 -1. `NextIndex(i)`·`IsFirst(i)` — 빈 칸(null) 건너뜀. `OnValidate` Id 겹침 에러 |
 | `TutorialCondition` | 추상 `IsMet(TutorialContext)`. **상태로 판정**(UI 클릭 금지). 새 조건 = [Serializable] 서브클래스 `TutorialCond*`(전역 이름 충돌 방지, 드로어가 접두사 떼고 보임) + 인스펙터 드롭다운 자동(`TutorialConditionDrawer`). **클래스 이름 바꾸면 에셋 끊김** → `[MovedFrom]`. SO에 붙어 있으니 필드에 판정 중 상태 금지 |
-| 조건 (`TutorialCond` 접두) | `ArmWeaponEquipped{slot}`(그 팔에 `PlayerWeaponDataSO`) · `CargoHasAmmo{minCount, fitsEquipped}`(팔 무기에 맞는 탄 합) · `InField` · `Extracted`(`Progress.HasExtracted` = 안내 시작 뒤 탈출 ≥1 — 단계 순서 무관) · `AnyOf{any[]}`(중첩 SerializeReference — "이미 했으면 지나감"·시간 끝) · `Acknowledged`(마지막 글 넘김) · `StepTime{seconds, fieldOnly}`(`ctx.StepSeconds` — Director가 일시정지·로딩 빼고 더함. `fieldOnly` = `ctx.FieldStepSeconds`, `TutorialFieldSession.Current` 있는 동안만 — 필드 단계 9~15 켬, 죽고 주둔지에 서 있어도 안 지나감) · `CameraMoved{distance}`(Camera.main, 첫 판정 자리 기준) · `AssemblerOpened`(`PanelAssembly.OpenCount` > 단계 시작 때 값 — 이전 새 게임의 연 기록 안 셈, 저장 안 함) · `Boarded`(`LocalMecha != null`). 옛 이름 4개 `[MovedFrom]` |
+| 조건 (`TutorialCond` 접두) | `ArmWeaponEquipped{slot}`(그 팔에 `PlayerWeaponDataSO`) · `CargoHasAmmo{minCount, fitsEquipped}`(팔 무기에 맞는 탄 합) · `InField` · `Extracted`(`Progress.HasExtracted` = 안내 시작 뒤 탈출 ≥1 — 단계 순서 무관) · `AnyOf{any[]}`(중첩 SerializeReference — "이미 했으면 지나감"·시간 끝) · `Acknowledged`(마지막 글 넘김) · `StepTime{seconds, fieldOnly}`(`ctx.StepSeconds` — Director가 일시정지·로딩 빼고 더함. `fieldOnly` = `ctx.FieldStepSeconds`, `TutorialFieldSession.Current` 있는 동안만 — 필드 단계 9~15 켬, 죽고 주둔지에 서 있어도 안 지나감) · `CameraMoved{distance}`(Camera.main, 첫 판정 자리 기준) · `AssemblerOpened`(`PanelAssembly.OpenCount` > 단계 시작 때 값 — 이전 새 게임의 연 기록 안 셈, 저장 안 함) · `Boarded`(`LocalMecha != null`) · `AllOf{all[]}` · `Returned{extractions}`(InGarrison && Extractions ≥ n) · `MinedToStorage`(`BaseState.MinedDelivered` > 0) · `ResearchStarted`(Jobs 또는 Levels 있음) · `Fabricated`(제작소 하나라도 `!IsEmpty`) · `FirstRaidDone`(`!Raid.held`). 옛 이름 4개 `[MovedFrom]` |
 | `TutorialContext` | `Profile` · `Mechas`(필드 = 탄 기체, 주둔지 = 씬 `Player` 전부 — 주둔지 기체는 주인 없음, 1인 기준) · 단계별: `StepSeconds`·`CameraAtStepStart`·`Acknowledged`·`AssemblerOpensAtStepStart` — `BeginStep()`(Show에서) |
 | `TutorialProgress` | `PlayerProfile.Tutorial`. `StepId`·`Finished`(기본 **true**)·`Disabled`·`Extractions`/`StepExtractions`(탈출 횟수 / 단계 기준점 — `SetStep`이 Id가 **바뀔 때만** 기준점 갱신. `Begin`이 둘 다 0). `HasExtracted`·`ExtractedSinceStep`. `NoteExtracted()` ← `PlayerPilot.LeaveScene`(carried) |
-| `TutorialDirector` | 숨긴 DDOL(`AfterSceneLoad`, `SaveDriver` 방식). 0.25초(unscaled)마다 `Tick` — 로컬 조종권 진행만. 한 Tick에 한 단계만 넘김. 정적 `Current`·`OnStepChangedEvent`·`Skip()`·`SetDisabled()`·`Acknowledge()`·`HasUnfinished`·`IsDisabled`, 인스턴스 `IsFirstStep`·`AwaitingAcknowledge`(조건 트리에 Acknowledged). 강조 찍기(`Highlight.ClearAll(Tutorial)` → `Mark`) |
-| `TutorialTargetType` | 강조 자리 enum(None 0 · Assembler 1 · CenterTower 2 · ResearchLab 3 · Extraction 4). 에셋 값 — 뒤에만 추가 |
-| `TutorialMarker : HighlighterBase` | 자리에 붙임(`Building_Assembler`·`Building_CenterTower`·`Building_ResearchLab`·`World/ExtractionZone`(r 3.4) 프리팹 자식, `PanelBuild`가 연구소 줄·그 카테고리 탭(고르지 않았을 때)에 코드로 — `SetTarget`, UI 고리는 `LayoutElement.ignoreLayout`). 키 = `HighlightKey.Of(2, target)`. 그림 = 코드 생성 둥근 사각 고리(9-slice) — 월드 SpriteRenderer(`Effect_Front`/50, `_worldRadius`) / UI면 Image(`_uiPadding`). 주황(`UIPaletteSO.accent`) 깜빡임 |
+| `TutorialDirector` | 숨긴 DDOL(`AfterSceneLoad`, `SaveDriver` 방식). 0.25초(unscaled)마다 `Tick` — 로컬 조종권 진행만. 한 Tick에 한 단계만 넘김. 정적 `Current`·`OnStepChangedEvent`·`Skip()`·`SetDisabled()`·`Acknowledge()`·`HasUnfinished`·`IsDisabled`·`ReleasesRaidHold`(로컬 진행 있고 !IsActive), 인스턴스 `IsFirstStep`·`AwaitingAcknowledge`(조건 트리에 Acknowledged). 강조 찍기(`Highlight.ClearAll(Tutorial)` → `Mark`). 진행 단계 `_active` ≠ 보이는 `Step`(숨은 동안 null) — `Activate`(진행 바꿈) / `Publish`(보임 바뀔 때 BeginStep·강조·이벤트) |
+| `TutorialTargetType` | 강조 자리 enum(None 0 · Assembler 1 · CenterTower 2 · ResearchLab 3 · Extraction 4 · BuildAutoMiner 5 · BuildFabricator 6). 에셋 값 — 뒤에만 추가 |
+| `TutorialMarker : HighlighterBase` | 자리에 붙임(`Building_Assembler`·`Building_CenterTower`·`Building_ResearchLab`·`World/ExtractionZone`(r 3.4) 프리팹 자식, `PanelBuild`가 `BuildingDataSO._tutorialTarget` 있는 줄(연구소 3·채굴기 5·제작소 6)에 그 값으로, 탭은 지금 단계 강조를 가진 건물이 든 분류만(고르지 않았을 때) — 코드로 — `SetTarget`, UI 고리는 `LayoutElement.ignoreLayout`). 키 = `HighlightKey.Of(2, target)`. 그림 = 코드 생성 둥근 사각 고리(9-slice) — 월드 SpriteRenderer(`Effect_Front`/50, `_worldRadius`) / UI면 Image(`_uiPadding`). 주황(`UIPaletteSO.accent`) 깜빡임 |
 | `HudTutorialComms` | `Resources/UI/Base/HudTutorialComms`, `GarrisonUILoader`가 두 씬에서. 왼쪽 아래 560×150 (24,24), 주둔지면 +552 x(건설 창 폭 560 피함). 초상 = 아트 슬롯 `Portrait_Broker`(없으면 어두운 판). 타자 40자/초(`maxVisibleCharacters`). 클릭(Body Image → 루트 `IPointerClickHandler`)·Enter = 글 넘김, 마지막 글에서 한 번 더 = `Acknowledge`. Enter는 일시정지·**골라진 Selectable(interactable)이 있으면** 무시 — 클릭한 버튼이 골라진 채 남아 Enter = 그 버튼 Submit(출격·탑승 재클릭)이라 겹침 방지. 통신 상자 자신이 골라졌으면 Submit이 넘김. 넘길 글 없고 `AwaitingAcknowledge` 아니면 raycastTarget 끔(주둔지 클릭 통과). 건너뛰기 = `IsFirstStep`. 막지 않음(UIInputBlocker 안 씀) |
 
 ## 주둔지 첫 안내 (9-4) — 순서 = Id 4,5,6,1,7,8,2,3
@@ -53,13 +53,29 @@
 - 죽고 귀환(탈출 아님) → 다음 출격에 Director가 다시 만듦 — 지난 단계 무리는 안 띄움. 탈출하면 `HasExtracted` → 다시 안 만듦
 - 글 키 `tut.s9..s15.l<n>` / `.obj`. 열·과열, HUD 대시 칸, E 줍기, 미니맵 언급. 목표 줄 접두사 `> `(▸는 MonaS10에 없음)
 
+## 세 고리 · 첫 습격 (9-6) — 순서 = …,3,**16,17,18,19,20**
+
+| Id | 에셋 | 보이기 | 강조 | 조건 | 보상(기지 창고) |
+|---|---|---|---|---|---|
+| 16 | `_16_Mining` | Returned 1 | 채굴기 5 | Any(MinedToStorage, Returned 2) | 구리 60·납 30·회로 10 |
+| 17 | `_17_Research` | Returned 2 | 연구소 3 | Any(ResearchStarted, Returned 3) | 구리 60·납 40 |
+| 18 | `_18_Fabricate` | Returned 3 | 제작소 6 | Any(Fabricated, Returned 4) | 구리 40·납 20 |
+| 19 | `_19_FirstRaid` | — | 센터타워 | FirstRaidDone — `_startsFirstRaid` | — |
+| 20 | `_20_Debrief` | — | — | Any(Acknowledged, 30초) → 안내 끝 | — |
+
+- Returned = 안내 시작 뒤 탈출 횟수(`Progress.Extractions`). 단계마다 "다음 귀환"이 막힘 방지 — 안 해도 한 번 더 다녀오면 지나감. 이미 지어 두었으면 귀환 즉시 판정 → 보상
+- 16 보상에 회로 10 = 연구소(구리 80·납 40·회로 10) 지을 수 있게. 새 게임 구리 60·납 30 + 보상으로 채굴기(30/15)+벨트, 연구소, 제작소(60/40) 순으로 대략 닿음(필드 줍기 포함)
+- `MinedDelivered` = `BaseState` 런타임 카운터(저장 X). `SettleBelt`가 `Miners.ContainsKey(line.sourceId)` 줄에서 `Deposit` 직전에 더함 — Deposit은 늘 창고(`StorageRoute.Store`)
+- 첫 습격 = `RaidDirector` 쪽(defense.md "정해진 첫 습격"). 지든 이기든 `held` 풀림 → 20 → 끝
+- 글 키 `tut.s16..s20.l<n>`/`.obj`, `tut.reward`("중개인 지원: {0}", 항목 "이름 ×n")
+
 ## 흐름
 
-- 켜짐: `GarrisonBootstrap.Start`(새 프로필·`Continued` 아님) → `_loadout.StartsTutorial`면 `Begin()`, 아니면 `Reset()`. `GarrisonLoadout_NewGame`만 true(개발 구성 false)
+- 켜짐: `GarrisonBootstrap.Start`(새 프로필·`Continued` 아님) → `_loadout.StartsTutorial`면 `Begin()`, 아니면 `Reset()`. 같은 자리에서 `Raid.held = StartsTutorial`·`scripted = false`. `GarrisonLoadout_NewGame`만 true(개발 구성 false)
 - 새 게임: `SaveSystem.StartNew` → `Tutorial.Reset()` → 부트스트랩이 다시 켬
 - 저장: `BaseState.Capture` → `BaseSnapshot.tutorial`, `Restore`의 `Personal` → `Tutorial.Restore`. Version 1 유지(덧붙인 필드)
 - 끄기/켜기: `PanelGamePause` 복제 버튼 `ButtonTutorial`(안 끝났을 때만 보임). 타이틀엔 없음 — 타이틀은 저장 안 읽음
-- 끝/꺼짐 → `Show(null)` → 강조 지움·상자 숨김
+- 끝/꺼짐 → `Activate(null)` → 강조 지움·상자 숨김
 
 ## 함정
 

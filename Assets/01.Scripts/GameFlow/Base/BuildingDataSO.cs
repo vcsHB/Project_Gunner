@@ -79,6 +79,9 @@ public class BuildingDataSO : ScriptableObject
     [Tooltip("플레이어마다 하나(지금 쓰는 건물 없음 — 출격 코어 건물이 센터타워로 바뀌며 빠졌다, 2026-12-14). 기록에 주인이 적힌다. 1인 플레이에서는 처음부터 서 있다(BaseBuilder 미리 세울 건물).")]
     [SerializeField] private bool _perPlayer;
 
+    [Tooltip("안내가 이 건물을 가리킬 때 쓰는 자리 — 건설 창의 이 줄·그 분류 탭에 고리(PanelBuild). 없으면 None.")]
+    [SerializeField] private TutorialTargetType _tutorialTarget;
+
     public int Id => _id;
     public int Size => _size;
     public BuildingCategoryType Category => _category;
@@ -99,6 +102,7 @@ public class BuildingDataSO : ScriptableObject
     public int RequiresLevel => _requiresLevel;
     public bool Unique => _unique;
     public bool PerPlayer => _perPlayer;
+    public TutorialTargetType TutorialTarget => _tutorialTarget;
 
     public string NameKey => $"building.{_id}.name";
     public string DisplayName => Localization.Get(NameKey, string.IsNullOrEmpty(_displayName) ? name : _displayName);

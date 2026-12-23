@@ -37,7 +37,7 @@
 
 ## 습격 — `RaidDirector` (씬 "Defense")
 
-- `RaidState{clockMs,count}`. 주둔지 씬에서만 흐름. 점수 < 6 또는 센터타워 부서짐 = 정지
+- `RaidState{clockMs,count,held,scripted}`(뒤 둘 9-6, 옛 저장 = false = 평소). 주둔지 씬에서만 흐름. 점수 < 6 또는 센터타워 부서짐 = 정지
 - 점수 `Score` = 센터타워 Lv×3 + Σ 나머지 레벨(벨트·방벽 제외). 시작 구성 = 5. **센터타워 이중 계산 금지** — 하면 6이 되어 새 게임부터 시계가 돈다
 - 간격 20분·예고 60초. 파도 2(점수 20+ → 3), 파도당 3 + 점수/4, 다음 파도 = 전멸 또는 90초
 - F1로 많이 감아도 예고에서 멈춘다
@@ -47,6 +47,16 @@
 - 저장: 진행 중 금지. `Begin`에서 예고 직전 시계로 저장 → 끄면 없던 일
 - 출격 차단 `SceneFlow.CanSortie`(습격 중·센터타워 부서짐)
 - 실패 = `LoseStorage(200‰)` 칸마다 내림
+
+### 정해진 첫 습격 (9-6)
+
+- 새 게임 안내(`GarrisonBootstrap`, `StartsTutorial`) → `held = true` = 평소 시계 멈춤(Phase None)
+- `TickClock`: `held && !scripted`면 `TutorialDirector.ReleasesRaidHold`(안내 끝·꺼짐)일 때 풀고 평소대로, 아니면 None
+- `CallFirstRaid()`(안내 19 `_startsFirstRaid`): held·!scripted·!Active일 때만 → `scripted = true`, `clockMs = warnAt` → 평소 예고 60초 → `Begin`
+- `IsFirstRaid = held && scripted` — 점수 < 6 무시(새 기지도 옴). `Begin`이 `_first` 기억, 점수 0으로 구성, 파도 `RaidTableSO._firstRaidCounts`({2,3} → 2파도), 적마다 `Weaken`(체력 -30%·피해 -50% Percent, 정적 origin, ResetHealth). 적은 풀링 X(Destroy)라 리셋 불필요
+- `Finish`(이기든 지든): `_first`면 held·scripted 해제 → 평소 시계 0부터. 실패 규칙(LoseStorage) 그대로
+- 예고 중 저장·끄기 = scripted 저장됨 → 다시 켜면 예고 이어감
+- 재 본 값: 드론 2 → 센터타워(1000) 약 7/초 — 안 막으면 파도 2와 합쳐 떨어짐(직접 타거나 포탑)
 
 ## 적이 지시를 따른다 — `IEnemyDirector`
 

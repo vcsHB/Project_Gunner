@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -23,11 +24,25 @@ public class TutorialStepSO : ScriptableObject
     [Tooltip("끝내는 조건 — 게임 상태로 판정. 비우면 끝나지 않는다.")]
     [SerializeReference] private TutorialCondition _condition;
 
+    [Tooltip("보이기 조건 — 맞을 때까지 이 단계는 숨어 있다(통신 상자 없음, 시간 안 셈). 비우면 바로 보인다. 예: n번째 귀환.")]
+    [SerializeReference] private TutorialCondition _showWhen;
+
+    [Tooltip("끝나면 기지 창고에 넣는 보상(재료).")]
+    [SerializeField] private List<ItemAmount> _rewards = new();
+
+    [Tooltip("보이는 동안 주둔지면 정해진 첫 습격을 부른다(RaidDirector.CallFirstRaid — 한 번만).")]
+    [SerializeField] private bool _startsFirstRaid;
+
     public int Id => _id;
     public string[] LineKeys => _lineKeys;
     public string ObjectiveKey => _objectiveKey;
     public TutorialTargetType Highlight => _highlight;
     public TutorialCondition Condition => _condition;
+    public TutorialCondition ShowWhen => _showWhen;
+    public IReadOnlyList<ItemAmount> Rewards => _rewards;
+    public bool StartsFirstRaid => _startsFirstRaid;
 
     public bool IsMet(TutorialContext ctx) => _condition != null && _condition.IsMet(ctx);
+
+    public bool IsShown(TutorialContext ctx) => _showWhen == null || _showWhen.IsMet(ctx);
 }

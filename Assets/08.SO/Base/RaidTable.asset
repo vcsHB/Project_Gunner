@@ -33,3 +33,6 @@ MonoBehaviour:
   _waveTimeout: 90
   _lastWaveTimeout: 300
   _lossPermille: 200
+  _firstRaidCounts: 0200000003000000
+  _firstRaidDamageBonus: -0.5
+  _firstRaidHealthBonus: -0.3

@@ -557,6 +557,9 @@ public sealed partial class BaseState
             ReturnCargo(old[k]);
     }
 
+    /// <summary>이 실행에서 채굴기 줄이 닿을 곳에 내려놓은 개수(저장 안 함 — 안내 "캔 것이 창고에", <see cref="TutorialCondMinedToStorage"/>). 줄이 서 있으면 다시 켜도 곧 다시 찬다.</summary>
+    public int MinedDelivered { get; private set; }
+
     /// <summary>모든 줄을 거둔다 — 출발 채굴기를 먼저 거두고, 처리량만큼 싣고, 닿은 것은 센터타워로(<see cref="Deposit"/>).</summary>
     public void SettleBelts()
     {
@@ -597,6 +600,7 @@ public sealed partial class BaseState
         {
             if (line.cargo[c].arriveMs > now) continue;
 
+            if (Miners.ContainsKey(line.sourceId)) MinedDelivered += line.cargo[c].stack.count;
             Deposit(sink, line.cargo[c].stack);
             line.cargo.RemoveAt(c--);
         }

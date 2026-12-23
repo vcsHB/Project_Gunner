@@ -40,6 +40,23 @@ public class SaveTests
     }
 
     [Test]
+    public void OldSaveRaidClock_NotHeld()
+    {
+        // 첫 습격(9-6) 전 저장 — 시계 세움 없음 = 평소 습격 시계.
+        var file = JsonUtility.FromJson<SaveFile>("{\"version\":1,\"data\":{\"day\":3,\"raid\":{\"clockMs\":5000,\"count\":2}}}");
+        Assert.IsNotNull(file.data.raid);
+        Assert.AreEqual(5000L, file.data.raid.clockMs);
+        Assert.IsFalse(file.data.raid.held);
+        Assert.IsFalse(file.data.raid.scripted);
+        Assert.IsFalse(file.data.raid.IsFirstRaid);
+
+        var raid = new RaidState { clockMs = 1, count = 0, held = true, scripted = true };
+        var back = JsonUtility.FromJson<RaidState>(JsonUtility.ToJson(raid));
+        Assert.IsTrue(back.held);
+        Assert.IsTrue(back.IsFirstRaid);
+    }
+
+    [Test]
     public void OldSaveWithoutTutorial_ReadsFinished()
     {
         // 안내(9-3) 전 저장 — 이어 하던 사람은 안내를 다시 보지 않는다.

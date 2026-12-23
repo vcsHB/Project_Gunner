@@ -29,6 +29,11 @@ public sealed class TutorialDirector : MonoBehaviour
     private readonly TutorialContext _ctx = new();
     private float _nextTick;
 
+    // 진행 중인 단계(숨어 있어도) — Step은 보이는 것만.
+    private TutorialStepSO _active;
+    private int _activeIndex = -1;
+    private bool _revealed;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetOnPlay()
     {
@@ -50,6 +55,9 @@ public sealed class TutorialDirector : MonoBehaviour
     public static bool HasUnfinished => LocalProgress != null && !LocalProgress.Finished;
 
     public static bool IsDisabled => LocalProgress != null && LocalProgress.Disabled;
+
+    /// <summary>새 게임의 습격 시계 세움(<see cref="RaidState.held"/>)을 풀어도 된다 — 로컬 안내가 끝났거나 꺼졌다. 조종권이 아직 없으면 false(기다린다).</summary>
+    public static bool ReleasesRaidHold => LocalProgress != null && !LocalProgress.IsActive;
 
     /// <summary>건너뛰기 — 안내를 끝낸다(첫 단계의 통신 상자).</summary>
     public static void Skip()
@@ -110,17 +118,17 @@ public sealed class TutorialDirector : MonoBehaviour
 
         if (progress == null || !progress.IsActive || sequence == null || sequence.Steps.Count == 0)
         {
-            Show(null, -1);
+            Activate(null, -1);
             return;
         }
 
         IReadOnlyList<TutorialStepSO> steps = sequence.Steps;
         int index = sequence.IndexOf(progress.StepId);
-        if (index < 0) { progress.Finish(); Show(null, -1); return; }
+        if (index < 0) { progress.Finish(); Activate(null, -1); return; }
 
         TutorialStepSO step = steps[index];
         progress.SetStep(step.Id);
-        Show(step, index);
+        Activate(step, index);
 
         _ctx.Profile = pilot.Profile;
         _ctx.CollectMechas();
@@ -128,23 +136,48 @@ public sealed class TutorialDirector : MonoBehaviour
         // 첫 출격(아직 탈출 전)이면 필드에 훈련을 세운다 — 필드 씬 것이라 씬과 함께 사라진다.
         if (_ctx.InField && !progress.HasExtracted && TutorialFieldSession.Current == null) TutorialFieldSession.Ensure();
 
+        // 보이기 조건(예: n번째 귀환) — 맞을 때까지 숨어서 기다린다. 한 번 보이면 계속 보인다.
+        if (!_revealed)
+        {
+            if (!step.IsShown(_ctx)) return;
+            _revealed = true;
+            Publish();
+        }
+
+        if (step.StartsFirstRaid && _ctx.InGarrison && RaidDirector.Current != null) RaidDirector.Current.CallFirstRaid();
+
         if (!step.IsMet(_ctx)) return;
 
         Debug.Log($"[Tutorial] 단계 {step.Id}({step.name}) 끝 — {step.Condition?.Describe()}");
+        GrantRewards(step);
+
         int next = sequence.NextIndex(index);
         if (next < 0)
         {
             progress.Finish();
-            Show(null, -1);
+            Activate(null, -1);
             return;
         }
 
         progress.SetStep(steps[next].Id);
-        Show(steps[next], next);
+        Activate(steps[next], next);
     }
 
-    private void Show(TutorialStepSO step, int index)
+    /// <summary>진행 단계를 바꾼다. 보이기 조건이 있으면 숨긴 채로 — 다음 판정에서 맞으면 보인다.</summary>
+    private void Activate(TutorialStepSO step, int index)
     {
+        if (step == _active && index == _activeIndex) return;
+
+        _active = step;
+        _activeIndex = index;
+        _revealed = step != null && step.ShowWhen == null;
+        Publish();
+    }
+
+    private void Publish()
+    {
+        TutorialStepSO step = _revealed ? _active : null;
+        int index = _revealed ? _activeIndex : -1;
         if (step == Step && index == StepIndex) return;
 
         Step = step;
@@ -155,5 +188,26 @@ public sealed class TutorialDirector : MonoBehaviour
         if (step != null) Highlight.Mark(HighlightType.Tutorial, TutorialMarker.KeyOf(step.Highlight));
 
         OnStepChangedEvent?.Invoke();
+    }
+
+    /// <summary>단계 보상 — 기지 창고로(<see cref="StorageRoute"/>). 넘친 것은 버린다(재료 보상이라 작다).</summary>
+    private static void GrantRewards(TutorialStepSO step)
+    {
+        IReadOnlyList<ItemAmount> rewards = step.Rewards;
+        if (rewards == null || rewards.Count == 0 || BaseState.Current == null) return;
+
+        System.Text.StringBuilder sb = new();
+        PlayerProfile owner = PlayerPilot.Local != null ? PlayerPilot.Local.Profile : null;
+        for (int i = 0; i < rewards.Count; i++)
+        {
+            if (!rewards[i].IsValid) continue;
+            ItemStack left = StorageRoute.Store(new ItemStack(rewards[i].item.Id, rewards[i].count), owner);
+            int got = rewards[i].count - (left.IsEmpty ? 0 : left.count);
+            if (got <= 0) continue;
+            if (sb.Length > 0) sb.Append(", ");
+            sb.Append(rewards[i].item.DisplayName).Append(" ×").Append(got);
+        }
+
+        if (sb.Length > 0) Toast.Show(Localization.Format("tut.reward", "중개인 지원: {0}", sb.ToString()));
     }
 }

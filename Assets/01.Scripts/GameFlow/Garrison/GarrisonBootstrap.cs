@@ -61,6 +61,10 @@ public class GarrisonBootstrap : MonoBehaviour
         if (_loadout.StartsTutorial) pilot.Profile.Tutorial.Begin();
         else pilot.Profile.Tutorial.Reset();
 
+        // 안내가 도는 새 게임 — 평소 습격 시계를 세워 두고 정해진 첫 습격(안내 단계)이 끝나면 푼다(RaidDirector).
+        BaseState.Current.Raid.held = _loadout.StartsTutorial;
+        BaseState.Current.Raid.scripted = false;
+
         Debug.Log($"[GarrisonBootstrap] 시작 구성 '{_loadout.name}'을 입혔다.", _loadout);
     }
 

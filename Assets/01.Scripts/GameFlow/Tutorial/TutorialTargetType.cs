@@ -17,4 +17,10 @@ public enum TutorialTargetType
 
     /// <summary>필드 탈출 지점(<c>ExtractionZone</c> 프리팹의 자식) — 맵의 모든 지점이 같이 켜진다.</summary>
     Extraction = 4,
+
+    /// <summary>건설 창의 자동 채굴기 줄·그 분류 탭(<see cref="BuildingDataSO.TutorialTarget"/>).</summary>
+    BuildAutoMiner = 5,
+
+    /// <summary>건설 창의 제작소 줄·그 분류 탭.</summary>
+    BuildFabricator = 6,
 }

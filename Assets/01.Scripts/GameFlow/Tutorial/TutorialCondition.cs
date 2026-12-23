@@ -309,3 +309,90 @@ public sealed class TutorialCondFieldLootGained : TutorialCondFieldSessionBase
 }
 
 #endregion
+
+#region 세 고리 — 주둔지 상태
+
+/// <summary>모두 맞으면.</summary>
+[Serializable]
+public sealed class TutorialCondAllOf : TutorialCondition
+{
+    [SerializeReference] public List<TutorialCondition> all = new();
+
+    public override bool IsMet(TutorialContext ctx)
+    {
+        if (all.Count == 0) return false;
+        for (int i = 0; i < all.Count; i++)
+            if (all[i] == null || !all[i].IsMet(ctx)) return false;
+        return true;
+    }
+
+    public override string Describe()
+    {
+        System.Text.StringBuilder sb = new("all(");
+        for (int i = 0; i < all.Count; i++)
+        {
+            if (i > 0) sb.Append(" & ");
+            sb.Append(all[i] != null ? all[i].Describe() : "null");
+        }
+        return sb.Append(')').ToString();
+    }
+}
+
+/// <summary>주둔지에 있고 안내 시작 뒤 탈출이 <see cref="extractions"/>번 이상 — "n번째 귀환". 보이기 조건·출격 시간 끝(막히지 않게)에 쓴다.</summary>
+[Serializable]
+public sealed class TutorialCondReturned : TutorialCondition
+{
+    [Min(1)] public int extractions = 1;
+
+    public override bool IsMet(TutorialContext ctx) => ctx.InGarrison && ctx.Profile != null && ctx.Profile.Tutorial.Extractions >= extractions;
+
+    public override string Describe() => $"귀환 {extractions}";
+}
+
+/// <summary>주둔지에서 채굴기 줄로 캔 것이 창고(센터타워)에 들어왔다(<see cref="BaseState.MinedDelivered"/>, 이 실행 동안).</summary>
+[Serializable]
+public sealed class TutorialCondMinedToStorage : TutorialCondition
+{
+    public override bool IsMet(TutorialContext ctx) => ctx.InGarrison && BaseState.Current != null && BaseState.Current.MinedDelivered > 0;
+
+    public override string Describe() => "채굴 → 창고";
+}
+
+/// <summary>주둔지에서 연구가 하나라도 걸렸거나 끝났다(진행 중 작업 또는 단계 하나 이상).</summary>
+[Serializable]
+public sealed class TutorialCondResearchStarted : TutorialCondition
+{
+    public override bool IsMet(TutorialContext ctx)
+    {
+        ResearchState research = ctx.InGarrison && BaseState.Current != null ? BaseState.Current.Research : null;
+        return research != null && (research.Jobs.Count > 0 || research.Levels.Count > 0);
+    }
+
+    public override string Describe() => "연구 시작";
+}
+
+/// <summary>주둔지 제작소 하나라도 대기열이나 출고함이 비어 있지 않다(걸었다·만들었다).</summary>
+[Serializable]
+public sealed class TutorialCondFabricated : TutorialCondition
+{
+    public override bool IsMet(TutorialContext ctx)
+    {
+        if (!ctx.InGarrison || BaseState.Current == null) return false;
+        foreach (FabricatorState fab in BaseState.Current.Fabricators.Values)
+            if (!fab.IsEmpty) return true;
+        return false;
+    }
+
+    public override string Describe() => "제작";
+}
+
+/// <summary>정해진 첫 습격이 끝났다(<see cref="RaidState.held"/> 풀림 — 이기든 지든). 안내 밖에서 이미 풀렸어도 맞음.</summary>
+[Serializable]
+public sealed class TutorialCondFirstRaidDone : TutorialCondition
+{
+    public override bool IsMet(TutorialContext ctx) => ctx.InGarrison && BaseState.Current != null && !BaseState.Current.Raid.held;
+
+    public override string Describe() => "첫 습격 끝";
+}
+
+#endregion

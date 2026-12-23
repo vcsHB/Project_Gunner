@@ -10,6 +10,17 @@ public sealed class RaidState
 
     /// <summary>끝난 습격 수. 방향·구성의 시드에 섞는다.</summary>
     public int count;
+
+    // 9-6 덧붙임 — 없던 저장 = false(평소 시계).
+
+    /// <summary>새 게임 안내 — 평소 시계를 세운다. 정해진 첫 습격이 끝나면(이기든 지든) 풀린다. 안내가 끝나거나 꺼지면 바로 풀린다.</summary>
+    public bool held;
+
+    /// <summary>정해진 첫 습격을 불렀다(예고 중·진행 중). <see cref="held"/>와 같이 풀린다.</summary>
+    public bool scripted;
+
+    /// <summary>지금 시계가 정해진 첫 습격 것이다.</summary>
+    public bool IsFirstRaid => held && scripted;
 }
 
 /// <summary>적 전초기지 — 저장 단위. 자리는 처음 한 번 정하고 적어 둔다.</summary>

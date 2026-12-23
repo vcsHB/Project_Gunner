@@ -47,6 +47,10 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
     private int _killed;
     private int _broken;
     private bool _towerFell;
+    private bool _first;
+
+    // 첫 습격 적 약하게 — modifier origin(박싱 금지). 적은 풀링하지 않아 떼지 않는다.
+    private static readonly object s_firstRaidOrigin = new();
 
     public RaidPhase Phase { get; private set; } = RaidPhase.None;
     public int Wave { get; private set; }
@@ -58,6 +62,9 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
 
     public long RemainingMs => _table != null ? Math.Max(0L, _table.IntervalMs - State.Raid.clockMs) : 0L;
     public bool ShowsSide => Phase == RaidPhase.Warning || Phase == RaidPhase.Active;
+
+    /// <summary>지금(예고·진행) 정해진 첫 습격이다.</summary>
+    public bool IsFirstRaid => Phase == RaidPhase.Active ? _first : State.Raid.IsFirstRaid;
 
     private static BaseState State => BaseState.Current;
 
@@ -142,14 +149,27 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
 
     private void TickClock(long ms)
     {
+        RaidState raid = State.Raid;
+
+        // 새 게임 안내 — 첫 습격을 부르기 전엔 평소 시계가 서 있다. 안내가 끝나거나 꺼지면 그때 푼다(이어 하던 사람·안내 끈 사람 = 평소 시계).
+        if (raid.held && !raid.scripted)
+        {
+            if (TutorialDirector.ReleasesRaidHold) raid.held = false;
+            else
+            {
+                Phase = RaidPhase.None;
+                return;
+            }
+        }
+
+        // 첫 습격은 규모 점수와 무관 — 갓 시작한 기지에도 온다.
         BuildingRecord tower = State.FindTower();
-        if (tower == null || tower.IsBroken || Score < _table.MinScore)
+        if (tower == null || tower.IsBroken || (!raid.IsFirstRaid && Score < _table.MinScore))
         {
             Phase = RaidPhase.None;
             return;
         }
 
-        RaidState raid = State.Raid;
         long warnAt = _table.IntervalMs - _table.WarningMs;
         long before = raid.clockMs;
         raid.clockMs += ms;
@@ -172,6 +192,21 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         }
 
         if (raid.clockMs >= _table.IntervalMs) Begin();
+    }
+
+    /// <summary>
+    /// 정해진 첫 습격을 부른다(안내 단계 — <see cref="TutorialStepSO.StartsFirstRaid"/>). 시계를 예고 직전에 두면 평소처럼 예고 → 습격.
+    /// 시계가 세워져 있을 때(<see cref="RaidState.held"/>)만, 한 번만. 몇 번 불러도 같다.
+    /// </summary>
+    public void CallFirstRaid()
+    {
+        RaidState raid = State.Raid;
+        if (_table == null || !raid.held || raid.scripted || Phase == RaidPhase.Active) return;
+
+        raid.scripted = true;
+        raid.clockMs = _table.IntervalMs - _table.WarningMs;
+        _warned = false;
+        Debug.Log("[RaidDirector] 정해진 첫 습격 — 예고 시작");
     }
 
     /// <summary>[치트] 예고 직전으로 감는다.</summary>
@@ -210,9 +245,12 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         SaveSystem.SaveGarrison();
 
         Phase = RaidPhase.Active;
+        _first = State.Raid.IsFirstRaid;
         _random = new SeededRandomSource(SeedOf(State.Raid.count) ^ 0x5bd1e995);
-        _scoreAtStart = Mathf.Max(1, Score);
-        WaveCount = _table.WavesFor(_scoreAtStart);
+
+        // 첫 습격 = 표에서 최소 점수 0인 적만, 파도·수는 표의 첫 습격 줄.
+        _scoreAtStart = _first ? 0 : Mathf.Max(1, Score);
+        WaveCount = _first ? _table.FirstRaidWaves : _table.WavesFor(_scoreAtStart);
         Wave = 0;
         _killed = 0;
         _broken = 0;
@@ -228,7 +266,7 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
     private void NextWave()
     {
         Wave++;
-        _toSpawn = _table.CountFor(_scoreAtStart);
+        _toSpawn = _first ? _table.FirstRaidCount(Wave) : _table.CountFor(_scoreAtStart);
         _spawnLeft = 0f;
         _waveTime = 0f;
     }
@@ -284,8 +322,17 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
 
         EnemyAIController ai = enemy.GetCompo<EnemyAIController>();
         if (ai != null) ai.SetDirector(this);
+        if (_first) Weaken(enemy);
         DefenseTurret.TrackKills(enemy);
         _alive.Add(enemy);
+    }
+
+    private void Weaken(Enemy enemy)
+    {
+        if (enemy.AgentStatus == null) return;
+        if (_table.FirstRaidHealthBonus != 0f) enemy.AgentStatus.Health.AddModifier(s_firstRaidOrigin, _table.FirstRaidHealthBonus, ModifierMode.Percent);
+        if (_table.FirstRaidDamageBonus != 0f) enemy.AgentStatus.Damage.AddModifier(s_firstRaidOrigin, _table.FirstRaidDamageBonus, ModifierMode.Percent);
+        if (enemy.AgentHealth != null) enemy.AgentHealth.ResetHealth();
     }
 
     /// <summary>[치트] 이긴 것으로 끝낸다.</summary>
@@ -306,6 +353,14 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         State.Raid.count++;
         Phase = RaidPhase.None;
         _warned = false;
+
+        // 첫 습격이 끝나면(이기든 지든) 평소 시계가 돈다 — 안내 단계는 이걸 보고 넘어간다(TutorialCondFirstRaidDone).
+        if (_first)
+        {
+            State.Raid.held = false;
+            State.Raid.scripted = false;
+            _first = false;
+        }
 
         if (won)
         {

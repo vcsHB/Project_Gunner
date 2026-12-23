@@ -553,3 +553,106 @@ MonoBehaviour:
     - Extraction points are on the minimap. Hold inside the orange ring for 8 seconds.
       Taking hits won't stop it.
     - 
+  - key: tut.s16.l1
+    values:
+    - "\uB3CC\uC544\uC654\uAD70. \uB2E4\uC74C \uD310\uC744 \uB300\uB824\uBA74 \uC7AC\uB8CC\uAC00
+      \uB4E0\uB2E4. \uD544\uB4DC \uAC83\uB9CC\uC73C\uB860 \uBAA8\uC790\uB77C."
+    - Back, then. The next run needs materials. The field alone won't cover it.
+    - 
+  - key: tut.s16.l2
+    values:
+    - "\uAD11\uB9E5 \uC704\uC5D0 \uC790\uB3D9 \uCC44\uAD74\uAE30\uB97C \uB193\uACE0
+      \uCEE8\uBCA0\uC774\uC5B4\uB85C \uC13C\uD130\uD0C0\uC6CC\uAE4C\uC9C0 \uC774\uC5B4."
+    - Put an auto miner on an ore vein and run a conveyor to the Center Tower.
+    - 
+  - key: tut.s16.l3
+    values:
+    - "\uAC74\uC124 \uCC3D '\uC0DD\uC0B0' \uD0ED\uC774\uB2E4. \uCC3D\uACE0\uC5D0
+      \uB4E4\uC5B4\uC624\uBA74 \uC120\uAE08\uC744 \uBCF4\uB0B4\uC9C0."
+    - Production tab in the build window. Once it hits storage, I'll send an advance.
+    - 
+  - key: tut.s16.obj
+    values:
+    - "\uCC44\uAD74\uD55C \uC790\uC6D0\uC744 \uCC3D\uACE0\uAE4C\uC9C0 \uBCF4\uB0B4\uAE30"
+    - Get mined resources into storage
+    - 
+  - key: tut.s17.l1
+    values:
+    - "\uB2E4\uC74C\uC740 \uC5F0\uAD6C\uC18C\uB2E4. \uD558\uB098 \uC9D3\uACE0 \uC5F0\uAD6C\uB97C
+      \uAC78\uC5B4."
+    - Next, a Research Lab. Build one and start a project.
+    - 
+  - key: tut.s17.l2
+    values:
+    - "\uC5F0\uAD6C \uC7AC\uB8CC\uB294 \uD544\uB4DC\uC5D0\uC11C\uB9CC \uB098\uC628\uB2E4.
+      \uB098\uAC08 \uB54C \uCC59\uACA8."
+    - Research materials only come from the field. Pick them up out there.
+    - 
+  - key: tut.s17.obj
+    values:
+    - "\uC5F0\uAD6C\uC18C\uC5D0\uC11C \uC5F0\uAD6C \uC2DC\uC791\uD558\uAE30"
+    - Start a research project at the lab
+    - 
+  - key: tut.s18.l1
+    values:
+    - "\uC81C\uC791\uC18C\uB2E4. \uD0C4\uC774\uB4E0 \uBD80\uD488\uC774\uB4E0 \uD558\uB098
+      \uAC78\uC5B4 \uBD10."
+    - The Fabricator. Queue something, ammo or a part.
+    - 
+  - key: tut.s18.l2
+    values:
+    - "\uAC74\uC124 \uCC3D '\uC0DD\uC0B0' \uD0ED. \uB9CC\uB4E0 \uAC74 \uCD9C\uACE0\uD568\uC5D0\uC11C
+      \uAEBC\uB0B8\uB2E4."
+    - Production tab. Finished goods come out of the output bin.
+    - 
+  - key: tut.s18.obj
+    values:
+    - "\uC81C\uC791\uC18C\uC5D0\uC11C \uD558\uB098 \uB9CC\uB4E4\uAE30"
+    - Make one thing at the Fabricator
+    - 
+  - key: tut.s19.l1
+    values:
+    - "\uB098\uC05C \uC18C\uC2DD\uC774\uB2E4. \uD558\uC774\uBE0C\uAC00 \uB124 \uADC0\uD658
+      \uACBD\uB85C\uB97C \uB530\uB77C\uC654\uB2E4."
+    - Bad news. The Hive followed your route home.
+    - 
+  - key: tut.s19.l2
+    values:
+    - "1\uBD84 \uB4A4 \uC628\uB2E4. \uC791\uC740 \uBB34\uB9AC \uB458. \uC13C\uD130\uD0C0\uC6CC\uB97C
+      \uC9C0\uCF1C."
+    - They hit in a minute. Two small waves. Hold the Center Tower.
+    - 
+  - key: tut.s19.l3
+    values:
+    - "\uD3EC\uD0D1\uC774 \uC788\uC73C\uBA74 \uB9E1\uAE30\uACE0, \uC5C6\uC73C\uBA74
+      \uAE30\uCCB4\uC5D0 \uD0C0\uC11C(B) \uC9C1\uC811 \uB9C9\uC544."
+    - Turrets can take it if you have them. If not, get in the mecha (B) and do it
+      yourself.
+    - 
+  - key: tut.s19.obj
+    values:
+    - "\uCCAB \uC2B5\uACA9 \uB9C9\uC544\uB0B4\uAE30"
+    - Hold off the first raid
+    - 
+  - key: tut.s20.l1
+    values:
+    - "\uB05D\uB0AC\uAD70. \uC774\uC81C\uBD80\uD134 \uB188\uB4E4\uC774 \uC815\uAE30\uC801\uC73C\uB85C
+      \uC628\uB2E4. \uC0C1\uB2E8 \uC2DC\uACC4\uB97C \uBD10."
+    - That's done. From here they come on a schedule. Watch the clock up top.
+    - 
+  - key: tut.s20.l2
+    values:
+    - "\uB098\uBA38\uC9C4 \uB124 \uD310\uB2E8\uC774\uB2E4. \uACC4\uC57D \uB3D9\uC548
+      \uC5F0\uB77D\uC740 \uACC4\uC18D\uD558\uC9C0."
+    - The rest is your call. I'll stay on the line for the contract.
+    - 
+  - key: tut.s20.obj
+    values:
+    - "\uC911\uAC1C\uC778\uC758 \uB9D0 \uB4E3\uAE30 (\uD074\uB9AD\xB7Enter)"
+    - Hear out the broker (click or Enter)
+    - 
+  - key: tut.reward
+    values:
+    - "\uC911\uAC1C\uC778 \uC9C0\uC6D0: {0}"
+    - 'Broker supply: {0}'
+    - 

@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3c11bfc4cf527542a06e6176ff946bd, type: 3}
+  m_Name: TutorialStep_18_Fabricate
+  m_EditorClassIdentifier: Assembly-CSharp::TutorialStepSO
+  _id: 18
+  _lineKeys:
+  - tut.s18.l1
+  - tut.s18.l2
+  _objectiveKey: tut.s18.obj
+  _highlight: 6
+  _condition:
+    rid: 7282438645828812935
+  _showWhen:
+    rid: 7282438645828812938
+  _rewards:
+  - item: {fileID: 11400000, guid: b9b5c5bdc8f515641bb10499d158127c, type: 2}
+    count: 40
+  - item: {fileID: 11400000, guid: 49db8533c24518a42a91c1a950097705, type: 2}
+    count: 20
+  _startsFirstRaid: 0
+  references:
+    version: 2
+    RefIds:
+    - rid: 7282438645828812935
+      type: {class: TutorialCondAnyOf, ns: , asm: Assembly-CSharp}
+      data:
+        any:
+        - rid: 7282438645828812936
+        - rid: 7282438645828812937
+    - rid: 7282438645828812936
+      type: {class: TutorialCondFabricated, ns: , asm: Assembly-CSharp}
+      data: 
+    - rid: 7282438645828812937
+      type: {class: TutorialCondReturned, ns: , asm: Assembly-CSharp}
+      data:
+        extractions: 4
+    - rid: 7282438645828812938
+      type: {class: TutorialCondReturned, ns: , asm: Assembly-CSharp}
+      data:
+        extractions: 3
