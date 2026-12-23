@@ -29,18 +29,6 @@ MonoBehaviour:
     values:
     - "\uB179\uC2A8 \uC18C\uAD6C\uACBD \uD0C4\uD658"
     - 
-  - key: Item_Weapon_Hunter
-    values:
-    - "\uD5CC\uD130 "
-    - 
-  - key: Item_Weapon_IronSpear
-    values:
-    - "\uC544\uC774\uC5B8\uC2A4\uD53C\uC5B4"
-    - 
-  - key: Item_Weapon_Scatter
-    values:
-    - "\uC2A4\uCE90\uD130"
-    - 
   - key: UI_Reload
     values:
     - "\uC7AC\uC7A5\uC804 \uC911"
@@ -112,3 +100,56 @@ MonoBehaviour:
     values:
     - "\uCC29\uB959 \uBD88\uAC00 \uC9C0\uC5ED"
     - 
+  - key: ui.title.name
+    values:
+    - GUNNER
+    - GUNNER
+  - key: ui.title.continue
+    values:
+    - "\uC774\uC5B4 \uD558\uAE30"
+    - Continue
+  - key: ui.title.newGame
+    values:
+    - "\uC0C8 \uAC8C\uC784"
+    - New Game
+  - key: ui.title.settings
+    values:
+    - "\uC124\uC815"
+    - Settings
+  - key: ui.title.quit
+    values:
+    - "\uC885\uB8CC"
+    - Quit
+  - key: ui.title.confirm
+    values:
+    - "\uC800\uC7A5\uB41C \uAE30\uC9C0\uB97C \uC9C0\uC6B0\uACE0 \uCC98\uC74C\uBD80\uD130
+      \uC2DC\uC791\uD569\uB2C8\uB2E4."
+    - Erase the saved base and start over.
+  - key: ui.title.confirmYes
+    values:
+    - "\uC0C8\uB85C \uC2DC\uC791"
+    - Start Over
+  - key: ui.title.cancel
+    values:
+    - "\uCDE8\uC18C"
+    - Cancel
+  - key: ui.title.volume
+    values:
+    - "\uC18C\uB9AC \uD06C\uAE30"
+    - Volume
+  - key: ui.title.sensitivity
+    values:
+    - "\uB9C8\uC6B0\uC2A4 \uAC10\uB3C4"
+    - Mouse Sensitivity
+  - key: ui.title.notReady
+    values:
+    - "\uC900\uBE44 \uC911"
+    - Coming soon
+  - key: ui.title.close
+    values:
+    - "\uB2EB\uAE30"
+    - Close
+  - key: ui.pause.toTitle
+    values:
+    - "\uD0C0\uC774\uD2C0\uB85C"
+    - To Title

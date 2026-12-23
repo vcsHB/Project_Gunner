@@ -3,6 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// 주둔지 시작 구성(<see cref="GarrisonLoadoutSO"/>)을 입힌다. 주둔지 씬에 하나.
+/// 구성은 <b>새 게임 구성 하나</b>(<see cref="GarrisonLoadoutSO.NewGame"/>) — 타이틀의 새 게임과 에디터에서 주둔지를 바로 켠 첫 실행이 같다.
+/// 개발용 구성(창고 가득)은 에디터 메뉴 <c>Tools/Save/새 게임 (개발 구성)</c>이 한 번만 갈아 끼운다(<see cref="UseOnce"/>).
 ///
 /// <b>판 밖 상태가 새것일 때 한 번만</b> — 창고·격납고가 비었고, 건너온 기체가 없고, 이 실행에서 아직 안 입혔을 때.
 /// 필드에서 돌아오거나 씬을 다시 열어도 다시 입히지 않는다.
@@ -13,15 +15,23 @@ using UnityEngine;
 [DefaultExecutionOrder(-100)]
 public class GarrisonBootstrap : MonoBehaviour
 {
-    [SerializeField] private GarrisonLoadoutSO _loadout;
-
     [Tooltip("끄면 빈 손으로 시작(실제 흐름 확인용).")]
     [SerializeField] private bool _enabled = true;
 
     private static bool s_applied;
+    private static GarrisonLoadoutSO s_once;
+
+    private GarrisonLoadoutSO _loadout;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetOnPlay() => s_applied = false;
+    private static void ResetOnPlay()
+    {
+        s_applied = false;
+        s_once = null;
+    }
+
+    /// <summary>[개발] 다음 한 번만 새 게임 구성 대신 이것을 입힌다 — 에디터 메뉴의 개발 구성.</summary>
+    public static void UseOnce(GarrisonLoadoutSO loadout) => s_once = loadout;
 
     /// <summary>새 게임(<see cref="SaveSystem.NewGame"/>) — 다음에 주둔지가 열리면 다시 입힌다.</summary>
     public static void AllowAgain() => s_applied = false;
@@ -29,12 +39,16 @@ public class GarrisonBootstrap : MonoBehaviour
     private void Start()
     {
         // 저장을 이어 하는 중이면 입히지 않는다 — 비어 보여도(다 써 버린 기지) 그게 진행 상태다.
-        if (!_enabled || _loadout == null || s_applied || SaveSystem.Continued) return;
+        if (!_enabled || s_applied || SaveSystem.Continued) return;
+
+        _loadout = s_once != null ? s_once : GarrisonLoadoutSO.NewGame;
+        if (_loadout == null) return;
 
         PlayerPilot pilot = PlayerPilot.Local;
         if (pilot == null || !IsFresh(pilot)) return;
 
         s_applied = true;
+        s_once = null;
 
         ApplyStorage(pilot.Profile);
         ApplyBuildings();

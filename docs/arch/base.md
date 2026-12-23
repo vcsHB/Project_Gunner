@@ -176,18 +176,22 @@
 - **`BaseBuilder.Awake`에서 세운다** — 주둔지 규칙(`GarrisonZone.Start`)이 기체가 없을 때 조립기를 찾으므로 그보다 먼저. 자원 블록(Start)보다도 먼저 칸을 잡는다(늘 같은 자리라 블록 배치는 시드대로)
 - 새 기체 자리(`AssemblerSpot/BuildPointReserve`)는 격자 예약·블록 비움 목록에 남겼다
 
-## 주둔지 시작 구성 — `GarrisonLoadoutSO` / `GarrisonBootstrap` (2026-12-06, 개발용)
+## 주둔지 시작 구성 — `GarrisonLoadoutSO` / `GarrisonBootstrap` (2026-12-06, 새 게임 2026-12-24)
 
-주둔지에서 바로 플레이를 켜면 빈 손이라 테스트가 불편해서. **판 밖 상태가 새것일 때 한 번만** 입힌다(창고·격납고 비었고, 건너온 기체 없고, 이 실행에서 처음) — 필드에서 돌아왔을 때는 안 건드린다.
+**판 밖 상태가 새것일 때 한 번만** 입힌다(창고·격납고 비었고, 건너온 기체 없고, 이 실행에서 처음, `SaveSystem.Continued` 아님). 필드에서 돌아왔을 때·이어 하기는 안 건드림.
 
-| 칸 | 지금(`08.SO/Base/GarrisonLoadout_Test`) |
+- 기본 = **새 게임 구성 하나** `Resources/Base/GarrisonLoadout_NewGame`(`GarrisonLoadoutSO.NewGame`, `NewGamePath`). 씬 필드 없음(GarrisonScene에 옛 `_loadout` 값이 남아 있으나 안 읽음)
+- 개발 구성 `08.SO/Base/GarrisonLoadout_Test` = 메뉴 `Tools/Save/새 게임 (개발 구성)`만 — `GarrisonBootstrap.UseOnce(so)` 다음 한 번
+- 새 게임 구성(9-1): 탄 기체 `08.SO/Mecha/Loadout_NewGame` = 코어 TestCore · 왼팔 Hunter(1001) · 부스터 Booster1 · **오른팔 빔**, 적재 NormalSmall ×60. 개인 창고 Scatter ×1(오른팔용, 파츠라 개인 창고로). 공용 창고 NormalSmall ×120 · Copper 60 · Lead 30. 건물·드론 없음(센터타워·조립기는 `_preplaced`)
+
+| 칸 | 개발 구성(`GarrisonLoadout_Test`) |
 |---|---|
 | 창고 | 재료 전부 ×100, 탄 ×300, 무기 4·드릴·부스터·기본 코어 ×1(파츠는 하나씩 새 인스턴스) |
-| 탄 기체 | `Loadout_Test`(코어·Scatter·드릴·부스터 + 적재) — 조립기를 건너뛰고 도착 지점에서 탄 채 시작 |
-| 건물 | 파츠 제작소 Lv1 (6, -4) — 막혔으면 둘레로 비켜 선다(`BaseBuilder.AddBuilt`, 비용·드론·조건 없이. 하나만인 건물은 레벨만 올린다) |
+| 탄 기체 | `Loadout_Test`(코어·Scatter·드릴·부스터 + 적재) |
+| 건물 | 파츠 제작소 Lv1 (6, -4) — 막혔으면 둘레로 비켜 선다(`BaseBuilder.AddBuilt`) |
 | 드론 | 3 |
 
-주둔지 `Managers/GarrisonBootstrap`(실행 순서 -100 — 조립기(BaseBuilder.Awake) 뒤, 자원 블록·주둔지 규칙(Start) 앞). `_enabled`를 끄면 빈 손으로 시작(실제 흐름 확인). 탄 기체는 `MechaRecord.FromLoadout`으로 만든다. 정식 새 게임 구성은 저장(M7)과 같이.
+주둔지 `Managers/GarrisonBootstrap`(실행 순서 -100 — 조립기(BaseBuilder.Awake) 뒤, 자원 블록·주둔지 규칙(Start) 앞). `_enabled`를 끄면 빈 손으로 시작. 탄 기체는 `MechaRecord.FromLoadout` → `MechaSpawner.Spawn`(도착 지점). 파츠는 `StorageRoute.Store` → 개인 창고, 수량 아이템 → 공용.
 
 ## 생산·물류 시설
 

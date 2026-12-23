@@ -20,7 +20,7 @@ public static class SaveMenu
         }
 
         if (!Directory.Exists(SaveSystem.Folder)) { Debug.Log("[Save] 저장이 없다."); return; }
-        if (!EditorUtility.DisplayDialog("새 게임", "저장 폴더의 save.json·save.prev.json을 지웁니다. 다음 플레이는 시작 구성으로 시작합니다.", "지우기", "취소")) return;
+        if (!EditorUtility.DisplayDialog("새 게임", "저장 폴더의 save.json·save.prev.json을 지웁니다. 다음 플레이는 새 게임 구성으로 시작합니다.", "지우기", "취소")) return;
 
         foreach (string name in new[] { "save.json", "save.prev.json", "save.tmp" })
         {
@@ -29,6 +29,25 @@ public static class SaveMenu
         }
 
         Debug.Log($"[Save] 지웠다: {SaveSystem.Folder}");
+    }
+
+    private const string DevLoadoutPath = "Assets/08.SO/Base/GarrisonLoadout_Test.asset";
+
+    /// <summary>개발 구성(창고 가득·탄 기체·제작소)으로 새 게임 — 정식 새 게임 구성은 건드리지 않고 이번 한 번만.</summary>
+    [MenuItem(Root + "새 게임 (개발 구성)")]
+    private static void NewGameDev()
+    {
+        if (!Application.isPlaying)
+        {
+            EditorUtility.DisplayDialog("새 게임 (개발 구성)", "플레이 중에 쓰는 메뉴입니다. 주둔지(또는 타이틀)를 플레이한 뒤 다시 누르세요.", "확인");
+            return;
+        }
+
+        GarrisonLoadoutSO dev = AssetDatabase.LoadAssetAtPath<GarrisonLoadoutSO>(DevLoadoutPath);
+        if (dev == null) { Debug.LogError($"[Save] 개발 구성이 없다: {DevLoadoutPath}"); return; }
+
+        GarrisonBootstrap.UseOnce(dev);
+        SaveSystem.NewGame();
     }
 
     [MenuItem(Root + "저장 폴더 열기")]

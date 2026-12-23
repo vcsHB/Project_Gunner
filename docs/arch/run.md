@@ -92,10 +92,11 @@ UI는 적재함을 직접 부르지 않고 적재함도 UI를 부르지 않습�
 
 | 씬 | 있는 것 |
 |---|---|
-| `GarrisonScene` (Build 0) | 필드 씬의 사본에서 적·터렛·`EnemyManager`·`RunController`·착지 불가 지역을 뺀 것. 배경색만 다르다. **출격구** `SortieGate` |
-| `IngameScene` (Build 1) | 필드. **탈출 지점** `ExtractionZone` (0, 28) |
+| `TitleScene` (Build 0) | 타이틀 `PanelTitle`([ui](ui.md#타이틀--paneltitle)). 기체·HUD 없음 |
+| `GarrisonScene` (Build 1) | 필드 씬의 사본에서 적·터렛·`EnemyManager`·`RunController`·착지 불가 지역을 뺀 것. 배경색만 다르다. **출격구** `SortieGate` |
+| `IngameScene` (Build 2) | 필드. **탈출 지점** `ExtractionZone` (0, 28) |
 
-**바꾸는 곳은 `SceneFlow` 하나.** `Sortie()`(기체 들고 필드로) / `ReturnToGarrison(withMecha)`(탈출 = true, 부서짐 = false). 문은 `SceneGate`(IInteractable, E).
+**바꾸는 곳은 `SceneFlow` 하나.** `Sortie()`(기체 들고 필드로) / `ReturnToGarrison(withMecha)`(탈출 = true, 부서짐 = false) / `GoToTitle()`(주둔지만, 저장 → 조종사 Destroy → `SaveSystem.CloseSession`) / `EnterGarrison()`(타이틀 이어 하기). 문은 `SceneGate`(IInteractable, E).
 
 **순서** —
 1. 떠나는 씬: `PlayerPilot.LeaveScene(carry)` — 탄 기체를 `MechaRecord`로 적어 `Profile.Sortie`에 두고 내린다. **기체를 비우지 않는다** — 비우면 적재 칸이 줄며 짐이 바닥에 떨어진다. 기체는 씬과 함께 사라진다

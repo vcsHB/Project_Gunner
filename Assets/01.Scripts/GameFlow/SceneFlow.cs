@@ -14,12 +14,16 @@ using UnityEngine.SceneManagement;
 /// 도착한 씬의 기체에 다시 입힌다(<see cref="PlayerPilot"/>가 씬이 열릴 때). 기체 오브젝트는 씬과 함께 사라진다.
 /// 판 밖 상태(창고·격납고)는 조종권이 씬 밖(DontDestroyOnLoad)에서 들고 있다.
 ///
-/// 두 씬은 Build Settings에 있어야 한다.
+/// 타이틀(<see cref="TitleScene"/>, 빌드 첫 씬)에서는 <see cref="SaveSystem.Continue"/>·<see cref="SaveSystem.NewGame"/>로 주둔지에 들어오고,
+/// 일시정지의 "타이틀로"가 <see cref="GoToTitle"/>로 나간다.
+///
+/// 세 씬은 Build Settings에 있어야 한다.
 /// </summary>
 public static class SceneFlow
 {
     public const string GarrisonScene = "GarrisonScene";
     public const string FieldScene = "IngameScene";
+    public const string TitleScene = "TitleScene";
 
     /// <summary>씬을 여는 중. 두 번 눌러 두 번 넘어가지 않게.</summary>
     public static bool IsLoading { get; private set; }
@@ -164,6 +168,41 @@ public static class SceneFlow
 
         LeaveAll(carryMecha: false, endsRun: false, startsRun: false);
         beforeLoad?.Invoke();
+
+        IsLoading = true;
+        SceneManager.LoadScene(GarrisonScene);
+    }
+
+    /// <summary>
+    /// 타이틀로 — 주둔지에서만. 저장한 뒤 조종권(씬 밖)과 기지·아이템 개체를 비우고 연다.
+    /// 타이틀에서 이어 하기는 저장 파일을 다시 읽는다(<see cref="SaveSystem.Continue"/>) — 켠 직후와 같은 길.
+    /// </summary>
+    public static void GoToTitle()
+    {
+        if (IsLoading || !IsInGarrison) return;
+
+        if (!Application.CanStreamedLevelBeLoaded(TitleScene))
+        {
+            Debug.LogError($"[SceneFlow] {TitleScene}이 Build Settings에 없습니다.");
+            return;
+        }
+
+        SaveSystem.SaveGarrison();
+
+        // 조종권은 DontDestroyOnLoad라 씬과 함께 사라지지 않는다 — 다음에 주둔지가 열리면 씬의 조종권이 새로 선다.
+        for (int i = PlayerPilot.All.Count - 1; i >= 0; i--)
+            if (PlayerPilot.All[i] != null) Object.Destroy(PlayerPilot.All[i].gameObject);
+
+        SaveSystem.CloseSession();
+
+        IsLoading = true;
+        SceneManager.LoadScene(TitleScene);
+    }
+
+    /// <summary>타이틀에서 주둔지를 연다(<see cref="SaveSystem.Continue"/>). 조종권이 없으니 떠날 것도 없다.</summary>
+    public static void EnterGarrison()
+    {
+        if (IsLoading) return;
 
         IsLoading = true;
         SceneManager.LoadScene(GarrisonScene);

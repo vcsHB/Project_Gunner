@@ -4,9 +4,9 @@
 
 | 파일 | 내용 |
 |---|---|
-| `GameFlow/Save/SaveSystem.cs` | 정적. `SaveFile`(version·savedMs·skippedMs·inSortie·sortieName·data). Boot(BeforeSceneLoad)·SaveGarrison·SaveBeforeSortie·NewGame·quitting |
+| `GameFlow/Save/SaveSystem.cs` | 정적. `SaveFile`(version·savedMs·skippedMs·inSortie·sortieName·data). Boot(BeforeSceneLoad)·HasSave·Continue·CloseSession·SaveGarrison·SaveBeforeSortie·NewGame(→StartNew)·quitting |
 | `GameFlow/Save/SaveDriver.cs` | 숨긴 DDOL(AfterSceneLoad). 주둔지 로드 1초 뒤 첫 저장 + 알림 flush, 이후 60초. "저장됨" 표시 = 자체 오버레이 캔버스(sortingOrder 500, 글꼴 = 씬 TMP 중 `HasCharacters("저장됨")`인 것 — 아무거나 빌리면 영문 글꼴이 걸려 □) |
-| `GameFlow/Save/Editor/SaveMenu.cs` | `Tools/Save/새 게임 (저장 지우기)`(플레이 중이면 `NewGame`) · `저장 폴더 열기` |
+| `GameFlow/Save/Editor/SaveMenu.cs` | `Tools/Save/새 게임 (저장 지우기)`(플레이 중이면 `NewGame`, 새 게임 구성) · `새 게임 (개발 구성)`(플레이 중, `GarrisonBootstrap.UseOnce(GarrisonLoadout_Test)` → `NewGame`) · `저장 폴더 열기` |
 
 ## 파일
 
@@ -17,7 +17,9 @@
 
 ## 켤 때
 
-- `Enabled` = 첫 씬이 주둔지. 아니면(에디터 필드 시험) 이 실행은 읽지도 쓰지도 않음 → 필드 시험 상태가 저장을 못 덮음. `NewGame`이 켬
+- `Enabled` = 첫 씬이 타이틀 또는 주둔지. 아니면(에디터 필드 시험) 이 실행은 읽지도 쓰지도 않음 → 필드 시험 상태가 저장을 못 덮음. `NewGame`이 켬
+- 읽기(`TryLoad`) = 첫 씬이 주둔지면 Boot에서 바로(에디터 직접 플레이). 타이틀이면 **이어 하기 때**(`Continue`: CloseSession → TryLoad → `SceneFlow.EnterGarrison`, 읽기 실패면 `StartNew` — 알림 유지)
+- `HasSave` = main 또는 prev 있음(타이틀 이어 하기 버튼)
 - `WorldClock.RestoreSkip(skippedMs)` → `BaseState.Restore(data, null, shiftTime: false)` → 개인 것(창고·격납고)은 `s_pendingPersonal`에 → `PlayerPilot.Awake`(로컬, 처음)에서 `BaseState.ApplyPendingPersonal` → `GarrisonZone.Start`가 격납고 세움
 - `Continued` = true → `GarrisonBootstrap` 건너뜀
 - 알림(모았다가 첫 저장 때 토스트): 자리 비움 ≥1분, `inSortie`면 "출격 중 종료 — {코어 이름} 손실"
@@ -34,7 +36,11 @@
 
 ## 새 게임
 
-일시정지 `OnClickNewGame` — 두 번 누르기(3초). 버튼 = `_buttonNewGame`, 비면 `OnClickQuit` 버튼 복제(LocalizedText 제거, 레이아웃 없으면 한 칸 위). `NewGame`: main → prev, `ReloadGarrison`(LeaveAll 뒤) → `BaseState.ResetForNewGame`(새 시드) + 프로필 비움 + `ItemInstanceRegistry.Clear` + `GarrisonBootstrap.AllowAgain` + Enabled=true·Continued=false.
+일시정지 `OnClickNewGame` — 두 번 누르기(3초). 버튼 = `_buttonNewGame`, 비면 `OnClickQuit` 버튼 복제(LocalizedText 제거, 레이아웃 없으면 한 칸 위). `NewGame`: main → prev, `ReloadGarrison`(LeaveAll 뒤) → `BaseState.ResetForNewGame`(새 시드) + 프로필 비움 + `ItemInstanceRegistry.Clear` + `GarrisonBootstrap.AllowAgain` + Enabled=true·Continued=false. `NewGame` = 알림 비움 + `StartNew`(타이틀 새 게임·일시정지 새 게임 공통). 시작 구성 = [base](base.md#주둔지-시작-구성--garrisonloadoutso--garrisonbootstrap)
+
+## 타이틀로
+
+`SceneFlow.GoToTitle`(일시정지 "타이틀로", 주둔지만) — `SaveGarrison` → DDOL `PlayerPilot` 전부 Destroy → `CloseSession`(`BaseState.ResetForNewGame` + 레지스트리 비움 + Continued=false) → TitleScene. 이어 하기가 파일에서 새로 읽는다(처음 켠 것과 같은 길).
 
 ## 담지 않는 것
 

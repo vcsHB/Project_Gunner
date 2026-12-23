@@ -48,6 +48,7 @@ public class PanelGamePause : UIPanelBase
     {
         IsOpen = true;
         GameTime.RequestPause(this);
+        if (_buttonTitle != null) _buttonTitle.gameObject.SetActive(SceneFlow.IsInGarrison);
     }
 
     protected override void OnHide()
@@ -74,42 +75,52 @@ public class PanelGamePause : UIPanelBase
     {
         base.Awake();
         EnsureNewGameButton();
+        EnsureTitleButton();
     }
 
-    // 프리팹에 버튼이 없으면 종료 버튼을 복제한다 — 같은 모양·같은 목록. 레이아웃이 없으면 한 칸 위에 둔다.
     private void EnsureNewGameButton()
     {
-        if (_buttonNewGame == null)
-        {
-            UnityEngine.UI.Button quit = null;
-            foreach (UnityEngine.UI.Button b in GetComponentsInChildren<UnityEngine.UI.Button>(true))
-            {
-                for (int i = 0; i < b.onClick.GetPersistentEventCount(); i++)
-                    if (b.onClick.GetPersistentMethodName(i) == nameof(OnClickQuit)) { quit = b; break; }
-                if (quit != null) break;
-            }
-
-            if (quit == null) return;
-
-            _buttonNewGame = Instantiate(quit, quit.transform.parent);
-            _buttonNewGame.name = "ButtonNewGame";
-            _buttonNewGame.onClick = new UnityEngine.UI.Button.ButtonClickedEvent();
-            _buttonNewGame.transform.SetSiblingIndex(quit.transform.GetSiblingIndex());
-
-            // 복제한 글이 언어가 바뀔 때 "종료"로 되돌아가지 않게.
-            foreach (LocalizedText localized in _buttonNewGame.GetComponentsInChildren<LocalizedText>(true)) Destroy(localized);
-
-            if (quit.transform.parent.GetComponent<UnityEngine.UI.LayoutGroup>() == null)
-            {
-                RectTransform rt = (RectTransform)_buttonNewGame.transform;
-                rt.anchoredPosition += new Vector2(0f, rt.rect.height + 12f);
-            }
-        }
+        if (_buttonNewGame == null) _buttonNewGame = CloneQuitButton("ButtonNewGame");
+        if (_buttonNewGame == null) return;
 
         _buttonNewGame.onClick.AddListener(OnClickNewGame);
         _newGameLabel = _buttonNewGame.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
         RenderNewGame(false);
     }
+
+    // 프리팹에 버튼이 없으면 종료 버튼을 복제한다 — 같은 모양·같은 목록, 종료 바로 위. 레이아웃이 없으면 한 칸 위에 둔다.
+    private UnityEngine.UI.Button CloneQuitButton(string name)
+    {
+        UnityEngine.UI.Button quit = null;
+        foreach (UnityEngine.UI.Button b in GetComponentsInChildren<UnityEngine.UI.Button>(true))
+        {
+            for (int i = 0; i < b.onClick.GetPersistentEventCount(); i++)
+                if (b.onClick.GetPersistentMethodName(i) == nameof(OnClickQuit)) { quit = b; break; }
+            if (quit != null) break;
+        }
+
+        if (quit == null) return null;
+
+        UnityEngine.UI.Button clone = Instantiate(quit, quit.transform.parent);
+        clone.name = name;
+        clone.onClick = new UnityEngine.UI.Button.ButtonClickedEvent();
+        clone.transform.SetSiblingIndex(quit.transform.GetSiblingIndex());
+
+        // 복제한 글이 언어가 바뀔 때 "종료"로 되돌아가지 않게.
+        foreach (LocalizedText localized in clone.GetComponentsInChildren<LocalizedText>(true)) Destroy(localized);
+
+        if (quit.transform.parent.GetComponent<UnityEngine.UI.LayoutGroup>() == null)
+        {
+            // 레이아웃이 없으면 종료 위로 복제한 수만큼 한 칸씩 올린다.
+            _clonedButtons++;
+            RectTransform rt = (RectTransform)clone.transform;
+            rt.anchoredPosition = ((RectTransform)quit.transform).anchoredPosition + new Vector2(0f, (rt.rect.height + 12f) * _clonedButtons);
+        }
+
+        return clone;
+    }
+
+    private int _clonedButtons;
 
     private void Update()
     {
@@ -143,6 +154,30 @@ public class PanelGamePause : UIPanelBase
         _newGameLabel.text = armed
             ? Localization.Get("ui.pause.newGameConfirm", "다시 누르면 지금 기지를 지우고 새로 시작합니다")
             : Localization.Get("ui.pause.newGame", "새 게임");
+    }
+
+    #endregion
+
+    #region 타이틀로
+
+    private UnityEngine.UI.Button _buttonTitle;
+
+    // 종료 바로 위(새 게임과 종료 사이). 주둔지에서만 보인다 — 필드에서 나가면 출격을 버리는 것이라 막는다.
+    private void EnsureTitleButton()
+    {
+        _buttonTitle = CloneQuitButton("ButtonTitle");
+        if (_buttonTitle == null) return;
+
+        _buttonTitle.onClick.AddListener(OnClickTitle);
+        TMPro.TextMeshProUGUI label = _buttonTitle.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
+        if (label != null) label.text = Localization.Get("ui.pause.toTitle", "타이틀로");
+    }
+
+    /// <summary>버튼: 타이틀로 — 저장하고 나간다(<see cref="SceneFlow.GoToTitle"/>).</summary>
+    public void OnClickTitle()
+    {
+        Hide();
+        SceneFlow.GoToTitle();
     }
 
     #endregion

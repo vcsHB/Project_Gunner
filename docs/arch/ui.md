@@ -30,6 +30,18 @@
 - 겹치는 아이템은 Id로 찍으므로 같은 Id의 다른 칸에도 점이 뜬다(의도 — "새 종류")
 - **프리팹 인스턴스가 아닌 칸**(씬에 풀어 둔 잔해 칸 `LootGrid`의 12칸, `CellSafeSlot`)과 `CellEquipmentSlot` 프리팹에는 점·덮개가 없다
 
+## 타이틀 — `PanelTitle` (2026-12-24)
+
+`UI/SystemUI/PanelTitle.cs`, `00.Scenes/TitleScene`(Build 0). UIPanelBase 아님(조종권·HUD 없음). 씬은 execute_code로 만듦: 카메라(screenBackground)·EventSystem(InputSystemUIInputModule)·Canvas(2304×1296, match 0).
+
+- 왼쪽: 강조색 세로 띠 + 제목 `ui.title.name`(150) + 메뉴(VerticalLayout, 버튼 380×64, `UIButtonStyle`). 오른쪽 아래 `v{Application.version}`
+- 이어 하기 = `SaveSystem.HasSave`일 때만, 주 버튼. 저장 없으면 새 게임이 주 버튼(`Kind` 바꿈)
+- 새 게임: 저장 있으면 확인 상자(Danger "새로 시작"/취소) → `BeginNewGame`(**프롤로그 자리**, 9-2) → `SaveSystem.NewGame`
+- 설정 상자: 소리·감도 슬라이더(interactable false) + "준비 중" — 자리만
+- Esc = 상자 닫기. 글은 전부 `ui.title.*`(LocalizedText)
+
+일시정지 "타이틀로"(`ui.pause.toTitle`) — 종료 버튼 복제(`CloneQuitButton`, 새 게임과 같은 길), 새 게임과 종료 사이. `OnShow`마다 `SceneFlow.IsInGarrison`으로 보임.
+
 ## 결과 화면 — `PanelRunResult`
 
 주둔지 GameCanvas 맨 위. 판의 끝([run](run.md#판의-끝--탈출--파괴--결과--주둔지-2026-11-27))에서 적은 `Profile.LastResult`를 `Start`에서 보고 뜬다.

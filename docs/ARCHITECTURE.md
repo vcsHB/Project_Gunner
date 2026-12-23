@@ -26,10 +26,10 @@
 | [arch/base.md](arch/base.md) | 절대 시각(`WorldClock` — 꺼도 흐름, 끝 시각을 데이터에) · 기지 상태(`BaseState` — 공유, 건설 타이머) · 격자(`BuildGrid` — 칸당 int) · 건물(`BuildingDataSO`·`Building`·`BaseBuilder`)·건물 표 · 지휘 모드(주둔지 기본 시점, 기체·센터타워 창, 가장자리 스크롤) · 건설 모드 조작 · 건물 창 · 내구도 | 실제 시간 타이머, 건물 배치, 건설 UI, 기지 저장 |
 | [arch/defense.md](arch/defense.md) | 건물 피격·부서짐(`BuildingBody`) · 드론 고치기 · 포탑(`DefenseTurret`) · 길 지도(`RaidFlowField`) · 습격(`RaidDirector`·`RaidTableSO`) · 적 지시(`IEnemyDirector`) · 기체 대파 · 전초기지(`OutpostSite`) | 습격·포탑·건물 내구도, 부서지면 꺼져야 하는 새 시설 |
 | [arch/production.md](arch/production.md) | 파츠 제작소·가공소(반복, 자원 분리·제작법 표) · 작업장(`Workshop`·`WorkshopState`) · 비용 지갑(`CostWallet`) · 수리 시설(`RepairBay`) · 출고함(`OutputBin`) · 센터타워(`CenterTower`) · 자동 채굴기(`AutoMiner`·`MinerState`) · 벨트(`Conveyor`·`ConveyorNetwork`·`BeltLine`) | 새 생산·물류 시설, 자원 흐름 |
-| [arch/save.md](arch/save.md) | 정식 저장(`SaveSystem`·`SaveDriver`) — 슬롯 1·자동 이어하기·시각 안 밂·출격 중 종료 = 손실·버전·새 게임 | 저장할 것 추가(스냅샷 담기·풀기 + `Version` 올리기), 저장 시점 |
+| [arch/save.md](arch/save.md) | 정식 저장(`SaveSystem`·`SaveDriver`) — 슬롯 1·타이틀 이어 하기·타이틀로·시각 안 밂·출격 중 종료 = 손실·버전·새 게임 | 저장할 것 추가(스냅샷 담기·풀기 + `Version` 올리기), 저장 시점 |
 | [arch/research.md](arch/research.md) | 테크트리(`TechNodeSO`·효과·배리어·무한 노드) · 연구 상태(`ResearchState`, 기지 공용) · 잠금·수치(`TechEffects`) · 연구소(`ResearchLab`)·연구 창 · 편집기(`TechTreeWindow`) | 연구 노드 추가, 제작법·건물 잠금, 상시 강화 |
 | [arch/rendering.md](arch/rendering.md) | 두께 셰이더(`Gunner/CommonUnit` — 정점 늘리기 + 거슬러 읽기, 머티리얼별 두께, Full Rect·`SpriteExtrusion` 조건) · 바닥 격자(`Gunner/GridBackground`) · 아트 슬롯(`ArtSlotTableSO`·`ArtSlotImporter`·`ArtSlotSprite`) | 스프라이트 입체감, 유닛 셰이더, 새 스프라이트 임포트, 그린 그림 넣기 |
-| [arch/ui.md](arch/ui.md) | 강조(`Highlight` — 찍기·관측, `HighlighterBase`·`YellowDot`) · 결과 화면(`PanelRunResult`, 읽기 전용 칸·붉은 덮개) · 애니메이션(`UIAnimationPlayer` — 레거시 Animation, 멈춤에도 돎) · 주둔지 창 지연 생성·놓기(`GarrisonUILoader`) · UI 틀(`UIWindowFrame`·창 자리·`UIPaletteSO`·`UIButtonStyle`·`UIListRow`) · 센터타워 창(`PopupCenterTower`) · 비용 칸(`CostStrip`) · 토스트(`Toast`/`ToastView`) · 아이템 도감(`PopupItemCodex`, `ItemIconLink`) | 새것 점·배지, 결과 화면, UI 애니메이션, 새 창 만들기 |
+| [arch/ui.md](arch/ui.md) | 타이틀(`PanelTitle`) · 강조(`Highlight` — 찍기·관측, `HighlighterBase`·`YellowDot`) · 결과 화면(`PanelRunResult`, 읽기 전용 칸·붉은 덮개) · 애니메이션(`UIAnimationPlayer` — 레거시 Animation, 멈춤에도 돎) · 주둔지 창 지연 생성·놓기(`GarrisonUILoader`) · UI 틀(`UIWindowFrame`·창 자리·`UIPaletteSO`·`UIButtonStyle`·`UIListRow`) · 센터타워 창(`PopupCenterTower`) · 비용 칸(`CostStrip`) · 토스트(`Toast`/`ToastView`) · 아이템 도감(`PopupItemCodex`, `ItemIconLink`) | 새것 점·배지, 결과 화면, UI 애니메이션, 새 창 만들기 |
 
 ## 파일 사이의 연결
 

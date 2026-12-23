@@ -27,13 +27,13 @@ public sealed class SaveFile
 ///
 /// | 언제 | 무엇 |
 /// |---|---|
-/// | 켤 때(첫 씬 전) | 읽어서 기지를 세운다. 개인 것은 조종권이 생길 때(<see cref="BaseState.ApplyPendingPersonal"/>). 시작 구성은 건너뛴다 |
+/// | 켤 때(첫 씬 전) · 타이틀의 이어 하기 | 읽어서 기지를 세운다. 개인 것은 조종권이 생길 때(<see cref="BaseState.ApplyPendingPersonal"/>). 시작 구성은 건너뛴다 |
 /// | 출격 직전 | 세워 둔 기체를 격납고에 적은 뒤, 출격 기체는 뺀 채 + <see cref="SaveFile.inSortie"/> → 필드에서 끄면 그 기체를 잃는다 |
 /// | 주둔지에 들어와 1초 뒤 · 그 뒤 1분마다 | 채굴기·벨트 정산 + 씬에 선 기체 |
 /// | 끌 때 | 주둔지면 저장. 필드면 쓰지 않는다(출격 직전 저장이 남아 있다) |
 ///
 /// 쓰기 = 임시 파일 → 바꿔치기, 직전 것은 <c>save.prev.json</c>. 읽기 실패면 직전 것. 버전이 다르면 <c>save.v{n}.bak.json</c>으로 옮기고 새 게임.
-/// <b>주둔지에서 켠 실행만</b> 저장한다(<see cref="Enabled"/>) — 에디터에서 필드 씬으로 바로 시험한 상태가 저장을 덮지 않게.
+/// <b>타이틀·주둔지에서 켠 실행만</b> 저장한다(<see cref="Enabled"/>) — 에디터에서 필드 씬으로 바로 시험한 상태가 저장을 덮지 않게.
 /// 언어 설정은 여기가 아니라 <see cref="Localization"/>(PlayerPrefs).
 /// </summary>
 public static class SaveSystem
@@ -43,7 +43,7 @@ public static class SaveSystem
 
     public const float AutosaveSeconds = 60f;
 
-    /// <summary>이 실행에서 저장하는가 — 주둔지에서 켰을 때만.</summary>
+    /// <summary>이 실행에서 저장하는가 — 타이틀·주둔지에서 켰을 때만.</summary>
     public static bool Enabled { get; private set; }
 
     /// <summary>이 실행이 저장을 읽어 이어 하는 중 — 시작 구성(<see cref="GarrisonBootstrap"/>)을 입히지 않는다. 새 게임이면 꺼진다.</summary>
@@ -75,18 +75,58 @@ public static class SaveSystem
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Boot()
     {
-        Enabled = SceneManager.GetActiveScene().name == SceneFlow.GarrisonScene;
+        string first = SceneManager.GetActiveScene().name;
+        Enabled = first == SceneFlow.GarrisonScene || first == SceneFlow.TitleScene;
         Application.quitting -= HandleQuitting;
         Application.quitting += HandleQuitting;
 
         if (!Enabled)
         {
-            Debug.Log("[SaveSystem] 주둔지가 아닌 씬에서 시작 — 이 실행은 저장을 읽지도 쓰지도 않는다.");
+            Debug.Log("[SaveSystem] 주둔지·타이틀이 아닌 씬에서 시작 — 이 실행은 저장을 읽지도 쓰지도 않는다.");
             return;
         }
 
+        // 타이틀에서 켰으면 고를 때(이어 하기 / 새 게임) 읽는다. 에디터에서 주둔지를 바로 켰으면 지금 이어 한다.
+        if (first == SceneFlow.GarrisonScene) TryLoad();
+    }
+
+    /// <summary>이어 할 저장이 있는가 — 타이틀의 이어 하기 버튼. 본 파일이 깨졌어도 직전 파일이 있으면 있다.</summary>
+    public static bool HasSave => File.Exists(PathMain) || File.Exists(PathPrev);
+
+    /// <summary>
+    /// 타이틀의 이어 하기 — 저장을 읽어 기지를 세우고 주둔지를 연다. 못 읽으면(깨짐·버전) 알림과 함께 새 게임.
+    /// </summary>
+    public static void Continue()
+    {
+        if (SceneFlow.IsLoading) return;
+
+        Enabled = true;
+        CloseSession(); // 타이틀로 나갔다 온 경우 — 지난 기지의 타이머·개체를 거둔다
+        if (!TryLoad())
+        {
+            StartNew(); // 못 읽은 까닭 알림(깨짐·버전)은 남긴다
+            return;
+        }
+
+        SceneFlow.EnterGarrison();
+    }
+
+    /// <summary>
+    /// 지금 기지·아이템 개체를 비운다(타이머 거둠). 조종권은 부르는 쪽(<see cref="SceneFlow.GoToTitle"/>)이 없앤다.
+    /// 다음에 주둔지가 열리기 전에 <see cref="Continue"/>나 <see cref="NewGame"/>이 다시 채운다.
+    /// </summary>
+    public static void CloseSession()
+    {
+        BaseState.ResetForNewGame();
+        ItemInstanceRegistry.Clear();
+        Continued = false;
+    }
+
+    // 읽어서 기지를 세운다. 개인 것은 조종권이 생길 때. 읽은 게 없으면 false(새 게임).
+    private static bool TryLoad()
+    {
         SaveFile file = ReadForBoot();
-        if (file == null || file.data == null) return;
+        if (file == null || file.data == null) return false;
 
         WorldClock.RestoreSkip(file.skippedMs);
         BaseState.Restore(file.data, null, shiftTime: false);
@@ -103,6 +143,7 @@ public static class SaveSystem
         }
 
         Debug.Log($"[SaveSystem] 이어 하기: {PathMain} (자리 비움 {away / 1000}초, 출격 중 {file.inSortie})");
+        return true;
     }
 
     // 본 파일 → 직전 파일. 버전이 다르면 백업으로 옮기고 null(새 게임).
@@ -281,12 +322,18 @@ public static class SaveSystem
 
     /// <summary>
     /// 새 게임 — 지금 저장을 직전 파일로 옮기고, 기지·개인 것·아이템 개체를 비운 뒤 주둔지를 다시 연다 → 시작 구성이 입혀진다.
-    /// 어느 씬에서든 부를 수 있다. 이 실행은 이제부터 저장한다.
+    /// 어느 씬에서든 부를 수 있다(타이틀·일시정지). 이 실행은 이제부터 저장한다.
     /// </summary>
     public static void NewGame()
     {
         if (SceneFlow.IsLoading) return;
 
+        s_notices.Clear(); // 지난 저장을 읽으며 모은 알림(자리 비움 등)은 새 게임과 상관없다
+        StartNew();
+    }
+
+    private static void StartNew()
+    {
         try
         {
             if (File.Exists(PathMain))
