@@ -85,11 +85,12 @@ public static class ItemContextActions
         }
 
         // 버리기 — 통째로. 일부만 버리려면 분할하거나 Alt 드래그로 패널 밖에.
+        bool discardBlocked = TutorialFieldSession.BlocksDiscard(stack, out string discardReason);
         actions.Add(new ItemContextAction
         {
             label = ItemText.Label("action.discard", "버리기"),
-            enabled = canTake && owner != null,
-            reason = canTake ? null : takeReason,
+            enabled = canTake && owner != null && !discardBlocked,
+            reason = !canTake ? takeReason : discardReason,
             run = () => ItemDiscard.Discard(container, slotKey, stack.count, owner),
         });
     }

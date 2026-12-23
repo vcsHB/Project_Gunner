@@ -47,10 +47,11 @@
 - 조건 베이스 `TutorialCondFieldSessionBase` — 필드: 세션 없음 = 참(막힘 방지), 있으면 세션 값 / 주둔지: `HasExtracted`(탈출했으면 줄줄이 지나감, 아니면 재출격까지 그 글 유지)
 - `TutorialFieldSession` — 숨긴 GO, 정적 `Current`·`Ensure()`. Director Tick이 `InField && !HasExtracted && Current == null`이면 만듦(필드 씬과 함께 사라짐). 한 판 값: `Moved`(5 넘는 한 프레임 이동 = 순간이동, 안 셈) · `FiredLeft/Right`(`PlayerRangedWeapon.OnFiredEvent`, 손 바뀜·기체 바뀜에 다시 구독) · `HitEnemy`(`Health.OnAnyDamagedEvent`, Owner가 Enemy) · `Dashes`(`PlayerMoveController.OnDashEvent`) · `DronesCleared`·`EscortPartBroken`(`MechaPartHealth.OnPartDestroyedEvent`)·`EscortDead`(=부위도 참) · `LootGained`(Id별 적재 최저치보다 늘면, 0.2초 폴링 — 버리고 다시 주워도 셈. 기준은 Bind·새 판 뒤 2프레임 지나서 — 기록 입히기·적재 복원 뒤, 시작 적재 안 셈. 키 목록 재사용 리스트)
 - 훈련 무리: 드론 `Item_Unit_DroneGun`(9004) ×2(피해 -50%, **사격 단계 10부터** 뜸 — 이동 9 중엔 안 싸움) → 다 잡거나 12 지나면 1.5초 뒤 호위 `Item_Unit_Elite`(9011, 체력 -30%·피해 -50%, 양팔 부위 75% 깎아 둠). 단계가 12/14를 지났으면 그 무리 안 띄움. modifier origin = 정적 object
-- 자리 `Spot()`: `GameRandom.World`로 출발점 9~12칸 24번, 벽·낭떠러지·시야 막힘 제외(`IsOpenSpot`), 맵 적 자리(`Data` sites)에서 가장 먼 것. 다 막히면 8방향 9→3칸 열린 곳, 없으면 출발점. `EnemyManager.SpawnAt`
+- 자리 `Spot()`(한 판에 한 번 굴려 `_spot`에 둠): **기체가 필드에 들어온 직후** 맵 적 잠재움(`SetMapHold`)이 처음 부를 때 굴림 — 10단계(드론 등장) 때가 아님. `GameRandom.World`로 출발점 9~12칸 24번, 벽·낭떠러지·시야 막힘 제외(`IsOpenSpot`), 맵 적 자리(`Data` sites)에서 가장 먼 것. 다 막히면 8방향 9→3칸 열린 곳, 없으면 출발점. `EnemyManager.SpawnAt`
 - 피해 -50%: `AgentStatus.Damage` Percent modifier → `Enemy.WeaponDamageScale`(비율 합만)을 UnitWeapon·조립 적 PlayerRangedWeapon 둘 다 곱함. 드론 4 → 2, 호위(Elite, Scatter) 10 → 5 확인
 - TODO 멀티: `GameRandom.World`를 필드 월드 흐름과 같이 씀(훈련 자리 굴림이 월드 시드 순서를 밀어냄) — 멀티 때 별도 스트림 검토
-- 탄 보충(다듬기 P-1): 훈련 중(~15단계) 0.5초 폴링 — 시작 적재(2프레임 뒤)의 탄 Id별 양 기억, `min(60, 시작)` 아래면 시작 양까지 `Inventory.Add`. `_cargoFloor`도 올림(LootGained 오판 X). `AmmoToppedUp` 합계
+- 탄 버리기 막음(P-1 리뷰): 훈련 중(~15단계) 탄은 `ItemDiscard`·우클릭 버리기 둘 다 거절(`TutorialFieldSession.BlocksDiscard`, 토스트/회색 `action.discard.training`) — 버린 만큼 보충되고 다시 주우면 시작보다 많아지던 복사 막기
+- 탄 보충(다듬기 P-1): 훈련 중(~15단계) 0.5초 폴링 — 시작 적재(2프레임 뒤)의 탄 Id별 양 기억, `min(60, 시작)` 아래면 시작 양까지 `Inventory.Add`. `_cargoFloor`도 올림(LootGained 오판 X). `AmmoToppedUp` 합계. `ResetCargoFloor`가 두 폴링 시각도 0 — 탄 시작 양·적재 기준이 같은 프레임(2프레임 뒤)에 잡힘. 잠재움은 스포너를 찾은 뒤에만 `_holding` 세움(못 찾으면 다음 프레임 재시도)
 - 맵 적 잠재움(다듬기 P-1): ~15단계 동안 `FieldEnemySpawner.SetHold(Spot(), 60)` → 원 안 자리 안 나옴·나온 무리 끔. 탈출 단계 3·안내 끔·세션 파괴 → `ReleaseHold`. 30은 못 미침(자리가 맵 자리에서 가장 먼 곳 — 가장 가까운 자리 ~47). 훈련조는 맵 자리 아님 — 무관
 - 죽고 귀환(탈출 아님) → 다음 출격에 Director가 다시 만듦 — 지난 단계 무리는 안 띄움. 탈출하면 `HasExtracted` → 다시 안 만듦
 - 글 키 `tut.s9..s15.l<n>` / `.obj`. 열·과열, HUD 대시 칸, E 줍기, 미니맵 언급. 목표 줄 접두사 `> `(▸는 MonaS10에 없음)

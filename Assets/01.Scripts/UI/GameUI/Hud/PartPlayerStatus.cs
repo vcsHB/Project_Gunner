@@ -17,7 +17,7 @@ public class PartPlayerStatus : MonoBehaviour
 
     [SerializeField, Min(0.1f)] private float _lowHealthPulseHz = 2.5f;
 
-    [Tooltip("깜빡일 바탕(체력 게이지의 Background). 비워두면 체력 게이지의 첫 Image.")]
+    [Tooltip("깜빡일 바탕(체력 게이지의 Background). 비워두면 체력 게이지 바로 밑 자식 Background.")]
     [SerializeField] private UnityEngine.UI.Image _healthBackground;
 
     [UnityEngine.Serialization.FormerlySerializedAs("_staminaGauge")]
@@ -36,6 +36,7 @@ public class PartPlayerStatus : MonoBehaviour
 
     private bool _lowHealth;
     private Color _healthBackgroundBase;
+    private Vector2 _healthOffsetMax; // 프리팹 값 — 실드 띠가 있으면 여기서 _shieldReserve만큼 내린다
 
     private void Awake()
     {
@@ -51,8 +52,12 @@ public class PartPlayerStatus : MonoBehaviour
         }
 
         if (_healthBackground == null && _healthGauge != null)
-            _healthBackground = _healthGauge.GetComponentInChildren<UnityEngine.UI.Image>(true);
+        {
+            Transform background = _healthGauge.transform.Find("Background");
+            if (background != null) _healthBackground = background.GetComponent<UnityEngine.UI.Image>();
+        }
         if (_healthBackground != null) _healthBackgroundBase = _healthBackground.color;
+        if (_healthGauge != null && _healthGauge.transform is RectTransform healthRect) _healthOffsetMax = healthRect.offsetMax;
     }
 
     private void Update()
@@ -173,10 +178,14 @@ public class PartPlayerStatus : MonoBehaviour
                 _shieldGauge.UpdateProgress(Mathf.CeilToInt(current), Mathf.CeilToInt(max));
         }
 
-        if (_healthGauge != null && _healthGauge.transform is RectTransform rt)
+        if (_healthGauge != null)
         {
-            Vector2 top = new(rt.offsetMax.x, hasShield ? -_shieldReserve : 0f);
-            if (rt.offsetMax != top) rt.offsetMax = top;
+            SetGaugeVisible(_healthGauge, true);
+            if (_healthGauge.transform is RectTransform rt)
+            {
+                Vector2 top = hasShield ? _healthOffsetMax - new Vector2(0f, _shieldReserve) : _healthOffsetMax;
+                if (rt.offsetMax != top) rt.offsetMax = top;
+            }
         }
     }
 

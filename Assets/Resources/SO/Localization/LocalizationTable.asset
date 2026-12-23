@@ -671,3 +671,7 @@ MonoBehaviour:
     values:
     - "\uB2E4\uC2DC \uCD9C\uACA9\uD558\uAE30"
     - Sortie again
+  - key: action.discard.training
+    values:
+    - "\uD6C8\uB828 \uC911\uC5D4 \uD0C4\uC744 \uBC84\uB9B4 \uC218 \uC5C6\uB2E4"
+    - Can't drop ammo during training

@@ -16,6 +16,11 @@ public static class ItemDiscard
     {
         if (container == null || count <= 0 || dropper == null) return false;
         if (!container.CanTake(slotKey, out _)) return false;
+        if (TutorialFieldSession.BlocksDiscard(container.Peek(slotKey), out string blocked))
+        {
+            Toast.Warn(blocked);
+            return false;
+        }
 
         ItemStack taken = container.Take(slotKey, count);
         if (taken.IsEmpty) return false;

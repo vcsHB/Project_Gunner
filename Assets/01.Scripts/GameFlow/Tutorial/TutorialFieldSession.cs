@@ -47,6 +47,18 @@ public sealed class TutorialFieldSession : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetOnPlay() => Current = null;
 
+    /// <summary>
+    /// 훈련(~15단계) 동안 탄은 버릴 수 없다 — 탄 보충(<see cref="TopUpAmmo"/>)이 버린 만큼도 채워, 다시 주우면 시작보다 많아진다(리뷰 P-1).
+    /// <see cref="ItemDiscard"/>·우클릭 "버리기"가 묻는다.
+    /// </summary>
+    public static bool BlocksDiscard(ItemStack stack, out string reason)
+    {
+        reason = null;
+        if (Current == null || stack.IsEmpty || stack.Resolve<AmmoDataSO>() == null || !Current.StepAtOrBefore(StepLoot)) return false;
+        reason = Localization.Get("action.discard.training", "훈련 중엔 탄을 버릴 수 없다");
+        return true;
+    }
+
     #region 조건이 읽는 값
 
     /// <summary>로컬 기체가 이 판에서 움직인 거리(순간이동 제외).</summary>
@@ -334,6 +346,8 @@ public sealed class TutorialFieldSession : MonoBehaviour
     {
         _hasCargoFloor = false;
         _hasAmmoStart = false;
+        _nextAmmoPoll = 0f; // 탄 시작 양을 적재 기준과 같은 프레임에 잡게
+        _nextLootPoll = 0f;
         _cargoFloorFrame = Time.frameCount + 2;
     }
 
@@ -350,9 +364,9 @@ public sealed class TutorialFieldSession : MonoBehaviour
 
     private void SetMapHold(bool hold)
     {
-        _holding = hold;
         if (_spawner == null) _spawner = FindAnyObjectByType<FieldEnemySpawner>();
-        if (_spawner == null) return;
+        if (_spawner == null) return; // 아직 없음 — _holding을 안 바꿔 다음 프레임에 다시
+        _holding = hold;
 
         if (!hold) { _spawner.ReleaseHold(); return; }
         _spawner.SetHold(Spot(), MapEnemyHoldRadius);
@@ -366,6 +380,7 @@ public sealed class TutorialFieldSession : MonoBehaviour
     private void TopUpAmmo()
     {
         if (Time.unscaledTime < _nextAmmoPoll) return;
+        if (!_hasAmmoStart && Time.frameCount < _cargoFloorFrame) return; // 기준 프레임 전엔 폴링 시간을 안 씀 — 적재 기준과 같은 프레임에 잡힌다
         _nextAmmoPoll = Time.unscaledTime + AmmoPollSeconds;
 
         InventoryController inventory = _mecha != null ? _mecha.GetCompo<InventoryController>() : null;
@@ -374,7 +389,6 @@ public sealed class TutorialFieldSession : MonoBehaviour
 
         if (!_hasAmmoStart)
         {
-            if (Time.frameCount < _cargoFloorFrame) return;
             _ammoStart.Clear();
             for (int i = 0; i < cargo.Capacity; i++)
             {
@@ -449,11 +463,11 @@ public sealed class TutorialFieldSession : MonoBehaviour
     private void PollCargo()
     {
         if (LootGained || Time.unscaledTime < _nextLootPoll) return;
+        if (!_hasCargoFloor && Time.frameCount < _cargoFloorFrame) return;
         _nextLootPoll = Time.unscaledTime + LootPollSeconds;
 
         InventoryController inventory = _mecha != null ? _mecha.GetCompo<InventoryController>() : null;
         if (inventory == null || inventory.Inventory == null) return;
-        if (!_hasCargoFloor && Time.frameCount < _cargoFloorFrame) return;
 
         _cargoScratch.Clear();
         Inventory cargo = inventory.Inventory;

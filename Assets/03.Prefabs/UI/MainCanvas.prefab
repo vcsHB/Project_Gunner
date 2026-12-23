@@ -10356,8 +10356,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -5.5}
-  m_SizeDelta: {x: 0, y: -11}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1476031735725934463
 MonoBehaviour:
@@ -18372,6 +18372,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PartPlayerStatus
   _healthGauge: {fileID: 1476031735725934463}
   _shieldGauge: {fileID: 7208402316110693924}
+  _shieldReserve: 11
+  _lowHealthRatio: 0.25
+  _lowHealthPulseHz: 2.5
+  _healthBackground: {fileID: 6267782089847133684}
   _powerGauge: {fileID: 3119804367339909442}
   _fuelGauge: {fileID: 2314141474164160259}
   _conditionDisplayGroup: {fileID: 5114186084434520993}
