@@ -40,8 +40,11 @@ public class GarrisonUILoader : MonoBehaviour
 {
     public const string Folder = "UI/Base/";
 
-    [Tooltip("창을 둘 부모(GameCanvas). 비우면 이 오브젝트.")]
+    [Tooltip("창을 둘 부모(GameCanvas/WindowLayer). 비우면 이 오브젝트.")]
     [SerializeField] private RectTransform _parent;
+
+    [Tooltip("HUD(Hud*)를 둘 부모(GameCanvas/HudLayer). 비우면 창 부모.")]
+    [SerializeField] private RectTransform _hudParent;
 
     private readonly Dictionary<Type, UIPanelBase> _loaded = new();
 
@@ -91,9 +94,10 @@ public class GarrisonUILoader : MonoBehaviour
         GameObject prefab = Resources.Load<GameObject>(Folder + name);
         if (prefab == null) { Debug.LogWarning($"[GarrisonUILoader] Resources/{Folder}{name} 프리팹이 없습니다.", this); return; }
 
-        GameObject hud = Instantiate(prefab, _parent != null ? _parent : transform, false);
+        Transform parent = _hudParent != null ? _hudParent : _parent != null ? _parent : transform;
+        GameObject hud = Instantiate(prefab, parent, false);
         hud.name = prefab.name;
-        hud.transform.SetAsFirstSibling(); // 창들 뒤에
+        hud.transform.SetAsFirstSibling(); // 고정 HUD(PartHud)·창들 뒤에
     }
 
     private void OnDestroy()
