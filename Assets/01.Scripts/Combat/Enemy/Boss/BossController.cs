@@ -118,6 +118,9 @@ public class BossController : MonoBehaviour, IAgentComponent
     public bool IsEngaged => _owner != null && !_owner.IsDead
         && ((_arena != null && _arena.IsClosed) || (_ai != null && _ai.HasTarget));
 
+    /// <summary>AI가 대상을 잡았다(싸움터 닫힘 판정용).</summary>
+    public bool HasAiTarget => _ai != null && _ai.HasTarget;
+
     public void Initialize(Agent owner) => _owner = owner;
 
     public void AfterInitialize()
@@ -325,9 +328,13 @@ public class BossController : MonoBehaviour, IAgentComponent
         // 확률은 늘 굴린다 — 처음이어도(굴림 횟수 고정).
         bool lucky = GameRandom.World.Value < _repeatRewardChance;
         // 기록은 대기만 — 탈출해 돌아와야 확정(PlayerPilot.LeaveScene → EndRunBossKills). 부서지면 다음에도 "처음".
-        bool first = BaseState.Current.MarkBossKill(enemy.Data.Id);
+        bool first = BaseState.Current.MarkBossKill(enemy.Data.Id, DisplayName);
         enemy.GrantsExclusiveReward = first || lucky;
         LastKillWasFirst = first;
+
+        Toast.Show(first
+            ? Localization.Format("ui.boss.killedFirst", "{0} 격파 — 첫 처치! 살아 돌아가면 기록됩니다", DisplayName)
+            : Localization.Format("ui.boss.killed", "{0} 격파", DisplayName));
     }
 
     /// <summary>마지막 처치가 처음이었나(확인·연출용).</summary>

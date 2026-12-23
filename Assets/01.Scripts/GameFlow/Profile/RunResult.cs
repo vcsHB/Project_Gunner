@@ -22,6 +22,9 @@ public class RunResult
 
     public List<ItemStack> Kept { get; } = new();
 
+    /// <summary>이번 판에 잡은 보스(<see cref="BaseState.RunBossKillLog"/>의 사본).</summary>
+    public List<BossKillEntry> BossKills { get; } = new();
+
     /// <summary>이번 판에 끝낸 의뢰(<see cref="ContractService.RunLog"/>).</summary>
     public List<ContractOutcome> Contracts { get; } = new();
 

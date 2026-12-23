@@ -196,11 +196,13 @@ public class PlayerPilot : MonoBehaviour
             // 의뢰는 기지 것 — 로컬 조종권이 한 번만 닫는다.
             bool local = _isLocal && Local == this;
             if (local) ContractService.EndRun(carried);
+            List<BossKillEntry> bossKills = local ? new List<BossKillEntry>(BaseState.Current.RunBossKillLog) : null;
             if (local) BaseState.Current.EndRunBossKills(carried); // 보스 첫 처치 = 살아 돌아왔을 때만(결정 J)
             SupportService.RefundUnused(Profile);
 
             Profile.LastResult = RunResult.Capture(Mecha, carried, Time.timeSinceLevelLoad, Profile.DepartureCargo);
             if (local) Profile.LastResult.Contracts.AddRange(ContractService.TakeRunLog());
+            if (bossKills != null) Profile.LastResult.BossKills.AddRange(bossKills);
             if (carried) ConsumePrototype(Mecha, Profile.LastResult);
             Profile.DepartureCargo.Clear();
 

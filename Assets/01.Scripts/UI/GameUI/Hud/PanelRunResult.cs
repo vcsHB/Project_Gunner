@@ -106,6 +106,7 @@ public class PanelRunResult : UIPanelBase
                 .Append("\n\n");
         }
 
+        AppendBossKills(result.BossKills, result.Extracted);
         AppendContracts(result.Contracts);
 
         AppendList(result.Extracted ? _broughtHeader : _lostHeader, result.Items);
@@ -154,6 +155,22 @@ public class PanelRunResult : UIPanelBase
     }
 
     /// <summary>끝낸 의뢰와 평판 변화. 익명 의뢰는 <see cref="ContractDataSO.RevealOnComplete"/>일 때만 세력을 드러낸다.</summary>
+    // "처치: 직조자 (첫 처치)" — 부서졌으면 첫 처치는 기록되지 않는다(결정 J).
+    private void AppendBossKills(List<BossKillEntry> kills, bool extracted)
+    {
+        if (kills == null || kills.Count == 0) return;
+
+        for (int i = 0; i < kills.Count; i++)
+        {
+            BossKillEntry k = kills[i];
+            string tag = !k.first ? ""
+                : extracted ? Localization.Get("ui.result.bossFirst", " (첫 처치)")
+                : Localization.Get("ui.result.bossFirstLost", " (첫 처치 — 부서져 기록 안 됨)");
+            _builder.Append(Localization.Format("ui.result.bossKill", "처치: {0}", k.name)).Append(tag).Append('\n');
+        }
+        _builder.Append('\n');
+    }
+
     private void AppendContracts(List<ContractOutcome> outcomes)
     {
         if (outcomes == null || outcomes.Count == 0) return;

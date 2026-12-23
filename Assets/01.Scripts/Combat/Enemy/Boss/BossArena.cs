@@ -15,6 +15,7 @@ public class BossArena : MonoBehaviour
     private static void ResetStatics() => s_closed.Clear();
 
     private const float CloseInset = 2.5f;   // 반경에서 이만큼 안쪽에 들어와야 닫힌다(가장자리 스침으로 갇히지 않게)
+    private const float EngagedInset = 1f;   // 보스가 대상을 잡았으면 원 안 1 이내만 들어와도 닫힌다(몸이 고리에 걸치지 않게)
     private const int Segments = 72;
 
     private BossController _boss;
@@ -57,7 +58,11 @@ public class BossArena : MonoBehaviour
         }
 
         if (!bossAlive || mecha == null || mecha.IsDead) return;
-        if (Vector2.Distance(mecha.transform.position, _center) <= _radius - CloseInset) Close();
+
+        // 깊이 들어왔거나, 보스가 이미 잡은 채(순간이동·옆으로 스쳐 들어옴) 원 안이면 닫는다(다듬기 1 — 싸우는데 안 닫히던 것).
+        float distance = Vector2.Distance(mecha.transform.position, _center);
+        float limit = _boss.HasAiTarget ? _radius - EngagedInset : _radius - CloseInset;
+        if (distance <= limit) Close();
     }
 
     private void Close()
