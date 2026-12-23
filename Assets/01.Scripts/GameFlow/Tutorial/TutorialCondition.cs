@@ -224,3 +224,81 @@ public sealed class TutorialCondExtracted : TutorialCondition
 {
     public override bool IsMet(TutorialContext ctx) => ctx.Profile != null && ctx.Profile.Tutorial.HasExtracted;
 }
+
+#region 첫 출격 — TutorialFieldSession 값
+
+/// <summary>
+/// 첫 출격 훈련(<see cref="TutorialFieldSession"/>)의 값으로 판정하는 조건의 바탕. 막히지 않게:
+/// 필드인데 훈련이 없으면(이미 탈출했거나 만들 수 없음) 맞음, 주둔지면 "이미 탈출했다"일 때만 맞음(죽고 돌아오면 다음 출격에서 다시).
+/// </summary>
+[Serializable]
+public abstract class TutorialCondFieldSessionBase : TutorialCondition
+{
+    public sealed override bool IsMet(TutorialContext ctx)
+    {
+        TutorialFieldSession session = TutorialFieldSession.Current;
+        if (ctx.InField) return session == null || IsMet(session);
+        return ctx.Profile != null && ctx.Profile.Tutorial.HasExtracted;
+    }
+
+    protected abstract bool IsMet(TutorialFieldSession session);
+}
+
+/// <summary>이 판에서 <see cref="distance"/>만큼 움직였다.</summary>
+[Serializable]
+public sealed class TutorialCondFieldMoved : TutorialCondFieldSessionBase
+{
+    [Min(0f)] public float distance = 10f;
+    protected override bool IsMet(TutorialFieldSession s) => s.Moved >= distance;
+    public override string Describe() => $"이동 {distance}";
+}
+
+/// <summary>양팔을 다 쐈다, 또는 적을 맞혔다.</summary>
+[Serializable]
+public sealed class TutorialCondFieldFired : TutorialCondFieldSessionBase
+{
+    protected override bool IsMet(TutorialFieldSession s) => (s.FiredLeft && s.FiredRight) || s.HitEnemy;
+    public override string Describe() => "양팔 사격 또는 명중";
+}
+
+/// <summary>대시를 한 번 이상.</summary>
+[Serializable]
+public sealed class TutorialCondFieldDashed : TutorialCondFieldSessionBase
+{
+    protected override bool IsMet(TutorialFieldSession s) => s.Dashes > 0;
+    public override string Describe() => "대시";
+}
+
+/// <summary>훈련조 드론을 다 잡았다(지난 단계라 안 나왔어도 맞음).</summary>
+[Serializable]
+public sealed class TutorialCondTrainingDronesCleared : TutorialCondFieldSessionBase
+{
+    protected override bool IsMet(TutorialFieldSession s) => s.DronesCleared;
+    public override string Describe() => "훈련 드론 처치";
+}
+
+/// <summary>훈련조 호위의 부위를 떼어 냈다(호위가 먼저 죽어도 맞음).</summary>
+[Serializable]
+public sealed class TutorialCondTrainingPartBroken : TutorialCondFieldSessionBase
+{
+    protected override bool IsMet(TutorialFieldSession s) => s.EscortPartBroken;
+    public override string Describe() => "호위 부위 파괴";
+}
+
+/// <summary>훈련조 호위를 잡았다.</summary>
+[Serializable]
+public sealed class TutorialCondTrainingEscortDead : TutorialCondFieldSessionBase
+{
+    protected override bool IsMet(TutorialFieldSession s) => s.EscortDead;
+    public override string Describe() => "호위 처치";
+}
+
+/// <summary>필드에서 적재함에 무언가 들어왔다.</summary>
+[Serializable]
+public sealed class TutorialCondFieldLootGained : TutorialCondFieldSessionBase
+{
+    protected override bool IsMet(TutorialFieldSession s) => s.LootGained;
+    public override string Describe() => "전리품 적재";
+}
+
+#endregion

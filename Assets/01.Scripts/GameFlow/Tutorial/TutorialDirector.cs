@@ -120,6 +120,10 @@ public sealed class TutorialDirector : MonoBehaviour
 
         _ctx.Profile = pilot.Profile;
         _ctx.CollectMechas();
+
+        // 첫 출격(아직 탈출 전)이면 필드에 훈련을 세운다 — 필드 씬 것이라 씬과 함께 사라진다.
+        if (_ctx.InField && !progress.HasExtracted && TutorialFieldSession.Current == null) TutorialFieldSession.Ensure();
+
         if (!step.IsMet(_ctx)) return;
 
         Debug.Log($"[Tutorial] 단계 {step.Id}({step.name}) 끝 — {step.Condition?.Describe()}");

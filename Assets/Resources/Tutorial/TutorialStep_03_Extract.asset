@@ -16,8 +16,9 @@ MonoBehaviour:
   _lineKeys:
   - tut.s3.l1
   - tut.s3.l2
+  - tut.s3.l3
   _objectiveKey: tut.s3.obj
-  _highlight: 0
+  _highlight: 4
   _condition:
     rid: 7282438645828812877
   references:

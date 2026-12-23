@@ -14,4 +14,7 @@ public enum TutorialTargetType
 
     /// <summary>연구 자리 — 건설 창의 연구소 줄·"시설" 탭(<see cref="PanelBuild"/>가 붙임) + 지은 연구소(<c>Building_ResearchLab</c>).</summary>
     ResearchLab = 3,
+
+    /// <summary>필드 탈출 지점(<c>ExtractionZone</c> 프리팹의 자식) — 맵의 모든 지점이 같이 켜진다.</summary>
+    Extraction = 4,
 }

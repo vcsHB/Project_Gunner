@@ -101,7 +101,7 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
         {
             bool has = !string.IsNullOrEmpty(_step.ObjectiveKey);
             _objective.gameObject.SetActive(has);
-            if (has) _objective.text = "▸ " + Localization.Get(_step.ObjectiveKey, _step.ObjectiveKey);
+            if (has) _objective.text = "> " + Localization.Get(_step.ObjectiveKey, _step.ObjectiveKey);
         }
 
         if (_skip != null)
