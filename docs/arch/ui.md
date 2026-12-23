@@ -36,9 +36,17 @@
 
 - 왼쪽: 강조색 세로 띠 + 제목 `ui.title.name`(150) + 메뉴(VerticalLayout, 버튼 380×64, `UIButtonStyle`). 오른쪽 아래 `v{Application.version}`
 - 이어 하기 = `SaveSystem.HasSave`일 때만, 주 버튼. 저장 없으면 새 게임이 주 버튼(`Kind` 바꿈)
-- 새 게임: 저장 있으면 확인 상자(Danger "새로 시작"/취소) → `BeginNewGame`(**프롤로그 자리**, 9-2) → `SaveSystem.NewGame`
+- 새 게임: 저장 있으면 확인 상자(Danger "새로 시작"/취소) → `BeginNewGame` → `_prologue.Play(SaveSystem.NewGame)`. 저장 지우기(main→prev)는 프롤로그 **끝난 뒤** — 중간에 끄면 이전 판 그대로
 - 설정 상자: 소리·감도 슬라이더(interactable false) + "준비 중" — 자리만
 - Esc = 상자 닫기. 글은 전부 `ui.title.*`(LocalizedText)
+
+### 프롤로그 — `PanelPrologue` (2026-12-24)
+
+`UI/SystemUI/PanelPrologue.cs`, TitleScene `Canvas/PanelPrologue`(꺼진 채, 맨 뒤 형제). 새 게임 길에만 — 이어 하기엔 없음, 다시 볼 일 없어 저장 없음.
+- 카드 6 = 코드 표 `Cards`(슬롯 `Prologue_01..06` · 키 `prologue.card1..6` · 폴백 한국어 · 그림 없을 때 판 색). 문구는 표에도(ko/en)
+- 계층: `Background`(검정, Button = 화면 클릭 다음) · `Content`(CanvasGroup, raycast 끔 — `Picture`[Frame 테두리 / `Base` 판 색 / `Art` preserveAspect / `Vignette` RawImage 코드 생성 64² / `Accent`+`Counter` "01 / 06"] · `Text` 34) · `Footer`(`Hint` `prologue.hint`, `ButtonSkip` = ButtonQuit 복제 `prologue.skip`)
+- 입력: Space·Enter·클릭 = 다음, Esc·건너뛰기 = 끝. 띄운 프레임 입력 무시(새 게임 누른 Enter), 띄울 때 EventSystem 선택 지움(뒤 버튼 재제출 막기). 흐려지는 중(0.2) 다음 무시 → 연타해도 한 장씩. 들어옴 0.3, 끝 0.35(내용만 지움 → 검은 바탕 유지한 채 콜백)
+- 시간 unscaled. 그림 = `ArtSlotTableSO.GetArt`, 없으면 `Art` 꺼지고 `Base` 판 색
 
 일시정지 "타이틀로"(`ui.pause.toTitle`) — 종료 버튼 복제(`CloneQuitButton`, 새 게임과 같은 길), 새 게임과 종료 사이. `OnShow`마다 `SceneFlow.IsInGarrison`으로 보임.
 

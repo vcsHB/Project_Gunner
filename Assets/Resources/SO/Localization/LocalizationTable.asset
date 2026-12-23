@@ -153,3 +153,66 @@ MonoBehaviour:
     values:
     - "\uD0C0\uC774\uD2C0\uB85C"
     - To Title
+  - key: prologue.card1
+    values:
+    - "40\uB144 \uC804. \uC131\uAC04 \uD56D\uB85C\uB97C \uC954 \uCEE8\uC18C\uC2DC\uC5C4\uACFC\n\uD589\uC131
+      \uC790\uC6D0\uC744 \uC954 \uD504\uB860\uD2F0\uC5B4\uAC00 \uC804\uBA74\uC804\uC744
+      \uC2DC\uC791\uD588\uB2E4."
+    - 'Forty years ago, the Consortium, masters of the star lanes,
+
+      went to
+      total war with the Frontier, masters of the worlds.'
+  - key: prologue.card2
+    values:
+    - "\uC5F4\uC138\uC5D0 \uBAB0\uB9B0 \uD504\uB860\uD2F0\uC5B4\uB294 \uCD5C\uC804\uBC29
+      \uAD11\uC0B0 \uC694\uC0C8 \uD589\uC131\uC5D0\uC11C\n\uC790\uAC00\uC99D\uC2DD
+      \uBB34\uC778 \uBCD1\uAE30\uC758 \uD1B5\uC81C \uCF54\uC5B4\uB97C \uBAB0\uB798
+      \uB9CC\uB4E4\uC5C8\uB2E4."
+    - 'Losing ground, the Frontier built a secret control core
+
+      for self-replicating
+      war machines on a frontline mining fortress world.'
+  - key: prologue.card3
+    values:
+    - "\uCEE8\uC18C\uC2DC\uC5C4\uC740 \uADF8 \uD589\uC131\uC5D0 \uADA4\uB3C4 \uD3ED\uACA9\uC744
+      \uD37C\uBD80\uC5C8\uB2E4.\n\uC9C0\uD45C\uB294 \uBD88\uD0D4\uACE0, \uD589\uC131\uC740
+      \uBD09\uC1C4\uB418\uC5B4 \uC78A\uD614\uB2E4."
+    - 'The Consortium answered with orbital bombardment.
+
+      The surface burned.
+      The planet was sealed, then forgotten.'
+  - key: prologue.card4
+    values:
+    - "40\uB144 \uB4A4, \uD3C9\uD654 \uD611\uC815\uC744 \uC55E\uB454 \uBC24.\n\uBD09\uC1C4
+      \uAD6C\uC5ED \uC9C0\uD558\uC5D0\uC11C \uACE0\uCD9C\uB825 \uC5F0\uC0B0 \uC2E0\uD638\uAC00
+      \uC7A1\uD614\uB2E4.\n\uD1B5\uC81C \uCF54\uC5B4 \u2014 \uB124\uC2A4\uD2B8\uAC00
+      \uC0B4\uC544 \uC788\uC5C8\uB2E4."
+    - "Forty years later, on the eve of peace,\na high-power compute signal rose
+      from beneath the quarantine zone.\nThe core \u2014 the Nest \u2014 had survived."
+  - key: prologue.card5
+    values:
+    - "\uC591\uCABD \uAE09\uC9C4\uD30C \uBAA8\uB450 \uB124\uC2A4\uD2B8\uB97C \uC6D0\uD55C\uB2E4.
+      \uADF8\uAC83\uC774\uBA74 \uD611\uC815\uC744 \uC5CE\uC744 \uC218 \uC788\uB2E4.\n\uC815\uADDC\uAD70\uC740
+      \uC6C0\uC9C1\uC77C \uC218 \uC5C6\uB2E4. \uADF8\uB798\uC11C \uC6A9\uBCD1\uC744
+      \uC4F4\uB2E4."
+    - 'Hardliners on both sides want the Nest. With it, the treaty falls.
+
+      Regular
+      fleets cannot move. So they hire mercenaries.'
+  - key: prologue.card6
+    values:
+    - "\uB2F9\uC2E0\uC740 \uC6A9\uBCD1 \uD30C\uC77C\uB7FF\uC774\uB2E4.\n\uB9C9 \uC138\uC6B4
+      \uC8FC\uB454\uC9C0\uC640 \uAE30\uCCB4 \uD55C \uB300\uB85C, \uADF8 \uD589\uC131\uC5D0
+      \uB0B4\uB824\uAC04\uB2E4."
+    - 'You are a mercenary pilot.
+
+      With a fresh garrison and a single mecha,
+      you go down to that world.'
+  - key: prologue.skip
+    values:
+    - "\uAC74\uB108\uB6F0\uAE30"
+    - Skip
+  - key: prologue.hint
+    values:
+    - "\uD074\uB9AD \xB7 Space  \uB2E4\uC74C"
+    - "Click \xB7 Space  Next"

@@ -57,3 +57,34 @@ MonoBehaviour:
     usedBy: "\uC5F0\uAE30 \u2014 \uBBF8\uC5F0\uACB0"
     placeholder: {fileID: 0}
     art: {fileID: 0}
+  - slot: Prologue_01
+    usedBy: "\uD504\uB864\uB85C\uADF8 1 \u2014 \uB450 \uD568\uB300\uC758 \uADA4\uB3C4
+      \uC804\uC7C1 \u2014 PanelPrologue(\uC9C0\uAE08 \uC5B4\uB450\uC6B4 \uD310)"
+    placeholder: {fileID: 0}
+    art: {fileID: 0}
+  - slot: Prologue_02
+    usedBy: "\uD504\uB864\uB85C\uADF8 2 \u2014 \uC694\uC0C8 \uC9C0\uD558\uC758 \uD1B5\uC81C
+      \uCF54\uC5B4 \u2014 PanelPrologue(\uC9C0\uAE08 \uC5B4\uB450\uC6B4 \uD310)"
+    placeholder: {fileID: 0}
+    art: {fileID: 0}
+  - slot: Prologue_03
+    usedBy: "\uD504\uB864\uB85C\uADF8 3 \u2014 \uADA4\uB3C4 \uD3ED\uACA9 \u2014 PanelPrologue(\uC9C0\uAE08
+      \uC5B4\uB450\uC6B4 \uD310)"
+    placeholder: {fileID: 0}
+    art: {fileID: 0}
+  - slot: Prologue_04
+    usedBy: "\uD504\uB864\uB85C\uADF8 4 \u2014 \uBD09\uC1C4 \uD589\uC131 \uC9C0\uD558\uC758
+      \uC2E0\uD638(\uB124\uC2A4\uD2B8) \u2014 PanelPrologue(\uC9C0\uAE08 \uC5B4\uB450\uC6B4
+      \uD310)"
+    placeholder: {fileID: 0}
+    art: {fileID: 0}
+  - slot: Prologue_05
+    usedBy: "\uD504\uB864\uB85C\uADF8 5 \u2014 \uADF8\uB9BC\uC790 \uC18D \uB450 \uAE09\uC9C4\uD30C,
+      \uC758\uB8B0 \u2014 PanelPrologue(\uC9C0\uAE08 \uC5B4\uB450\uC6B4 \uD310)"
+    placeholder: {fileID: 0}
+    art: {fileID: 0}
+  - slot: Prologue_06
+    usedBy: "\uD504\uB864\uB85C\uADF8 6 \u2014 \uC8FC\uB454\uC9C0\uB85C \uB0B4\uB824\uAC00\uB294
+      \uAC15\uD558\uC120 \u2014 PanelPrologue(\uC9C0\uAE08 \uC5B4\uB450\uC6B4 \uD310)"
+    placeholder: {fileID: 0}
+    art: {fileID: 0}

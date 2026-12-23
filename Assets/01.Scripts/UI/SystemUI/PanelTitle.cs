@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 /// | 버튼 | 하는 일 |
 /// |---|---|
 /// | 이어 하기 | 저장이 있을 때만 보인다 → <see cref="SaveSystem.Continue"/> |
-/// | 새 게임 | 저장이 있으면 확인 상자 → <see cref="BeginNewGame"/> |
+/// | 새 게임 | 저장이 있으면 확인 상자 → <see cref="BeginNewGame"/>(프롤로그 → 주둔지) |
 /// | 설정 | 자리만(소리·감도) — 아직 아무것도 바꾸지 않는다 |
 /// | 종료 | 에디터에서는 플레이 모드를 끝낸다 |
 ///
@@ -30,6 +30,10 @@ public class PanelTitle : MonoBehaviour
     [Header("설정")]
     [SerializeField] private GameObject _settings;
     [SerializeField] private UnityEngine.UI.Button _buttonSettingsClose;
+
+    [Header("프롤로그")]
+    [Tooltip("새 게임 때만 띄운다. 없으면 바로 주둔지.")]
+    [SerializeField] private PanelPrologue _prologue;
 
     [Header("아래 글")]
     [SerializeField] private TMPro.TextMeshProUGUI _version;
@@ -63,7 +67,7 @@ public class PanelTitle : MonoBehaviour
     private void Update()
     {
         Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) CloseBoxes();
+        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && (_prologue == null || !_prologue.IsPlaying)) CloseBoxes();
     }
 
     private void OnClickContinue()
@@ -81,11 +85,12 @@ public class PanelTitle : MonoBehaviour
         else BeginNewGame();
     }
 
-    /// <summary>새 게임을 시작한다. 프롤로그가 생기면 여기서 먼저 띄우고, 끝나면(또는 건너뛰면) 주둔지로.</summary>
+    /// <summary>새 게임 — 프롤로그를 띄우고, 끝나거나 건너뛰면 <see cref="SaveSystem.NewGame"/>(저장은 그때 지운다).</summary>
     private void BeginNewGame()
     {
         CloseBoxes();
-        SaveSystem.NewGame();
+        if (_prologue != null) _prologue.Play(SaveSystem.NewGame);
+        else SaveSystem.NewGame();
     }
 
     private void OnClickQuit()
