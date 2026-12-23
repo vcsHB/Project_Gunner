@@ -44,4 +44,4 @@
 
 ## 습격 중 저장 금지
 
-`RaidDirector.IsUnderAttack`이면 저장 안 함(시작 때 예고 직전 상태로 한 번). `raid`·`outpost`·`researchPausedMs`는 덧붙인 필드라 `Version` 1 유지 — 옛 저장은 기본값으로 읽힌다. [defense](defense.md)
+`RaidDirector.IsUnderAttack`이면 저장 안 함(시작 때 예고 직전 상태로 한 번). `raid`·`outpost`·`researchPausedMs`·`bossKills`(List<uint>, `BaseState.BossKills` — `BaseState.Bosses.cs`, 풀 때 `RecordBossKill`로 중복 거름)는 덧붙인 필드라 `Version` 1 유지 — 옛 저장은 기본값으로 읽힌다. [defense](defense.md)

@@ -24,6 +24,7 @@ public sealed partial class BaseState
         };
 
         s.buildings.AddRange(Buildings);
+        s.bossKills.AddRange(BossKills);
         foreach (KeyValuePair<int, int> kv in Nodes) { s.nodeKeys.Add(kv.Key); s.nodeValues.Add(kv.Value); }
         AddSlots(Storage, s.storage);
 
@@ -163,6 +164,9 @@ public sealed partial class BaseState
             pr.startMs = Shift(pr.startMs);
             pr.endMs = Shift(pr.endMs);
         }
+
+        if (s.bossKills != null)
+            for (int i = 0; i < s.bossKills.Count; i++) st.RecordBossKill(s.bossKills[i]);
 
         foreach (BuildingRecord r in s.buildings)
         {

@@ -34,6 +34,9 @@ public class Enemy : Agent
 
     private bool _dataApplied;
 
+    /// <summary>전리품의 확정 칸(<see cref="UnitDataSO.RollLoot"/> exclusive)을 주나. 보통 true. 보스는 죽을 때 <see cref="BossController"/>가 정한다.</summary>
+    public bool GrantsExclusiveReward { get; set; } = true;
+
     private Vector2 DropPosition => _dropPoint != null ? (Vector2)_dropPoint.position : (Vector2)transform.position;
 
     /// <summary>적 하나를 세운다. 필드 스포너(<see cref="EnemyManager"/>)·습격·전초기지가 같이 쓴다. 실패하면 null.</summary>
@@ -230,7 +233,7 @@ public class Enemy : Agent
         if (wreckLoot != null && wreckLoot.HandlesLoot) return;
 
         s_lootBuffer.Clear();
-        _data.RollLoot(s_lootBuffer, Threat);
+        _data.RollLoot(s_lootBuffer, Threat, GrantsExclusiveReward);
 
         if (s_lootBuffer.Count == 0) return;
 

@@ -48,6 +48,9 @@ public sealed class BaseSnapshot
 
     /// <summary>담아 둔 출격 지원(<see cref="SupportType"/>). 없던 저장 = 빈 목록.</summary>
     public List<int> supportPicks = new();
+
+    /// <summary>한 번 이상 잡은 보스 유닛 Id(<see cref="BaseState.BossKills"/>). 없던 저장 = 빈 목록(덧붙인 필드, Version 유지).</summary>
+    public List<uint> bossKills = new();
     public List<InstanceSnapshot> instances = new();
 
     public static string PathOf(int slot) => Path.Combine(Application.persistentDataPath, "DevSaves", $"slot{slot}.json");

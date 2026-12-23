@@ -61,6 +61,10 @@ public class BossController : MonoBehaviour, IAgentComponent
     [SerializeField, Min(1)] private int _summonCount = 2;
     [SerializeField, Min(1)] private int _summonMaxAlive = 4;
 
+    [Header("보상")]
+    [Tooltip("이미 잡은 보스의 확정 칸(전용 보상) 확률. 처음 잡으면 늘 준다(BaseState.BossKills).")]
+    [SerializeField, Range(0f, 1f)] private float _repeatRewardChance = 0.25f;
+
     [Header("싸움터")]
     [Tooltip("들어오면 입구가 닫힌다(이기거나 부서져야 나간다). 끄면 싸움터 없음.")]
     [SerializeField] private bool _closeEntrance = true;
@@ -298,6 +302,21 @@ public class BossController : MonoBehaviour, IAgentComponent
         OnCollapseChangedEvent?.Invoke(false);
     }
 
+    // 처치 기록 + 확정 칸. 잔해(WreckLoot)·바닥 전리품은 이 뒤(부서짐)에 굴린다.
+    private void DecideReward()
+    {
+        if (_owner is not Enemy enemy || enemy.Data == null) return;
+
+        // 확률은 늘 굴린다 — 처음이어도(굴림 횟수 고정).
+        bool lucky = GameRandom.World.Value < _repeatRewardChance;
+        bool first = BaseState.Current.RecordBossKill(enemy.Data.Id);
+        enemy.GrantsExclusiveReward = first || lucky;
+        LastKillWasFirst = first;
+    }
+
+    /// <summary>마지막 처치가 처음이었나(확인·연출용).</summary>
+    public bool LastKillWasFirst { get; private set; }
+
     private void SetWeakPoints(bool on)
     {
         if (_weakPoints == null) return;
@@ -307,6 +326,8 @@ public class BossController : MonoBehaviour, IAgentComponent
 
     private void HandleDead()
     {
+        DecideReward();
+
         if (IsCollapsed) EndCollapse();
         for (int i = 0; i < _owned.Count; i++) _owned[i].Stop(true);
         if (_arena != null) _arena.Release();

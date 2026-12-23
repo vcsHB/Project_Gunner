@@ -191,7 +191,7 @@ MechaPartController.ApplyEntries
 - 소환: `_summonFromPhase`(2)부터 `_summonInterval`(9)마다 `_summonCount`(2), 살아 있는 것 `_summonMaxAlive`(4)까지. 자리 = `GameRandom.World` 각, 3칸
 - 싸움터 `BossArena`(`_closeEntrance`, `_arenaRadius` 14): 로컬 메카가 반경-2.5 안 → 닫힘(빨간 LineRenderer 고리). 보스 죽음 = `Release`(영구 열림), 메카 없음/죽음 = 열림. 벽 타일 아님 — `PlayerMoveController.SetVelocity` → `BossArena.ClampVelocity`(가장자리 바깥 성분 제거, 반경+1 밖 몸은 무시). 적·탄은 안 막음
 - `BossController.Current`(static, SubsystemRegistration 리셋) — `HudBoss`용(`IsEngaged` = 싸움터 닫힘 또는 AI 대상). 협동 때는 보스마다 다시
-- 보상(첫 처치 확정 + 전용 부품)은 결정 D/E 대기. 지금은 `UnitDataSO._guaranteedSalvageTier` 2
+- 보상(답 D): `HandleDead` → `DecideReward` — `GameRandom.World.Value`(늘 한 번) < `_repeatRewardChance`(0.25) 또는 `BaseState.Current.RecordBossKill(Data.Id)`가 처음 → `Enemy.GrantsExclusiveReward`. 부서짐(뒤)에서 `RollLoot(results, threat, exclusive)` — 확정 칸 = `UnitDataSO._exclusiveReward`(비면 특수 부품 `_guaranteedSalvageTier` 2, 계열 굴림은 안 줘도 함). 전용 부품 아이템은 질문 E 대기 → `_exclusiveReward` 빈칸. 나머지 `_loot` 표는 그대로. 기록 = 기지 공용, 출격 중 종료면 그 판 기록도 잃음(저장은 주둔지에서)
 
 거미 `Enemy_Boss_Spider`(`Item_Unit_Boss_Spider` 9013, 체력 1500, 속도 2.2) = `Enemy_Escort` 복제. 몸 `Base` HitBox ×0.35(반경 1.6), 다리 `Legs/Leg_0~5`(BoxCollider2D + HitBox + BossPart 160), 약점 `WeakPoint` HitBox ×2(꺼져 있음). 주무기 기관총(`GunSocket`), 포(`CannonSocket`, 앞다리 Leg_0 달림), 미사일(`MissileSocket`, 페이즈 1부터). 소환 = 사격 드론. 배치 `Map_OuterRuins` 지역 셀 (120,48) `Tile_Boss_Spider`.
 
