@@ -28,6 +28,8 @@ public class PanelGamePause : UIPanelBase
         if (_input != null)
             _input.OnPauseEvent -= HandlePause;
 
+        Localization.OnChangedEvent -= RefreshLabels;
+
         // 떠 있는 채로 파괴되면 아무도 요청을 거두지 않는다.
         IsOpen = false;
         GameTime.ReleasePause(this);
@@ -48,7 +50,8 @@ public class PanelGamePause : UIPanelBase
     {
         IsOpen = true;
         GameTime.RequestPause(this);
-        if (_buttonTitle != null) _buttonTitle.gameObject.SetActive(SceneFlow.IsInGarrison);
+        // 습격 중엔 저장하지 않는다(SaveGarrison) — 나가면 진행을 잃으니 버튼을 감춘다
+        if (_buttonTitle != null) _buttonTitle.gameObject.SetActive(CanGoToTitle);
     }
 
     protected override void OnHide()
@@ -76,6 +79,13 @@ public class PanelGamePause : UIPanelBase
         base.Awake();
         EnsureNewGameButton();
         EnsureTitleButton();
+        Localization.OnChangedEvent += RefreshLabels; // 복제한 버튼은 LocalizedText를 뗐다 — 글은 여기서
+    }
+
+    private void RefreshLabels()
+    {
+        RenderNewGame(_newGameArmedUntil > 0f);
+        RenderTitle();
     }
 
     private void EnsureNewGameButton()
@@ -88,7 +98,8 @@ public class PanelGamePause : UIPanelBase
         RenderNewGame(false);
     }
 
-    // 프리팹에 버튼이 없으면 종료 버튼을 복제한다 — 같은 모양·같은 목록, 종료 바로 위. 레이아웃이 없으면 한 칸 위에 둔다.
+    // 프리팹에 버튼이 없으면 종료 버튼을 복제한다 — 같은 모양·같은 목록, 종료 바로 위(먼저 만든 복제는 그 위).
+    // 레이아웃이 없으면 같은 순서를 좌표로 — 새 복제가 종료 바로 위 칸, 먼저 만든 복제는 한 칸씩 올린다.
     private UnityEngine.UI.Button CloneQuitButton(string name)
     {
         UnityEngine.UI.Button quit = null;
@@ -111,16 +122,17 @@ public class PanelGamePause : UIPanelBase
 
         if (quit.transform.parent.GetComponent<UnityEngine.UI.LayoutGroup>() == null)
         {
-            // 레이아웃이 없으면 종료 위로 복제한 수만큼 한 칸씩 올린다.
-            _clonedButtons++;
             RectTransform rt = (RectTransform)clone.transform;
-            rt.anchoredPosition = ((RectTransform)quit.transform).anchoredPosition + new Vector2(0f, (rt.rect.height + 12f) * _clonedButtons);
+            Vector2 step = new(0f, rt.rect.height + 12f);
+            for (int i = 0; i < _clonedButtons.Count; i++) _clonedButtons[i].anchoredPosition += step;
+            rt.anchoredPosition = ((RectTransform)quit.transform).anchoredPosition + step;
+            _clonedButtons.Add(rt);
         }
 
         return clone;
     }
 
-    private int _clonedButtons;
+    private readonly System.Collections.Generic.List<RectTransform> _clonedButtons = new();
 
     private void Update()
     {
@@ -169,13 +181,23 @@ public class PanelGamePause : UIPanelBase
         if (_buttonTitle == null) return;
 
         _buttonTitle.onClick.AddListener(OnClickTitle);
-        TMPro.TextMeshProUGUI label = _buttonTitle.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
-        if (label != null) label.text = Localization.Get("ui.pause.toTitle", "타이틀로");
+        _titleLabel = _buttonTitle.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
+        RenderTitle();
     }
 
-    /// <summary>버튼: 타이틀로 — 저장하고 나간다(<see cref="SceneFlow.GoToTitle"/>).</summary>
+    private TMPro.TextMeshProUGUI _titleLabel;
+
+    private void RenderTitle()
+    {
+        if (_titleLabel != null) _titleLabel.text = Localization.Get("ui.pause.toTitle", "타이틀로");
+    }
+
+    private static bool CanGoToTitle => SceneFlow.IsInGarrison && !RaidDirector.IsUnderAttack;
+
+    /// <summary>버튼: 타이틀로 — 저장하고 나간다(<see cref="SceneFlow.GoToTitle"/>). 습격 중엔 감춰져 있다.</summary>
     public void OnClickTitle()
     {
+        if (!CanGoToTitle) return;
         Hide();
         SceneFlow.GoToTitle();
     }

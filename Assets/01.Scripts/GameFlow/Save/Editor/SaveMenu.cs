@@ -46,6 +46,9 @@ public static class SaveMenu
         GarrisonLoadoutSO dev = AssetDatabase.LoadAssetAtPath<GarrisonLoadoutSO>(DevLoadoutPath);
         if (dev == null) { Debug.LogError($"[Save] 개발 구성이 없다: {DevLoadoutPath}"); return; }
 
+        // 씬을 여는 중이면 NewGame이 그냥 돌아온다 — 그때 UseOnce가 남으면 다음 정식 새 게임이 개발 구성이 된다.
+        if (SceneFlow.IsLoading) { Debug.LogWarning("[Save] 씬을 여는 중 — 끝난 뒤 다시 누를 것."); return; }
+
         GarrisonBootstrap.UseOnce(dev);
         SaveSystem.NewGame();
     }

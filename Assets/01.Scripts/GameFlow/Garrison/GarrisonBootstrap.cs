@@ -42,7 +42,11 @@ public class GarrisonBootstrap : MonoBehaviour
         if (!_enabled || s_applied || SaveSystem.Continued) return;
 
         _loadout = s_once != null ? s_once : GarrisonLoadoutSO.NewGame;
-        if (_loadout == null) return;
+        if (_loadout == null)
+        {
+            Debug.LogError("[GarrisonBootstrap] 새 게임 구성(Resources/Base/GarrisonLoadout_NewGame)이 없다 — 빈 기지로 시작한다.");
+            return;
+        }
 
         PlayerPilot pilot = PlayerPilot.Local;
         if (pilot == null || !IsFresh(pilot)) return;

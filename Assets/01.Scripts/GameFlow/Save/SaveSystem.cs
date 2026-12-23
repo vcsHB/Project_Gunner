@@ -57,6 +57,8 @@ public static class SaveSystem
     public static string Folder => Path.Combine(Application.persistentDataPath, "Save");
     public static string PathMain => Path.Combine(Folder, "save.json");
     private static string PathPrev => Path.Combine(Folder, "save.prev.json");
+    /// <summary>새 게임이 치운 지난 판(본 파일). 켤 때 읽지 않는다 — 손으로 되살릴 때만.</summary>
+    private static string PathDiscarded => Path.Combine(Folder, "save.discarded.json");
     private static string PathTemp => Path.Combine(Folder, "save.tmp");
 
     public static bool Exists => File.Exists(PathMain);
@@ -90,11 +92,15 @@ public static class SaveSystem
         if (first == SceneFlow.GarrisonScene) TryLoad();
     }
 
-    /// <summary>이어 할 저장이 있는가 — 타이틀의 이어 하기 버튼. 본 파일이 깨졌어도 직전 파일이 있으면 있다.</summary>
+    /// <summary>
+    /// 이어 할 저장이 있는가 — 타이틀의 이어 하기 버튼. 본 파일이 깨졌어도 직전 파일이 있으면 있다.
+    /// 직전 파일만 남는 건 쓰다 꺼졌을 때뿐이다 — 새 게임은 두 파일을 다 치운다(<see cref="StartNew"/>).
+    /// </summary>
     public static bool HasSave => File.Exists(PathMain) || File.Exists(PathPrev);
 
     /// <summary>
     /// 타이틀의 이어 하기 — 저장을 읽어 기지를 세우고 주둔지를 연다. 못 읽으면(깨짐·버전) 알림과 함께 새 게임.
+    /// 이 실행의 저장을 켠다 — 타이틀에서만 불리고, 타이틀로 켠 실행은 이미 켜져 있다(그 밖의 씬에서 켠 개발 실행은 여기 올 길이 없다).
     /// </summary>
     public static void Continue()
     {
@@ -161,7 +167,9 @@ public static class SaveSystem
         }
         else if (file == null)
         {
+            // 본 파일 없이 직전 파일만 — 저장 바꿔치기 중에 꺼졌다(새 게임은 둘 다 치운다)
             file = TryRead(PathPrev);
+            if (file != null) Notice(Localization.Get("ui.save.prevOnly", "마지막 저장이 끝나지 않아 직전 저장으로 이어 합니다"), true);
         }
 
         if (file == null) return null;
@@ -334,13 +342,15 @@ public static class SaveSystem
 
     private static void StartNew()
     {
+        // 지난 판은 켤 때 읽지 않는 이름으로 치운다 — 직전 파일로 옮기면 첫 저장 전에 꺼졌을 때 지난 판이 이어 하기로 돌아온다.
         try
         {
             if (File.Exists(PathMain))
             {
-                if (File.Exists(PathPrev)) File.Delete(PathPrev);
-                File.Move(PathMain, PathPrev);
+                if (File.Exists(PathDiscarded)) File.Delete(PathDiscarded);
+                File.Move(PathMain, PathDiscarded);
             }
+            if (File.Exists(PathPrev)) File.Delete(PathPrev);
         }
         catch (Exception e) { Debug.LogException(e); }
 

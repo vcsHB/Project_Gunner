@@ -216,3 +216,8 @@ MonoBehaviour:
     values:
     - "\uD074\uB9AD \xB7 Space  \uB2E4\uC74C"
     - "Click \xB7 Space  Next"
+  - key: ui.save.prevOnly
+    values:
+    - "\uB9C8\uC9C0\uB9C9 \uC800\uC7A5\uC774 \uB05D\uB098\uC9C0 \uC54A\uC544 \uC9C1\uC804
+      \uC800\uC7A5\uC73C\uB85C \uC774\uC5B4 \uD569\uB2C8\uB2E4"
+    - "The last save did not finish \u2014 continuing from the previous save"

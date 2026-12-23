@@ -11,15 +11,15 @@
 ## 파일
 
 - `persistentDataPath/Save/save.json`, 직전 `save.prev.json`, 쓰기 `save.tmp` → main을 prev로 move → tmp를 main으로 move
-- 읽기: main 실패(깨짐) → prev + 알림. 둘 다 실패 → 새 게임 + 알림
+- 읽기: main 실패(깨짐) → prev + 알림. main 없이 prev만(바꿔치기 중 꺼짐) → prev + 알림 `ui.save.prevOnly`. 둘 다 실패 → 새 게임 + 알림
 - `Version` 상수(1) ≠ → main을 `save.v{n}.bak.json`으로 복사, main·prev 삭제, 새 게임 + 알림. 형식 바꾸면 올린다(변환 코드 안 둠, 개발 중 결정)
 - JSON `JsonUtility`. 개발 스냅샷은 `DevSaves/slot{n}.json` 따로(시각 밂)
 
 ## 켤 때
 
-- `Enabled` = 첫 씬이 타이틀 또는 주둔지. 아니면(에디터 필드 시험) 이 실행은 읽지도 쓰지도 않음 → 필드 시험 상태가 저장을 못 덮음. `NewGame`이 켬
+- `Enabled` = 첫 씬이 타이틀 또는 주둔지. 아니면(에디터 필드 시험) 이 실행은 읽지도 쓰지도 않음 → 필드 시험 상태가 저장을 못 덮음. `NewGame`이 켬. `Continue`도 무조건 켬 — 타이틀에서만 불리고 타이틀 실행은 이미 켜져 있어 같은 값(의도)
 - 읽기(`TryLoad`) = 첫 씬이 주둔지면 Boot에서 바로(에디터 직접 플레이). 타이틀이면 **이어 하기 때**(`Continue`: CloseSession → TryLoad → `SceneFlow.EnterGarrison`, 읽기 실패면 `StartNew` — 알림 유지)
-- `HasSave` = main 또는 prev 있음(타이틀 이어 하기 버튼)
+- `HasSave` = main 또는 prev 있음(타이틀 이어 하기 버튼). 새 게임이 둘 다 치우므로 prev만 = 쓰다 꺼짐뿐
 - `WorldClock.RestoreSkip(skippedMs)` → `BaseState.Restore(data, null, shiftTime: false)` → 개인 것(창고·격납고)은 `s_pendingPersonal`에 → `PlayerPilot.Awake`(로컬, 처음)에서 `BaseState.ApplyPendingPersonal` → `GarrisonZone.Start`가 격납고 세움
 - `Continued` = true → `GarrisonBootstrap` 건너뜀
 - 알림(모았다가 첫 저장 때 토스트): 자리 비움 ≥1분, `inSortie`면 "출격 중 종료 — {코어 이름} 손실"
@@ -36,11 +36,11 @@
 
 ## 새 게임
 
-일시정지 `OnClickNewGame` — 두 번 누르기(3초). 버튼 = `_buttonNewGame`, 비면 `OnClickQuit` 버튼 복제(LocalizedText 제거, 레이아웃 없으면 한 칸 위). `NewGame`: main → prev, `ReloadGarrison`(LeaveAll 뒤) → `BaseState.ResetForNewGame`(새 시드) + 프로필 비움 + `ItemInstanceRegistry.Clear` + `GarrisonBootstrap.AllowAgain` + Enabled=true·Continued=false. `NewGame` = 알림 비움 + `StartNew`(타이틀 새 게임·일시정지 새 게임 공통). 시작 구성 = [base](base.md#주둔지-시작-구성--garrisonloadoutso--garrisonbootstrap)
+일시정지 `OnClickNewGame` — 두 번 누르기(3초). 버튼 = `_buttonNewGame`, 비면 `OnClickQuit` 버튼 복제(LocalizedText 제거 → 글은 `Localization.OnChangedEvent`로 `RefreshLabels`, 레이아웃 없으면 새 복제가 종료 바로 위·먼저 만든 복제는 한 칸씩 위 = 레이아웃과 같은 순서). `NewGame`: main → `save.discarded.json`(켤 때 안 읽음, 손 복구용) + prev 삭제 — 예전엔 main→prev라 첫 저장 전에 꺼지면 버린 판이 이어 하기로 돌아왔다. 그 뒤 `ReloadGarrison`(LeaveAll 뒤) → `BaseState.ResetForNewGame`(새 시드) + 프로필 비움 + `ItemInstanceRegistry.Clear` + `GarrisonBootstrap.AllowAgain` + Enabled=true·Continued=false. `NewGame` = 알림 비움 + `StartNew`(타이틀 새 게임·일시정지 새 게임 공통). 시작 구성 = [base](base.md#주둔지-시작-구성--garrisonloadoutso--garrisonbootstrap)
 
 ## 타이틀로
 
-`SceneFlow.GoToTitle`(일시정지 "타이틀로", 주둔지만) — `SaveGarrison` → DDOL `PlayerPilot` 전부 Destroy → `CloseSession`(`BaseState.ResetForNewGame` + 레지스트리 비움 + Continued=false) → TitleScene. 이어 하기가 파일에서 새로 읽는다(처음 켠 것과 같은 길).
+`SceneFlow.GoToTitle`(일시정지 "타이틀로", 주둔지만 · 습격 중엔 감춤 — `SaveGarrison`이 습격 중 안 쓰므로) — `SaveGarrison` → DDOL `PlayerPilot` 전부 Destroy → `CloseSession`(`BaseState.ResetForNewGame` + 레지스트리 비움 + Continued=false) → TitleScene. 이어 하기가 파일에서 새로 읽는다(처음 켠 것과 같은 길).
 
 ## 담지 않는 것
 

@@ -204,6 +204,12 @@ public static class SceneFlow
     {
         if (IsLoading) return;
 
+        if (!Application.CanStreamedLevelBeLoaded(GarrisonScene))
+        {
+            Debug.LogError($"[SceneFlow] {GarrisonScene}이 Build Settings에 없습니다.");
+            return;
+        }
+
         IsLoading = true;
         SceneManager.LoadScene(GarrisonScene);
     }
