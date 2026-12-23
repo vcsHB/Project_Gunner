@@ -64,7 +64,7 @@ public class SectionStorageInventory : MonoBehaviour
                 ? Localization.Get("ui.storage.shared", "기지 창고")
                 : Localization.Get("ui.storage.personal", "개인 창고");
             string other = _shared != null && _personal != null
-                ? (storage == _shared ? Localization.Get("ui.storage.toPersonal", "  ▸ 개인") : Localization.Get("ui.storage.toShared", "  ▸ 기지"))
+                ? (storage == _shared ? Localization.Get("ui.storage.toPersonal", "  > 개인") : Localization.Get("ui.storage.toShared", "  > 기지"))
                 : string.Empty;
             _textTitle.text = name + other;
         }

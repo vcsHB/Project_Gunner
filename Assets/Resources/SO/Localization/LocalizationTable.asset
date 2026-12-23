@@ -401,13 +401,13 @@ MonoBehaviour:
     - 
   - key: ui.storage.toPersonal
     values:
-    - "  \u25B8 \uAC1C\uC778"
-    - "  \u25B8 Personal"
+    - "  > \uAC1C\uC778"
+    - '  > Personal'
     - 
   - key: ui.storage.toShared
     values:
-    - "  \u25B8 \uAE30\uC9C0"
-    - "  \u25B8 Base"
+    - "  > \uAE30\uC9C0"
+    - '  > Base'
     - 
   - key: ui.build.cat.production
     values:

@@ -370,3 +370,8 @@ assets.Sort((a, b) => {
 - 증상: 피격 번쩍임(재질 교체) 직후 죽거나 부위가 떨어진 적 → 잔해·조각이 흰색 그대로
 - 원인: `PartBreakFeedback.CopyInto`가 `source.sharedMaterial`을 복사 — 번쩍이는 순간이면 흰 재질. 복사본은 `HitFlashFeedback`이 모르니 복구 안 됨
 - 결론: 렌더러 재질을 잠깐 바꾸는 연출은 원래 재질 조회 경로를 둔다(`HitFlashFeedback.OriginalMaterial`). 복사하는 쪽은 그걸로. CommonUnit 재질이면 MPB로(재질 안 바꿈)
+
+## 적 AgentStatus.Damage 비율 보정이 탄 위력에 안 먹었다 (2026-12-24)
+- 증상: 위협 등급 `RegionThreat.DamageBonus`·안내 약화(-50%)를 `AgentStatus.Damage`에 Percent로 걸었는데 드론 한 발 위력 그대로
+- 원인: `UnitWeapon`이 `CastPower(_data.Damage * DamageScale)` — 무기 SO 값만, 기체 Damage를 안 봄. `AgentStatus.Damage`는 CastPower 없는 투사체·근접 캐스터의 대체값일 뿐
+- 결론: `UnitWeapon.OwnerDamageScale()` = 1 + 기체 Damage의 Percent modifier 합(덧셈·기본값 무시)을 곱함. 적 피해 보정은 계속 `AgentStatus.Damage` Percent로 건다. 값 확인: 4 → 2(-50%), 4.8(위협+2)

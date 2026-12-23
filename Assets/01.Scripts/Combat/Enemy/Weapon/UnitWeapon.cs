@@ -71,6 +71,21 @@ public class UnitWeapon : MonoBehaviour, IAgentComponent
 
     public void Initialize(Agent owner) => _owner = owner;
 
+    /// <summary>
+    /// 기체 피해 보정(<see cref="AgentStatus.Damage"/>의 비율 modifier 합) — 위협 등급·안내 약화·첫 습격이 여기로 온다.
+    /// 무기 위력은 <see cref="UnitWeaponSO"/> 값이라 기체 Damage의 기본값·덧셈은 안 쓴다. 비율만 곱한다.
+    /// </summary>
+    private float OwnerDamageScale()
+    {
+        if (_owner == null || _owner.AgentStatus == null) return 1f;
+
+        float percent = 0f;
+        var modifiers = _owner.AgentStatus.Damage.Modifiers;
+        for (int i = 0; i < modifiers.Count; i++)
+            if (modifiers[i].mode == ModifierMode.Percent) percent += modifiers[i].value;
+        return Mathf.Max(0f, 1f + percent);
+    }
+
     public void AfterInitialize()
     {
         _aim = _owner.GetCompo<IAimDirectionProvider>();
@@ -137,7 +152,7 @@ public class UnitWeapon : MonoBehaviour, IAgentComponent
             owner = _owner,
             speed = _data.ProjectileSpeed,
             range = _data.TravelRange,
-            power = new CastPower(_data.Damage * DamageScale, _data.CriticalRate, _data.DamageProfile),
+            power = new CastPower(_data.Damage * DamageScale * OwnerDamageScale(), _data.CriticalRate, _data.DamageProfile),
             penetration = _data.Penetration,
             explosionRadius = _data.ExplosionRadius,
             targetTypes = _data.HitTargets,

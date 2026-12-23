@@ -36,3 +36,4 @@ MonoBehaviour:
       type: {class: TutorialCondStepTime, ns: , asm: Assembly-CSharp}
       data:
         seconds: 30
+        fieldOnly: 1

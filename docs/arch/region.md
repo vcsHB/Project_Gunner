@@ -20,7 +20,7 @@
 | 함수 | 값 | 쓰는 곳 |
 |---|---|---|
 | `EnemyCount(base,t)` | base + (base·(t−1)+1)/2 | `FieldEnemySpawner` |
-| `HealthBonus` / `DamageBonus` | 0.25·(t−1) / 0.1·(t−1) Percent | `Enemy.ApplyThreat` (origin `s_threatOrigin`) |
+| `HealthBonus` / `DamageBonus` | 0.25·(t−1) / 0.1·(t−1) Percent | `Enemy.ApplyThreat` (origin `s_threatOrigin`). 피해는 `UnitWeapon.OwnerDamageScale()`이 탄 위력에 곱함(Damage의 Percent 합만) |
 | `UpgradeLevels` | t−1 (팔마다, AllowedUpgrades에서 `GameRandom.World`로 고름) | `Enemy.ApplyThreat` |
 | `SalvageTier(base,t)` | clamp(base+t−1, 1, 3) | `PartWreckLoot` |
 

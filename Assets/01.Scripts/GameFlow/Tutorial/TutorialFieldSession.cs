@@ -10,6 +10,7 @@ using UnityEngine;
 public sealed class TutorialFieldSession : MonoBehaviour
 {
     /// <summary>단계 Id — 이 단계까지는 그 조가 필요하다(목록 순서로 비교). 에셋 Id와 맞춘다.</summary>
+    public const int StepShoot = 10;
     public const int StepKillDrones = 12;
     public const int StepKillEscort = 14;
 
@@ -80,7 +81,9 @@ public sealed class TutorialFieldSession : MonoBehaviour
 
     private readonly Dictionary<uint, int> _cargoFloor = new();
     private readonly Dictionary<uint, int> _cargoScratch = new();
+    private readonly List<uint> _keyScratch = new();
     private bool _hasCargoFloor;
+    private int _cargoFloorFrame;
     private float _nextLootPoll;
 
     private RunController _run;
@@ -147,14 +150,26 @@ public sealed class TutorialFieldSession : MonoBehaviour
         return now >= 0 && limit >= 0 && now <= limit;
     }
 
+    /// <summary>지금 단계가 목록에서 <paramref name="stepId"/> 이상인가(그 단계가 시작됐다).</summary>
+    private bool StepAtOrAfter(int stepId)
+    {
+        TutorialProgress progress = Progress;
+        TutorialSequenceSO sequence = TutorialSequenceSO.Instance;
+        if (progress == null || !progress.IsActive || sequence == null) return false;
+        int now = sequence.IndexOf(progress.StepId);
+        int from = sequence.IndexOf(stepId);
+        return now >= 0 && from >= 0 && now >= from;
+    }
+
     private void SpawnPending()
     {
         if (_mecha == null || FieldMap.Current == null) return;
 
         if (!_dronesSpawned && !DronesCleared)
         {
-            if (StepAtOrBefore(StepKillDrones)) SpawnDrones();
-            else DronesCleared = true; // 이미 지난 단계 — 다시 나와도 세우지 않는다
+            // 사격 단계부터 — 이동을 배우는 동안엔 싸우지 않게.
+            if (!StepAtOrBefore(StepKillDrones)) DronesCleared = true; // 이미 지난 단계 — 다시 나와도 세우지 않는다
+            else if (StepAtOrAfter(StepShoot)) SpawnDrones();
         }
 
         if (_escortSpawned || EscortDead) return;
@@ -228,7 +243,8 @@ public sealed class TutorialFieldSession : MonoBehaviour
         FieldMap map = FieldMap.Current;
         Vector2 start = map.SpawnPosition;
         MapGrid grid = map.Grid;
-        Vector2 best = start + Vector2.right * SpotDistanceMin;
+        Vector2 best = start;
+        bool found = false;
         float bestScore = float.MinValue;
 
         for (int attempt = 0; attempt < 24; attempt++)
@@ -237,19 +253,32 @@ public sealed class TutorialFieldSession : MonoBehaviour
             float distance = GameRandom.World.Range(SpotDistanceMin, SpotDistanceMax);
             Vector2 p = start + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance;
 
-            if (grid != null)
-            {
-                if (!grid.Contains(grid.WorldToCell(p)) || grid.OverlapsWall(p, 1.5f) || grid.At(p) == TerrainType.Chasm) continue;
-                if (MapGrid.IsBlocked(start, p)) continue;
-            }
+            if (!IsOpenSpot(grid, start, p)) continue;
 
             float score = NearestSiteDistance(map, p);
-            if (score > bestScore) { bestScore = score; best = p; }
+            if (score > bestScore) { bestScore = score; best = p; found = true; }
         }
+
+        // 다 막혔다 — 시작점에서 8방향으로 가까이 오며 열린 곳. 그것도 없으면 시작점(막히지만 않게).
+        for (int r = Mathf.FloorToInt(SpotDistanceMin); !found && r >= 3; r -= 2)
+            for (int d = 0; d < 8 && !found; d++)
+            {
+                float a = d * Mathf.PI * 0.25f;
+                Vector2 p = start + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
+                if (IsOpenSpot(grid, start, p)) { best = p; found = true; }
+            }
 
         _spot = best;
         _hasSpot = true;
         return _spot;
+    }
+
+    /// <summary>벽·구렁·맵 밖이 아니고 시작점에서 시야가 트였다.</summary>
+    private static bool IsOpenSpot(MapGrid grid, Vector2 start, Vector2 p)
+    {
+        if (grid == null) return true;
+        if (!grid.Contains(grid.WorldToCell(p)) || grid.OverlapsWall(p, 1.5f) || grid.At(p) == TerrainType.Chasm) return false;
+        return !MapGrid.IsBlocked(start, p);
     }
 
     private static float NearestSiteDistance(FieldMap map, Vector2 p)
@@ -275,7 +304,14 @@ public sealed class TutorialFieldSession : MonoBehaviour
             _escortAt = -1f;
         }
         _hasLastPos = false;
+        ResetCargoFloor();
+    }
+
+    /// <summary>적재 기준을 다시 잡는다 — 몇 프레임 뒤에(기록 입히기·적재 복원이 끝난 뒤. 시작 적재가 "얻은 것"으로 세지지 않게).</summary>
+    private void ResetCargoFloor()
+    {
         _hasCargoFloor = false;
+        _cargoFloorFrame = Time.frameCount + 2;
     }
 
     #endregion
@@ -328,6 +364,7 @@ public sealed class TutorialFieldSession : MonoBehaviour
 
         InventoryController inventory = _mecha != null ? _mecha.GetCompo<InventoryController>() : null;
         if (inventory == null || inventory.Inventory == null) return;
+        if (!_hasCargoFloor && Time.frameCount < _cargoFloorFrame) return;
 
         _cargoScratch.Clear();
         Inventory cargo = inventory.Inventory;
@@ -348,9 +385,10 @@ public sealed class TutorialFieldSession : MonoBehaviour
         }
 
         // 사라진 Id는 최저 0.
-        List<uint> keys = new(_cargoFloor.Keys);
-        for (int i = 0; i < keys.Count; i++)
-            if (!_cargoScratch.ContainsKey(keys[i])) _cargoFloor[keys[i]] = 0;
+        _keyScratch.Clear();
+        _keyScratch.AddRange(_cargoFloor.Keys);
+        for (int i = 0; i < _keyScratch.Count; i++)
+            if (!_cargoScratch.ContainsKey(_keyScratch[i])) _cargoFloor[_keyScratch[i]] = 0;
 
         foreach (KeyValuePair<uint, int> kv in _cargoScratch)
         {
@@ -375,7 +413,7 @@ public sealed class TutorialFieldSession : MonoBehaviour
 
         _mecha = mecha;
         _hasLastPos = false;
-        _hasCargoFloor = false;
+        ResetCargoFloor();
         if (mecha == null) return;
 
         _hands = mecha.GetCompo<PlayerHandController>();

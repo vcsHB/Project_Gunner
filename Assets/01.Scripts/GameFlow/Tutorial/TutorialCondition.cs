@@ -30,6 +30,9 @@ public sealed class TutorialContext
     /// <summary>단계가 시작된 뒤 흐른 시간(초) — 멈춤(<see cref="GameTime.IsPaused"/>)·로딩 동안은 안 셈. <see cref="TutorialDirector"/>가 더한다.</summary>
     public float StepSeconds;
 
+    /// <summary><see cref="StepSeconds"/> 중 필드에 있던 시간 — 필드 단계의 시간 끝(<see cref="TutorialCondStepTime.fieldOnly"/>, 훈련 <see cref="TutorialFieldSession"/>이 있는 동안). 죽고 주둔지에 서 있는 동안 필드 단계가 지나가지 않게.</summary>
+    public float FieldStepSeconds;
+
     /// <summary>단계가 시작될 때 카메라 자리. 카메라가 없었으면 <see cref="HasCameraAtStepStart"/> false — 처음 본 자리로 채운다.</summary>
     public Vector2 CameraAtStepStart;
     public bool HasCameraAtStepStart;
@@ -44,6 +47,7 @@ public sealed class TutorialContext
     public void BeginStep()
     {
         StepSeconds = 0f;
+        FieldStepSeconds = 0f;
         HasCameraAtStepStart = false;
         Acknowledged = false;
         AssemblerOpensAtStepStart = PanelAssembly.OpenCount;
@@ -174,9 +178,12 @@ public sealed class TutorialCondStepTime : TutorialCondition
 {
     [Min(0f)] public float seconds = 20f;
 
-    public override bool IsMet(TutorialContext ctx) => ctx.StepSeconds >= seconds;
+    [Tooltip("켜면 필드에 있던 시간만 센다(필드 단계 — 죽고 주둔지에 있는 동안 지나가지 않게).")]
+    public bool fieldOnly;
 
-    public override string Describe() => $"{seconds}초";
+    public override bool IsMet(TutorialContext ctx) => (fieldOnly ? ctx.FieldStepSeconds : ctx.StepSeconds) >= seconds;
+
+    public override string Describe() => fieldOnly ? $"필드 {seconds}초" : $"{seconds}초";
 }
 
 /// <summary>카메라가 단계 시작 자리에서 <see cref="distance"/>(유닛) 이상 떨어진 적이 있다 — 지휘 시점 WASD·가장자리 스크롤(탔으면 기체를 따라 움직여도 같다).</summary>

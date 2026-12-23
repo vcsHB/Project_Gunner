@@ -88,7 +88,11 @@ public sealed class TutorialDirector : MonoBehaviour
     private void Update()
     {
         // 단계 시간 — 일시정지·로딩 동안은 안 센다(정보 단계의 시간 끝이 멈춘 화면 뒤에서 지나가지 않게).
-        if (Step != null && !SceneFlow.IsLoading && !GameTime.IsPaused) _ctx.StepSeconds += Time.unscaledDeltaTime;
+        if (Step != null && !SceneFlow.IsLoading && !GameTime.IsPaused)
+        {
+            _ctx.StepSeconds += Time.unscaledDeltaTime;
+            if (TutorialFieldSession.Current != null) _ctx.FieldStepSeconds += Time.unscaledDeltaTime; // 필드(첫 출격) 동안만 있다
+        }
 
         if (Time.unscaledTime < _nextTick) return;
         _nextTick = Time.unscaledTime + TickSeconds;
