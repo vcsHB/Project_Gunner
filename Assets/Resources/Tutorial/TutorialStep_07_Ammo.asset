@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3c11bfc4cf527542a06e6176ff946bd, type: 3}
+  m_Name: TutorialStep_07_Ammo
+  m_EditorClassIdentifier: Assembly-CSharp::TutorialStepSO
+  _id: 7
+  _lineKeys:
+  - tut.s7.l1
+  - tut.s7.l2
+  - tut.s7.l3
+  _objectiveKey: tut.s7.obj
+  _highlight: 0
+  _condition:
+    rid: 7282438645828812895
+  references:
+    version: 2
+    RefIds:
+    - rid: 7282438645828812895
+      type: {class: TutorialCondAnyOf, ns: , asm: Assembly-CSharp}
+      data:
+        any:
+        - rid: 7282438645828812896
+        - rid: 7282438645828812897
+    - rid: 7282438645828812896
+      type: {class: TutorialCondCargoHasAmmo, ns: , asm: Assembly-CSharp}
+      data:
+        minCount: 100
+        fitsEquipped: 1
+    - rid: 7282438645828812897
+      type: {class: TutorialCondInField, ns: , asm: Assembly-CSharp}
+      data: 

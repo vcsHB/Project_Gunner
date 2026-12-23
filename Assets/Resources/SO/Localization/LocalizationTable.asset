@@ -239,23 +239,24 @@ MonoBehaviour:
     - Guide On
   - key: tut.s1.l1
     values:
-    - "\uB4E4\uB9AC\uB098? \uC911\uAC1C\uC778\uC774\uB2E4. \uB124 \uAE30\uCCB4, \uC624\uB978\uD314\uC774
-      \uBE44\uC5B4 \uC788\uB354\uAD70."
-    - Hear me? Broker here. Your mecha's right arm is empty.
+    - "\uB124 \uAE30\uCCB4, \uC624\uB978\uD314\uC774 \uBE44\uC5C8\uB2E4. \uBB34\uAE30\uB294
+      \uD0C0\uC11C \uC9C1\uC811 \uB2E8\uB2E4."
+    - Your mecha's right arm is empty. You mount weapons yourself, from the cockpit.
   - key: tut.s1.l2
     values:
-    - "\uC870\uB9BD\uAE30\uB85C \uAC00\uC11C \uCC3D\uACE0\uC5D0 \uC788\uB294 \uBB34\uAE30\uB97C
-      \uC624\uB978\uD314\uC5D0 \uB2EC\uC544."
-    - Go to the Assembler and mount the weapon from storage on the right arm.
+    - "\uC870\uB9BD\uAE30 \uBAA9\uB85D\uC5D0\uC11C '\uD0D1\uC2B9'\uC73C\uB85C \uAE30\uCCB4\uC5D0
+      \uD0C0. \uADF8\uB2E4\uC74C Tab, \uC778\uBCA4\uD1A0\uB9AC\uB2E4."
+    - Pick 'Board' in the Assembler list to get in. Then Tab for the inventory.
   - key: tut.s1.obj
     values:
-    - "\uC870\uB9BD\uAE30\uC5D0\uC11C \uC624\uB978\uD314\uC5D0 \uBB34\uAE30 \uB2EC\uAE30"
-    - Mount a weapon on the right arm at the Assembler
+    - "\uD0D1\uC2B9 \u2192 Tab \u2192 \uAC1C\uC778 \uCC3D\uACE0\uC758 \uBB34\uAE30\uB97C
+      \uC624\uB978\uD314 \uCE78\uC5D0"
+    - "Board \u2192 Tab \u2192 drag a weapon from personal storage to the right arm"
   - key: tut.s2.l1
     values:
-    - "\uBB34\uC7A5\uD588\uC73C\uBA74 \uC77C\uD558\uB7EC \uAC00\uC790. \uC13C\uD130\uD0C0\uC6CC\uC5D0\uC11C
-      \uD589\uC131 \uC9C0\uB3C4\uB97C \uC5F4\uACE0 \uCD9C\uACA9\uD574."
-    - Armed? Then let's work. Open the planet map at the Center Tower and sortie.
+    - "\uC900\uBE44\uB410\uC73C\uBA74 \uC77C\uD558\uB7EC \uAC00\uC790. B\uB85C \uB0B4\uB824\uC11C
+      \uC13C\uD130\uD0C0\uC6CC\uB97C \uB20C\uB7EC."
+    - Ready? Let's get to work. Get out with B and click the Center Tower.
   - key: tut.s2.obj
     values:
     - "\uC13C\uD130\uD0C0\uC6CC\uC5D0\uC11C \uCD9C\uACA9\uD558\uAE30"
@@ -274,3 +275,97 @@ MonoBehaviour:
     values:
     - "\uD544\uB4DC\uC5D0\uC11C \uD0C8\uCD9C\uD558\uAE30"
     - Extract from the field
+  - key: tut.s4.l1
+    values:
+    - "\uB4E4\uB9AC\uB098? \uC911\uAC1C\uC778\uC774\uB2E4. \uC774\uBC88 \uACC4\uC57D
+      \uB3D9\uC548 \uB124 \uB2F4\uB2F9\uC774\uC9C0."
+    - Hear me? Broker here. I'm handling you for this contract.
+  - key: tut.s4.l2
+    values:
+    - "\uC5EC\uAE34 \uB124 \uC8FC\uB454\uC9C0\uB2E4. \uAC00\uC6B4\uB370 \uD0D1\uC774
+      \uC13C\uD130\uD0C0\uC6CC \u2014 \uCD9C\uACA9\uC740 \uAC70\uAE30\uC11C \uB098\uAC04\uB2E4."
+    - This is your garrison. The tower in the middle is the Center Tower. Sorties
+      go out from there.
+  - key: tut.s4.l3
+    values:
+    - "\uD558\uB098\uC529 \uC9DA\uC5B4 \uC8FC\uC9C0. \uAE00\uC740 \uD074\uB9AD\uC774\uB098
+      Enter\uB85C \uB118\uACA8."
+    - I'll walk you through it. Click or press Enter to move on.
+  - key: tut.s4.obj
+    values:
+    - "\uC911\uAC1C\uC778\uC758 \uB9D0 \uB4E3\uAE30 (\uD074\uB9AD\xB7Enter)"
+    - Hear out the broker (click or Enter)
+  - key: tut.s5.l1
+    values:
+    - "\uBA3C\uC800 \uC8FC\uBCC0\uBD80\uD130 \uBD10 \uB46C. WASD\uB098 \uD654\uBA74
+      \uAC00\uC7A5\uC790\uB9AC\uB85C \uC2DC\uC810\uC744 \uC62E\uAE34\uB2E4."
+    - Look around first. WASD or the screen edge moves the view.
+  - key: tut.s5.l2
+    values:
+    - "\uAE38\uC744 \uC783\uC73C\uBA74 Home\uC774\uB098 Space. \uC13C\uD130\uD0C0\uC6CC\uB85C
+      \uB3CC\uC544\uC628\uB2E4."
+    - Lost? Home or Space takes you back to the Center Tower.
+  - key: tut.s5.obj
+    values:
+    - "\uC2DC\uC810 \uC62E\uACA8 \uBCF4\uAE30 (WASD\xB7\uD654\uBA74 \uAC00\uC7A5\uC790\uB9AC)"
+    - Move the view (WASD or screen edge)
+  - key: tut.s6.l1
+    values:
+    - "\uD45C\uC2DC\uD55C \uAC74\uBB3C\uC774 \uC870\uB9BD\uAE30\uB2E4. \uAE30\uCCB4\uB97C
+      \uC138\uC6B0\uACE0, \uC138\uC6CC \uB454 \uAE30\uCCB4\uC5D0 \uD0C0\uB294 \uACF3\uC774\uC9C0."
+    - The marked building is the Assembler. You build mechas there and board the
+      ones on standby.
+  - key: tut.s6.l2
+    values:
+    - "\uB20C\uB7EC\uC11C \uC5F4\uC5B4 \uBD10."
+    - Click it and open it up.
+  - key: tut.s6.obj
+    values:
+    - "\uC870\uB9BD\uAE30 \uC5F4\uAE30"
+    - Open the Assembler
+  - key: tut.s1.l3
+    values:
+    - "\uAC1C\uC778 \uCC3D\uACE0\uC5D0 \uC788\uB294 \uBB34\uAE30\uB97C \uC624\uB978\uD314
+      \uCE78\uC73C\uB85C \uB04C\uC5B4\uB2E4 \uB194."
+    - Drag the weapon from personal storage onto the right arm slot.
+  - key: tut.s7.l1
+    values:
+    - "\uD0C4\uC740 \uC801\uC7AC\uD568\uC5D0 \uC2E4\uC740 \uB9CC\uD07C\uB9CC \uC3DC\uB2E4.
+      \uC9C0\uAE08 \uAC78\uB860 \uBAA8\uC790\uB77C."
+    - You only fire what's in your cargo. What you've got won't last.
+  - key: tut.s7.l2
+    values:
+    - "Tab \uC778\uBCA4\uD1A0\uB9AC\uC5D0\uC11C '\u25B8 \uAE30\uC9C0'\uB97C \uB20C\uB7EC
+      \uAE30\uC9C0 \uCC3D\uACE0\uB97C \uC5F4\uC5B4."
+    - "In the Tab inventory, press '\u25B8 Base' to open base storage."
+  - key: tut.s7.l3
+    values:
+    - "\uC18C\uAD6C\uACBD \uD0C4\uD658\uC744 Shift+\uD074\uB9AD\uD558\uBA74 \uC801\uC7AC\uD568\uC73C\uB85C
+      \uC62E\uACA8\uC9C4\uB2E4. 100\uBC1C\uC740 \uCC59\uACA8."
+    - Shift+click the small-caliber rounds to move them into cargo. Take at least
+      100.
+  - key: tut.s7.obj
+    values:
+    - "\uC801\uC7AC\uD568\uC5D0 \uB9DE\uB294 \uD0C4 100\uBC1C \uC774\uC0C1 (Tab \u2192
+      \u25B8 \uAE30\uC9C0 \u2192 Shift+\uD074\uB9AD)"
+    - "100+ fitting rounds in cargo (Tab \u2192 \u25B8 Base \u2192 Shift+click)"
+  - key: tut.s8.l1
+    values:
+    - "\uC5F0\uAD6C\uB294 \uC5F0\uAD6C\uC18C\uC5D0\uC11C \uD55C\uB2E4. \uC544\uC9C1
+      \uC5C6\uC73C\uBA74 \uAC74\uC124 \uCC3D '\uC2DC\uC124' \uD0ED\uC5D0\uC11C \uC9C0\uC5B4."
+    - Research happens at the Research Lab. Don't have one? Build it from the Facility
+      tab in the build window.
+  - key: tut.s8.l2
+    values:
+    - "\uAC74\uC124 \uCC3D\uC740 \uAE30\uCCB4\uC5D0\uC11C \uB0B4\uB824\uC57C(B) \uBCF4\uC778\uB2E4.
+      \uC9C0\uAE08 \uB2F9\uC7A5 \uD560 \uC77C\uC740 \uC544\uB2C8\uB2E4."
+    - The build window only shows once you get out (B). It can wait.
+  - key: tut.s8.obj
+    values:
+    - "\uC5F0\uAD6C\uC18C \uC790\uB9AC \uC54C\uC544 \uB450\uAE30"
+    - Note where research is done
+  - key: tut.s2.l2
+    values:
+    - "\uBAA9\uC801\uC9C0\uB97C \uD655\uC778\uD558\uACE0, \uAE30\uCCB4\uB97C \uACE8\uB77C
+      \uCD9C\uACA9."
+    - Check the destination, pick your mecha, sortie.

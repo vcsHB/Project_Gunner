@@ -182,6 +182,7 @@ public class PanelBuild : UIPanelBase
             // 조건이 안 되면(조립기 Lv2 필요·이미 있음) 줄을 검게 덮고 까닭을 적는다. 재료만 모자라면 덮지 않는다 — 재료 칸이 붉다.
             bool blocked = !builder.MeetsRequirement(data, out string blockReason);
             RenderBlocked(_rows[i], blocked, blockReason);
+            MarkTutorial(_rows[i], data.Id == BaseState.LabDataId);
             if (blocked && _controller.Selected == data) _controller.Select(null);
 
             // 재료가 모자라도 고를 수는 있다 — 놓을 때 까닭을 알린다. 미리 자리를 보고 재료를 모으러 갈 수 있게.
@@ -234,6 +235,30 @@ public class PanelBuild : UIPanelBase
 
     private const string BlockedName = "Blocked";
 
+    // 안내 "연구는 어디서" — 연구소 줄과 (다른 탭을 보고 있으면) 그 분류 탭에 고리. 줄·탭은 재사용되니 매번 대상을 다시 정한다.
+    private static void MarkTutorial(UnityEngine.UI.Button target, bool on)
+    {
+        TutorialMarker marker = target.GetComponent<TutorialMarker>();
+        if (marker == null)
+        {
+            if (!on) return;
+            marker = target.gameObject.AddComponent<TutorialMarker>();
+        }
+        marker.SetTarget(on ? TutorialTargetType.ResearchLab : TutorialTargetType.None, 2f);
+    }
+
+    private static bool LabCategory(IReadOnlyList<BuildingDataSO> catalog, out BuildingCategoryType category)
+    {
+        for (int i = 0; i < catalog.Count; i++)
+        {
+            if (catalog[i] == null || catalog[i].Id != BaseState.LabDataId) continue;
+            category = catalog[i].Category;
+            return true;
+        }
+        category = BuildingCategoryType.Etc;
+        return false;
+    }
+
     #region 탭
 
     private void RenderTabs(IReadOnlyList<BuildingDataSO> catalog)
@@ -275,6 +300,7 @@ public class PanelBuild : UIPanelBase
             }
 
             if (_tabs[i].targetGraphic != null) _tabs[i].targetGraphic.color = selected ? UIPaletteSO.Current.buttonPrimary : UIPaletteSO.Current.buttonSecondary;
+            MarkTutorial(_tabs[i], !selected && LabCategory(catalog, out BuildingCategoryType lab) && lab == category);
 
             _tabs[i].onClick.RemoveAllListeners();
             _tabs[i].onClick.AddListener(() => SelectCategory(category));

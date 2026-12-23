@@ -37,6 +37,22 @@ public class TutorialMarker : HighlighterBase
         SetKey(KeyOf(_target));
     }
 
+    /// <summary>코드로 붙인 표시(재사용하는 목록 줄) — 대상·UI 여백을 바꾼다. None이면 안 보인다.</summary>
+    public void SetTarget(TutorialTargetType target, float uiPadding)
+    {
+        _target = target;
+        if (!Mathf.Approximately(_uiPadding, uiPadding))
+        {
+            _uiPadding = uiPadding;
+            if (_visualTransform is RectTransform rt)
+            {
+                rt.offsetMin = new Vector2(-uiPadding, -uiPadding);
+                rt.offsetMax = new Vector2(uiPadding, uiPadding);
+            }
+        }
+        SetKey(KeyOf(target));
+    }
+
     protected override void Apply(int count)
     {
         if (_visual != null && _visual.activeSelf != count > 0) _visual.SetActive(count > 0);
@@ -76,6 +92,8 @@ public class TutorialMarker : HighlighterBase
             _image.sprite = Ring();
             _image.type = UnityEngine.UI.Image.Type.Sliced;
             _image.raycastTarget = false;
+            // 줄·탭에 레이아웃 그룹이 있어도 끼어들지 않게.
+            _visual.AddComponent<UnityEngine.UI.LayoutElement>().ignoreLayout = true;
         }
         else
         {

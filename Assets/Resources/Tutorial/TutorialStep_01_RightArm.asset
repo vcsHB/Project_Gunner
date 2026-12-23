@@ -16,14 +16,24 @@ MonoBehaviour:
   _lineKeys:
   - tut.s1.l1
   - tut.s1.l2
+  - tut.s1.l3
   _objectiveKey: tut.s1.obj
   _highlight: 1
   _condition:
-    rid: 7282438645828812875
+    rid: 7282438645828812892
   references:
     version: 2
     RefIds:
-    - rid: 7282438645828812875
+    - rid: 7282438645828812892
+      type: {class: TutorialCondAnyOf, ns: , asm: Assembly-CSharp}
+      data:
+        any:
+        - rid: 7282438645828812893
+        - rid: 7282438645828812894
+    - rid: 7282438645828812893
       type: {class: TutorialCondArmWeaponEquipped, ns: , asm: Assembly-CSharp}
       data:
         slot: 2
+    - rid: 7282438645828812894
+      type: {class: TutorialCondInField, ns: , asm: Assembly-CSharp}
+      data: 

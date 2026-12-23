@@ -15,6 +15,7 @@ MonoBehaviour:
   _id: 2
   _lineKeys:
   - tut.s2.l1
+  - tut.s2.l2
   _objectiveKey: tut.s2.obj
   _highlight: 2
   _condition:

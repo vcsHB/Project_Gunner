@@ -27,6 +27,26 @@ public sealed class TutorialContext
     /// <summary>이 플레이어의 기체들 — 필드 = 탄 기체, 주둔지 = 씬에 선 기체 전부(지휘 모드는 타지 않는다). 1인 기준(주둔지 기체는 아직 주인이 없다).</summary>
     public readonly List<Player> Mechas = new();
 
+    /// <summary>단계가 시작된 시각(<see cref="Time.unscaledTime"/>) — 로컬 화면 기준.</summary>
+    public float StepStartTime;
+
+    /// <summary>단계가 시작될 때 카메라 자리. 카메라가 없었으면 <see cref="HasCameraAtStepStart"/> false — 처음 본 자리로 채운다.</summary>
+    public Vector2 CameraAtStepStart;
+    public bool HasCameraAtStepStart;
+
+    /// <summary>이 단계에서 통신 상자의 마지막 글을 넘겼다(<see cref="TutorialDirector.Acknowledge"/>). 정보만 주는 단계용.</summary>
+    public bool Acknowledged;
+
+    public float StepSeconds => Time.unscaledTime - StepStartTime;
+
+    /// <summary>단계가 바뀔 때 — 단계마다 새로 재는 것들을 비운다.</summary>
+    public void BeginStep()
+    {
+        StepStartTime = Time.unscaledTime;
+        HasCameraAtStepStart = false;
+        Acknowledged = false;
+    }
+
     public bool InField => !SceneFlow.IsLoading && SceneManager.GetActiveScene().name == SceneFlow.FieldScene;
     public bool InGarrison => !SceneFlow.IsLoading && SceneFlow.IsInGarrison;
 
@@ -109,6 +129,91 @@ public sealed class TutorialCondCargoHasAmmo : TutorialCondition
 public sealed class TutorialCondInField : TutorialCondition
 {
     public override bool IsMet(TutorialContext ctx) => ctx.InField;
+}
+
+/// <summary>
+/// 하나라도 맞으면 — "이미 뒤 단계를 해 뒀으면 지나간다"를 만든다(예: 조립기 열기 ∨ 탔음 ∨ 오른팔 장착).
+/// 원소도 <c>[SerializeReference]</c> — 인스펙터 드롭다운 그대로.
+/// </summary>
+[Serializable]
+public sealed class TutorialCondAnyOf : TutorialCondition
+{
+    [SerializeReference] public List<TutorialCondition> any = new();
+
+    public override bool IsMet(TutorialContext ctx)
+    {
+        for (int i = 0; i < any.Count; i++)
+            if (any[i] != null && any[i].IsMet(ctx)) return true;
+        return false;
+    }
+
+    public override string Describe()
+    {
+        System.Text.StringBuilder sb = new("any(");
+        for (int i = 0; i < any.Count; i++)
+        {
+            if (i > 0) sb.Append(" | ");
+            sb.Append(any[i] != null ? any[i].Describe() : "null");
+        }
+        return sb.Append(')').ToString();
+    }
+}
+
+/// <summary>통신 상자의 마지막 글까지 보고 한 번 더 넘겼다(클릭·Enter). 정보만 주는 단계. 화면 상태라 <see cref="TutorialCondAnyOf"/>로 시간과 같이 쓴다.</summary>
+[Serializable]
+public sealed class TutorialCondAcknowledged : TutorialCondition
+{
+    public override bool IsMet(TutorialContext ctx) => ctx.Acknowledged;
+}
+
+/// <summary>단계가 시작된 지 <see cref="seconds"/>초(멈춤 무시) — 막히지 않게 하는 시간 끝.</summary>
+[Serializable]
+public sealed class TutorialCondStepTime : TutorialCondition
+{
+    [Min(0f)] public float seconds = 20f;
+
+    public override bool IsMet(TutorialContext ctx) => ctx.StepSeconds >= seconds;
+
+    public override string Describe() => $"{seconds}초";
+}
+
+/// <summary>카메라가 단계 시작 자리에서 <see cref="distance"/>(유닛) 이상 떨어진 적이 있다 — 지휘 시점 WASD·가장자리 스크롤(탔으면 기체를 따라 움직여도 같다).</summary>
+[Serializable]
+public sealed class TutorialCondCameraMoved : TutorialCondition
+{
+    [Min(0.1f)] public float distance = 8f;
+
+    public override bool IsMet(TutorialContext ctx)
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return false;
+
+        Vector2 at = cam.transform.position;
+        if (!ctx.HasCameraAtStepStart)
+        {
+            ctx.CameraAtStepStart = at;
+            ctx.HasCameraAtStepStart = true;
+            return false;
+        }
+
+        return (at - ctx.CameraAtStepStart).sqrMagnitude >= distance * distance;
+    }
+
+    public override string Describe() => $"카메라 {distance}";
+}
+
+/// <summary>조립기 창(<see cref="PanelAssembly"/>)을 이번 실행에서 한 번이라도 열었다 — 창이 세우는 깃발(<see cref="PanelAssembly.OpenedOnce"/>). 연 것 자체가 목표인 단계.</summary>
+[Serializable]
+public sealed class TutorialCondAssemblerOpened : TutorialCondition
+{
+    public override bool IsMet(TutorialContext ctx) => PanelAssembly.OpenedOnce;
+}
+
+/// <summary>주둔지에서 기체에 탔다(지휘 → 탑승). 장착·적재는 탄 기체의 인벤토리(Tab)에서.</summary>
+[Serializable]
+public sealed class TutorialCondBoarded : TutorialCondition
+{
+    public override bool IsMet(TutorialContext ctx) => PlayerPilot.LocalMecha != null;
 }
 
 /// <summary>단계가 시작된 뒤 탈출했다(<see cref="TutorialProgress.ExtractedSinceStep"/> — 탈출 횟수, 결과 창이 결과를 비워도 남는다).</summary>

@@ -6,6 +6,7 @@ using UnityEngine.InputSystem;
 /// <summary>
 /// 안내 통신 상자 — 왼쪽 아래. 중개인 초상(아트 슬롯 <c>Portrait_Broker</c>) + 이름 + 타자 글 + 목표 줄.
 /// 막지 않는다(멈춤·입력 막기 없음). 상자를 누르거나 Enter → <b>글만</b> 넘긴다(타자 끝내기 → 다음 글). 단계는 상태로만 넘어간다(<see cref="TutorialDirector"/>).
+/// 마지막 글에서 한 번 더 넘기면 <see cref="TutorialDirector.Acknowledge"/> — 정보만 주는 단계(<see cref="TutorialCondAcknowledged"/> 조건)만 그걸로 끝난다.
 /// 첫 단계에만 "건너뛰기"(<see cref="TutorialDirector.Skip"/>). <see cref="GarrisonUILoader"/>가 두 씬에서 만든다.
 /// </summary>
 public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
@@ -121,7 +122,8 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
             _line.maxVisibleCharacters = Mathf.FloorToInt(_typed);
         }
 
-        SetClickable(HasMoreText);
+        TutorialDirector director = TutorialDirector.Current;
+        SetClickable(HasMoreText || (director != null && director.AwaitingAcknowledge));
 
         // Enter — UI가 골라져 있거나(입력 칸·버튼) 일시정지 중이면 그쪽 것.
         Keyboard keyboard = Keyboard.current;
@@ -164,7 +166,12 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
         }
 
         string[] keys = _step.LineKeys;
-        if (keys == null || _lineIndex + 1 >= keys.Length) return;
+        if (keys == null || _lineIndex + 1 >= keys.Length)
+        {
+            // 마지막 글까지 봤다 — 정보만 주는 단계(Acknowledged 조건)는 이걸로 넘어간다. 다른 단계엔 영향 없음.
+            TutorialDirector.Acknowledge();
+            return;
+        }
         _lineIndex++;
         _typed = 0f;
         Redraw();

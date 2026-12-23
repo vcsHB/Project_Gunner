@@ -128,7 +128,7 @@
 | 재료 / 고철 | 🟡 | `MaterialDataSO`(7000~). 임시 4종(강철·회로 기판·고분자·연료 전지) + 고철. **아이콘 없음** |
 | 재료 구성 / 분해 | ✅ | `ItemDataSO.Composition` + `_disassemblable`. 우클릭 → 분해(`ItemDisassembly`, 넘치면 발밑). 코어 3종·터렛 유닛 데이터에 구성 입력 |
 | 저장/불러오기 | 🟡 | (2026-12-18) 슬롯 1·자동 이어하기, 출격 직전·주둔지 1분·끌 때 저장, 필드에서 끄면 기체 손실, 버전 다르면 백업 후 새 게임, 일시정지 새 게임·타이틀로. 타이틀 씬(2026-12-24, 이어 하기·새 게임 확인·설정 자리·종료) + 프롤로그(2026-12-24, 카드 6 `PanelPrologue`, 넘김·건너뛰기 플레이 확인 ✅) + 새 게임 구성 하나(`Resources/Base/GarrisonLoadout_NewGame`, 오른팔 빔), 코드 확인 ✅(새 게임·이어 하기·타이틀로 왕복). 플레이 확인 ✅(이어 하기·끌 때 저장·출격 중 종료 = 기체 없음·새 게임 두 번 누르기·저장됨 표시). **손 확인 전** ([save](arch/save.md)) |
-| 안내(튜토리얼) | 🟡 | (2026-12-24, 9-3) 틀만 — `TutorialDirector`(숨긴 DDOL, 0.25초 판정)·`TutorialStepSO`/`TutorialSequenceSO`(`Resources/Tutorial/`)·조건 4(`ArmWeaponEquipped`·`CargoHasAmmo`·`InField`·`Extracted`)·통신 상자 `HudTutorialComms`·강조 `TutorialMarker`(조립기·센터타워)·저장 `BaseSnapshot.tutorial`·일시정지 끄기/켜기·건너뛰기. 자리 단계 3. 플레이 확인 ✅(새 게임 → 장착 → 출격 → 탈출 끝, 끄기·켜기, 이어 하기 같은 단계, 건너뛰기, 옛 저장 = 끝남). **손 확인 전** ([tutorial](arch/tutorial.md)) |
+| 안내(튜토리얼) | 🟡 | (2026-12-24, 9-3 틀 · 9-4 주둔지 첫 안내) `TutorialDirector`(숨긴 DDOL, 0.25초 판정)·`TutorialStepSO`/`TutorialSequenceSO`(`Resources/Tutorial/`)·조건 `TutorialCond*` 10·통신 상자 `HudTutorialComms`(마지막 글 넘김 = 확인)·강조 `TutorialMarker`(조립기·센터타워·연구소+건설 줄/탭)·저장 `BaseSnapshot.tutorial`(탈출 횟수 포함)·일시정지 끄기/켜기·건너뛰기. 단계 8(주둔지 7 + 탈출). 플레이 확인 ✅(새 게임 4→5→6→1→7→8→2→3 → 탈출 끝, 끄기·켜기, 건너뛰기). **손 확인 전** ([tutorial](arch/tutorial.md))
 
 **에셋** — 무기 `Perro`, `Scatter` / 모듈 `ScopeReddot`, `HeavyCoolant`. 추진체 에셋은 아직 없습니다.
 

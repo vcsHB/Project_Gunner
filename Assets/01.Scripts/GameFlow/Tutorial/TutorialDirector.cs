@@ -65,6 +65,26 @@ public sealed class TutorialDirector : MonoBehaviour
         if (Current != null) Current.Tick();
     }
 
+    /// <summary>통신 상자의 마지막 글을 넘겼다 — <see cref="TutorialCondAcknowledged"/> 조건. 이 단계 동안만 남는다.</summary>
+    /// <summary>이 단계가 "넘기면 끝"을 기다린다(조건에 <see cref="TutorialCondAcknowledged"/>) — 통신 상자가 마지막 글에서도 클릭을 받는다.</summary>
+    public bool AwaitingAcknowledge => Step != null && !_ctx.Acknowledged && UsesAcknowledge(Step.Condition);
+
+    private static bool UsesAcknowledge(TutorialCondition condition)
+    {
+        if (condition is TutorialCondAcknowledged) return true;
+        if (condition is TutorialCondAnyOf anyOf)
+            for (int i = 0; i < anyOf.any.Count; i++)
+                if (UsesAcknowledge(anyOf.any[i])) return true;
+        return false;
+    }
+
+    public static void Acknowledge()
+    {
+        if (Current == null || Current.Step == null) return;
+        Current._ctx.Acknowledged = true;
+        Current.Tick();
+    }
+
     private void Update()
     {
         if (Time.unscaledTime < _nextTick) return;
@@ -118,6 +138,7 @@ public sealed class TutorialDirector : MonoBehaviour
 
         Step = step;
         StepIndex = index;
+        _ctx.BeginStep();
 
         Highlight.ClearAll(HighlightType.Tutorial);
         if (step != null) Highlight.Mark(HighlightType.Tutorial, TutorialMarker.KeyOf(step.Highlight));

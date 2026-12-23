@@ -11,4 +11,7 @@ public enum TutorialTargetType
 
     /// <summary>센터타워(<c>Building_CenterTower</c>) — 출격.</summary>
     CenterTower = 2,
+
+    /// <summary>연구 자리 — 건설 창의 연구소 줄·"시설" 탭(<see cref="PanelBuild"/>가 붙임) + 지은 연구소(<c>Building_ResearchLab</c>).</summary>
+    ResearchLab = 3,
 }
