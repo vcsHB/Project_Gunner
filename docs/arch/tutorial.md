@@ -14,8 +14,8 @@
 | `TutorialProgress` | `PlayerProfile.Tutorial`. `StepId`·`Finished`(기본 **true**)·`Disabled`·`Extractions`/`StepExtractions`(탈출 횟수 / 단계 기준점 — `SetStep`이 Id가 **바뀔 때만** 기준점 갱신. `Begin`이 둘 다 0). `HasExtracted`·`ExtractedSinceStep`. `NoteExtracted()` ← `PlayerPilot.LeaveScene`(carried) |
 | `TutorialDirector` | 숨긴 DDOL(`AfterSceneLoad`, `SaveDriver` 방식). 0.25초(unscaled)마다 `Tick` — 로컬 조종권 진행만. 한 Tick에 한 단계만 넘김. 정적 `Current`·`OnStepChangedEvent`·`Skip()`·`SetDisabled()`·`Acknowledge()`·`HasUnfinished`·`IsDisabled`·`ReleasesRaidHold`(로컬 진행 있고 !IsActive), 인스턴스 `IsFirstStep`·`AwaitingAcknowledge`(조건 트리에 Acknowledged). 강조 찍기(`Highlight.ClearAll(Tutorial)` → `Mark`). 진행 단계 `_active` ≠ 보이는 `Step`(숨은 동안 null) — `Activate`(진행 바꿈) / `Publish`(보임 바뀔 때 BeginStep·강조·이벤트) |
 | `TutorialTargetType` | 강조 자리 enum(None 0 · Assembler 1 · CenterTower 2 · ResearchLab 3 · Extraction 4 · BuildAutoMiner 5 · BuildFabricator 6). 에셋 값 — 뒤에만 추가 |
-| `TutorialMarker : HighlighterBase` | 자리에 붙임(`Building_Assembler`·`Building_CenterTower`·`Building_ResearchLab`·`World/ExtractionZone`(r 3.4) 프리팹 자식, `PanelBuild`가 `BuildingDataSO._tutorialTarget` 있는 줄(연구소 3·채굴기 5·제작소 6)에 그 값으로, 탭은 지금 단계 강조를 가진 건물이 든 분류만(고르지 않았을 때) — 코드로 — `SetTarget`, UI 고리는 `LayoutElement.ignoreLayout`). 키 = `HighlightKey.Of(2, target)`. 그림 = 코드 생성 둥근 사각 고리(9-slice) — 월드 SpriteRenderer(`Effect_Front`/50, `_worldRadius`) / UI면 Image(`_uiPadding`). 주황(`UIPaletteSO.accent`) 깜빡임 |
-| `HudTutorialComms` | `Resources/UI/Base/HudTutorialComms`, `GarrisonUILoader`가 두 씬에서. 왼쪽 아래 560×150 (24,24), 주둔지면 +552 x(건설 창 폭 560 피함). 초상 = 아트 슬롯 `Portrait_Broker`(없으면 어두운 판). 타자 40자/초(`maxVisibleCharacters`). 클릭(Body Image → 루트 `IPointerClickHandler`)·Enter = 글 넘김, 마지막 글에서 한 번 더 = `Acknowledge`. Enter는 일시정지·**골라진 Selectable(interactable)이 있으면** 무시 — 클릭한 버튼이 골라진 채 남아 Enter = 그 버튼 Submit(출격·탑승 재클릭)이라 겹침 방지. 통신 상자 자신이 골라졌으면 Submit이 넘김. 넘길 글 없고 `AwaitingAcknowledge` 아니면 raycastTarget 끔(주둔지 클릭 통과). 건너뛰기 = `IsFirstStep`. 막지 않음(UIInputBlocker 안 씀) |
+| `TutorialMarker : HighlighterBase` | 자리에 붙임(`Building_Assembler`·`Building_CenterTower`·`Building_ResearchLab`·`World/ExtractionZone`(r 3.4) 프리팹 자식, `PanelBuild`가 `BuildingDataSO._tutorialTarget` 있는 줄(연구소 3·채굴기 5·제작소 6)에 그 값으로, 탭은 지금 단계 강조를 가진 건물이 든 분류만(고르지 않았을 때) — 코드로 — `SetTarget`, UI 고리는 `LayoutElement.ignoreLayout`). 키 = `HighlightKey.Of(2, target)`. 그림 = 코드 생성 둥근 사각 고리(9-slice, `MakeRing(thickness)`) — 월드 SpriteRenderer(`Effect_Front`/100 — 적 사거리 원 `Effect_Back` 위, 두께 10, 밝은 주황 `WorldColor`(1,.55,.1), 크기 1±0.12·알파 .8±.2 맥동 — 탈출 구역·조립기) / UI면 Image(`_uiPadding`, `UIPaletteSO.accent`, 1±0.08) |
+| `HudTutorialComms` | `Resources/UI/Base/HudTutorialComms`, `GarrisonUILoader`가 두 씬에서. **PopupGroup**에 붙음(`SpawnHud(aboveWindows)` — 전체 창 위). 왼쪽 아래 560×150 (24,24), 주둔지 **건설 모드 켜졌을 때만** +552 x(`UpdatePosition`, 건설 창 폭 560) — 탑승 HUD(아래 가운데 x 902~1402)와 안 겹침. 19단계(`StartsFirstRaid`) 자동 넘김: 습격 Warning→글 1, Active→글 2 — 지금 글 다 찍히고 4초(`_autoAdvanceHold`) 뒤. 초상 = 아트 슬롯 `Portrait_Broker`(없으면 어두운 판). 타자 40자/초(`maxVisibleCharacters`). 클릭(Body Image → 루트 `IPointerClickHandler`)·Enter = 글 넘김, 마지막 글에서 한 번 더 = `Acknowledge`. Enter는 일시정지·**골라진 Selectable(interactable)이 있으면** 무시 — 클릭한 버튼이 골라진 채 남아 Enter = 그 버튼 Submit(출격·탑승 재클릭)이라 겹침 방지. 통신 상자 자신이 골라졌으면 Submit이 넘김. 넘길 글 없고 `AwaitingAcknowledge` 아니면 raycastTarget 끔(주둔지 클릭 통과). 건너뛰기 = `IsFirstStep`. 막지 않음(UIInputBlocker 안 씀) |
 
 ## 주둔지 첫 안내 (9-4) — 순서 = Id 4,5,6,1,7,8,2,3
 
@@ -24,7 +24,7 @@
 | 4 | `_04_Intro` | 센터타워 | Any(Acknowledged, 60초) |
 | 5 | `_05_Camera` | — | Any(CameraMoved 8, 30초) |
 | 6 | `_06_Assembler` | 조립기 | Any(AssemblerOpened, Boarded, 오른팔 무기, InField, Extracted) |
-| 1 | `_01_RightArm` | 조립기 | Any(오른팔 무기, InField, Extracted) — 장착은 탑승 → Tab → 개인 창고에서 끌기(조립기 창은 장착 못 함) |
+| 1 | `_01_RightArm` | 조립기 | Any(오른팔 무기, InField, Extracted) — 장착은 탑승 → Tab(창고는 개인 먼저, 런 동안 마지막 탭 기억) → 무기 우클릭 '장착' 또는 끌기(조립기 창은 장착 못 함) |
 | 7 | `_07_Ammo` | — | Any(적재 맞는 탄 ≥100, InField, Extracted) — 시작 60. Tab → ▸ 기지 → Shift+클릭 |
 | 8 | `_08_Research` | 연구소 | Any(Acknowledged, 20초, InField, Extracted) — 새 게임엔 연구소 없음 → 건설 창 시설 탭(B로 내려야 보임) |
 | 2 | `_02_Sortie` | 센터타워 | Any(InField, Extracted) |
@@ -60,7 +60,7 @@
 
 | Id | 에셋 | 보이기 | 강조 | 조건 | 보상(기지 창고) |
 |---|---|---|---|---|---|
-| 16 | `_16_Mining` | Returned 1 | 채굴기 5 | Any(MinedToStorage, Returned 2) | 구리 60·납 30·회로 10 |
+| 16 | `_16_Mining` | Returned 1 | 채굴기 5 | Any(MinedToStorage, Returned 2) | 구리 60·납 30·회로 16·강철 10·무기 잔해 T1 ×2 |
 | 21 | `_21_SortieAgain` | — | 센터타워 2 | Any(InField, Returned 2) — "다시 출격해 보자" 다리(다듬기 P-1) | — |
 | 17 | `_17_Research` | Returned 2 | 연구소 3 | Any(ResearchStarted, Returned 3) | 구리 60·납 40 |
 | 18 | `_18_Fabricate` | Returned 3 | 제작소 6 | Any(Fabricated, Returned 4) | 구리 40·납 20 |
@@ -68,7 +68,7 @@
 | 20 | `_20_Debrief` | — | — | Any(Acknowledged, 30초) → 안내 끝 | — |
 
 - Returned = 안내 시작 뒤 탈출 횟수(`Progress.Extractions`). 단계마다 "다음 귀환"이 막힘 방지 — 안 해도 한 번 더 다녀오면 지나감. 이미 지어 두었으면 귀환 즉시 판정 → 보상
-- 16 보상에 회로 10 = 연구소(구리 80·납 40·회로 10) 지을 수 있게. 새 게임 구리 60·납 30 + 보상으로 채굴기(30/15)+벨트, 연구소, 제작소(60/40) 순으로 대략 닿음(필드 줍기 포함)
+- 16 보상 회로 16·강철 10·무기 잔해 T1 ×2 = 연구소(구리 80·납 40·회로 10) + 무기 계열 뿌리 기술 하나(강철 10·회로 6·잔해 ×2)(다듬기 P-2). 새 게임 구리 60·납 30 + 보상으로 채굴기(30/15)+벨트, 연구소, 제작소(60/40) 순으로 대략 닿음(필드 줍기 포함)
 - `MinedDelivered` = `BaseState` 런타임 카운터(저장 X). `SettleBelt`가 `Miners.ContainsKey(line.sourceId)` 줄에서 `Deposit` 직전에 더함 — Deposit은 늘 창고(`StorageRoute.Store`)
 - 첫 습격 = `RaidDirector` 쪽(defense.md "정해진 첫 습격"). 지든 이기든 `firstRaidDone = true` → 20 → 끝. 안내 껐다 켜서 held 풀려도 19 도달 시 `CallFirstRaid`가 다시 세움(9-6 전 저장도). 건설 창 열린 채 단계 바뀌면 `PanelBuild`가 `OnStepChangedEvent`로 탭·줄 고리 다시 그림
 - 글 키 `tut.s16..s20.l<n>`/`.obj`, `tut.reward`("중개인 지원: {0}", 항목 "이름 ×n")

@@ -925,6 +925,7 @@ MonoBehaviour:
   _header: {fileID: 6911305387687839313}
   _title: {fileID: 4961228161950805359}
   _buttonClose: {fileID: 4059139459891133278}
+  _fullScreen: 0
 --- !u!1 &2418419708997541877
 GameObject:
   m_ObjectHideFlags: 0
@@ -1492,7 +1493,7 @@ MonoBehaviour:
     m_HighlightedColor: {r: 0.6, g: 0.85, b: 1, a: 1}
     m_PressedColor: {r: 0.45, g: 0.7, b: 0.9, a: 1}
     m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_DisabledColor: {r: 0.5, g: 0.5, b: 0.5, a: 0.6}
+    m_DisabledColor: {r: 0.7, g: 0.7, b: 0.7, a: 1}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:

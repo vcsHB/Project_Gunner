@@ -528,6 +528,7 @@ MonoBehaviour:
   _header: {fileID: 6911305387687839313}
   _title: {fileID: 4961228161950805359}
   _buttonClose: {fileID: 4059139459891133278}
+  _fullScreen: 0
 --- !u!114 &2558077257650282356
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -542,7 +543,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PanelResearch
   _shownOnStart: 0
   _blocksGameplayInput: 0
-  _closesOnCancel: 0
+  _closesOnCancel: 1
   _windowSlot: 0
   canvasGroup: {fileID: 1089400280730110296}
   _animation: {fileID: 0}

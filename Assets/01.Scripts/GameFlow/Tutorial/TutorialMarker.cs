@@ -24,6 +24,12 @@ public class TutorialMarker : HighlighterBase
     private UnityEngine.UI.Image _image;
 
     private static Sprite s_ring;
+    private static Sprite s_worldRing;
+
+    // 월드 고리 — 필드의 주황·빨강 사거리 원(Effect_Back)·바닥 무늬와 섞이지 않게 더 밝고 두껍게, 더 크게 뛴다(다듬기 P-2).
+    private static readonly Color WorldColor = new(1f, 0.55f, 0.1f, 1f);
+    private const float WorldThickness = 10f;
+    private const int WorldSortingOrder = 100;
 
     public TutorialTargetType Target => _target;
 
@@ -63,12 +69,12 @@ public class TutorialMarker : HighlighterBase
         if (_visual == null || !_visual.activeSelf) return;
 
         float t = Time.unscaledTime;
-        float pulse = 1f + 0.08f * Mathf.Sin(t * 6f);
-        float alpha = 0.65f + 0.35f * Mathf.Sin(t * 6f);
-        _visualTransform.localScale = Vector3.one * pulse;
+        float wave = Mathf.Sin(t * 6f);
+        bool world = _renderer != null;
+        _visualTransform.localScale = Vector3.one * (1f + (world ? 0.12f : 0.08f) * wave);
 
-        Color c = UIPaletteSO.Current.accent;
-        c.a = alpha;
+        Color c = world ? WorldColor : UIPaletteSO.Current.accent;
+        c.a = world ? 0.8f + 0.2f * wave : 0.65f + 0.35f * wave;
         if (_renderer != null) _renderer.color = c;
         if (_image != null) _image.color = c;
     }
@@ -101,9 +107,9 @@ public class TutorialMarker : HighlighterBase
         {
             _visualTransform.SetParent(transform, false);
             _renderer = _visual.AddComponent<SpriteRenderer>();
-            _renderer.sprite = Ring();
-            _renderer.sortingLayerName = "Effect_Front";
-            _renderer.sortingOrder = 50;
+            _renderer.sprite = WorldRing();
+            _renderer.sortingLayerName = "Effect_Front"; // 사거리 원(UnitRangeIndicator)은 Effect_Back
+            _renderer.sortingOrder = WorldSortingOrder;
             _renderer.drawMode = SpriteDrawMode.Sliced;
             _renderer.size = Vector2.one * (_worldRadius * 2f);
         }
@@ -111,14 +117,14 @@ public class TutorialMarker : HighlighterBase
         _visual.SetActive(false);
     }
 
-    // 64² 고리. 테두리 9칸 슬라이스 — UI·월드 둘 다 늘여 쓴다.
-    private static Sprite Ring()
-    {
-        if (s_ring != null) return s_ring;
+    // 64² 고리. 테두리 9칸 슬라이스 — UI·월드 둘 다 늘여 쓴다. 월드는 더 두꺼운 것.
+    private static Sprite Ring() => s_ring != null ? s_ring : s_ring = MakeRing(5f, "TutorialRing");
+    private static Sprite WorldRing() => s_worldRing != null ? s_worldRing : s_worldRing = MakeRing(WorldThickness, "TutorialRingWorld");
 
+    private static Sprite MakeRing(float thickness, string name)
+    {
         const int size = 64;
-        const float thickness = 5f;
-        Texture2D tex = new(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "TutorialRing" };
+        Texture2D tex = new(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = name };
         Color32[] px = new Color32[size * size];
         const float half = size * 0.5f - 1f;
         const float corner = 16f;
@@ -136,7 +142,6 @@ public class TutorialMarker : HighlighterBase
         tex.SetPixels32(px);
         tex.Apply();
 
-        s_ring = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size, 0, SpriteMeshType.FullRect, new Vector4(24, 24, 24, 24));
-        return s_ring;
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size, 0, SpriteMeshType.FullRect, new Vector4(24, 24, 24, 24));
     }
 }

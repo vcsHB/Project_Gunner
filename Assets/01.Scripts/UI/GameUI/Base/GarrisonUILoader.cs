@@ -82,7 +82,7 @@ public class GarrisonUILoader : MonoBehaviour
             SpawnHud("HudComms");
             SpawnHud("HudBoss");
         }
-        SpawnHud("HudTutorialComms"); // 두 씬 다 — 안 돌면 스스로 숨는다
+        SpawnHud("HudTutorialComms", true); // 두 씬 다 — 안 돌면 스스로 숨는다. 창 위(PopupGroup) — 연구·제작 창을 연 채 17~19단계 글이 보이게
 
         if (SceneFlow.IsInGarrison && PanelRunResult.HasPending)
         {
@@ -91,15 +91,22 @@ public class GarrisonUILoader : MonoBehaviour
         }
     }
 
-    private void SpawnHud(string name)
+    private const string PopupLayerName = "PopupGroup";
+
+    /// <param name="aboveWindows">창 층 위(GameCanvas/PopupGroup, 토스트 아래)에 둔다. 없으면 HUD 층.</param>
+    private void SpawnHud(string name, bool aboveWindows = false)
     {
         GameObject prefab = Resources.Load<GameObject>(Folder + name);
         if (prefab == null) { Debug.LogWarning($"[GarrisonUILoader] Resources/{Folder}{name} 프리팹이 없습니다.", this); return; }
 
         Transform parent = _hudParent != null ? _hudParent : _parent != null ? _parent : transform;
+        Transform popupLayer = aboveWindows && parent.parent != null ? parent.parent.Find(PopupLayerName) : null;
+        if (popupLayer != null) parent = popupLayer;
+
         GameObject hud = Instantiate(prefab, parent, false);
         hud.name = prefab.name;
-        hud.transform.SetAsFirstSibling(); // 고정 HUD(PartHud)·창들 뒤에
+        if (popupLayer != null) hud.transform.SetAsLastSibling();
+        else hud.transform.SetAsFirstSibling(); // 고정 HUD(PartHud)·창들 뒤에
     }
 
     private void OnDestroy()

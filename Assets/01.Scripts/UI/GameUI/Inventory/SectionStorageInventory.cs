@@ -18,6 +18,10 @@ public class SectionStorageInventory : MonoBehaviour
 
     private Inventory _shared;
     private Inventory _personal;
+    private static bool s_lastShared;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() => s_lastShared = false;
 
     /// <summary>지금 보여 주는 창고.</summary>
     public Inventory Inventory { get; private set; }
@@ -38,7 +42,9 @@ public class SectionStorageInventory : MonoBehaviour
         _shared = shared;
         _personal = personal;
 
-        Inventory first = Inventory != null && (Inventory == shared || Inventory == personal) ? Inventory : shared ?? personal;
+        // 처음엔 개인 창고(무기·파츠를 다는 곳 — 튜토리얼 1·7단계). 바꾼 뒤엔 이번 실행 동안 마지막에 본 쪽.
+        Inventory first = Inventory != null && (Inventory == shared || Inventory == personal) ? Inventory
+            : s_lastShared ? shared ?? personal : personal ?? shared;
         if (first == null) return;
 
         gameObject.SetActive(true);
@@ -57,6 +63,7 @@ public class SectionStorageInventory : MonoBehaviour
         if (_grid != null && Inventory != null) _grid.Unbind();
 
         Inventory = storage;
+        if (_shared != null && _personal != null) s_lastShared = storage == _shared;
 
         if (_textTitle != null)
         {

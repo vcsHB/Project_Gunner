@@ -105,12 +105,36 @@ public class PanelTitle : MonoBehaviour
     private void Open(GameObject box)
     {
         CloseBoxes();
-        if (box != null) box.SetActive(true);
+        if (box == null) return;
+        if (box == _confirm) ShowDim(box);
+        box.SetActive(true);
     }
 
     private void CloseBoxes()
     {
         if (_confirm != null) _confirm.SetActive(false);
         if (_settings != null) _settings.SetActive(false);
+        if (_dim != null) _dim.SetActive(false);
+    }
+
+    // 새 게임 확인 상자 뒤 어둡게 — 뒤 버튼이 비쳐 상자가 묻혔다(다듬기 P-2). 처음 쓸 때 상자 바로 앞 형제로 만든다. 뒤 클릭도 막는다.
+    private GameObject _dim;
+    private static readonly Color DimColor = new(0f, 0f, 0f, 0.65f);
+
+    private void ShowDim(GameObject box)
+    {
+        if (_dim == null)
+        {
+            _dim = new GameObject("ConfirmDim", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            RectTransform rt = (RectTransform)_dim.transform;
+            rt.SetParent(box.transform.parent, false);
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(-4000f, -4000f); // 부모가 화면보다 작아도 다 덮게
+            rt.offsetMax = new Vector2(4000f, 4000f);
+            _dim.GetComponent<UnityEngine.UI.Image>().color = DimColor;
+        }
+        _dim.transform.SetSiblingIndex(box.transform.GetSiblingIndex());
+        _dim.SetActive(true);
     }
 }

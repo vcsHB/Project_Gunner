@@ -17,7 +17,8 @@ public struct ItemContextAction
 /// |---|---|
 /// | 사용 | 쓸 수 있는 아이템(지금은 수리 키트) |
 /// | 분할 | 겹친 것(2개 이상), 적재함 칸 |
-/// | 버리기 | 언제나(못 빼는 칸이면 회색) |
+/// | 장착 | 무기·파츠, 장착 칸이 아닌 곳, 주인에게 EquipmentController(맞는 칸이 없거나 막히면 회색) |
+/// | 버리기 | 언제나(못 빼는 칸이면 회색, 훈련 중 탄도 회색) |
 ///
 /// | 분해 | 재료가 적혀 있고 분해를 켠 아이템(<see cref="ItemDataSO.CanDisassemble"/>), 적재함 칸 |
 ///
@@ -84,6 +85,23 @@ public static class ItemContextActions
             });
         }
 
+        // 장착 — 무기·파츠를 맞는 칸에. 빈 맞는 칸이 먼저, 없으면 첫 맞는 칸과 바꾼다. 안전지대 등 규칙은 EquipmentController.CanAccept가.
+        if (data is EquipableItemDataSO equipable && !(container is EquipmentController) && equipable.AllowedSlots.Count > 0)
+        {
+            EquipmentController equipment = owner != null ? owner.GetCompo<EquipmentController>() : null;
+            if (equipment != null)
+            {
+                int target = FindEquipSlot(container, slotKey, stack.count, equipment, equipable, out string equipReason);
+                actions.Add(new ItemContextAction
+                {
+                    label = ItemText.Label("action.equip", "장착"),
+                    enabled = target >= 0,
+                    reason = target >= 0 ? null : equipReason,
+                    run = () => ItemTransfer.Move(container, slotKey, equipment, target, stack.count),
+                });
+            }
+        }
+
         // 버리기 — 통째로. 일부만 버리려면 분할하거나 Alt 드래그로 패널 밖에.
         bool discardBlocked = TutorialFieldSession.BlocksDiscard(stack, out string discardReason);
         actions.Add(new ItemContextAction
@@ -93,5 +111,25 @@ public static class ItemContextActions
             reason = !canTake ? takeReason : discardReason,
             run = () => ItemDiscard.Discard(container, slotKey, stack.count, owner),
         });
+    }
+
+    /// <summary>장착할 칸 키. 맞는 빈 칸 → 맞는 칸(바꾸기) 순. 없으면 -1과 첫 거절 이유.</summary>
+    private static int FindEquipSlot(IItemSlotContainer from, int fromKey, int count,
+        EquipmentController equipment, EquipableItemDataSO item, out string reason)
+    {
+        reason = null;
+        int swap = -1;
+        foreach (EquipSlotType slot in item.AllowedSlots)
+        {
+            int key = (int)slot;
+            if (!ItemTransfer.CanMove(from, fromKey, equipment, key, count, out string why))
+            {
+                if (string.IsNullOrEmpty(reason)) reason = why;
+                continue;
+            }
+            if (equipment.Peek(key).IsEmpty) return key;
+            if (swap < 0) swap = key;
+        }
+        return swap;
     }
 }

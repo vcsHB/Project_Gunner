@@ -17,6 +17,12 @@ public class PartInteractPrompt : MonoBehaviour
     [Tooltip("대상 위치에서 화면 위로 얼마나 띄울지(월드 유닛).")]
     [SerializeField] private Vector2 _worldOffset = new(0f, 0.9f);
 
+    [Tooltip("내 기체가 대상과 겹치면 글을 기체 머리 위 이 높이(월드 유닛)로 올린다 — 기체 그림에 글이 묻히지 않게.")]
+    [SerializeField] private float _mechaClearance = 1.7f;
+
+    [Tooltip("기체가 대상과 이 가로 거리(월드 유닛) 안이면 겹친 것으로 본다.")]
+    [SerializeField] private float _mechaOverlapX = 1.6f;
+
     [SerializeField] private string _keyLabel = "E";
 
     [Tooltip("재료가 드는 대상(IInteractCost)의 비용 칸. 문구 아래.")]
@@ -69,7 +75,20 @@ public class PartInteractPrompt : MonoBehaviour
         RenderCost(target, changed);
 
         _shown = target;
-        Follow(target.InteractPosition + _worldOffset);
+        Follow(AvoidMecha(target.InteractPosition + _worldOffset));
+    }
+
+    /// <summary>글 자리가 내 기체 그림 위에 오면 기체 머리 위로 올린다.</summary>
+    private Vector2 AvoidMecha(Vector2 world)
+    {
+        Player mecha = PlayerPilot.LocalMecha;
+        if (mecha == null) return world;
+
+        Vector2 body = mecha.transform.position;
+        float top = body.y + _mechaClearance;
+        bool overlaps = Mathf.Abs(world.x - body.x) < _mechaOverlapX && world.y < top && world.y > body.y - _mechaClearance;
+        if (overlaps) world.y = top;
+        return world;
     }
 
     // 비용은 가진 수가 바뀌어도 다시 그려야 한다 — 바뀔 때 + 잠깐마다.
