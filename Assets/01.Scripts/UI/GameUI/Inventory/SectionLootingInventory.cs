@@ -18,7 +18,6 @@ public class SectionLootingInventory : MonoBehaviour
     private LootContainer _container;
     private Agent _viewer;
     private PlayerInteractor _interactor;
-    private const float ReachMargin = 1.5f;
 
     public bool IsOpen => _container != null;
     public LootContainer Container => _container;
@@ -80,8 +79,7 @@ public class SectionLootingInventory : MonoBehaviour
             return;
         }
 
-        // 여유를 넉넉히 — 맞아서 조금 밀려도(넉백) 창이 닫히지 않게(다듬기 P-2: 공격받으며 E → 잔해 칸이 바로 닫혀 "아무것도 안 나옴").
-        if (_interactor != null && !_interactor.IsInReach(_container, ReachMargin))
+        if (_interactor != null && !_interactor.IsInReach(_container))
         {
             Close();
             return;

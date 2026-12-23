@@ -25,6 +25,12 @@ public class PanelDeathScreen : MonoBehaviour
 
     private RunController _run;
     private bool _shown;
+
+    /// <summary>파괴 화면이 떠 있다 — 통신 상자(PopupGroup)가 비켜 준다.</summary>
+    public static bool IsShown { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() => IsShown = false;
     private int _lastSeconds = -1;
 
     private void Start()
@@ -41,6 +47,7 @@ public class PanelDeathScreen : MonoBehaviour
 
     private void OnDestroy()
     {
+        IsShown = false;
         if (_run == null) return;
 
         _run.OnPlayerDiedEvent -= HandleDied;
@@ -50,6 +57,7 @@ public class PanelDeathScreen : MonoBehaviour
     private void HandleDied(float respawnDelay)
     {
         _shown = true;
+        IsShown = true;
         _lastSeconds = -1;
 
         if (_textTitle != null) _textTitle.text = _titleText;
@@ -61,6 +69,7 @@ public class PanelDeathScreen : MonoBehaviour
     private void HandleRunStarted()
     {
         _shown = false;
+        IsShown = false;
         SetAlpha(0f);
     }
 

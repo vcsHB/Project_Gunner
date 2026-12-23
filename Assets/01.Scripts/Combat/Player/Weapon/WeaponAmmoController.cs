@@ -21,6 +21,12 @@ public class WeaponAmmoController
     /// <summary>쓸 탄이 적재함에 없을 때. 소리·UI용.</summary>
     public event Action OnOutOfAmmoEvent;
 
+    /// <summary>(적재함 주인, 탄 Id, 쓴 수) — 격발로 실제 뺀 탄. 안내 훈련의 탄 보충이 "쏜 만큼만" 채우려고 듣는다.</summary>
+    public static event Action<InventoryController, uint, int> OnAnyAmmoSpentEvent;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() => OnAnyAmmoSpentEvent = null;
+
     private readonly PlayerWeaponBase _weapon;
     private readonly List<uint> _candidateBuffer = new();
 
@@ -101,6 +107,7 @@ public class WeaponAmmoController
         }
 
         inventory.Remove(id, cost);
+        OnAnyAmmoSpentEvent?.Invoke(_inventoryController, id, cost);
         Invalidate();
         RaiseAmmoChanged();
 

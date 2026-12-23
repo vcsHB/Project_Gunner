@@ -47,18 +47,6 @@ public sealed class TutorialFieldSession : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetOnPlay() => Current = null;
 
-    /// <summary>
-    /// 훈련(~15단계) 동안 탄은 버릴 수 없다 — 탄 보충(<see cref="TopUpAmmo"/>)이 버린 만큼도 채워, 다시 주우면 시작보다 많아진다(리뷰 P-1).
-    /// <see cref="ItemDiscard"/>·우클릭 "버리기"가 묻는다.
-    /// </summary>
-    public static bool BlocksDiscard(ItemStack stack, out string reason)
-    {
-        reason = null;
-        if (Current == null || stack.IsEmpty || stack.Resolve<AmmoDataSO>() == null || !Current.StepAtOrBefore(StepLoot)) return false;
-        reason = Localization.Get("action.discard.training", "훈련 중엔 탄을 버릴 수 없다");
-        return true;
-    }
-
     #region 조건이 읽는 값
 
     /// <summary>로컬 기체가 이 판에서 움직인 거리(순간이동 제외).</summary>
@@ -113,6 +101,7 @@ public sealed class TutorialFieldSession : MonoBehaviour
     private readonly Dictionary<uint, int> _ammoStart = new();
     private bool _hasAmmoStart;
     private float _nextAmmoPoll;
+    private readonly Dictionary<uint, int> _ammoSpent = new(); // 쏴서 뺀 탄 — 보충은 이만큼까지만(상자에 넣었다 빼는 복제 막음, 리뷰 P-2)
 
     private FieldEnemySpawner _spawner;
     private bool _holding;
@@ -136,6 +125,7 @@ public sealed class TutorialFieldSession : MonoBehaviour
         PlayerPilot.OnLocalMechaChangedEvent += Bind;
         Health.OnAnyDamagedEvent += HandleAnyDamaged;
         Enemy.OnAnyDeadEvent += HandleEnemyDead;
+        WeaponAmmoController.OnAnyAmmoSpentEvent += HandleAmmoSpent;
 
         _run = FindAnyObjectByType<RunController>();
         if (_run != null) _run.OnRunStartedEvent += HandleRunStarted;
@@ -149,6 +139,7 @@ public sealed class TutorialFieldSession : MonoBehaviour
         PlayerPilot.OnLocalMechaChangedEvent -= Bind;
         Health.OnAnyDamagedEvent -= HandleAnyDamaged;
         Enemy.OnAnyDeadEvent -= HandleEnemyDead;
+        WeaponAmmoController.OnAnyAmmoSpentEvent -= HandleAmmoSpent;
         if (_run != null) _run.OnRunStartedEvent -= HandleRunStarted;
         if (_escortParts != null) _escortParts.OnPartDestroyedEvent -= HandleEscortPartDestroyed;
         SetMapHold(false);
@@ -346,6 +337,7 @@ public sealed class TutorialFieldSession : MonoBehaviour
     {
         _hasCargoFloor = false;
         _hasAmmoStart = false;
+        _ammoSpent.Clear();
         _nextAmmoPoll = 0f; // 탄 시작 양을 적재 기준과 같은 프레임에 잡게
         _nextLootPoll = 0f;
         _cargoFloorFrame = Time.frameCount + 2;
@@ -375,6 +367,7 @@ public sealed class TutorialFieldSession : MonoBehaviour
 
     /// <summary>
     /// 훈련(~15단계) 동안 적재 탄 보충 — 시작 때 실려 있던 탄 Id마다, <see cref="AmmoTopUpBelow"/>(또는 시작 양) 아래로 내려가면 시작 양까지.
+    /// 단 <b>쏴서 쓴 만큼(<see cref="_ammoSpent"/>)까지만</b> — 버리거나 상자에 넣어 준 것은 안 채운다(다시 주우면 시작보다 많아지는 복제).
     /// 보충한 만큼 전리품 기준(<see cref="_cargoFloor"/>)도 올린다 — 보충이 "주운 것"으로 세지지 않게.
     /// </summary>
     private void TopUpAmmo()
@@ -408,13 +401,23 @@ public sealed class TutorialFieldSession : MonoBehaviour
             int now = cargo.CountOf(kv.Key);
             if (now >= Mathf.Min(AmmoTopUpBelow, kv.Value)) continue;
 
-            int want = kv.Value - now;
+            _ammoSpent.TryGetValue(kv.Key, out int spent);
+            int want = Mathf.Min(kv.Value - now, spent);
+            if (want <= 0) continue;
             int added = want - cargo.Add(kv.Key, want);
             if (added <= 0) continue;
 
             AmmoToppedUp += added;
+            _ammoSpent[kv.Key] = spent - added;
             if (_hasCargoFloor) _cargoFloor[kv.Key] = now + added;
         }
+    }
+
+    private void HandleAmmoSpent(InventoryController owner, uint ammoId, int count)
+    {
+        if (!_hasAmmoStart || _mecha == null || owner == null || owner != _mecha.GetCompo<InventoryController>()) return;
+        _ammoSpent.TryGetValue(ammoId, out int n);
+        _ammoSpent[ammoId] = n + count;
     }
 
     #endregion

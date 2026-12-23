@@ -40,6 +40,10 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
     private UnityEngine.UI.Graphic[] _clickTargets;
     private bool _clickable = true;
 
+    // PopupGroup(전체 창 위)에 있어 아이템 팝업·메뉴·파괴 화면까지 덮는다 → 그것들이 떠 있는 동안 숨고 클릭도 안 받는다(리뷰 P-2).
+    private CanvasGroup _group;
+    private bool _covered;
+
     private void Awake()
     {
         if (_body != null)
@@ -51,6 +55,8 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
         }
 
         _basePos = ((RectTransform)transform).anchoredPosition;
+        _group = GetComponent<CanvasGroup>();
+        if (_group == null) _group = gameObject.AddComponent<CanvasGroup>();
         if (_skip != null) _skip.onClick.AddListener(TutorialDirector.Skip);
         Sprite art = ArtSlotTableSO.GetArt(PortraitSlot);
         if (_portrait != null && art != null)
@@ -122,6 +128,7 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
     private void Update()
     {
         UpdatePosition();
+        UpdateCovered();
         if (_step == null || _line == null) return;
 
         if (_typed < _lineLength)
@@ -138,7 +145,7 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
         // Enter — UI 골라진 것(버튼·입력 칸 등 Selectable)이 있으면 그쪽 Submit 것. 클릭한 버튼은 골라진 채 남아 Enter가 그 버튼을 다시 누르므로 겹치지 않게 비켜 준다.
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)
-            && !PanelGamePause.IsOpen && !UiOwnsSubmit())
+            && !PanelGamePause.IsOpen && !_covered && !UiOwnsSubmit())
             AdvanceText();
     }
 
@@ -150,6 +157,19 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
         if (offset == _offset) return;
         _offset = offset;
         ((RectTransform)transform).anchoredPosition = _basePos + new Vector2(offset ? _garrisonOffsetX : 0f, 0f);
+    }
+
+    /// <summary>위에 떠야 할 것(아이템 메뉴·정보·나누기, 파괴 화면)이 있으면 숨고 클릭을 안 받는다.</summary>
+    private void UpdateCovered()
+    {
+        bool covered = PopupItemContext.IsOpen
+            || (PopupItemInformation.HasInstance && PopupItemInformation.Instance.IsShown)
+            || (PopupItemSplit.Instance != null && PopupItemSplit.Instance.IsShown)
+            || PanelDeathScreen.IsShown;
+        if (covered == _covered) return;
+        _covered = covered;
+        _group.alpha = covered ? 0f : 1f;
+        _group.blocksRaycasts = !covered;
     }
 
     /// <summary>

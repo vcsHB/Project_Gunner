@@ -134,7 +134,10 @@ public class PanelTitle : MonoBehaviour
             rt.offsetMax = new Vector2(4000f, 4000f);
             _dim.GetComponent<UnityEngine.UI.Image>().color = DimColor;
         }
-        _dim.transform.SetSiblingIndex(box.transform.GetSiblingIndex());
+        // 상자 바로 앞 형제로 — 다시 열 때 dim이 이미 앞에 있으면 상자 자리로 옮기면 상자 위로 가 버린다(리뷰 P-2)
+        int boxIndex = box.transform.GetSiblingIndex();
+        int dimIndex = _dim.transform.GetSiblingIndex();
+        _dim.transform.SetSiblingIndex(dimIndex < boxIndex ? boxIndex - 1 : boxIndex);
         _dim.SetActive(true);
     }
 }

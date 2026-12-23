@@ -103,12 +103,11 @@ public static class ItemContextActions
         }
 
         // 버리기 — 통째로. 일부만 버리려면 분할하거나 Alt 드래그로 패널 밖에.
-        bool discardBlocked = TutorialFieldSession.BlocksDiscard(stack, out string discardReason);
         actions.Add(new ItemContextAction
         {
             label = ItemText.Label("action.discard", "버리기"),
-            enabled = canTake && owner != null && !discardBlocked,
-            reason = !canTake ? takeReason : discardReason,
+            enabled = canTake && owner != null,
+            reason = canTake ? null : takeReason,
             run = () => ItemDiscard.Discard(container, slotKey, stack.count, owner),
         });
     }
@@ -119,6 +118,9 @@ public static class ItemContextActions
     {
         reason = null;
         int swap = -1;
+        int empty = -1;
+        int emptyRank = int.MaxValue;
+        EquipSlotType wanted = TutorialWantedSlot();
         foreach (EquipSlotType slot in item.AllowedSlots)
         {
             int key = (int)slot;
@@ -127,9 +129,37 @@ public static class ItemContextActions
                 if (string.IsNullOrEmpty(reason)) reason = why;
                 continue;
             }
-            if (equipment.Peek(key).IsEmpty) return key;
+            if (equipment.Peek(key).IsEmpty)
+            {
+                // 빈 칸이 여럿이면: 지금 안내 단계가 바라는 칸 → 오른팔(글이 "우무기") → 나머지 순서대로
+                int rank = slot == wanted ? 0 : slot == EquipSlotType.ArmRight ? 1 : 2;
+                if (rank < emptyRank) { empty = key; emptyRank = rank; }
+                continue;
+            }
             if (swap < 0) swap = key;
         }
-        return swap;
+        return empty >= 0 ? empty : swap;
+    }
+
+    /// <summary>지금 안내 단계 조건에 든 <see cref="TutorialCondArmWeaponEquipped"/>의 칸. 없으면 None.</summary>
+    private static EquipSlotType TutorialWantedSlot()
+    {
+        TutorialDirector director = TutorialDirector.Current;
+        return director != null && director.Step != null ? FindArmCondition(director.Step.Condition, 0) : EquipSlotType.None;
+    }
+
+    private static EquipSlotType FindArmCondition(TutorialCondition condition, int depth)
+    {
+        if (condition == null || depth > 4) return EquipSlotType.None;
+        if (condition is TutorialCondArmWeaponEquipped arm) return arm.slot;
+        System.Collections.Generic.List<TutorialCondition> children =
+            condition is TutorialCondAnyOf anyOf ? anyOf.any : condition is TutorialCondAllOf allOf ? allOf.all : null;
+        if (children == null) return EquipSlotType.None;
+        for (int i = 0; i < children.Count; i++)
+        {
+            EquipSlotType found = FindArmCondition(children[i], depth + 1);
+            if (found != EquipSlotType.None) return found;
+        }
+        return EquipSlotType.None;
     }
 }
