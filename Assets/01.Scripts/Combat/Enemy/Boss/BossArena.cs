@@ -61,7 +61,7 @@ public class BossArena : MonoBehaviour
 
         // 깊이 들어왔거나, 보스가 이미 잡은 채(순간이동·옆으로 스쳐 들어옴) 원 안이면 닫는다(다듬기 1 — 싸우는데 안 닫히던 것).
         float distance = Vector2.Distance(mecha.transform.position, _center);
-        float limit = _boss.HasAiTarget ? _radius - EngagedInset : _radius - CloseInset;
+        float limit = _boss.IsTargeting(mecha) ? _radius - EngagedInset : _radius - CloseInset;
         if (distance <= limit) Close();
     }
 

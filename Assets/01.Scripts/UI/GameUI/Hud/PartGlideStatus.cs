@@ -16,15 +16,6 @@ public class PartGlideStatus : MonoBehaviour
     [Tooltip("상태 색을 입힐 아이콘·배경. 비워도 된다.")]
     [SerializeField] private Graphic _tint;
 
-    [Header("문구")]
-    [SerializeField] private string _readyText = "SPACE 활공";
-    [SerializeField] private string _glidingText = "활공 중";
-    [SerializeField] private string _lockedText = "착륙";
-    [SerializeField] private string _noFuelText = "연료 없음";
-    [SerializeField] private string _brokenText = "추진체 파손";
-    [SerializeField] private string _missingText = "추진체 없음";
-    [SerializeField] private string _noLandingText = "착륙 불가 지역";
-
     [Header("색")]
     [SerializeField] private Color _readyColor = new(1f, 1f, 1f, 0.7f);
     [SerializeField] private Color _glidingColor = new(0.45f, 0.9f, 1f, 1f);
@@ -117,13 +108,13 @@ public class PartGlideStatus : MonoBehaviour
     {
         (string text, Color color) = state switch
         {
-            State.Gliding => (_glidingText, _glidingColor),
-            State.Locked => (_lockedText, _lockedColor),
-            State.NoFuel => (_noFuelText, _blockedColor),
-            State.Broken => (_brokenText, _blockedColor),
-            State.Missing => (_missingText, _lockedColor),
-            State.NoLanding => (_noLandingText, _blockedColor),
-            _ => (_readyText, _readyColor),
+            State.Gliding => (Localization.Get("ui.hud.glide.gliding", "활공 중"), _glidingColor),
+            State.Locked => (Localization.Get("ui.hud.glide.locked", "착륙"), _lockedColor),
+            State.NoFuel => (Localization.Get("ui.hud.glide.noFuel", "연료 없음"), _blockedColor),
+            State.Broken => (Localization.Get("ui.hud.glide.broken", "추진체 파손"), _blockedColor),
+            State.Missing => (Localization.Get("ui.hud.glide.missing", "추진체 없음"), _lockedColor),
+            State.NoLanding => (Localization.Get("ui.hud.glide.noLanding", "착륙 불가 지역"), _blockedColor),
+            _ => (Localization.Get("ui.hud.glide.ready", "SPACE 활공"), _readyColor),
         };
 
         if (_label != null)

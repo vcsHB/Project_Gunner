@@ -45,6 +45,16 @@ public class HudBoss : MonoBehaviour
         SetVisible(false);
     }
 
+    private void OnEnable() => BossController.OnBossKilledEvent += ShowKill;
+    private void OnDisable() => BossController.OnBossKilledEvent -= ShowKill;
+
+    private static void ShowKill(string name, bool first)
+    {
+        Toast.Show(first
+            ? Localization.Format("ui.boss.killedFirst", "{0} 격파 — 첫 처치! 살아 돌아가면 기록됩니다", name)
+            : Localization.Format("ui.boss.killed", "{0} 격파", name));
+    }
+
     private void Update()
     {
         BossController boss = BossController.Current;

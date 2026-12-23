@@ -36,6 +36,16 @@ public class PartShield : MonoBehaviour
     private float _current;
     private float _sinceLastHit = float.MaxValue;
     private readonly List<GameObject> _visuals = new();
+    private Color _visualColor = VisualColor;
+
+    /// <summary>그림 색을 바꾼다(적 실드 = 주황빨강, <see cref="HostileLook"/>). 알파는 기본 그대로 — 다시 깔아도 유지된다.</summary>
+    public void SetTint(Color color)
+    {
+        color.a = VisualColor.a;
+        _visualColor = color;
+        for (int i = 0; i < _visuals.Count; i++)
+            if (_visuals[i] != null && _visuals[i].TryGetComponent(out SpriteRenderer sr)) sr.color = color;
+    }
 
     public EquipSlotType Slot => _spec.slot;
     public ShieldTraits Traits => _spec.traits;
@@ -124,7 +134,7 @@ public class PartShield : MonoBehaviour
             copy.sprite = source.sprite;
             copy.flipX = source.flipX;
             copy.flipY = source.flipY;
-            copy.color = VisualColor;
+            copy.color = _visualColor;
             copy.sortingLayerID = source.sortingLayerID;
             copy.sortingOrder = source.sortingOrder + 1;
 

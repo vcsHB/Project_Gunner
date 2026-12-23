@@ -200,6 +200,7 @@ public class Enemy : Agent
             PartShield shield = host.GetComponent<PartShield>();
             if (shield == null) shield = host.gameObject.AddComponent<PartShield>();
             shield.Configure(specs[i]);
+            if (TryGetComponent(out HostileLook look)) look.TintPartShield(shield);
         }
     }
 

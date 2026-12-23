@@ -116,7 +116,7 @@ final = max(damage - defense, floor) * (1 - clamp01(resistance))
 |---|---|---|
 | `DamageProfile` | `Combat/DamageProfile.cs` | element(Kinetic/Explosive/Fire/Energy), p, r, 경·중 장갑배수, 실드배수, ignites, `valid`. 프리셋 `Kinetic`·`Explosive`·`Internal`(p 1, 지속 피해)·`Legacy`(p 0 — 기본 struct가 이것으로 읽힘) |
 | `ArmorTraits`·`ShieldTraits`·`DamageRules` | `Combat/DefenseTraits.cs` | 장갑 등급(Light/Heavy)·내화 / 발화 저항·반사 / 고정값(60°, 0.5·1.5, 반사 0.5, 작열 3초) |
-| `PartShield` | `Combat/PartShield.cs` | 파츠 자체 실드. 런타임 AddComponent(`Enemy.ApplyPartShields`, `UnitDataSO.PartShields`). 코어 = 코어 파츠 루트, 팔·추진체 = **소켓**(팔은 손이 나중에 소켓 아래 단다). 판정 콜라이더 없음 — 파츠 히트박스가 곧 모양. 그림 = 스프라이트 ×1.12 반투명 복사(소켓 아래가 바뀌면 다시) |
+| `PartShield` | `Combat/PartShield.cs` | 파츠 자체 실드. 런타임 AddComponent(`Enemy.ApplyPartShields`, `UnitDataSO.PartShields`). 코어 = 코어 파츠 루트, 팔·추진체 = **소켓**(팔은 손이 나중에 소켓 아래 단다). 판정 콜라이더 없음 — 파츠 히트박스가 곧 모양. 그림 = 스프라이트 ×1.12 반투명 복사(소켓 아래가 바뀌면 다시). 색 = 하늘색, `SetTint`로 바꿈(알파 0.35 유지 — 적은 `HostileLook`) |
 
 **값의 출처**
 

@@ -154,7 +154,6 @@ public class PanelRunResult : UIPanelBase
             cell.SetLost(!result.Extracted && !cell.IsEmpty);
     }
 
-    /// <summary>끝낸 의뢰와 평판 변화. 익명 의뢰는 <see cref="ContractDataSO.RevealOnComplete"/>일 때만 세력을 드러낸다.</summary>
     // "처치: 직조자 (첫 처치)" — 부서졌으면 첫 처치는 기록되지 않는다(결정 J).
     private void AppendBossKills(List<BossKillEntry> kills, bool extracted)
     {
@@ -171,6 +170,7 @@ public class PanelRunResult : UIPanelBase
         _builder.Append('\n');
     }
 
+    /// <summary>끝낸 의뢰와 평판 변화. 익명 의뢰는 <see cref="ContractDataSO.RevealOnComplete"/>일 때만 세력을 드러낸다.</summary>
     private void AppendContracts(List<ContractOutcome> outcomes)
     {
         if (outcomes == null || outcomes.Count == 0) return;

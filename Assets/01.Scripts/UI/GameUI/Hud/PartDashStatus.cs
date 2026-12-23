@@ -12,12 +12,6 @@ public class PartDashStatus : MonoBehaviour
     [Tooltip("1 = 준비. 쿨다운 동안 0에서 찬다.")]
     [SerializeField] private Image _fill;
 
-    [SerializeField] private string _readyText = "SHIFT 대시";
-    [SerializeField] private string _coolingText = "대시";
-    [SerializeField] private string _failCooldownText = "대시 대기";
-    [SerializeField] private string _failFuelText = "연료 부족";
-    [SerializeField] private string _brokenText = "대시 불가";
-
     [SerializeField] private Color _readyColor = new(1f, 1f, 1f, 0.7f);
     [SerializeField] private Color _coolingColor = new(0.7f, 0.7f, 0.7f, 1f);
     [SerializeField] private Color _failColor = new(1f, 0.45f, 0.35f, 1f);
@@ -49,7 +43,9 @@ public class PartDashStatus : MonoBehaviour
 
     private void HandleFailed(PlayerMoveController.DashFailReason reason)
     {
-        _failText = reason == PlayerMoveController.DashFailReason.Fuel ? _failFuelText : _failCooldownText;
+        _failText = reason == PlayerMoveController.DashFailReason.Fuel
+            ? Localization.Get("ui.hud.dash.noFuel", "연료 부족")
+            : Localization.Get("ui.hud.dash.wait", "대시 대기");
         _failUntil = Time.time + _failShowTime;
     }
 
@@ -63,9 +59,9 @@ public class PartDashStatus : MonoBehaviour
         string text;
         Color color;
         if (Time.time < _failUntil) { text = _failText; color = _failColor; }
-        else if (_move.IsBoosterBroken) { text = _brokenText; color = _coolingColor; }
-        else if (cooling > 0f) { text = _coolingText; color = _coolingColor; }
-        else { text = _readyText; color = _readyColor; }
+        else if (_move.IsBoosterBroken) { text = Localization.Get("ui.hud.dash.broken", "대시 불가"); color = _coolingColor; }
+        else if (cooling > 0f) { text = Localization.Get("ui.hud.dash.cooling", "대시"); color = _coolingColor; }
+        else { text = Localization.Get("ui.hud.dash.ready", "SHIFT 대시"); color = _readyColor; }
 
         if (_label != null && (_label.text != text || _label.color != color))
         {

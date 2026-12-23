@@ -87,7 +87,11 @@ public class BossController : MonoBehaviour, IAgentComponent
     public static BossController Current { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => Current = null;
+    private static void ResetStatics()
+    {
+        Current = null;
+        OnBossKilledEvent = null;
+    }
 
     private Agent _owner;
     private EnemyAIController _ai;
@@ -118,8 +122,8 @@ public class BossController : MonoBehaviour, IAgentComponent
     public bool IsEngaged => _owner != null && !_owner.IsDead
         && ((_arena != null && _arena.IsClosed) || (_ai != null && _ai.HasTarget));
 
-    /// <summary>AI가 대상을 잡았다(싸움터 닫힘 판정용).</summary>
-    public bool HasAiTarget => _ai != null && _ai.HasTarget;
+    /// <summary>AI가 이 기체를 잡았다(싸움터 닫힘 판정용 — 다른 대상이면 아니다).</summary>
+    public bool IsTargeting(Agent agent) => agent != null && _ai != null && _ai.AimTarget != null && _ai.AimTarget.Owner == agent;
 
     public void Initialize(Agent owner) => _owner = owner;
 
@@ -332,10 +336,11 @@ public class BossController : MonoBehaviour, IAgentComponent
         enemy.GrantsExclusiveReward = first || lucky;
         LastKillWasFirst = first;
 
-        Toast.Show(first
-            ? Localization.Format("ui.boss.killedFirst", "{0} 격파 — 첫 처치! 살아 돌아가면 기록됩니다", DisplayName)
-            : Localization.Format("ui.boss.killed", "{0} 격파", DisplayName));
+        OnBossKilledEvent?.Invoke(DisplayName, first);
     }
+
+    /// <summary>보스 처치 (이름, 처음인가). 알림은 UI가 구독한다(<see cref="HudBoss"/>).</summary>
+    public static event Action<string, bool> OnBossKilledEvent;
 
     /// <summary>마지막 처치가 처음이었나(확인·연출용).</summary>
     public bool LastKillWasFirst { get; private set; }

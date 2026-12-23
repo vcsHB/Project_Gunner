@@ -29,10 +29,6 @@ MonoBehaviour:
     values:
     - "\uB179\uC2A8 \uC18C\uAD6C\uACBD \uD0C4\uD658"
     - 
-  - key: Item_Weapon_Burster
-    values:
-    - "\uBC84\uC2A4\uD130"
-    - 
   - key: Item_Weapon_Hunter
     values:
     - "\uD5CC\uD130 "
@@ -67,4 +63,52 @@ MonoBehaviour:
   - key: Item_Ammo_RustySmall.desc
     values:
     - "\uC18C\uAD6C\uACBD \uCD1D\uAE30\uB958\uC5D0 \uC801\uD569\uD55C \uD0C4\uD658\uC774\uB2E4. "
+    - 
+  - key: ui.hud.dash.ready
+    values:
+    - "SHIFT \uB300\uC2DC"
+    - 
+  - key: ui.hud.dash.cooling
+    values:
+    - "\uB300\uC2DC"
+    - 
+  - key: ui.hud.dash.wait
+    values:
+    - "\uB300\uC2DC \uB300\uAE30"
+    - 
+  - key: ui.hud.dash.noFuel
+    values:
+    - "\uC5F0\uB8CC \uBD80\uC871"
+    - 
+  - key: ui.hud.dash.broken
+    values:
+    - "\uB300\uC2DC \uBD88\uAC00"
+    - 
+  - key: ui.hud.glide.ready
+    values:
+    - "SPACE \uD65C\uACF5"
+    - 
+  - key: ui.hud.glide.gliding
+    values:
+    - "\uD65C\uACF5 \uC911"
+    - 
+  - key: ui.hud.glide.locked
+    values:
+    - "\uCC29\uB959"
+    - 
+  - key: ui.hud.glide.noFuel
+    values:
+    - "\uC5F0\uB8CC \uC5C6\uC74C"
+    - 
+  - key: ui.hud.glide.broken
+    values:
+    - "\uCD94\uC9C4\uCCB4 \uD30C\uC190"
+    - 
+  - key: ui.hud.glide.missing
+    values:
+    - "\uCD94\uC9C4\uCCB4 \uC5C6\uC74C"
+    - 
+  - key: ui.hud.glide.noLanding
+    values:
+    - "\uCC29\uB959 \uBD88\uAC00 \uC9C0\uC5ED"
     - 
