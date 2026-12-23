@@ -36,7 +36,7 @@
 
 ## 새 게임
 
-일시정지 `OnClickNewGame` — 두 번 누르기(3초). 버튼 = `_buttonNewGame`, 비면 `OnClickQuit` 버튼 복제(LocalizedText 제거 → 글은 `Localization.OnChangedEvent`로 `RefreshLabels`, 레이아웃 없으면 새 복제가 종료 바로 위·먼저 만든 복제는 한 칸씩 위 = 레이아웃과 같은 순서). `NewGame`: main → `save.discarded.json`(켤 때 안 읽음, 손 복구용) + prev 삭제 — 예전엔 main→prev라 첫 저장 전에 꺼지면 버린 판이 이어 하기로 돌아왔다. 그 뒤 `ReloadGarrison`(LeaveAll 뒤) → `BaseState.ResetForNewGame`(새 시드) + 프로필 비움 + `ItemInstanceRegistry.Clear` + `GarrisonBootstrap.AllowAgain` + Enabled=true·Continued=false. `NewGame` = 알림 비움 + `StartNew`(타이틀 새 게임·일시정지 새 게임 공통). 시작 구성 = [base](base.md#주둔지-시작-구성--garrisonloadoutso--garrisonbootstrap)
+일시정지 `OnClickNewGame` — 두 번 누르기(3초). 버튼 = `_buttonNewGame`, 비면 `OnClickQuit` 버튼 복제(LocalizedText 제거 → 글은 `Localization.OnChangedEvent`로 `RefreshLabels`, 레이아웃 없으면 새 복제가 종료 바로 위·먼저 만든 복제는 한 칸씩 위 = 레이아웃과 같은 순서). `NewGame`: 읽히는 것 중 최신(main → 없으면 prev)을 `save.discarded.json`으로(켤 때 안 읽음, 손 복구용), 나머지 삭제. 둘 다 깨졌으면 있던 discarded를 덮지 않음. main은 맨 끝에 옮김/삭제 — 사이에 꺼지면 지난 판 이어 하기. (main→prev로 옮기면 첫 저장 전에 꺼질 때 버린 판이 돌아온다.) 그 뒤 `ReloadGarrison`(LeaveAll 뒤) → `BaseState.ResetForNewGame`(새 시드) + 프로필 비움 + `ItemInstanceRegistry.Clear` + `GarrisonBootstrap.AllowAgain` + Enabled=true·Continued=false. `NewGame` = 알림 비움 + `StartNew`(타이틀 새 게임·일시정지 새 게임 공통). 시작 구성 = [base](base.md#주둔지-시작-구성--garrisonloadoutso--garrisonbootstrap)
 
 ## 타이틀로
 
@@ -46,7 +46,7 @@
 
 `LastResult`(못 본 결과 화면 버림)·`DepartureCargo`·`Sortie`·개체 번호 카운터(불러올 때 새로 매김). 언어 = `Localization`의 PlayerPrefs `language`(BeforeSceneLoad에서 읽음).
 
-확인(2026-12-18, 플레이): 이어 하기(건물·창고·공사 중) · 끌 때 저장 · 출격 → 저장 inSortie·격납고 0 → 필드에서 끔 → 켜면 기체 0 · 새 게임 두 번 → 시작 구성(건물 3·기체 1), main→prev · 새 게임 버튼 = 종료 버튼 복제(레이아웃 그룹 안, 계속하기와 종료 사이)
+확인(2026-12-18, 플레이): 이어 하기(건물·창고·공사 중) · 끌 때 저장 · 출격 → 저장 inSortie·격납고 0 → 필드에서 끔 → 켜면 기체 0 · 새 게임 두 번 → 시작 구성(건물 3·기체 1) · 새 게임 버튼 = 종료 버튼 복제(레이아웃 그룹 안, 계속하기와 종료 사이)
 
 ## 습격 중 저장 금지
 

@@ -343,14 +343,31 @@ public static class SaveSystem
     private static void StartNew()
     {
         // 지난 판은 켤 때 읽지 않는 이름으로 치운다 — 직전 파일로 옮기면 첫 저장 전에 꺼졌을 때 지난 판이 이어 하기로 돌아온다.
+        // 치운 판 = 읽히는 것 중 최신(본 → 직전). 둘 다 깨졌으면 있던 치운 판을 덮지 않는다.
+        // 순서: 본 파일은 맨 끝에 옮기거나 지운다 — 사이에 꺼져도 본 파일이 남아 지난 판을 이어 한다.
         try
         {
-            if (File.Exists(PathMain))
+            if (TryRead(PathMain) != null)
             {
+                if (File.Exists(PathPrev)) File.Delete(PathPrev);
                 if (File.Exists(PathDiscarded)) File.Delete(PathDiscarded);
                 File.Move(PathMain, PathDiscarded);
             }
-            if (File.Exists(PathPrev)) File.Delete(PathPrev);
+            else if (TryRead(PathPrev) != null)
+            {
+                if (File.Exists(PathDiscarded)) File.Delete(PathDiscarded);
+                File.Move(PathPrev, PathDiscarded);
+                if (File.Exists(PathMain)) File.Delete(PathMain);
+            }
+            else
+            {
+                if (File.Exists(PathPrev)) File.Delete(PathPrev);
+                if (File.Exists(PathMain))
+                {
+                    if (File.Exists(PathDiscarded)) File.Delete(PathMain);
+                    else File.Move(PathMain, PathDiscarded); // 살펴볼 거리로만
+                }
+            }
         }
         catch (Exception e) { Debug.LogException(e); }
 

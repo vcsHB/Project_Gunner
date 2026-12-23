@@ -85,6 +85,14 @@ public class PanelPrologue : MonoBehaviour
         if (_vignette != null) _vignette.texture = _vignetteTexture = BuildVignette(64);
     }
 
+    private void OnDisable()
+    {
+        // 꺼지면 코루틴은 유니티가 멈춘다 — 손잡이·흐림 표시도 같이 비워야 다시 켤 때 넘김이 막히지 않는다
+        if (_routine != null) StopCoroutine(_routine);
+        _routine = null;
+        _fadingOut = false;
+    }
+
     private void OnDestroy()
     {
         if (_vignetteTexture != null) Destroy(_vignetteTexture);

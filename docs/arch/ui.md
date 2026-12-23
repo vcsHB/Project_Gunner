@@ -36,7 +36,7 @@
 
 - 왼쪽: 강조색 세로 띠 + 제목 `ui.title.name`(150) + 메뉴(VerticalLayout, 버튼 380×64, `UIButtonStyle`). 오른쪽 아래 `v{Application.version}`
 - 이어 하기 = `SaveSystem.HasSave`일 때만, 주 버튼. 저장 없으면 새 게임이 주 버튼(`Kind` 바꿈)
-- 새 게임: 저장 있으면 확인 상자(Danger "새로 시작"/취소) → `BeginNewGame` → `_prologue.Play(SaveSystem.NewGame)`. 저장 지우기(main→prev)는 프롤로그 **끝난 뒤** — 중간에 끄면 이전 판 그대로
+- 새 게임: 저장 있으면 확인 상자(Danger "새로 시작"/취소) → `BeginNewGame` → `_prologue.Play(SaveSystem.NewGame)`. 저장 치우기(main → `save.discarded.json` + prev 삭제, [save](save.md))는 프롤로그 **끝난 뒤** — 중간에 끄면 이전 판 그대로
 - 설정 상자: 소리·감도 슬라이더(interactable false) + "준비 중" — 자리만
 - Esc = 상자 닫기. 글은 전부 `ui.title.*`(LocalizedText)
 
@@ -48,7 +48,7 @@
 - 입력: Space·Enter·클릭 = 다음, Esc·건너뛰기 = 끝. 띄운 프레임 입력 무시(새 게임 누른 Enter), 띄울 때 EventSystem 선택 지움(뒤 버튼 재제출 막기). 흐려지는 중(0.2) 다음 무시 → 연타해도 한 장씩. 들어옴 0.3, 끝 0.35(내용만 지움 → 검은 바탕 유지한 채 콜백)
 - 시간 unscaled. 그림 = `ArtSlotTableSO.GetArt`, 없으면 `Art` 꺼지고 `Base` 판 색
 
-일시정지 "타이틀로"(`ui.pause.toTitle`) — 종료 버튼 복제(`CloneQuitButton`, 새 게임과 같은 길), 새 게임과 종료 사이. `OnShow`마다 `SceneFlow.IsInGarrison`으로 보임.
+일시정지 "타이틀로"(`ui.pause.toTitle`) — 종료 버튼 복제(`CloneQuitButton`, 새 게임과 같은 길), 새 게임과 종료 사이. `OnShow`마다 `CanGoToTitle`(PanelGamePause — `IsInGarrison && !RaidDirector.IsUnderAttack`)로 보임.
 
 ## 결과 화면 — `PanelRunResult`
 
