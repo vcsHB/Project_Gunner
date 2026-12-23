@@ -204,6 +204,7 @@ public class PlayerPilot : MonoBehaviour
             if (local) Profile.LastResult.Contracts.AddRange(ContractService.TakeRunLog());
             if (bossKills != null) Profile.LastResult.BossKills.AddRange(bossKills);
             if (carried) ConsumePrototype(Mecha, Profile.LastResult);
+            if (carried) Profile.Tutorial.NoteExtracted(); // 안내 "탈출" — LastResult는 결과 창이 비운다
             Profile.DepartureCargo.Clear();
 
             // 강조는 표시 상태다 — 이 화면의 것만.

@@ -243,8 +243,8 @@ public class PanelGamePause : UIPanelBase
     {
         if (_tutorialLabel == null) return;
         _tutorialLabel.text = TutorialDirector.IsDisabled
-            ? Localization.Get("tut.on", "안내 켜기")
-            : Localization.Get("tut.off", "안내 끄기");
+            ? Localization.Get("ui.pause.tutOn", "안내 켜기")
+            : Localization.Get("ui.pause.tutOff", "안내 끄기");
     }
 
     /// <summary>버튼: 안내 끄기/켜기(<see cref="TutorialDirector.SetDisabled"/>).</summary>

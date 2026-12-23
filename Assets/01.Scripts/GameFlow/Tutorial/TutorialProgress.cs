@@ -4,6 +4,7 @@ using System;
 /// 안내 진행 — 플레이어 한 명의 것(<see cref="PlayerProfile.Tutorial"/>). 싱글턴에 두지 않는다(RULES 멀티).
 /// 기본값 = 끝남(안 돎). 새 게임 구성(<see cref="GarrisonLoadoutSO.StartsTutorial"/>)이 <see cref="Begin"/>으로 켠다.
 /// 저장 = <see cref="TutorialSnapshot"/>(<see cref="BaseSnapshot.tutorial"/>).
+/// 화면은 <see cref="TutorialDirector"/>가 0.25초마다 읽는다 — 바뀜 알림 없음.
 /// </summary>
 public sealed class TutorialProgress
 {
@@ -15,40 +16,38 @@ public sealed class TutorialProgress
     /// <summary>설정 "안내 끄기". 끝나지 않았어도 돌지 않는다. 다시 켜면 그 단계부터.</summary>
     public bool Disabled { get; private set; }
 
+    /// <summary>탈출한 횟수(<see cref="PlayerPilot.LeaveScene"/>가 셈). 결과 창이 <see cref="PlayerProfile.LastResult"/>를 비워도 남는다.</summary>
+    public int Extractions { get; private set; }
+
+    /// <summary>지금 단계가 시작될 때의 <see cref="Extractions"/> — 단계 Id가 실제로 바뀔 때만 적는다.</summary>
+    public int StepExtractions { get; private set; }
+
     /// <summary>돌아야 하는가.</summary>
     public bool IsActive => !Finished && !Disabled;
 
-    /// <summary>값이 바뀌었다(단계·끝남·끔). 로컬 화면이 듣는다.</summary>
-    public event Action OnChangedEvent;
+    /// <summary>지금 단계가 시작된 뒤 탈출했다.</summary>
+    public bool ExtractedSinceStep => Extractions > StepExtractions;
 
     public void Begin()
     {
         StepId = 0;
         Finished = false;
         Disabled = false;
-        OnChangedEvent?.Invoke();
+        StepExtractions = Extractions;
     }
 
     public void SetStep(int id)
     {
         if (StepId == id) return;
         StepId = id;
-        OnChangedEvent?.Invoke();
+        StepExtractions = Extractions;
     }
 
-    public void Finish()
-    {
-        if (Finished) return;
-        Finished = true;
-        OnChangedEvent?.Invoke();
-    }
+    public void NoteExtracted() => Extractions++;
 
-    public void SetDisabled(bool disabled)
-    {
-        if (Disabled == disabled) return;
-        Disabled = disabled;
-        OnChangedEvent?.Invoke();
-    }
+    public void Finish() => Finished = true;
+
+    public void SetDisabled(bool disabled) => Disabled = disabled;
 
     /// <summary>새 게임 전 — 끝남(안 돎)으로. 구성이 다시 켠다.</summary>
     public void Reset()
@@ -56,10 +55,11 @@ public sealed class TutorialProgress
         StepId = 0;
         Finished = true;
         Disabled = false;
-        OnChangedEvent?.Invoke();
+        Extractions = 0;
+        StepExtractions = 0;
     }
 
-    public TutorialSnapshot ToSnapshot() => new() { stepId = StepId, finished = Finished, disabled = Disabled };
+    public TutorialSnapshot ToSnapshot() => new() { stepId = StepId, finished = Finished, disabled = Disabled, extractions = Extractions, stepExtractions = StepExtractions };
 
     public void Restore(TutorialSnapshot s)
     {
@@ -67,15 +67,18 @@ public sealed class TutorialProgress
         StepId = s.stepId;
         Finished = s.finished;
         Disabled = s.disabled;
-        OnChangedEvent?.Invoke();
+        Extractions = s.extractions;
+        StepExtractions = s.stepExtractions;
     }
 }
 
-/// <summary>저장 모양. <b>없던 저장 = 끝남</b>(<see cref="finished"/> 기본 true) — 이어 하던 사람을 안내로 끌어들이지 않는다.</summary>
+/// <summary>저장 모양. <b>없던 저장 = 끝남</b>(<see cref="finished"/> 기본 true) — 이어 하던 사람을 안내로 끌어들이지 않는다. 덧붙인 필드는 기본 0.</summary>
 [Serializable]
 public sealed class TutorialSnapshot
 {
     public int stepId;
     public bool finished = true;
     public bool disabled;
+    public int extractions;
+    public int stepExtractions;
 }

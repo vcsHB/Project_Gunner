@@ -19,7 +19,12 @@ public class TutorialConditionDrawer : PropertyDrawer
         s_types = types.ToArray();
         s_names = new string[s_types.Length];
         s_names[0] = "(없음)";
-        for (int i = 1; i < s_types.Length; i++) s_names[i] = s_types[i].Name;
+        const string prefix = "TutorialCond";
+        for (int i = 1; i < s_types.Length; i++)
+        {
+            string name = s_types[i].Name;
+            s_names[i] = name.StartsWith(prefix) ? name.Substring(prefix.Length) : name;
+        }
     }
 
     public override float GetPropertyHeight(SerializedProperty property, GUIContent label)

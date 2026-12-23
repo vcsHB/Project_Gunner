@@ -56,12 +56,20 @@ public class SaveTests
         progress.Begin();
         progress.SetStep(2);
         progress.SetDisabled(true);
+        progress.NoteExtracted();
         var back = JsonUtility.FromJson<TutorialSnapshot>(JsonUtility.ToJson(progress.ToSnapshot()));
         var again = new TutorialProgress();
         again.Restore(back);
         Assert.AreEqual(2, again.StepId);
         Assert.IsFalse(again.Finished);
         Assert.IsTrue(again.Disabled);
+        Assert.IsTrue(again.ExtractedSinceStep);
+
+        // 같은 단계를 다시 정해도 기준은 그대로, 다른 단계로 가면 새 기준.
+        again.SetStep(2);
+        Assert.IsTrue(again.ExtractedSinceStep);
+        again.SetStep(3);
+        Assert.IsFalse(again.ExtractedSinceStep);
     }
 
     [Test]

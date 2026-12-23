@@ -342,6 +342,13 @@ public static class SaveSystem
 
     private static void StartNew()
     {
+        // 주둔지를 못 열면 파일도 건드리지 않는다 — 지난 판만 치우고 멈추는 일이 없게.
+        if (SceneFlow.IsLoading || !Application.CanStreamedLevelBeLoaded(SceneFlow.GarrisonScene))
+        {
+            Debug.LogError($"[Save] 새 게임 — {SceneFlow.GarrisonScene}을 열 수 없어 저장을 건드리지 않았다.");
+            return;
+        }
+
         // 지난 판은 켤 때 읽지 않는 이름으로 치운다 — 직전 파일로 옮기면 첫 저장 전에 꺼졌을 때 지난 판이 이어 하기로 돌아온다.
         // 치운 판 = 읽히는 것 중 최신(본 → 직전). 둘 다 깨졌으면 있던 치운 판을 덮지 않는다.
         // 순서: 본 파일은 맨 끝에 옮기거나 지운다 — 사이에 꺼져도 본 파일이 남아 지난 판을 이어 한다.
@@ -355,9 +362,10 @@ public static class SaveSystem
             }
             else if (TryRead(PathPrev) != null)
             {
+                // 본 파일은 깨졌다 — 먼저 지운다. 사이에 꺼져도 "깨짐 → 직전으로" 알림 없이 직전 파일로 이어 한다.
+                if (File.Exists(PathMain)) File.Delete(PathMain);
                 if (File.Exists(PathDiscarded)) File.Delete(PathDiscarded);
                 File.Move(PathPrev, PathDiscarded);
-                if (File.Exists(PathMain)) File.Delete(PathMain);
             }
             else
             {

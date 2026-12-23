@@ -23,5 +23,5 @@ MonoBehaviour:
     version: 2
     RefIds:
     - rid: 7282438645828812876
-      type: {class: InField, ns: , asm: Assembly-CSharp}
+      type: {class: TutorialCondInField, ns: , asm: Assembly-CSharp}
       data: 

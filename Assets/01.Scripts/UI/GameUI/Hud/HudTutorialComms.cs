@@ -29,8 +29,20 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
     private float _typed;     // 보인 글자 수(소수)
     private int _lineLength;
 
+    // 상자 안의 클릭 받는 그림(건너뛰기 버튼 빼고) — 넘길 글이 없으면 끈다(주둔지 월드 클릭을 먹지 않게).
+    private UnityEngine.UI.Graphic[] _clickTargets;
+    private bool _clickable = true;
+
     private void Awake()
     {
+        if (_body != null)
+        {
+            System.Collections.Generic.List<UnityEngine.UI.Graphic> found = new();
+            foreach (UnityEngine.UI.Graphic g in _body.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
+                if (g.raycastTarget && (_skip == null || !g.transform.IsChildOf(_skip.transform))) found.Add(g);
+            _clickTargets = found.ToArray();
+        }
+
         if (SceneFlow.IsInGarrison) ((RectTransform)transform).anchoredPosition += new Vector2(_garrisonOffsetX, 0f);
         if (_skip != null) _skip.onClick.AddListener(TutorialDirector.Skip);
         Sprite art = ArtSlotTableSO.GetArt(PortraitSlot);
@@ -94,7 +106,7 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
         if (_skip != null)
         {
             TutorialDirector director = TutorialDirector.Current;
-            _skip.gameObject.SetActive(director != null && director.StepIndex == 0);
+            _skip.gameObject.SetActive(director != null && director.IsFirstStep);
         }
         if (_skipLabel != null) _skipLabel.text = Localization.Get("tut.skip", "건너뛰기");
     }
@@ -109,8 +121,34 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
             _line.maxVisibleCharacters = Mathf.FloorToInt(_typed);
         }
 
+        SetClickable(HasMoreText);
+
+        // Enter — UI가 골라져 있거나(입력 칸·버튼) 일시정지 중이면 그쪽 것.
         Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)) AdvanceText();
+        if (keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)
+            && !PanelGamePause.IsOpen
+            && (EventSystem.current == null || EventSystem.current.currentSelectedGameObject == null))
+            AdvanceText();
+    }
+
+    /// <summary>넘길 것이 남았다 — 타자 중이거나 다음 글이 있다.</summary>
+    private bool HasMoreText
+    {
+        get
+        {
+            if (_step == null) return false;
+            if (_typed < _lineLength) return true;
+            string[] keys = _step.LineKeys;
+            return keys != null && _lineIndex + 1 < keys.Length;
+        }
+    }
+
+    private void SetClickable(bool on)
+    {
+        if (_clickable == on || _clickTargets == null) return;
+        _clickable = on;
+        for (int i = 0; i < _clickTargets.Length; i++)
+            if (_clickTargets[i] != null) _clickTargets[i].raycastTarget = on;
     }
 
     /// <summary>글만 넘긴다 — 타자 중이면 끝까지 보이고, 다 보였으면 다음 글(마지막 글이면 그대로).</summary>

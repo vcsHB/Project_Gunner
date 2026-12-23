@@ -24,5 +24,5 @@ MonoBehaviour:
     version: 2
     RefIds:
     - rid: 7282438645828812877
-      type: {class: Extracted, ns: , asm: Assembly-CSharp}
+      type: {class: TutorialCondExtracted, ns: , asm: Assembly-CSharp}
       data: 

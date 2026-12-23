@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Scripting.APIUpdating;
 
 /// <summary>
 /// 단계를 끝내는 조건 — <b>게임 상태로 판정</b>한다(UI 클릭 아님, SPEC 9 걱정되는 것). 매 판정마다 새로 본다.
 /// <see cref="TutorialStepSO"/>에 <c>[SerializeReference]</c>로 붙는다 — 새 조건 = 이 클래스를 상속한 [Serializable] 클래스 하나.
-/// <b>클래스 이름·네임스페이스를 바꾸면 에셋이 끊긴다</b> — 바꿀 때 <c>[UnityEngine.Scripting.APIUpdating.MovedFrom]</c>.
+/// 이름 = <c>TutorialCond*</c>(직렬화에 전역 타입 이름이 들어가 겹치지 않게). <b>클래스 이름·네임스페이스를 바꾸면 에셋이 끊긴다</b> — 바꿀 때 <c>[MovedFrom]</c>.
 /// SO에 붙어 있으므로 판정 중 상태를 필드에 두지 않는다(플레이 사이에 남는다) — 필요한 기억은 <see cref="TutorialContext"/>.
 /// </summary>
 [Serializable]
@@ -26,9 +27,6 @@ public sealed class TutorialContext
     /// <summary>이 플레이어의 기체들 — 필드 = 탄 기체, 주둔지 = 씬에 선 기체 전부(지휘 모드는 타지 않는다). 1인 기준(주둔지 기체는 아직 주인이 없다).</summary>
     public readonly List<Player> Mechas = new();
 
-    /// <summary>단계가 시작될 때의 <see cref="PlayerProfile.LastResult"/> — "그 뒤에 새로 끝난 판"을 가린다.</summary>
-    public RunResult ResultAtStepStart;
-
     public bool InField => !SceneFlow.IsLoading && SceneManager.GetActiveScene().name == SceneFlow.FieldScene;
     public bool InGarrison => !SceneFlow.IsLoading && SceneFlow.IsInGarrison;
 
@@ -39,14 +37,15 @@ public sealed class TutorialContext
         if (local != null && !local.IsDead) Mechas.Add(local);
         if (!InGarrison) return;
 
+        // TODO 멀티: 주둔지 기체에 주인이 생기면 내 것만.
         foreach (Player p in UnityEngine.Object.FindObjectsByType<Player>(FindObjectsSortMode.None))
             if (p != null && !p.IsDead && !Mechas.Contains(p)) Mechas.Add(p);
     }
 }
 
 /// <summary>기체 하나라도 그 팔에 <b>무기</b>(도구 아님)가 달렸다.</summary>
-[Serializable]
-public sealed class ArmWeaponEquipped : TutorialCondition
+[Serializable, MovedFrom(false, null, null, "ArmWeaponEquipped")]
+public sealed class TutorialCondArmWeaponEquipped : TutorialCondition
 {
     public EquipSlotType slot = EquipSlotType.ArmRight;
 
@@ -64,8 +63,8 @@ public sealed class ArmWeaponEquipped : TutorialCondition
 }
 
 /// <summary>기체 하나라도 적재함에 탄이 <see cref="minCount"/> 이상(달린 무기에 맞는 탄만 셀 수 있음).</summary>
-[Serializable]
-public sealed class CargoHasAmmo : TutorialCondition
+[Serializable, MovedFrom(false, null, null, "CargoHasAmmo")]
+public sealed class TutorialCondCargoHasAmmo : TutorialCondition
 {
     [Min(1)] public int minCount = 1;
 
@@ -106,19 +105,15 @@ public sealed class CargoHasAmmo : TutorialCondition
 }
 
 /// <summary>필드에 있다(출격함).</summary>
-[Serializable]
-public sealed class InField : TutorialCondition
+[Serializable, MovedFrom(false, null, null, "InField")]
+public sealed class TutorialCondInField : TutorialCondition
 {
     public override bool IsMet(TutorialContext ctx) => ctx.InField;
 }
 
-/// <summary>단계가 시작된 뒤 끝난 판이 <b>탈출</b>이었다(<see cref="PlayerProfile.LastResult"/>). 결과 창을 닫기 전에 판정된다(0.25초마다).</summary>
-[Serializable]
-public sealed class Extracted : TutorialCondition
+/// <summary>단계가 시작된 뒤 탈출했다(<see cref="TutorialProgress.ExtractedSinceStep"/> — 탈출 횟수, 결과 창이 결과를 비워도 남는다).</summary>
+[Serializable, MovedFrom(false, null, null, "Extracted")]
+public sealed class TutorialCondExtracted : TutorialCondition
 {
-    public override bool IsMet(TutorialContext ctx)
-    {
-        RunResult result = ctx.Profile != null ? ctx.Profile.LastResult : null;
-        return result != null && result != ctx.ResultAtStepStart && result.Extracted;
-    }
+    public override bool IsMet(TutorialContext ctx) => ctx.Profile != null && ctx.Profile.Tutorial.ExtractedSinceStep;
 }

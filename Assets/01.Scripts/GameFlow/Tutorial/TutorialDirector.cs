@@ -20,8 +20,11 @@ public sealed class TutorialDirector : MonoBehaviour
     /// <summary>지금 단계. 안내가 안 돌면 null.</summary>
     public TutorialStepSO Step { get; private set; }
 
-    /// <summary>목록에서의 자리(0 = 첫 단계 — 건너뛰기가 보인다).</summary>
+    /// <summary>목록에서의 자리(빈 칸 포함). -1 = 없음.</summary>
     public int StepIndex { get; private set; } = -1;
+
+    /// <summary>첫 단계다 — 통신 상자의 "건너뛰기"가 보인다.</summary>
+    public bool IsFirstStep => Step != null && TutorialSequenceSO.Instance != null && TutorialSequenceSO.Instance.IsFirst(StepIndex);
 
     private readonly TutorialContext _ctx = new();
     private float _nextTick;
@@ -80,43 +83,41 @@ public sealed class TutorialDirector : MonoBehaviour
 
         if (progress == null || !progress.IsActive || sequence == null || sequence.Steps.Count == 0)
         {
-            Show(null, -1, null);
+            Show(null, -1);
             return;
         }
 
         IReadOnlyList<TutorialStepSO> steps = sequence.Steps;
         int index = sequence.IndexOf(progress.StepId);
-        TutorialStepSO step = steps[index];
-        if (step == null) { progress.Finish(); Show(null, -1, null); return; }
-        progress.SetStep(step.Id);
+        if (index < 0) { progress.Finish(); Show(null, -1); return; }
 
-        Show(step, index, pilot.Profile);
+        TutorialStepSO step = steps[index];
+        progress.SetStep(step.Id);
+        Show(step, index);
 
         _ctx.Profile = pilot.Profile;
         _ctx.CollectMechas();
         if (!step.IsMet(_ctx)) return;
 
         Debug.Log($"[Tutorial] 단계 {step.Id}({step.name}) 끝 — {step.Condition?.Describe()}");
-        int next = index + 1;
-        while (next < steps.Count && steps[next] == null) next++;
-        if (next >= steps.Count)
+        int next = sequence.NextIndex(index);
+        if (next < 0)
         {
             progress.Finish();
-            Show(null, -1, null);
+            Show(null, -1);
             return;
         }
 
         progress.SetStep(steps[next].Id);
-        Show(steps[next], next, pilot.Profile);
+        Show(steps[next], next);
     }
 
-    private void Show(TutorialStepSO step, int index, PlayerProfile profile)
+    private void Show(TutorialStepSO step, int index)
     {
         if (step == Step && index == StepIndex) return;
 
         Step = step;
         StepIndex = index;
-        _ctx.ResultAtStepStart = profile != null ? profile.LastResult : null;
 
         Highlight.ClearAll(HighlightType.Tutorial);
         if (step != null) Highlight.Mark(HighlightType.Tutorial, TutorialMarker.KeyOf(step.Highlight));

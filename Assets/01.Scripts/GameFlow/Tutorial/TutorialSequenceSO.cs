@@ -15,15 +15,28 @@ public class TutorialSequenceSO : ScriptableObject
 
     public static TutorialSequenceSO Instance => s_instance != null ? s_instance : s_instance = Resources.Load<TutorialSequenceSO>(ResourcePath);
 
-    /// <summary>Id의 자리. 0·없는 Id = 처음(0).</summary>
+    /// <summary>Id의 자리. 0·없는 Id = 첫 단계(<see cref="NextIndex"/>(-1)). 빈 칸(null)은 늘 건너뛴다. 단계가 하나도 없으면 -1.</summary>
     public int IndexOf(int id)
     {
-        if (id == 0) return 0;
-        for (int i = 0; i < _steps.Count; i++)
-            if (_steps[i] != null && _steps[i].Id == id) return i;
-        Debug.LogWarning($"[Tutorial] 저장된 단계 Id {id}가 목록에 없다 — 처음부터.", this);
-        return 0;
+        if (id != 0)
+        {
+            for (int i = 0; i < _steps.Count; i++)
+                if (_steps[i] != null && _steps[i].Id == id) return i;
+            Debug.LogWarning($"[Tutorial] 저장된 단계 Id {id}가 목록에 없다 — 처음부터.", this);
+        }
+        return NextIndex(-1);
     }
+
+    /// <summary>index 뒤의 첫 단계 자리(빈 칸 건너뜀). 없으면 -1.</summary>
+    public int NextIndex(int index)
+    {
+        for (int i = index + 1; i < _steps.Count; i++)
+            if (_steps[i] != null) return i;
+        return -1;
+    }
+
+    /// <summary>첫 단계인가 — 통신 상자의 "건너뛰기"가 보인다.</summary>
+    public bool IsFirst(int index) => index >= 0 && index == NextIndex(-1);
 
 #if UNITY_EDITOR
     private void OnValidate()

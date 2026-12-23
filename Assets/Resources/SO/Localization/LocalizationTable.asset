@@ -229,11 +229,11 @@ MonoBehaviour:
     values:
     - "\uAC74\uB108\uB6F0\uAE30"
     - Skip
-  - key: tut.off
+  - key: ui.pause.tutOff
     values:
     - "\uC548\uB0B4 \uB044\uAE30"
     - Guide Off
-  - key: tut.on
+  - key: ui.pause.tutOn
     values:
     - "\uC548\uB0B4 \uCF1C\uAE30"
     - Guide On
