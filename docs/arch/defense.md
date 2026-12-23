@@ -37,7 +37,7 @@
 
 ## 습격 — `RaidDirector` (씬 "Defense")
 
-- `RaidState{clockMs,count,held,scripted}`(뒤 둘 9-6, 옛 저장 = false = 평소). 주둔지 씬에서만 흐름. 점수 < 6 또는 센터타워 부서짐 = 정지
+- `RaidState{clockMs,count,held,scripted,firstRaidDone}`(뒤 셋 9-6, 옛 저장 = false = 평소). 주둔지 씬에서만 흐름. 점수 < 6 또는 센터타워 부서짐 = 정지
 - 점수 `Score` = 센터타워 Lv×3 + Σ 나머지 레벨(벨트·방벽 제외). 시작 구성 = 5. **센터타워 이중 계산 금지** — 하면 6이 되어 새 게임부터 시계가 돈다
 - 간격 20분·예고 60초. 파도 2(점수 20+ → 3), 파도당 3 + 점수/4, 다음 파도 = 전멸 또는 90초
 - F1로 많이 감아도 예고에서 멈춘다
@@ -51,10 +51,11 @@
 ### 정해진 첫 습격 (9-6)
 
 - 새 게임 안내(`GarrisonBootstrap`, `StartsTutorial`) → `held = true` = 평소 시계 멈춤(Phase None)
-- `TickClock`: `held && !scripted`면 `TutorialDirector.ReleasesRaidHold`(안내 끝·꺼짐)일 때 풀고 평소대로, 아니면 None
-- `CallFirstRaid()`(안내 19 `_startsFirstRaid`): held·!scripted·!Active일 때만 → `scripted = true`, `clockMs = warnAt` → 평소 예고 60초 → `Begin`
-- `IsFirstRaid = held && scripted` — 점수 < 6 무시(새 기지도 옴). `Begin`이 `_first` 기억, 점수 0으로 구성, 파도 `RaidTableSO._firstRaidCounts`({2,3} → 2파도), 적마다 `Weaken`(체력 -30%·피해 -50% Percent, 정적 origin, ResetHealth). 적은 풀링 X(Destroy)라 리셋 불필요
-- `Finish`(이기든 지든): `_first`면 held·scripted 해제 → 평소 시계 0부터. 실패 규칙(LoseStorage) 그대로
+- `TickClock`: `held && !scripted`면 `TutorialDirector.ReleasesRaidHold`(안내 끝·꺼짐)일 때 풀고 평소대로, 아니면 None. TODO(멀티) 공유 held를 로컬 안내가 푼다 — 호스트 쪽 결정 필요
+- `CallFirstRaid()`(안내 19 `_startsFirstRaid`, 매 판정): `!firstRaidDone`·!Active·아직 안 걸림이면 → `held = scripted = true`(풀렸어도 다시 세움), `clockMs = warnAt` → 평소 예고 60초 → `Begin`
+- `IsFirstRaid = held && scripted` — 점수 < 6 무시(새 기지도 옴). `Begin`이 `_first` 기억, 적 `RaidTableSO._firstRaidUnits`(=DroneGun, 비면 점수 0 표) `PickFirstRaid`, 파도 `_firstRaidCounts`({2,3} → 2파도), 적마다 `Weaken`(체력 -30%·피해 -50% Percent, 정적 origin, ResetHealth). 적은 풀링 X(Destroy)라 리셋 불필요
+- 건물 피해 ×`_firstRaidStructureScale`(0.5, 센터타워 포함): `RaidDirector.StructureDamageScale`(Active && _first일 때만, 매번 구함 — 끝나는 길 무관 저절로 1) → `BuildingBody`가 `Health.IncomingScale`로 실드·장갑 전 곱. 기록은 여전히 올림 정수. 값: 드론 2기 ≈ 2.4 dps(한 발 2 → 장갑 후 0.7) → 안 지켜도 센터타워 ~5분. 조립 적(Scatter+IronSpear)이면 ×0.5여도 27 dps·36초에 무너져서 첫 습격 적을 드론으로 한정
+- `Finish`(이기든 지든): `_first`면 held·scripted 해제 + `firstRaidDone = true` → 평소 시계 0부터. 실패 규칙(LoseStorage) 그대로
 - 예고 중 저장·끄기 = scripted 저장됨 → 다시 켜면 예고 이어감
 - 재 본 값: 드론 2 → 센터타워(1000) 약 7/초 — 안 막으면 파도 2와 합쳐 떨어짐(직접 타거나 포탑)
 

@@ -49,6 +49,7 @@ public class BuildingBody : MonoBehaviour
         body._bar = DurabilityBar.Create(building.transform, size);
 
         health.Ignores = IsFriendly;
+        health.IncomingScale = () => RaidDirector.CurrentStructureDamageScale;
         health.OnHealthChangedEvent += body.HandleHealthChanged;
         return body;
     }

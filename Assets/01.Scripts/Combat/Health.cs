@@ -49,6 +49,9 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
     /// <summary>true를 돌려주면 그 피해는 없던 것(건물 ← 같은 편). 탄은 막힌다.</summary>
     public Func<DamageData, bool> Ignores { get; set; }
 
+    /// <summary>들어오는 피해에 곱한다(실드·장갑 계산 전). 없으면 1. 건물 ← 첫 습격 동안 절반(<see cref="RaidDirector.StructureDamageScale"/>).</summary>
+    public Func<float> IncomingScale { get; set; }
+
     /// <summary>죽기 직전에 묻는다. true면 죽지 않고 체력 1로 남는다(주둔지의 대파 — <see cref="GarrisonZone"/>).</summary>
     public Func<bool> DeathGuard { get; set; }
 
@@ -129,7 +132,7 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
             return DamageResponse.Miss;
 
         DamageProfile profile = damageData.profile.Resolved;
-        float damage = damageData.damage;
+        float damage = IncomingScale != null ? damageData.damage * Mathf.Max(0f, IncomingScale()) : damageData.damage;
         float armorShare = damage;
 
         // 1·2. 실드가 먼저 받는다 — 관통률만큼은 장갑으로 간다.

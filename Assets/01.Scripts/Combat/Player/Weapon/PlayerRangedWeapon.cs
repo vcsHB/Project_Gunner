@@ -325,7 +325,7 @@ public class PlayerRangedWeapon : PlayerWeaponBase
             speed = Mathf.Max(0.01f, Status.Value(WeaponStatType.ProjectileSpeed)) * powerRatio,
             range = Mathf.Max(0.01f, Status.Value(WeaponStatType.Range)),
             power = new CastPower(
-                Status.Value(WeaponStatType.Damage) * powerRatio,
+                Status.Value(WeaponStatType.Damage) * powerRatio * Enemy.WeaponDamageScaleOf(Owner), // 조립 적만 — 플레이어는 1
                 Status.Value(WeaponStatType.CriticalRate),
                 ResolveDamageProfile())
             {

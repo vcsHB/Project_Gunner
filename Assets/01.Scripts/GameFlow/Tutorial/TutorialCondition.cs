@@ -386,11 +386,11 @@ public sealed class TutorialCondFabricated : TutorialCondition
     public override string Describe() => "제작";
 }
 
-/// <summary>정해진 첫 습격이 끝났다(<see cref="RaidState.held"/> 풀림 — 이기든 지든). 안내 밖에서 이미 풀렸어도 맞음.</summary>
+/// <summary>정해진 첫 습격을 치렀다(<see cref="RaidState.firstRaidDone"/> — 이기든 지든). 시계 세움이 풀린 것만으론 안 맞는다(안내를 껐다 켜면 풀린다).</summary>
 [Serializable]
 public sealed class TutorialCondFirstRaidDone : TutorialCondition
 {
-    public override bool IsMet(TutorialContext ctx) => ctx.InGarrison && BaseState.Current != null && !BaseState.Current.Raid.held;
+    public override bool IsMet(TutorialContext ctx) => ctx.InGarrison && BaseState.Current != null && BaseState.Current.Raid.firstRaidDone;
 
     public override string Describe() => "첫 습격 끝";
 }

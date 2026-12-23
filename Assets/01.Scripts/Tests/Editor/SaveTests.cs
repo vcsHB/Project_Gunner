@@ -49,11 +49,13 @@ public class SaveTests
         Assert.IsFalse(file.data.raid.held);
         Assert.IsFalse(file.data.raid.scripted);
         Assert.IsFalse(file.data.raid.IsFirstRaid);
+        Assert.IsFalse(file.data.raid.firstRaidDone);
 
-        var raid = new RaidState { clockMs = 1, count = 0, held = true, scripted = true };
+        var raid = new RaidState { clockMs = 1, count = 0, held = true, scripted = true, firstRaidDone = true };
         var back = JsonUtility.FromJson<RaidState>(JsonUtility.ToJson(raid));
         Assert.IsTrue(back.held);
         Assert.IsTrue(back.IsFirstRaid);
+        Assert.IsTrue(back.firstRaidDone);
     }
 
     [Test]

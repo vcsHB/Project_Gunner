@@ -59,11 +59,13 @@ public class PanelBuild : UIPanelBase
         _controller.OnSelectionChangedEvent += HandleSelectionChanged;
         _controller.OnMessageEvent += HandleMessage;
         PanelInventory.OnShownChangedEvent += HandleInventory;
+        TutorialDirector.OnStepChangedEvent += HandleTutorialStep;
     }
 
     private void OnDestroy()
     {
         PanelInventory.OnShownChangedEvent -= HandleInventory;
+        TutorialDirector.OnStepChangedEvent -= HandleTutorialStep;
         if (_controller == null) return;
 
         _controller.OnModeChangedEvent -= HandleModeChanged;
@@ -78,6 +80,9 @@ public class PanelBuild : UIPanelBase
     }
 
     private void HandleSelectionChanged(BuildingDataSO _) => Render();
+
+    // 창을 연 채 안내 단계가 바뀌면 탭·줄 고리를 바로 다시 정한다(Render가 안 열렸으면 그냥 돌아감).
+    private void HandleTutorialStep() => Render();
 
     // 인벤토리가 열리면 비킨다 — 건설 모드는 켠 채로 그림·입력만. 정보·작업 창도 닫고 고르던 건물은 거둔다.
     private bool _hiddenByInventory;

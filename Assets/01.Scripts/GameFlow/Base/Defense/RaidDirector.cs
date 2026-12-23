@@ -66,6 +66,15 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
     /// <summary>지금(예고·진행) 정해진 첫 습격이다.</summary>
     public bool IsFirstRaid => Phase == RaidPhase.Active ? _first : State.Raid.IsFirstRaid;
 
+    /// <summary>
+    /// 우리 건물이 받는 피해 배율 — 정해진 첫 습격이 진행 중일 때만 표 값(<see cref="RaidTableSO.FirstRaidStructureScale"/>), 아니면 1.
+    /// 따로 적어 두지 않고 상태에서 매번 구한다 — 습격이 어떻게 끝나든(이김·짐·치트·씬 떠남) 저절로 1로 돌아간다.
+    /// </summary>
+    public float StructureDamageScale => Phase == RaidPhase.Active && _first && _table != null ? _table.FirstRaidStructureScale : 1f;
+
+    /// <summary><see cref="StructureDamageScale"/> — 감독이 없으면(필드) 1.</summary>
+    public static float CurrentStructureDamageScale => Current != null ? Current.StructureDamageScale : 1f;
+
     private static BaseState State => BaseState.Current;
 
     private void Awake()
@@ -154,6 +163,7 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         // 새 게임 안내 — 첫 습격을 부르기 전엔 평소 시계가 서 있다. 안내가 끝나거나 꺼지면 그때 푼다(이어 하던 사람·안내 끈 사람 = 평소 시계).
         if (raid.held && !raid.scripted)
         {
+            // TODO(멀티): 공유 상태(시계 세움)를 로컬 플레이어의 안내가 푼다 — 협동이면 호스트 쪽에서 정할 것(호스트 안내 기준 or 첫 습격 치를 때까지 유지).
             if (TutorialDirector.ReleasesRaidHold) raid.held = false;
             else
             {
@@ -196,13 +206,15 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
 
     /// <summary>
     /// 정해진 첫 습격을 부른다(안내 단계 — <see cref="TutorialStepSO.StartsFirstRaid"/>). 시계를 예고 직전에 두면 평소처럼 예고 → 습격.
-    /// 시계가 세워져 있을 때(<see cref="RaidState.held"/>)만, 한 번만. 몇 번 불러도 같다.
+    /// 아직 안 치렀으면 늘 건다 — 안내를 껐다 켜서 시계 세움이 풀렸어도, 9-6 전 저장으로 이 단계에 와도 다시 세운다. 치른 뒤(<see cref="RaidState.firstRaidDone"/>)엔 안 부른다. 몇 번 불러도 같다.
     /// </summary>
     public void CallFirstRaid()
     {
         RaidState raid = State.Raid;
-        if (_table == null || !raid.held || raid.scripted || Phase == RaidPhase.Active) return;
+        if (_table == null || raid.firstRaidDone || Phase == RaidPhase.Active) return;
+        if (raid.held && raid.scripted) return; // 이미 걸림(예고 중)
 
+        raid.held = true;
         raid.scripted = true;
         raid.clockMs = _table.IntervalMs - _table.WarningMs;
         _warned = false;
@@ -248,7 +260,7 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         _first = State.Raid.IsFirstRaid;
         _random = new SeededRandomSource(SeedOf(State.Raid.count) ^ 0x5bd1e995);
 
-        // 첫 습격 = 표에서 최소 점수 0인 적만, 파도·수는 표의 첫 습격 줄.
+        // 첫 습격 = 표의 첫 습격 적(드론) — 파도·수도 표의 첫 습격 줄.
         _scoreAtStart = _first ? 0 : Mathf.Max(1, Score);
         WaveCount = _first ? _table.FirstRaidWaves : _table.WavesFor(_scoreAtStart);
         Wave = 0;
@@ -313,7 +325,7 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
 
     private void SpawnOne()
     {
-        UnitDataSO unit = _table.Pick(_scoreAtStart, _random);
+        UnitDataSO unit = _first ? _table.PickFirstRaid(_random) : _table.Pick(_scoreAtStart, _random);
         if (unit == null || _spawnCells.Count == 0) return;
 
         Vector2Int cell = _spawnCells[_random.Range(0, _spawnCells.Count)];
@@ -359,6 +371,7 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         {
             State.Raid.held = false;
             State.Raid.scripted = false;
+            State.Raid.firstRaidDone = true;
             _first = false;
         }
 

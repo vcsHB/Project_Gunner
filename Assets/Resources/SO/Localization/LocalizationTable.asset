@@ -288,13 +288,13 @@ MonoBehaviour:
       go out from there.
   - key: tut.s4.l3
     values:
-    - "\uD558\uB098\uC529 \uC9DA\uC5B4 \uC8FC\uC9C0. \uAE00\uC740 \uD074\uB9AD\uC774\uB098
-      Enter\uB85C \uB118\uACA8."
-    - I'll walk you through it. Click or press Enter to move on.
+    - "\uD558\uB098\uC529 \uC9DA\uC5B4 \uC8FC\uC9C0. \uAE00\uC740 \uD074\uB9AD\uD574\uC11C
+      \uB118\uACA8."
+    - I'll walk you through it. Click to move on.
   - key: tut.s4.obj
     values:
-    - "\uC911\uAC1C\uC778\uC758 \uB9D0 \uB4E3\uAE30 (\uD074\uB9AD\xB7Enter)"
-    - Hear out the broker (click or Enter)
+    - "\uC911\uAC1C\uC778\uC758 \uB9D0 \uB4E3\uAE30 (\uD074\uB9AD)"
+    - Hear out the broker (click)
   - key: tut.s5.l1
     values:
     - "\uBA3C\uC800 \uC8FC\uBCC0\uBD80\uD130 \uBD10 \uB46C. WASD\uB098 \uD654\uBA74
@@ -648,8 +648,8 @@ MonoBehaviour:
     - 
   - key: tut.s20.obj
     values:
-    - "\uC911\uAC1C\uC778\uC758 \uB9D0 \uB4E3\uAE30 (\uD074\uB9AD\xB7Enter)"
-    - Hear out the broker (click or Enter)
+    - "\uC911\uAC1C\uC778\uC758 \uB9D0 \uB4E3\uAE30 (\uD074\uB9AD)"
+    - Hear out the broker (click)
     - 
   - key: tut.reward
     values:

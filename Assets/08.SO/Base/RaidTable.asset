@@ -36,3 +36,6 @@ MonoBehaviour:
   _firstRaidCounts: 0200000003000000
   _firstRaidDamageBonus: -0.5
   _firstRaidHealthBonus: -0.3
+  _firstRaidUnits:
+  - {fileID: 11400000, guid: 6c280c30f4eda484a82ccc099534a2ac, type: 2}
+  _firstRaidStructureScale: 0.5

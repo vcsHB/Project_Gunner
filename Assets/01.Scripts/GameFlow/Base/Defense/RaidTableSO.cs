@@ -58,10 +58,17 @@ public class RaidTableSO : ScriptableObject
     [Tooltip("첫 습격 적의 체력 보정.")]
     [SerializeField, Range(-0.9f, 0f)] private float _firstRaidHealthBonus = -0.3f;
 
+    [Tooltip("첫 습격에 오는 적(같은 확률). 비면 위 표에서 최소 점수 0인 것. 조립 적(무기 둘)은 첫 습격엔 너무 세다 — 드론만.")]
+    [SerializeField] private List<UnitDataSO> _firstRaidUnits = new();
+
+    [Tooltip("첫 습격 동안 우리 건물(센터타워 포함)이 받는 피해 배율. 0.5 = 지키지 않아도 센터타워가 4분 남짓 버틴다.")]
+    [SerializeField, Range(0.1f, 1f)] private float _firstRaidStructureScale = 0.5f;
+
     public int FirstRaidWaves => Mathf.Max(1, _firstRaidCounts != null ? _firstRaidCounts.Length : 0);
     public int FirstRaidCount(int wave) => _firstRaidCounts != null && _firstRaidCounts.Length > 0 ? Mathf.Max(1, _firstRaidCounts[Mathf.Clamp(wave - 1, 0, _firstRaidCounts.Length - 1)]) : 2;
     public float FirstRaidDamageBonus => _firstRaidDamageBonus;
     public float FirstRaidHealthBonus => _firstRaidHealthBonus;
+    public float FirstRaidStructureScale => _firstRaidStructureScale;
 
     public long IntervalMs => WorldClock.SecondsToMs(_intervalMinutes * 60.0);
     public long WarningMs => WorldClock.SecondsToMs(_warningSeconds);
@@ -72,6 +79,22 @@ public class RaidTableSO : ScriptableObject
 
     public int WavesFor(int score) => score >= _largeScore ? _wavesLarge : _waves;
     public int CountFor(int score) => _baseCount + score / _scorePerEnemy;
+
+    /// <summary>첫 습격 적 하나. 목록이 비면 점수 0으로 <see cref="Pick"/>.</summary>
+    public UnitDataSO PickFirstRaid(IRandomSource random)
+    {
+        int count = 0;
+        for (int i = 0; i < _firstRaidUnits.Count; i++) if (_firstRaidUnits[i] != null) count++;
+        if (count == 0) return Pick(0, random);
+
+        int roll = random.Range(0, count);
+        for (int i = 0; i < _firstRaidUnits.Count; i++)
+        {
+            if (_firstRaidUnits[i] == null) continue;
+            if (roll-- == 0) return _firstRaidUnits[i];
+        }
+        return null;
+    }
 
     /// <summary>점수에 맞는 적 하나를 가중치로 뽑는다. 없으면 null.</summary>
     public UnitDataSO Pick(int score, IRandomSource random)

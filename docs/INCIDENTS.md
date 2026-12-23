@@ -374,4 +374,6 @@ assets.Sort((a, b) => {
 ## 적 AgentStatus.Damage 비율 보정이 탄 위력에 안 먹었다 (2026-12-24)
 - 증상: 위협 등급 `RegionThreat.DamageBonus`·안내 약화(-50%)를 `AgentStatus.Damage`에 Percent로 걸었는데 드론 한 발 위력 그대로
 - 원인: `UnitWeapon`이 `CastPower(_data.Damage * DamageScale)` — 무기 SO 값만, 기체 Damage를 안 봄. `AgentStatus.Damage`는 CastPower 없는 투사체·근접 캐스터의 대체값일 뿐
-- 결론: `UnitWeapon.OwnerDamageScale()` = 1 + 기체 Damage의 Percent modifier 합(덧셈·기본값 무시)을 곱함. 적 피해 보정은 계속 `AgentStatus.Damage` Percent로 건다. 값 확인: 4 → 2(-50%), 4.8(위협+2)
+- 원인 2: 조립 적(로드아웃 표 — TestEnemy·Elite)은 `PlayerRangedWeapon`으로 쏜다 — `Status.Value(Damage)`만 봐서 같은 구멍
+- 결론: `Enemy.WeaponDamageScale` = 1 + 기체 Damage의 Percent modifier 합(덧셈·기본값 무시). `UnitWeapon`·`PlayerRangedWeapon` 둘 다 `Enemy.WeaponDamageScaleOf(owner)`를 곱함(적 아니면 1 — 플레이어 그대로). 위협 보너스는 이제 모든 적 무기에. 적 피해 보정은 계속 `AgentStatus.Damage` Percent로 건다. 값: 드론 4 → 2, Scatter 10 → 5, IronSpear 86 → 43(-50%)
+- 새 적 무기 경로(근접·폭발 등 CastPower 따로 만드는 곳)가 생기면 같은 배율을 곱할 것

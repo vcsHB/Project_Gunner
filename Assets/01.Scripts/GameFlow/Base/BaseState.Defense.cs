@@ -19,6 +19,9 @@ public sealed class RaidState
     /// <summary>정해진 첫 습격을 불렀다(예고 중·진행 중). <see cref="held"/>와 같이 풀린다.</summary>
     public bool scripted;
 
+    /// <summary>정해진 첫 습격을 치렀다(이기든 지든). 안내 19단계가 이걸 본다(<see cref="TutorialCondFirstRaidDone"/>). 한 번 서면 다시 안 부른다.</summary>
+    public bool firstRaidDone;
+
     /// <summary>지금 시계가 정해진 첫 습격 것이다.</summary>
     public bool IsFirstRaid => held && scripted;
 }

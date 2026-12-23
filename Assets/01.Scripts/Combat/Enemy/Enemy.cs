@@ -125,6 +125,27 @@ public class Enemy : Agent
     private static readonly object s_threatOrigin = new();
 
     /// <summary>
+    /// 적 무기 위력 배율 = 1 + Σ <c>AgentStatus.Damage</c> 비율 modifier(위협 등급·훈련·첫 습격 약화). 0 아래로 안 감.
+    /// 적이 쏘는 두 길(<see cref="UnitWeapon"/>, 조립 적의 <see cref="PlayerRangedWeapon"/>)이 둘 다 이걸 곱한다 — 탄 위력은 무기 수치에서 오고 Damage 스탯을 안 읽기 때문.
+    /// </summary>
+    public float WeaponDamageScale
+    {
+        get
+        {
+            if (AgentStatus == null) return 1f;
+
+            float percent = 0f;
+            var modifiers = AgentStatus.Damage.Modifiers;
+            for (int i = 0; i < modifiers.Count; i++)
+                if (modifiers[i].mode == ModifierMode.Percent) percent += modifiers[i].value;
+            return Mathf.Max(0f, 1f + percent);
+        }
+    }
+
+    /// <summary>주인이 적이면 <see cref="WeaponDamageScale"/>, 아니면(플레이어·포탑) 1.</summary>
+    public static float WeaponDamageScaleOf(Agent owner) => owner is Enemy enemy ? enemy.WeaponDamageScale : 1f;
+
+    /// <summary>
     /// 위협 등급만큼 체급(체력·피해 %)을 올리고 무기에 개량을 건다(<see cref="RegionThreat"/>). 조립 뒤·체력 채우기 전.
     /// 개량은 그 무기가 허용하는 것 중에서 <see cref="GameRandom.World"/>로 고른다 — 같은 개량에 여러 단계가 쌓일 수 있다.
     /// </summary>
