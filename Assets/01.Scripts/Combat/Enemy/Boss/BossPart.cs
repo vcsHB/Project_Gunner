@@ -14,7 +14,15 @@ public class BossPart : MonoBehaviour
     [Tooltip("부서지면 어둡게 칠할 그림. 비우면 아래 스프라이트 전부.")]
     [SerializeField] private SpriteRenderer[] _visuals;
 
-    [SerializeField] private Color _brokenTint = new(0.25f, 0.22f, 0.2f, 1f);
+    [SerializeField] private Color _brokenTint = new(0.16f, 0.13f, 0.12f, 1f);
+
+    [Header("부서진 뒤(다듬기 1 — 멀리서도 부서진 게 보이게)")]
+    [Tooltip("부서진 부위가 이 색으로 천천히 달아올랐다 식는다(불씨). 알파 0이면 안 함.")]
+    [SerializeField] private Color _emberColor = new(0.9f, 0.25f, 0.1f, 1f);
+    [SerializeField, Min(0.1f)] private float _emberPeriod = 1.2f;
+    [Tooltip("부서진 동안 이 간격으로 연기. None이면 안 함(그림 = ART FX_Smoke).")]
+    [SerializeField] private PoolType _smokeEffect = PoolType.None;
+    [SerializeField, Min(0.1f)] private float _smokeInterval = 0.6f;
 
     /// <summary>부서졌다. (부위)</summary>
     public event Action<BossPart> OnBrokenEvent;
@@ -22,6 +30,7 @@ public class BossPart : MonoBehaviour
     private float _current;
     private Collider2D[] _colliders;
     private Color[] _originalColors;
+    private float _nextSmokeAt;
 
     public float Current => _current;
     public float Max => _maxHealth;
@@ -59,6 +68,29 @@ public class BossPart : MonoBehaviour
         SetBrokenLook(true);
         OnBrokenEvent?.Invoke(this);
         return true;
+    }
+
+    private void Update()
+    {
+        if (!IsBroken || _visuals == null) return;
+
+        if (_emberColor.a > 0f)
+        {
+            // 0 → 1 → 0. 부서진 색에서 불씨 색 쪽으로 절반까지만.
+            float t = 0.5f - 0.5f * Mathf.Cos(Time.time * Mathf.PI * 2f / _emberPeriod);
+            for (int i = 0; i < _visuals.Length; i++)
+            {
+                if (_visuals[i] == null) continue;
+                Color dark = _originalColors[i] * _brokenTint;
+                _visuals[i].color = Color.Lerp(dark, _emberColor * _originalColors[i].a, t * 0.5f);
+            }
+        }
+
+        if (_smokeEffect != PoolType.None && Time.time >= _nextSmokeAt)
+        {
+            _nextSmokeAt = Time.time + _smokeInterval;
+            EffectPlayer.Play(_smokeEffect, transform.position, Vector2.up);
+        }
     }
 
     private void SetBrokenLook(bool broken)

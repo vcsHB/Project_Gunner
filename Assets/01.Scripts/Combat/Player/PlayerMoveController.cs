@@ -41,6 +41,15 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     /// <summary>대시가 시작됐다. 인자는 월드 방향(정규화). 연출용.</summary>
     public event Action<Vector2> OnDashEvent;
 
+    /// <summary>대시를 눌렀는데 못 했다 — 쿨다운 중이거나 연료가 모자라다. HUD 신호용.</summary>
+    public event Action<DashFailReason> OnDashFailedEvent;
+
+    public enum DashFailReason
+    {
+        Cooldown = 0,
+        Fuel = 1,
+    }
+
     [Header("부스터 (Shift)")]
     [Tooltip("부스터 가동 시 이동속도 배율. 0.4면 +40%.")]
     [SerializeField] private float _sprintBonus = 0.4f;
@@ -50,7 +59,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
 
     [Header("대시 (Shift 짧게)")]
     [Tooltip("Shift를 이 시간(초)보다 짧게 눌렀다 떼면 대시, 길게 누르면 부스터. 부스터가 이만큼 늦게 켜진다.")]
-    [SerializeField, Min(0.01f)] private float _dashTapTime = 0.15f;
+    [SerializeField, Min(0.01f)] private float _dashTapTime = 0.1f;
 
     [Tooltip("대시 거리(월드 유닛). 벽에 막히면 짧아진다.")]
     [SerializeField, Min(0f)] private float _dashDistance = 3.5f;
@@ -499,13 +508,21 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     {
         if (_crashing || _skidding || IsDashing || !CanMove || IsHeld || IsBoosterBroken) return;
         if (UIInputBlocker.IsMoveBlocked) return;
-        if (Time.time < _dashReadyAt) return;
+        if (Time.time < _dashReadyAt)
+        {
+            OnDashFailedEvent?.Invoke(DashFailReason.Cooldown);
+            return;
+        }
 
         Vector2 direction = MoveWorld;
         if (direction.sqrMagnitude < 0.01f) direction = _rigidbody.linearVelocity;
         if (direction.sqrMagnitude < 0.01f) return;
 
-        if (_vitals != null && !_vitals.TryConsume(VitalType.Fuel, _dashFuel)) return;
+        if (_vitals != null && !_vitals.TryConsume(VitalType.Fuel, _dashFuel))
+        {
+            OnDashFailedEvent?.Invoke(DashFailReason.Fuel);
+            return;
+        }
 
         _dashDirection = direction.normalized;
         _dashTimer = _dashDuration;

@@ -191,6 +191,7 @@ MechaPartController.ApplyEntries
 - 소환: `_summonFromPhase`(2)부터 `_summonInterval`(9)마다 `_summonCount`(2), 살아 있는 것 `_summonMaxAlive`(4)까지. 자리 = `GameRandom.World` 각, 3칸
 - 싸움터 `BossArena`(`_closeEntrance`, `_arenaRadius` 14): 로컬 메카가 반경-2.5 안, 또는 `HasAiTarget`이면 반경-1 안 → 닫힘(빨간 LineRenderer 고리). 보스 죽음 = `Release`(영구 열림), 메카 없음/죽음 = 열림. 벽 타일 아님 — `PlayerMoveController.SetVelocity` → `BossArena.ClampVelocity`(가장자리 바깥 성분 제거, 반경+1 밖 몸은 무시). 적·탄은 안 막음
 - `BossController.Current`(static, SubsystemRegistration 리셋) — `HudBoss`용(`IsEngaged` = 싸움터 닫힘 또는 AI 대상). 협동 때는 보스마다 다시
+- `BossPart` 부서짐: `_brokenTint` 0.16 + 불씨 깜빡임(`_emberColor`, 1.2초, Update) + `_smokeEffect`(None, ART FX_Smoke)
 - 처치 알림: `DecideReward` → `Toast`("직조자 격파", 처음이면 첫 처치 문구). `BaseState.RunBossKillLog`(BossKillEntry name·first, 저장 X) → `PlayerPilot.LeaveScene`이 `RunResult.BossKills`로 복사 후 `EndRunBossKills`가 비움 → `PanelRunResult.AppendBossKills`
 - 보상(답 D·J): `HandleDead` → `DecideReward` — `GameRandom.World.Value`(늘 한 번) < `_repeatRewardChance`(0.25) 또는 `BaseState.Current.MarkBossKill(Data.Id)`가 처음 → `Enemy.GrantsExclusiveReward`. 부서짐(뒤)에서 `RollLoot(results, threat, exclusive)` — 확정 칸 = `UnitDataSO._exclusiveReward`(거미 = 신경핵 7012; 비면 특수 부품 `_guaranteedSalvageTier` 2). 나머지 `_loot` 표는 그대로
 - 기록(J): `MarkBossKill` → `PendingBossKills`(안 저장). 처음 = BossKills·Pending 둘 다 없음(한 판 두 번 = 두 번째는 처음 아님). `EndRunBossKills(extracted)` — `PlayerPilot.LeaveScene`(recordResult, 로컬만, `carried`) · 출격 시작(`startsRun`) · `RunController.StartNewRun`에서 false. 탈출 = BossKills로, 파괴 = 버림 → 다음 판 다시 처음. 출격 중 종료 = 버림

@@ -471,6 +471,7 @@ GameObject:
   - component: {fileID: 3824655704494910910}
   - component: {fileID: 6775838981069571157}
   - component: {fileID: 2044069546720457884}
+  - component: {fileID: 744552806583943927}
   m_Layer: 9
   m_Name: Enemy_Turret_Cannon
   m_TagString: Untagged
@@ -776,7 +777,24 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HitFlashFeedback
   _flashMaterial: {fileID: 2100000, guid: bb8171b0297168149bafdd9f687eca37, type: 2}
+  _strength: 0.55
   _duration: 0.06
+--- !u!114 &744552806583943927
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6118006364926195526}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61685ee6b529fae4c8a670bcc4aecd73, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HostileLook
+  _rim: 1
+  _rimColor: {r: 1, g: 0.2, b: 0.15, a: 0.55}
+  _rimScale: 1.25
+  _shieldColor: {r: 1, g: 0.42, b: 0.3, a: 1}
 --- !u!1 &7014448948064617805
 GameObject:
   m_ObjectHideFlags: 0

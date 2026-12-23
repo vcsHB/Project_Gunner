@@ -134,6 +134,7 @@ GameObject:
   - component: {fileID: 3977535672812992282}
   - component: {fileID: 7342504399150854}
   - component: {fileID: 5274221622513228457}
+  - component: {fileID: 6941833289772406341}
   m_Layer: 9
   m_Name: PlayerMecha
   m_TagString: Untagged
@@ -294,6 +295,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMoveController
   _sprintBonus: 0.3
   _boostFuelPerSecond: 15
+  _dashTapTime: 0.1
+  _dashDistance: 3.5
+  _dashDuration: 0.15
+  _dashFuel: 12
+  _dashCooldown: 1.5
   _acceleration: 40
   _glideBonus: 1.2
   _glideFuelPerSecond: 5
@@ -683,7 +689,24 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HitFlashFeedback
   _flashMaterial: {fileID: 2100000, guid: bb8171b0297168149bafdd9f687eca37, type: 2}
+  _strength: 0.55
   _duration: 0.06
+--- !u!114 &6941833289772406341
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7643926397799580967}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8d595f88a64cc24bb8db333141c9876, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DashAfterimage
+  _count: 3
+  _interval: 0.05
+  _fadeTime: 0.25
+  _tint: {r: 0.45, g: 0.9, b: 1, a: 0.55}
 --- !u!1001 &957217901641185565
 PrefabInstance:
   m_ObjectHideFlags: 0
