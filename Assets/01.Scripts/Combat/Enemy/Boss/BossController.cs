@@ -65,6 +65,11 @@ public class BossController : MonoBehaviour, IAgentComponent
     [Tooltip("이미 잡은 보스의 확정 칸(전용 보상) 확률. 처음 잡으면 늘 준다(BaseState.BossKills).")]
     [SerializeField, Range(0f, 1f)] private float _repeatRewardChance = 0.25f;
 
+    [Tooltip("부위가 부서질 때 그 자리에 떨어질 수 있는 재료(바닥 아이템). 비우면 없음.")]
+    [SerializeField] private ItemDataSO _partDrop;
+
+    [SerializeField, Range(0f, 1f)] private float _partDropChance = 0.35f;
+
     [Header("싸움터")]
     [Tooltip("들어오면 입구가 닫힌다(이기거나 부서져야 나간다). 끄면 싸움터 없음.")]
     [SerializeField] private bool _closeEntrance = true;
@@ -273,6 +278,7 @@ public class BossController : MonoBehaviour, IAgentComponent
         Vector2 at = part.transform.position;
         EffectPlayer.Play(PoolType.FX_Explosion_Small, at, (at - (Vector2)transform.position).normalized);
         PartBreakFeedback.RaiseBroken(at, false);
+        DropPartReward(at);
 
         if (_brokenCount - _brokenAtLastCollapse >= _collapseEvery && !_owner.IsDead)
         {
@@ -302,6 +308,15 @@ public class BossController : MonoBehaviour, IAgentComponent
         OnCollapseChangedEvent?.Invoke(false);
     }
 
+    // 부위 재료(직조자 자이로) — 확률은 늘 굴린다(굴림 횟수 고정). 부서진 자리 바닥에.
+    private void DropPartReward(Vector2 at)
+    {
+        if (_partDrop == null) return;
+
+        bool hit = GameRandom.World.Value < _partDropChance;
+        if (hit && _partDrop.IsRegistered) WorldItemSpawner.Spawn(new ItemStack(_partDrop.Id, 1), at);
+    }
+
     // 처치 기록 + 확정 칸. 잔해(WreckLoot)·바닥 전리품은 이 뒤(부서짐)에 굴린다.
     private void DecideReward()
     {
@@ -309,7 +324,8 @@ public class BossController : MonoBehaviour, IAgentComponent
 
         // 확률은 늘 굴린다 — 처음이어도(굴림 횟수 고정).
         bool lucky = GameRandom.World.Value < _repeatRewardChance;
-        bool first = BaseState.Current.RecordBossKill(enemy.Data.Id);
+        // 기록은 대기만 — 탈출해 돌아와야 확정(PlayerPilot.LeaveScene → EndRunBossKills). 부서지면 다음에도 "처음".
+        bool first = BaseState.Current.MarkBossKill(enemy.Data.Id);
         enemy.GrantsExclusiveReward = first || lucky;
         LastKillWasFirst = first;
     }

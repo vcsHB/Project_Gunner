@@ -103,6 +103,7 @@ public class RunController : MonoBehaviour
         if (_player == null) return;
 
         ClearWorld();
+        BaseState.Current.EndRunBossKills(false); // 부서진 판의 보스 처치는 남지 않는다
         RespawnPlayer();
 
         OnRunStartedEvent?.Invoke();

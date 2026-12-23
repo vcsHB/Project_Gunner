@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e8e26f700876104087594550daee3b2, type: 3}
+  m_Name: Item_Material_WeaverGyro
+  m_EditorClassIdentifier: Assembly-CSharp::MaterialDataSO
+  _id: 7011
+  <ItemGrade>k__BackingField: 3
+  <ItemCategory>k__BackingField: 1
+  <IconSprite>k__BackingField: {fileID: 21300000, guid: 91deba5e322488a43a77e35f272675f1, type: 3}
+  _worldSprite: {fileID: 0}
+  _maxStackCount: 50
+  _editorName: Material_WeaverGyro
+  _displayName: "\uC9C1\uC870\uC790 \uC790\uC774\uB85C"
+  _description: "\uC9C1\uC870\uC790\uC758 \uB2E4\uB9AC \uAD00\uC808\uC744 \uC7A1\uC544
+    \uC8FC\uB358 \uC790\uC774\uB85C. \uB2E4\uB9AC\uB97C \uBD80\uC218\uBA74 \uAC00\uB054
+    \uB5A8\uC5B4\uC9C4\uB2E4."
+  _localizationKey: item.material.weavergyro
+  _composition: []
+  _disassemblable: 0

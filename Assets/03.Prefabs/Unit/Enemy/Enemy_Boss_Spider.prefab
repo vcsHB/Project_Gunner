@@ -1943,6 +1943,8 @@ MonoBehaviour:
   _summonCount: 2
   _summonMaxAlive: 4
   _repeatRewardChance: 0.25
+  _partDrop: {fileID: 11400000, guid: 7a378910ea72f764d9aa466a71ae98a7, type: 2}
+  _partDropChance: 0.35
   _closeEntrance: 1
   _arenaRadius: 14
 --- !u!1 &6153938075785128666

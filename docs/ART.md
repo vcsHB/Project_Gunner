@@ -17,6 +17,9 @@
 | `Boss_Spider_Leg_Broken` | 없음 | 부서진 다리 | 미연결 — 지금 어둡게 칠함 |
 | `Boss_Spider_WeakPoint` | 없음 | 주저앉으면 드러나는 약점 | 연결됨 — 지금 빨간 원 |
 | `Boss_Spider_Down` | 없음 | 주저앉은 모습 | 미연결 |
+| `Icon_Material_WeaverGyro` | 없음 | 직조자 자이로 아이콘(재료 7011) | 미연결 — 추진 특수 부품 T3 아이콘 |
+| `Icon_Material_WeaverNeuralCore` | 없음 | 직조자 신경핵 아이콘(재료 7012) | 미연결 — 코어 특수 부품 T3 아이콘 |
+| `Weapon_WeaverClaw` | 없음 | 직조자 집게포 무기 그림·아이콘(1004) | 미연결 — IronSpear 그림 |
 | `Boss_Nest_Mecha` | 없음 | 네스트 심층 보스 — 큰 메카, 파츠별(몸통·팔 여럿·추진부)·파괴된 모습. 파츠마다 슬롯을 나눌 예정 | 미연결 — 없음 |
 | `Unit_Elite` | 없음 | 정찰 소대 대장 | 미연결 — 시험 적 프리팹 공용 |
 | `Unit_Escort` | 없음 | 정찰 소대 호위 2 | 미연결 — 드론 그림(`Unit_Drone_1·2`) 공용 |

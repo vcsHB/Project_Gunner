@@ -19,7 +19,7 @@ MonoBehaviour:
   _worldSprite: {fileID: 0}
   _maxStackCount: 1
   _editorName: BossSpider
-  _displayName: "\uAC70\uBBF8 \uBCF4\uD589\uAE30"
+  _displayName: "\uC9C1\uC870\uC790"
   _description: 
   _localizationKey: item.unit.boss_spider
   _composition:
@@ -46,4 +46,5 @@ MonoBehaviour:
     minCount: 1
     maxCount: 1
   _guaranteedSalvageTier: 2
+  _exclusiveReward: {fileID: 11400000, guid: 3588c2c818335bc42aec3e44ae8913a3, type: 2}
   _groupSize: {x: 1, y: 1}

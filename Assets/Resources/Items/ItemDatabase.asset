@@ -22,7 +22,7 @@ MonoBehaviour:
     label: "\uBB34\uAE30"
     start: 1000
     end: 1999
-    nextId: 1004
+    nextId: 1005
   - typeName: ModuleDataSO
     label: "\uBB34\uAE30 \uBAA8\uB4C8"
     start: 2000
@@ -52,7 +52,7 @@ MonoBehaviour:
     label: "\uC7AC\uB8CC"
     start: 7000
     end: 7999
-    nextId: 7011
+    nextId: 7013
   - typeName: 
     label: "\uBE14\uB7ED"
     start: 8000
@@ -62,7 +62,7 @@ MonoBehaviour:
     label: "\uC720\uB2DB"
     start: 9000
     end: 9999
-    nextId: 9013
+    nextId: 9014
   - typeName: RepairKitDataSO
     label: "\uC218\uB9AC \uD0A4\uD2B8"
     start: 10000
@@ -84,6 +84,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 9e9a6ba3451602e439eb77bc2f17547a, type: 2}
   - {fileID: 11400000, guid: e38f35e9d5a8c9549925ca76862f2a9e, type: 2}
   - {fileID: 11400000, guid: 8769d5808fd97fe47a5db94bcebdfcb1, type: 2}
+  - {fileID: 11400000, guid: 8b92a3e5d7d53384fbfc255ee96b9785, type: 2}
   - {fileID: 11400000, guid: f5cab53e7556c654ab198ca933014009, type: 2}
   - {fileID: 11400000, guid: f4196b1aae1596d419fd2c186d00f932, type: 2}
   - {fileID: 11400000, guid: c3122c77dca47854fac8350cd4e90f8b, type: 2}
@@ -113,6 +114,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: c932fd583d6a31945b3cc76a92005a64, type: 2}
   - {fileID: 11400000, guid: ec2ab48fc9c0f9640a03ed765b2b0e9d, type: 2}
   - {fileID: 11400000, guid: a8b3f246de625484ca8643f4288e14b0, type: 2}
+  - {fileID: 11400000, guid: 7a378910ea72f764d9aa466a71ae98a7, type: 2}
+  - {fileID: 11400000, guid: 3588c2c818335bc42aec3e44ae8913a3, type: 2}
   - {fileID: 11400000, guid: f3268ea4ac4d9ac43a456b3763141702, type: 2}
   - {fileID: 11400000, guid: e01e0ee6d8bbc164e80707843766550e, type: 2}
   - {fileID: 11400000, guid: d48b0359aa2fdff4ea6f81263b9557db, type: 2}
@@ -126,6 +129,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ee9eab110afbb8145a3b8cd87dc914ef, type: 2}
   - {fileID: 11400000, guid: 122054e9d898a7446aa85df189fb287d, type: 2}
   - {fileID: 11400000, guid: 7099667eb10ef5a4ebe9a1d153ec88d1, type: 2}
+  - {fileID: 11400000, guid: c7d2b583953f3ea45b7a66fe06246fb5, type: 2}
   - {fileID: 11400000, guid: 5f3fd1cba306bab4894b76dd51292614, type: 2}
   - {fileID: 11400000, guid: 74a71e338131faa4da7577ce52b7310f, type: 2}
   - {fileID: 11400000, guid: 6fc0e61d371dd8643adeb3a156b5cf91, type: 2}
@@ -140,4 +144,3 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ddb4ee56e4c851449be15062da9a8dc7, type: 2}
   - {fileID: 11400000, guid: 069f5d58b38193c44a30776d86844dd7, type: 2}
   - {fileID: 11400000, guid: 40de1213fa5456c48a1fb20c453e61bb, type: 2}
-  - {fileID: 11400000, guid: c7d2b583953f3ea45b7a66fe06246fb5, type: 2}
