@@ -377,3 +377,8 @@ assets.Sort((a, b) => {
 - 원인 2: 조립 적(로드아웃 표 — TestEnemy·Elite)은 `PlayerRangedWeapon`으로 쏜다 — `Status.Value(Damage)`만 봐서 같은 구멍
 - 결론: `Enemy.WeaponDamageScale` = 1 + 기체 Damage의 Percent modifier 합(덧셈·기본값 무시). `UnitWeapon`·`PlayerRangedWeapon` 둘 다 `Enemy.WeaponDamageScaleOf(owner)`를 곱함(적 아니면 1 — 플레이어 그대로). 위협 보너스는 이제 모든 적 무기에. 적 피해 보정은 계속 `AgentStatus.Damage` Percent로 건다. 값: 드론 4 → 2, Scatter 10 → 5, IronSpear 86 → 43(-50%)
 - 새 적 무기 경로(근접·폭발 등 CastPower 따로 만드는 곳)가 생기면 같은 배율을 곱할 것
+
+## AddComponent<RectTransform>가 transform을 갈아 끼워 잡아 둔 참조가 죽었다 (2026-12-24)
+
+- `TutorialMarker.BuildVisual` UI 갈래: `_visualTransform = _visual.transform` 뒤 `AddComponent<RectTransform>()` → 옛 Transform 파괴 → 매 프레임 MissingReferenceException, 주둔지 GC ~46KB/프레임
+- 결론: RectTransform을 붙인 뒤 다시 잡는다(`_visualTransform = rt`). 처음부터 `new GameObject(name, typeof(RectTransform))`도 됨

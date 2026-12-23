@@ -43,6 +43,7 @@ FieldMap.Load(map) → Lay(): MapGrid 새로 + MapBlocks 새로 + MapChunkView.B
 ## 적 — FieldEnemySpawner / FieldPaths
 
 - `EnemySpot{cell,unit,count}` → 기체가 가까워지면 채움, 멀면 끔(상태 유지). 출격마다 다시. `SpawnAll()` = 치트
+- 잠재움 `SetHold(center, radius)`/`ReleaseHold()` — 원 안 자리 안 나옴·나온 무리 SetActive(false), 풀면 다음 검사부터 평소. `HeldSiteCount`. 안내 훈련용(`TutorialFieldSession`)
 - 길: `FieldPaths` → 대상별 `FieldPathMap`(정수 거리장) 걷기·비행 한 장씩, 대상 칸 이동·`Version` 변경 시만. 맵 없으면 직진. 습격 `RaidFlowField`와 같은 방식
 - 시야: `EnemyAIController.SeesTarget` → `MapGrid.IsSightBlocked`. 블록 너머는 보고 쏨 → 탄이 블록을 깎음
 

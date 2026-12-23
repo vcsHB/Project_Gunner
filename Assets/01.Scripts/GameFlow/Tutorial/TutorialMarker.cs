@@ -82,7 +82,9 @@ public class TutorialMarker : HighlighterBase
 
         if (transform is RectTransform)
         {
+            // AddComponent<RectTransform>은 Transform을 갈아 끼운다 — 앞서 잡은 transform은 파괴된 것이 되니 다시 잡는다.
             RectTransform rt = _visual.AddComponent<RectTransform>();
+            _visualTransform = rt;
             rt.SetParent(transform, false);
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;

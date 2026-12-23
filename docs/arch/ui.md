@@ -93,6 +93,7 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 - 씬 전용 창도 다 들어 있다 — 각 창은 자기 대상(조립기·탈출 지점)이 없으면 뜨지 않는다. **주둔지 전용 창(조립·결과·건설·건물·제작)은 빠졌다** — 아래
 - **UI 고칠 때는 프리팹을 연다.** 씬에서 고치면 그 씬 인스턴스에만 덮어쓰기(override)로 남는다
 - **GameCanvas 층**(2026-12-23, 뒤 → 앞): `HudLayer`(PartHud·PartTask·PartExtractionStatus + 로더의 `Hud*`, 맨 앞에 끼움) / `WindowLayer`(PanelInventory·PanelDeathScreen + 로더의 창, 뒤에 붙임) / `PopupGroup`(비어 있음, 팝업 자리) / `ToastView`. 층은 전부 stretch, 그래픽 없음. 로더 `_hudParent` = HudLayer, `_parent` = WindowLayer. `PopupItemCodex`는 GameCanvas 맨 끝
+- `PartPlayerStatus`(다듬기 P-1): `MainGauge` 34px — 체력 늘 보임 + 실드 = 위 9px 띠(`GaugeShield` 앵커 위, 글 왼쪽 18pt). 실드 최대 > 0이면 띠 켬·체력 윗변 −`_shieldReserve`(11), 아니면 띠 끔·0. 체력 < 25%(`_lowHealthRatio`) → 체력 Background 색 ↔ `buttonDanger` 2.5Hz(unscaled). 주둔지도 같은 MainCanvas → 탑승하면 그대로 뜸
 - `PartHud` 안은 자리별: `Bottom`(PlayerStatus·Silhouette·RepairStatus) / `Center`(CenterGroup 무기 게이지) / `WorldFollow`(InteractPrompt). `PanelInventory/Box/Popups` = 아이템 정보·메뉴·나누기
 - 캔버스는 Screen Space - Camera이고 UI를 그리는 카메라는 **`UICamera`(UI 레이어만)**. 프리팹은 씬 카메라를 들 수 없으니 `MainCanvas.Awake`가 캔버스 레이어를 그리는 카메라를 찾아 붙인다
 

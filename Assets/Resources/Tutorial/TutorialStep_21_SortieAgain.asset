@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3c11bfc4cf527542a06e6176ff946bd, type: 3}
+  m_Name: TutorialStep_21_SortieAgain
+  m_EditorClassIdentifier: Assembly-CSharp::TutorialStepSO
+  _id: 21
+  _lineKeys:
+  - tut.s21.l1
+  _objectiveKey: tut.s21.obj
+  _highlight: 2
+  _condition:
+    rid: 7282438783352438857
+  _showWhen:
+    rid: -2
+  _rewards: []
+  _startsFirstRaid: 0
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 7282438783352438857
+      type: {class: TutorialCondAnyOf, ns: , asm: Assembly-CSharp}
+      data:
+        any:
+        - rid: 7282438783352438858
+        - rid: 7282438783352438859
+    - rid: 7282438783352438858
+      type: {class: TutorialCondInField, ns: , asm: Assembly-CSharp}
+      data: 
+    - rid: 7282438783352438859
+      type: {class: TutorialCondReturned, ns: , asm: Assembly-CSharp}
+      data:
+        extractions: 2

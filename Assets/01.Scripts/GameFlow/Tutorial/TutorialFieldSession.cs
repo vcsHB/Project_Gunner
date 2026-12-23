@@ -13,6 +13,7 @@ public sealed class TutorialFieldSession : MonoBehaviour
     public const int StepShoot = 10;
     public const int StepKillDrones = 12;
     public const int StepKillEscort = 14;
+    public const int StepLoot = 15; // 훈련(9~15)의 마지막 — 여기까지 탄 보충·주변 맵 적 잠재움
 
     // 아이템 Id(UnitDataSO 대역) — 드론 사수 / 정찰 대장기(팔이 떨어지는 기체).
     private const uint DroneUnitId = 9004;
@@ -23,6 +24,14 @@ public sealed class TutorialFieldSession : MonoBehaviour
     private const float EscortDelay = 1.5f;
     private const float TeleportJump = 5f;
     private const float LootPollSeconds = 0.2f;
+
+    // 탄 보충 — 훈련 동안 적재 탄이 이 아래로 내려가면 시작 때 양까지 채운다(돌격총은 누르는 동안 초당 30발 넘게 쓴다).
+    private const int AmmoTopUpBelow = 60;
+    private const float AmmoPollSeconds = 0.5f;
+
+    // 훈련 자리 둘레 이 거리(유닛) 안의 맵 적 자리는 훈련 동안 잠재운다(FieldEnemySpawner.SetHold).
+    // 30이면 못 미친다 — 자리는 맵 자리에서 가장 먼 곳이라 가장 가까운 자리도 ~47. 깨우는 거리(32) + 훈련 중 돌아다닐 폭(~28).
+    private const float MapEnemyHoldRadius = 60f;
 
     // 약화 — 첫 전투가 배우는 자리가 되게. % modifier(UnitDataSO 값을 안 건드린다).
     private const float DroneDamageBonus = -0.5f;
@@ -55,6 +64,9 @@ public sealed class TutorialFieldSession : MonoBehaviour
     /// <summary>적재함에 필드에서 얻은 것이 들어왔다(어떤 Id든 시작·최저보다 늘었다 — 탄을 쏴서 준 것은 안 셈).</summary>
     public bool LootGained { get; private set; }
 
+    /// <summary>훈련 동안 적재함에 보충해 준 탄 합계(확인용).</summary>
+    public int AmmoToppedUp { get; private set; }
+
     /// <summary>호위가 나왔다(살아 있거나 죽었거나).</summary>
     public bool EscortSpawned => _escortSpawned;
 
@@ -85,6 +97,13 @@ public sealed class TutorialFieldSession : MonoBehaviour
     private bool _hasCargoFloor;
     private int _cargoFloorFrame;
     private float _nextLootPoll;
+
+    private readonly Dictionary<uint, int> _ammoStart = new();
+    private bool _hasAmmoStart;
+    private float _nextAmmoPoll;
+
+    private FieldEnemySpawner _spawner;
+    private bool _holding;
 
     private RunController _run;
 
@@ -120,6 +139,7 @@ public sealed class TutorialFieldSession : MonoBehaviour
         Enemy.OnAnyDeadEvent -= HandleEnemyDead;
         if (_run != null) _run.OnRunStartedEvent -= HandleRunStarted;
         if (_escortParts != null) _escortParts.OnPartDestroyedEvent -= HandleEscortPartDestroyed;
+        SetMapHold(false);
         Bind(null);
     }
 
@@ -134,6 +154,8 @@ public sealed class TutorialFieldSession : MonoBehaviour
 
         TrackMove();
         PollCargo();
+        TopUpAmmo();
+        UpdateMapHold();
         SpawnPending();
     }
 
@@ -311,7 +333,74 @@ public sealed class TutorialFieldSession : MonoBehaviour
     private void ResetCargoFloor()
     {
         _hasCargoFloor = false;
+        _hasAmmoStart = false;
         _cargoFloorFrame = Time.frameCount + 2;
+    }
+
+    /// <summary>
+    /// 훈련(~15단계) 동안 훈련 자리 둘레의 맵 적을 잠재운다 — 원래 맵 무리(드론 떼 등)가 훈련에 끼어들지 않게. 훈련조는 맵 자리가 아니라 상관없다.
+    /// 훈련이 끝나면(탈출 단계·안내 끔) 풀린다 — 가까우면 평소대로 나온다.
+    /// </summary>
+    private void UpdateMapHold()
+    {
+        bool want = StepAtOrBefore(StepLoot) && _mecha != null && FieldMap.Current != null && FieldMap.Current.Grid != null;
+        if (want == _holding) return;
+        SetMapHold(want);
+    }
+
+    private void SetMapHold(bool hold)
+    {
+        _holding = hold;
+        if (_spawner == null) _spawner = FindAnyObjectByType<FieldEnemySpawner>();
+        if (_spawner == null) return;
+
+        if (!hold) { _spawner.ReleaseHold(); return; }
+        _spawner.SetHold(Spot(), MapEnemyHoldRadius);
+        Debug.Log($"[Tutorial] 맵 적 잠재움 — {_spot} 반경 {MapEnemyHoldRadius}");
+    }
+
+    /// <summary>
+    /// 훈련(~15단계) 동안 적재 탄 보충 — 시작 때 실려 있던 탄 Id마다, <see cref="AmmoTopUpBelow"/>(또는 시작 양) 아래로 내려가면 시작 양까지.
+    /// 보충한 만큼 전리품 기준(<see cref="_cargoFloor"/>)도 올린다 — 보충이 "주운 것"으로 세지지 않게.
+    /// </summary>
+    private void TopUpAmmo()
+    {
+        if (Time.unscaledTime < _nextAmmoPoll) return;
+        _nextAmmoPoll = Time.unscaledTime + AmmoPollSeconds;
+
+        InventoryController inventory = _mecha != null ? _mecha.GetCompo<InventoryController>() : null;
+        Inventory cargo = inventory != null ? inventory.Inventory : null;
+        if (cargo == null) return;
+
+        if (!_hasAmmoStart)
+        {
+            if (Time.frameCount < _cargoFloorFrame) return;
+            _ammoStart.Clear();
+            for (int i = 0; i < cargo.Capacity; i++)
+            {
+                ItemStack stack = cargo[i];
+                if (stack.IsEmpty || stack.Resolve<AmmoDataSO>() == null) continue;
+                _ammoStart.TryGetValue(stack.itemId, out int n);
+                _ammoStart[stack.itemId] = n + stack.count;
+            }
+            _hasAmmoStart = true;
+            return;
+        }
+
+        if (_ammoStart.Count == 0 || !StepAtOrBefore(StepLoot)) return;
+
+        foreach (KeyValuePair<uint, int> kv in _ammoStart)
+        {
+            int now = cargo.CountOf(kv.Key);
+            if (now >= Mathf.Min(AmmoTopUpBelow, kv.Value)) continue;
+
+            int want = kv.Value - now;
+            int added = want - cargo.Add(kv.Key, want);
+            if (added <= 0) continue;
+
+            AmmoToppedUp += added;
+            if (_hasCargoFloor) _cargoFloor[kv.Key] = now + added;
+        }
     }
 
     #endregion

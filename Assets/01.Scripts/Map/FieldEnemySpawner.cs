@@ -30,7 +30,38 @@ public class FieldEnemySpawner : MonoBehaviour
     private readonly List<Site> _sites = new();
     private float _nextCheck;
 
+    // 잠재움 — 이 원 안의 자리는 안 나오고, 이미 나온 무리는 꺼 둔다(첫 출격 훈련 자리, TutorialFieldSession).
+    private bool _hold;
+    private Vector2 _holdCenter;
+    private float _holdRadius;
+
     public int SiteCount => _sites.Count;
+
+    /// <summary>잠재움 원 안이라 안 나오거나 꺼 둔 자리 수(검사 기준).</summary>
+    public int HeldSiteCount { get; private set; }
+
+    /// <summary>
+    /// 이 원 안의 자리를 잠재운다 — 안 나오고, 이미 나온 무리는 꺼 둔다. <see cref="ReleaseHold"/>로 풀면 다음 검사부터 평소대로(가까우면 나옴·깨어남).
+    /// 처치 기록·위치는 그대로 남는다.
+    /// </summary>
+    public void SetHold(Vector2 center, float radius)
+    {
+        _hold = true;
+        _holdCenter = center;
+        _holdRadius = radius;
+        _nextCheck = 0f;
+    }
+
+    public void ReleaseHold()
+    {
+        if (!_hold) return;
+        _hold = false;
+        HeldSiteCount = 0;
+        _nextCheck = 0f;
+    }
+
+    private bool IsHeld(Site site)
+        => _hold && Vector2.Distance(_map.Grid.CellCenter(site.spot.cell), _holdCenter) <= _holdRadius;
 
     public int SpawnedCount
     {
@@ -74,12 +105,16 @@ public class FieldEnemySpawner : MonoBehaviour
         if (Time.time < _nextCheck || _map == null || _map.Grid == null) return;
         _nextCheck = Time.time + _checkInterval;
 
+        int held = 0;
         for (int i = 0; i < _sites.Count; i++)
         {
             Site site = _sites[i];
+            bool isHeld = IsHeld(site);
+            if (isHeld) held++;
+
             if (!site.spawned)
             {
-                if (NearestMecha(_map.Grid.CellCenter(site.spot.cell)) <= _wakeDistance) Spawn(site);
+                if (!isHeld && NearestMecha(_map.Grid.CellCenter(site.spot.cell)) <= _wakeDistance) Spawn(site);
                 continue;
             }
 
@@ -89,12 +124,19 @@ public class FieldEnemySpawner : MonoBehaviour
                 if (enemy == null) { site.members.RemoveAt(k); continue; }
                 if (enemy.IsDead) continue;
 
-                float distance = NearestMecha(enemy.transform.position);
                 bool active = enemy.gameObject.activeSelf;
+                if (isHeld)
+                {
+                    if (active) enemy.gameObject.SetActive(false);
+                    continue;
+                }
+
+                float distance = NearestMecha(enemy.transform.position);
                 if (active && distance > _sleepDistance) enemy.gameObject.SetActive(false);
                 else if (!active && distance <= _wakeDistance) enemy.gameObject.SetActive(true);
             }
         }
+        HeldSiteCount = held;
     }
 
     /// <summary>

@@ -50,14 +50,17 @@
 - 자리 `Spot()`: `GameRandom.World`로 출발점 9~12칸 24번, 벽·낭떠러지·시야 막힘 제외(`IsOpenSpot`), 맵 적 자리(`Data` sites)에서 가장 먼 것. 다 막히면 8방향 9→3칸 열린 곳, 없으면 출발점. `EnemyManager.SpawnAt`
 - 피해 -50%: `AgentStatus.Damage` Percent modifier → `Enemy.WeaponDamageScale`(비율 합만)을 UnitWeapon·조립 적 PlayerRangedWeapon 둘 다 곱함. 드론 4 → 2, 호위(Elite, Scatter) 10 → 5 확인
 - TODO 멀티: `GameRandom.World`를 필드 월드 흐름과 같이 씀(훈련 자리 굴림이 월드 시드 순서를 밀어냄) — 멀티 때 별도 스트림 검토
+- 탄 보충(다듬기 P-1): 훈련 중(~15단계) 0.5초 폴링 — 시작 적재(2프레임 뒤)의 탄 Id별 양 기억, `min(60, 시작)` 아래면 시작 양까지 `Inventory.Add`. `_cargoFloor`도 올림(LootGained 오판 X). `AmmoToppedUp` 합계
+- 맵 적 잠재움(다듬기 P-1): ~15단계 동안 `FieldEnemySpawner.SetHold(Spot(), 60)` → 원 안 자리 안 나옴·나온 무리 끔. 탈출 단계 3·안내 끔·세션 파괴 → `ReleaseHold`. 30은 못 미침(자리가 맵 자리에서 가장 먼 곳 — 가장 가까운 자리 ~47). 훈련조는 맵 자리 아님 — 무관
 - 죽고 귀환(탈출 아님) → 다음 출격에 Director가 다시 만듦 — 지난 단계 무리는 안 띄움. 탈출하면 `HasExtracted` → 다시 안 만듦
 - 글 키 `tut.s9..s15.l<n>` / `.obj`. 열·과열, HUD 대시 칸, E 줍기, 미니맵 언급. 목표 줄 접두사 `> `(▸는 MonaS10에 없음)
 
-## 세 고리 · 첫 습격 (9-6) — 순서 = …,3,**16,17,18,19,20**
+## 세 고리 · 첫 습격 (9-6) — 순서 = …,3,**16,21,17,18,19,20**
 
 | Id | 에셋 | 보이기 | 강조 | 조건 | 보상(기지 창고) |
 |---|---|---|---|---|---|
 | 16 | `_16_Mining` | Returned 1 | 채굴기 5 | Any(MinedToStorage, Returned 2) | 구리 60·납 30·회로 10 |
+| 21 | `_21_SortieAgain` | — | 센터타워 2 | Any(InField, Returned 2) — "다시 출격해 보자" 다리(다듬기 P-1) | — |
 | 17 | `_17_Research` | Returned 2 | 연구소 3 | Any(ResearchStarted, Returned 3) | 구리 60·납 40 |
 | 18 | `_18_Fabricate` | Returned 3 | 제작소 6 | Any(Fabricated, Returned 4) | 구리 40·납 20 |
 | 19 | `_19_FirstRaid` | — | 센터타워 | FirstRaidDone — `_startsFirstRaid` | — |
