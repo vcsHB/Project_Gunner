@@ -185,7 +185,7 @@ MechaPartController.ApplyEntries
 - 무기: 첫 `UnitWeapon`(Agent TryAdd) = 주무기, AI가 쏨. `_weapons[]`의 나머지는 컨트롤러가 `Initialize`·`Tick` — AI Attack + 대상 + 안 주저앉음 + `fromPhase` + `mount` 부위 안 부서짐 + 사거리
 - 소환: `_summonFromPhase`(2)부터 `_summonInterval`(9)마다 `_summonCount`(2), 살아 있는 것 `_summonMaxAlive`(4)까지. 자리 = `GameRandom.World` 각, 3칸
 - 싸움터 `BossArena`(`_closeEntrance`, `_arenaRadius` 14): 로컬 메카가 반경-2.5 안 → 닫힘(빨간 LineRenderer 고리). 보스 죽음 = `Release`(영구 열림), 메카 없음/죽음 = 열림. 벽 타일 아님 — `PlayerMoveController.SetVelocity` → `BossArena.ClampVelocity`(가장자리 바깥 성분 제거, 반경+1 밖 몸은 무시). 적·탄은 안 막음
-- `BossController.Current`(static, SubsystemRegistration 리셋) — HUD용. 협동 때는 보스마다 다시
+- `BossController.Current`(static, SubsystemRegistration 리셋) — `HudBoss`용(`IsEngaged` = 싸움터 닫힘 또는 AI 대상). 협동 때는 보스마다 다시
 - 보상(첫 처치 확정 + 전용 부품)은 결정 D/E 대기. 지금은 `UnitDataSO._guaranteedSalvageTier` 2
 
 거미 `Enemy_Boss_Spider`(`Item_Unit_Boss_Spider` 9013, 체력 1500, 속도 2.2) = `Enemy_Escort` 복제. 몸 `Base` HitBox ×0.35(반경 1.6), 다리 `Legs/Leg_0~5`(BoxCollider2D + HitBox + BossPart 160), 약점 `WeakPoint` HitBox ×2(꺼져 있음). 주무기 기관총(`GunSocket`), 포(`CannonSocket`, 앞다리 Leg_0 달림), 미사일(`MissileSocket`, 페이즈 1부터). 소환 = 사격 드론. 배치 `Map_OuterRuins` 지역 셀 (120,48) `Tile_Boss_Spider`.

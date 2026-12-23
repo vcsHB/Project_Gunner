@@ -137,6 +137,7 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 목록에서 고르면 카메라가 그 기체로 미끄러져 간다(`CameraFollowEffector.CenterBuildView`).
 
 ## 주둔지 HUD·지도 (2026-12-16)
+- 필드 `SpawnHud("HudFieldMinimap"|"HudComms"|"HudBoss")`. `HudBoss` — 위 가운데, `BossController.Current.IsEngaged`일 때만(CanvasGroup α). 이름·부위 남은 수·체력(Fill 빨강 + Trail 잔상, 0.35초 뒤 초당 0.6)·페이즈 눈금(`PhaseThresholds`, 견본 복제)·주저앉음 깜빡임. 색은 팔레트
 - `GarrisonUILoader.Start`(주둔지) → `SpawnHud("HudBaseResources"|"HudMinimap")` — `Resources/UI/Base/`, 창 아님, 맨 뒤 형제. `GarrisonUILoader.Current`
 - `HudBaseResources` — 위 가운데. `_items` 10개(광석 6 | 가공재 4, `_groupBreakAfter` 6), 기지 창고 0.25초마다. 0 흐림(textDim·아이콘 α), 바뀌면 accent 0.6초, `Short`(1.2k). 호버 이름 = 칸에 EventTrigger로 `_tooltip`
 - `HudMinimap` — 오른쪽 위. 격자 1칸=1px `Texture2D`(점 필터) ×4. 색: 바닥·예약·블록(`ResourceNode.Color`, 다 캠 흐림)·건물 분류색·코어 강조·미완성 반반. 건물·블록 이벤트 + 1초마다 다시 칠함. 클릭·M → `PanelBaseMap.Toggle`

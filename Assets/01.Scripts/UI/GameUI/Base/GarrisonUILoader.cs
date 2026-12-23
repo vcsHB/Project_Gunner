@@ -80,6 +80,7 @@ public class GarrisonUILoader : MonoBehaviour
         {
             SpawnHud("HudFieldMinimap");
             SpawnHud("HudComms");
+            SpawnHud("HudBoss");
         }
 
         if (SceneFlow.IsInGarrison && PanelRunResult.HasPending)

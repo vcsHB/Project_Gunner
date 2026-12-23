@@ -103,6 +103,11 @@ public class BossController : MonoBehaviour, IAgentComponent
     public Health Health => _owner != null ? _owner.AgentHealth : null;
     public string DisplayName => _owner is Enemy e && e.Data != null ? e.Data.DisplayName : name;
     public IReadOnlyList<float> PhaseThresholds => _phaseThresholds;
+    public int BrokenCount => _brokenCount;
+
+    /// <summary>싸우는 중 — 싸움터가 닫혔거나(있으면) AI가 대상을 잡았다. 체력 바가 이때만 뜬다.</summary>
+    public bool IsEngaged => _owner != null && !_owner.IsDead
+        && ((_arena != null && _arena.IsClosed) || (_ai != null && _ai.HasTarget));
 
     public void Initialize(Agent owner) => _owner = owner;
 
