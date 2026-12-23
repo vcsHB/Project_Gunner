@@ -165,7 +165,7 @@ public class PartBreakFeedback : MonoBehaviour
         piece.transform.localScale = Divide(source.transform.lossyScale, parent.lossyScale);
 
         SpriteRenderer copy = piece.AddComponent<SpriteRenderer>();
-        copy.sprite = source.sprite;
+        ArtSlotSprite.CopyShape(source, copy); // 그림 + Sliced 크기
         copy.flipX = source.flipX;
         copy.flipY = source.flipY;
         copy.sharedMaterial = HitFlashFeedback.OriginalMaterial(source); // 번쩍이는 중이면 흰 재질을 물려받지 않게

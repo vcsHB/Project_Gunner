@@ -39,7 +39,8 @@
 - 폴더 `Assets/02.Sprites/Art/` — 파일 이름(확장자 뺀) = 슬롯 이름. 목록·상태 = docs/ART.md 슬롯 표
 - `ArtSlotImporter`(AssetPostprocessor, `Effect/Art/Editor/`): 그 폴더 텍스처 = Sprite Single · Point · Uncompressed · mip 끔 · **Full Rect**(두께 셰이더·Sliced 늘이기 조건) · PPU `ArtSlotTableSO.PixelsPerUnit`(16). 들여올 때마다 덮어씀. 넣기·지우기·옮기기 → `delayCall` `Sync`(메뉴 `Tools/Art Slots/Sync Table`도) — 표 `art` 채우기/비우기, 표에 없는 이름 경고
 - `ArtSlotTableSO`(`Resources/ArtSlotTable`): `Entry{slot, usedBy, placeholder(메모), art}`. `GetArt(slot)` → 없으면 null
-- `ArtSlotSprite`(SpriteRenderer 옆): `Awake`에서 `GetArt` 있으면 교체, 없으면 그대로. `_fitPlaceholderBox`(기본 켬) = drawMode Sliced + size = 임시 그림 크기 → Transform·콜라이더 그대로. 꺼진 오브젝트(약점)는 처음 켜질 때 바뀜
+- `ArtSlotSprite`(SpriteRenderer 옆): `Awake`에서 `GetArt` 있으면 교체, 없으면 그대로. `_fitPlaceholderBox`(기본 켬) = drawMode Sliced + size = 임시 그림 크기 → Transform·콜라이더 그대로. 꺼진 오브젝트(약점)는 처음 켜질 때 바뀜. 렌더러를 베끼는 곳(`PartBreakFeedback.CopyInto` 파편·잔해, `ShieldFeedback` 잔상)은 `ArtSlotSprite.CopyShape`(sprite + drawMode + size) — sprite만 베끼면 그린 크기로 나옴
+- 슬롯 그림은 `.png`만(`FindSlotSprite`). 폴더의 psd·aseprite 등은 Sync 때 경고. Sync는 넣기·지우기 + 도메인 리로드마다(`SyncOnLoad`). 지운 파일 칸 = 빠진 참조(== null이지만 진짜 null 아님) → `ReferenceEquals`로 잡아 비워 저장
 - 연결됨: `Enemy_Boss_Spider` Head/Visual = `Boss_Spider_Body`, Leg_0~5 = `Boss_Spider_Leg`, WeakPoint = `Boss_Spider_WeakPoint`. 공용 프리팹(Enemy_Test·드론)은 안 붙임 — 붙이면 같은 프리팹 쓰는 적 전부 바뀜
 - 확인(2026-12-23): Circle_128 복사 → PPU 16·Point·FullRect, 표 채움, 약점 Sliced size 4(임시와 같음), 엉뚱한 이름 경고, 지우면 표 비움
 

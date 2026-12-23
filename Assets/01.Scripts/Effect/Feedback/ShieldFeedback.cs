@@ -196,7 +196,7 @@ public class ShieldFeedback : MonoBehaviour
                 }
 
                 SpriteRenderer copy = piece.gameObject.AddComponent<SpriteRenderer>();
-                copy.sprite = src.sprite;
+                ArtSlotSprite.CopyShape(src, copy); // 그림 + Sliced 크기
                 copy.sharedMaterial = src.sharedMaterial;
                 copy.sortingLayerID = src.sortingLayerID;
                 copy.sortingOrder = src.sortingOrder + 1;

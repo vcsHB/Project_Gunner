@@ -43,6 +43,13 @@ public class ArtSlotImporter : AssetPostprocessor
         EditorApplication.delayCall += Sync;
     }
 
+    // 도메인 리로드(컴파일·플레이 진입·종료)마다 한 번 — 리로드에 걸려 delayCall이 날아간 지우기도 맞춘다.
+    [InitializeOnLoadMethod]
+    private static void SyncOnLoad() => EditorApplication.delayCall += Sync;
+
+    // 슬롯 그림 =<폴더>/<슬롯>.png 한 장(psd·aseprite는 경고만 — 같은 이름 여러 확장자가 갈리지 않게).
+    private static Sprite FindSlotSprite(string slot) => AssetDatabase.LoadAssetAtPath<Sprite>(ArtSlotTableSO.ArtFolder + "/" + slot + ".png");
+
     [MenuItem("Tools/Art Slots/Sync Table")]
     public static void Sync()
     {
@@ -53,16 +60,23 @@ public class ArtSlotImporter : AssetPostprocessor
         foreach (ArtSlotTableSO.Entry e in table.Entries)
         {
             if (e == null || string.IsNullOrEmpty(e.slot)) continue;
-            Sprite found = AssetDatabase.LoadAssetAtPath<Sprite>(ArtSlotTableSO.ArtFolder + "/" + e.slot + ".png");
-            if (found == e.art) continue;
+            Sprite found = FindSlotSprite(e.slot);
+            // 지운 파일을 가리키는 칸은 == null이지만 진짜 null이 아니다(빠진 참조) — 그것도 비워 저장한다.
+            bool same = found != null ? found == e.art : ReferenceEquals(e.art, null);
+            if (same) continue;
             e.art = found;
             dirty = true;
         }
 
-        foreach (string guid in AssetDatabase.FindAssets("t:Sprite", new[] { ArtSlotTableSO.ArtFolder }))
+        // 폴더의 모든 에셋(README·폴더 빼고) — psd·aseprite처럼 PNG 아닌 그림도 잡아 경고한다.
+        foreach (string guid in AssetDatabase.FindAssets("", new[] { ArtSlotTableSO.ArtFolder }))
         {
-            string name = Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid));
-            if (table.FindEntry(name) == null)
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (AssetDatabase.IsValidFolder(path) || path.EndsWith(".md", System.StringComparison.OrdinalIgnoreCase)) continue;
+            string name = Path.GetFileNameWithoutExtension(path);
+            if (!path.EndsWith(".png", System.StringComparison.OrdinalIgnoreCase))
+                Debug.LogWarning($"[ArtSlot] '{Path.GetFileName(path)}' — 슬롯 그림은 .png만 읽는다. PNG로 내보내 넣을 것.");
+            else if (table.FindEntry(name) == null)
                 Debug.LogWarning($"[ArtSlot] '{name}' — 슬롯 표(Resources/ArtSlotTable)에 없는 이름. docs/ART.md의 슬롯 이름으로 바꿀 것.");
         }
 

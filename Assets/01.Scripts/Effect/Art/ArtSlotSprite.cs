@@ -15,6 +15,20 @@ public class ArtSlotSprite : MonoBehaviour
 
     public string Slot => _slot;
 
+    /// <summary>
+    /// 그림 + 크기를 베낀다(파편·잔해·실드 잔상). 슬롯 그림은 Sliced + size로 임시 그림 크기에 맞춰져 있어 sprite만 베끼면 그린 크기로 나온다.
+    /// </summary>
+    public static void CopyShape(SpriteRenderer from, SpriteRenderer to)
+    {
+        to.sprite = from.sprite;
+        to.drawMode = from.drawMode;
+        if (from.drawMode != SpriteDrawMode.Simple)
+        {
+            to.tileMode = from.tileMode;
+            to.size = from.size;
+        }
+    }
+
     private void Awake()
     {
         Sprite art = ArtSlotTableSO.GetArt(_slot);

@@ -43,10 +43,22 @@ public class EnemyIdleState : EnemyState
 
         // 쫓다 놓쳤으면 고리의 가장 가까운 지점부터 다시 돈다.
         EnemySquad squad = Ai.Squad;
-        if (squad != null && squad.Route != null && squad.IsLeader(Ai)) squad.RouteIndex = squad.Route.NearestIndex(Ai.transform.position);
+        if (squad != null && squad.Route != null && squad.IsLeader(Ai))
+        {
+            squad.RouteIndex = squad.Route.NearestIndex(Ai.transform.position);
+            _routeLeft = RouteLegTimeout(Ai.transform.position, squad.Route.Points[squad.RouteIndex % squad.Route.Points.Count]);
+        }
     }
 
     private float _routeLeft;
+
+    // 고리 한 구간에 쓰는 최대 시간 — 거리 / 순찰 속도 × 2 + 2초(돌아가는 길 여유). 짧아도 WaypointTimeout.
+    // 편대용 고정 8초로는 느린 대장(엘리트 순찰 1.2/s)이 반경 12 고리의 한 변을 못 가 점을 건너뛴다.
+    private float RouteLegTimeout(Vector2 from, Vector2 to)
+    {
+        float speed = Mathf.Max(0.3f, Ai.Move.MaxSpeed * Ai.PatrolSpeed);
+        return Mathf.Max(WaypointTimeout, Vector2.Distance(from, to) / speed * 2f + 2f);
+    }
 
     // 고리 — 지점을 차례로 돈다. 몇 지점마다 잠깐 선다. 막혀 못 닿으면 다음 지점.
     private void TickRoute(EnemySquad squad, SquadPatrolRoute route, float deltaTime)
@@ -66,7 +78,7 @@ public class EnemyIdleState : EnemyState
         if (to.magnitude <= WaypointTolerance || _routeLeft <= 0f)
         {
             squad.RouteIndex = (index + 1) % route.Points.Count;
-            _routeLeft = WaypointTimeout;
+            _routeLeft = RouteLegTimeout(route.Points[index], route.Points[squad.RouteIndex]);
 
             if (squad.RouteIndex % route.PauseEvery == 0)
             {
