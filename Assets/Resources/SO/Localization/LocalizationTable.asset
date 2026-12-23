@@ -369,3 +369,68 @@ MonoBehaviour:
     - "\uBAA9\uC801\uC9C0\uB97C \uD655\uC778\uD558\uACE0, \uAE30\uCCB4\uB97C \uACE8\uB77C
       \uCD9C\uACA9."
     - Check the destination, pick your mecha, sortie.
+  - key: ui.interact.board
+    values:
+    - "\uD0D1\uC2B9"
+    - Board
+    - 
+  - key: ui.assembly.board
+    values:
+    - "\uD0D1\uC2B9"
+    - Board
+    - 
+  - key: ui.assembly.parked
+    values:
+    - "\uC138\uC6CC \uB454 \uAE30\uCCB4"
+    - Parked mecha
+    - 
+  - key: ui.assembly.craft
+    values:
+    - "\uC81C\uC791"
+    - Craft
+    - 
+  - key: ui.storage.shared
+    values:
+    - "\uAE30\uC9C0 \uCC3D\uACE0"
+    - Base storage
+    - 
+  - key: ui.storage.personal
+    values:
+    - "\uAC1C\uC778 \uCC3D\uACE0"
+    - Personal storage
+    - 
+  - key: ui.storage.toPersonal
+    values:
+    - "  \u25B8 \uAC1C\uC778"
+    - "  \u25B8 Personal"
+    - 
+  - key: ui.storage.toShared
+    values:
+    - "  \u25B8 \uAE30\uC9C0"
+    - "  \u25B8 Base"
+    - 
+  - key: ui.build.cat.production
+    values:
+    - "\uC0DD\uC0B0"
+    - Production
+    - 
+  - key: ui.build.cat.logistics
+    values:
+    - "\uC6B4\uBC18"
+    - Logistics
+    - 
+  - key: ui.build.cat.facility
+    values:
+    - "\uC2DC\uC124"
+    - Facility
+    - 
+  - key: ui.build.cat.defense
+    values:
+    - "\uBC29\uC5B4"
+    - Defense
+    - 
+  - key: ui.build.cat.etc
+    values:
+    - "\uAE30\uD0C0"
+    - Other
+    - 

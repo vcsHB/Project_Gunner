@@ -125,12 +125,20 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
         TutorialDirector director = TutorialDirector.Current;
         SetClickable(HasMoreText || (director != null && director.AwaitingAcknowledge));
 
-        // Enter — UI가 골라져 있거나(입력 칸·버튼) 일시정지 중이면 그쪽 것.
+        // Enter — 입력 칸에 글을 쓰는 중이거나 일시정지 중이면 그쪽 것. 클릭한 버튼은 골라진 채 남으므로 버튼은 막지 않는다.
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)
-            && !PanelGamePause.IsOpen
-            && (EventSystem.current == null || EventSystem.current.currentSelectedGameObject == null))
+            && !PanelGamePause.IsOpen && !IsTypingInField())
             AdvanceText();
+    }
+
+    /// <summary>켜진 입력 칸에 포커스가 있다.</summary>
+    private static bool IsTypingInField()
+    {
+        GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+        if (selected == null || !selected.activeInHierarchy) return false;
+        TMP_InputField field = selected.GetComponent<TMP_InputField>();
+        return field != null && field.isFocused;
     }
 
     /// <summary>넘길 것이 남았다 — 타자 중이거나 다음 글이 있다.</summary>

@@ -30,6 +30,7 @@ MonoBehaviour:
         any:
         - rid: 7282438645828812896
         - rid: 7282438645828812897
+        - rid: 7282438645828812900
     - rid: 7282438645828812896
       type: {class: TutorialCondCargoHasAmmo, ns: , asm: Assembly-CSharp}
       data:
@@ -37,4 +38,7 @@ MonoBehaviour:
         fitsEquipped: 1
     - rid: 7282438645828812897
       type: {class: TutorialCondInField, ns: , asm: Assembly-CSharp}
+      data: 
+    - rid: 7282438645828812900
+      type: {class: TutorialCondExtracted, ns: , asm: Assembly-CSharp}
       data: 

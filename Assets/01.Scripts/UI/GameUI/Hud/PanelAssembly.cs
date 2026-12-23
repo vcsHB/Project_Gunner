@@ -72,15 +72,15 @@ public class PanelAssembly : UIPanelBase
 
     public override bool ReleaseWhenHidden => true;
 
-    /// <summary>이번 실행에서 한 번이라도 열렸다 — 안내 조건 <see cref="AssemblerOpened"/>. 로컬 화면 깃발(저장 안 함).</summary>
-    public static bool OpenedOnce { get; private set; }
+    /// <summary>이번 실행에서 열린 횟수 — 안내 조건 <see cref="TutorialCondAssemblerOpened"/>가 단계 시작 때 값과 비교. 로컬 화면 값(저장 안 함, 리셋 불필요).</summary>
+    public static int OpenCount { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetOnPlay() => OpenedOnce = false;
+    private static void ResetOnPlay() => OpenCount = 0;
 
     protected override void OnShow()
     {
-        OpenedOnce = true;
+        OpenCount++;
 
         CameraFollowEffector camera = FindAnyObjectByType<CameraFollowEffector>();
         if (camera != null && _station != null && PlayerPilot.LocalMecha != null) camera.Focus(_station.CameraFocus);

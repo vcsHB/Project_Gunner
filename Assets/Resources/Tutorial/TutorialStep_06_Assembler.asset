@@ -30,6 +30,8 @@ MonoBehaviour:
         - rid: 7282438645828812885
         - rid: 7282438645828812886
         - rid: 7282438645828812887
+        - rid: 7282438645828812904
+        - rid: 7282438645828812905
     - rid: 7282438645828812885
       type: {class: TutorialCondAssemblerOpened, ns: , asm: Assembly-CSharp}
       data: 
@@ -40,3 +42,9 @@ MonoBehaviour:
       type: {class: TutorialCondArmWeaponEquipped, ns: , asm: Assembly-CSharp}
       data:
         slot: 2
+    - rid: 7282438645828812904
+      type: {class: TutorialCondInField, ns: , asm: Assembly-CSharp}
+      data: 
+    - rid: 7282438645828812905
+      type: {class: TutorialCondExtracted, ns: , asm: Assembly-CSharp}
+      data: 

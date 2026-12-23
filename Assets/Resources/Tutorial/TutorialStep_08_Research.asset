@@ -29,6 +29,8 @@ MonoBehaviour:
         any:
         - rid: 7282438645828812890
         - rid: 7282438645828812891
+        - rid: 7282438645828812901
+        - rid: 7282438645828812902
     - rid: 7282438645828812890
       type: {class: TutorialCondAcknowledged, ns: , asm: Assembly-CSharp}
       data: 
@@ -36,3 +38,9 @@ MonoBehaviour:
       type: {class: TutorialCondStepTime, ns: , asm: Assembly-CSharp}
       data:
         seconds: 20
+    - rid: 7282438645828812901
+      type: {class: TutorialCondInField, ns: , asm: Assembly-CSharp}
+      data: 
+    - rid: 7282438645828812902
+      type: {class: TutorialCondExtracted, ns: , asm: Assembly-CSharp}
+      data: 

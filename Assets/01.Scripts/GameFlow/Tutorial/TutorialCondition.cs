@@ -27,8 +27,8 @@ public sealed class TutorialContext
     /// <summary>이 플레이어의 기체들 — 필드 = 탄 기체, 주둔지 = 씬에 선 기체 전부(지휘 모드는 타지 않는다). 1인 기준(주둔지 기체는 아직 주인이 없다).</summary>
     public readonly List<Player> Mechas = new();
 
-    /// <summary>단계가 시작된 시각(<see cref="Time.unscaledTime"/>) — 로컬 화면 기준.</summary>
-    public float StepStartTime;
+    /// <summary>단계가 시작된 뒤 흐른 시간(초) — 멈춤(<see cref="GameTime.IsPaused"/>)·로딩 동안은 안 셈. <see cref="TutorialDirector"/>가 더한다.</summary>
+    public float StepSeconds;
 
     /// <summary>단계가 시작될 때 카메라 자리. 카메라가 없었으면 <see cref="HasCameraAtStepStart"/> false — 처음 본 자리로 채운다.</summary>
     public Vector2 CameraAtStepStart;
@@ -37,14 +37,16 @@ public sealed class TutorialContext
     /// <summary>이 단계에서 통신 상자의 마지막 글을 넘겼다(<see cref="TutorialDirector.Acknowledge"/>). 정보만 주는 단계용.</summary>
     public bool Acknowledged;
 
-    public float StepSeconds => Time.unscaledTime - StepStartTime;
+    /// <summary>단계 시작 때 <see cref="PanelAssembly.OpenCount"/>.</summary>
+    public int AssemblerOpensAtStepStart;
 
     /// <summary>단계가 바뀔 때 — 단계마다 새로 재는 것들을 비운다.</summary>
     public void BeginStep()
     {
-        StepStartTime = Time.unscaledTime;
+        StepSeconds = 0f;
         HasCameraAtStepStart = false;
         Acknowledged = false;
+        AssemblerOpensAtStepStart = PanelAssembly.OpenCount;
     }
 
     public bool InField => !SceneFlow.IsLoading && SceneManager.GetActiveScene().name == SceneFlow.FieldScene;
@@ -166,7 +168,7 @@ public sealed class TutorialCondAcknowledged : TutorialCondition
     public override bool IsMet(TutorialContext ctx) => ctx.Acknowledged;
 }
 
-/// <summary>단계가 시작된 지 <see cref="seconds"/>초(멈춤 무시) — 막히지 않게 하는 시간 끝.</summary>
+/// <summary>단계가 시작된 지 <see cref="seconds"/>초(일시정지 동안은 안 셈) — 막히지 않게 하는 시간 끝.</summary>
 [Serializable]
 public sealed class TutorialCondStepTime : TutorialCondition
 {
@@ -202,11 +204,11 @@ public sealed class TutorialCondCameraMoved : TutorialCondition
     public override string Describe() => $"카메라 {distance}";
 }
 
-/// <summary>조립기 창(<see cref="PanelAssembly"/>)을 이번 실행에서 한 번이라도 열었다 — 창이 세우는 깃발(<see cref="PanelAssembly.OpenedOnce"/>). 연 것 자체가 목표인 단계.</summary>
+/// <summary>단계가 시작된 뒤 조립기 창(<see cref="PanelAssembly"/>)을 열었다(<see cref="PanelAssembly.OpenCount"/> 증가 — 이전 판·이전 새 게임의 연 기록은 안 셈). 연 것 자체가 목표인 단계.</summary>
 [Serializable]
 public sealed class TutorialCondAssemblerOpened : TutorialCondition
 {
-    public override bool IsMet(TutorialContext ctx) => PanelAssembly.OpenedOnce;
+    public override bool IsMet(TutorialContext ctx) => PanelAssembly.OpenCount > ctx.AssemblerOpensAtStepStart;
 }
 
 /// <summary>주둔지에서 기체에 탔다(지휘 → 탑승). 장착·적재는 탄 기체의 인벤토리(Tab)에서.</summary>
@@ -216,9 +218,9 @@ public sealed class TutorialCondBoarded : TutorialCondition
     public override bool IsMet(TutorialContext ctx) => PlayerPilot.LocalMecha != null;
 }
 
-/// <summary>단계가 시작된 뒤 탈출했다(<see cref="TutorialProgress.ExtractedSinceStep"/> — 탈출 횟수, 결과 창이 결과를 비워도 남는다).</summary>
+/// <summary>안내가 시작된 뒤 탈출했다(<see cref="TutorialProgress.HasExtracted"/> — 탈출 횟수, 결과 창이 결과를 비워도 남는다). 앞 단계에서 미리 탈출했어도 맞는다.</summary>
 [Serializable, MovedFrom(false, null, null, "Extracted")]
 public sealed class TutorialCondExtracted : TutorialCondition
 {
-    public override bool IsMet(TutorialContext ctx) => ctx.Profile != null && ctx.Profile.Tutorial.ExtractedSinceStep;
+    public override bool IsMet(TutorialContext ctx) => ctx.Profile != null && ctx.Profile.Tutorial.HasExtracted;
 }

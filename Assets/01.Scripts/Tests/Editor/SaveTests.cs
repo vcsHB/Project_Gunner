@@ -70,6 +70,11 @@ public class SaveTests
         Assert.IsTrue(again.ExtractedSinceStep);
         again.SetStep(3);
         Assert.IsFalse(again.ExtractedSinceStep);
+
+        // 탈출 단계 판정은 단계와 무관 — 안내 시작 뒤 한 번이라도. 다시 켜면 0부터.
+        Assert.IsTrue(again.HasExtracted);
+        again.Begin();
+        Assert.IsFalse(again.HasExtracted);
     }
 
     [Test]

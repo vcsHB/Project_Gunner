@@ -19,10 +19,19 @@ MonoBehaviour:
   _objectiveKey: tut.s2.obj
   _highlight: 2
   _condition:
-    rid: 7282438645828812876
+    rid: 7282438645828812898
   references:
     version: 2
     RefIds:
     - rid: 7282438645828812876
       type: {class: TutorialCondInField, ns: , asm: Assembly-CSharp}
+      data: 
+    - rid: 7282438645828812898
+      type: {class: TutorialCondAnyOf, ns: , asm: Assembly-CSharp}
+      data:
+        any:
+        - rid: 7282438645828812876
+        - rid: 7282438645828812899
+    - rid: 7282438645828812899
+      type: {class: TutorialCondExtracted, ns: , asm: Assembly-CSharp}
       data: 

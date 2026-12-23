@@ -65,7 +65,6 @@ public sealed class TutorialDirector : MonoBehaviour
         if (Current != null) Current.Tick();
     }
 
-    /// <summary>통신 상자의 마지막 글을 넘겼다 — <see cref="TutorialCondAcknowledged"/> 조건. 이 단계 동안만 남는다.</summary>
     /// <summary>이 단계가 "넘기면 끝"을 기다린다(조건에 <see cref="TutorialCondAcknowledged"/>) — 통신 상자가 마지막 글에서도 클릭을 받는다.</summary>
     public bool AwaitingAcknowledge => Step != null && !_ctx.Acknowledged && UsesAcknowledge(Step.Condition);
 
@@ -78,6 +77,7 @@ public sealed class TutorialDirector : MonoBehaviour
         return false;
     }
 
+    /// <summary>통신 상자의 마지막 글을 넘겼다 — <see cref="TutorialCondAcknowledged"/> 조건. 이 단계 동안만 남는다.</summary>
     public static void Acknowledge()
     {
         if (Current == null || Current.Step == null) return;
@@ -87,6 +87,9 @@ public sealed class TutorialDirector : MonoBehaviour
 
     private void Update()
     {
+        // 단계 시간 — 일시정지·로딩 동안은 안 센다(정보 단계의 시간 끝이 멈춘 화면 뒤에서 지나가지 않게).
+        if (Step != null && !SceneFlow.IsLoading && !GameTime.IsPaused) _ctx.StepSeconds += Time.unscaledDeltaTime;
+
         if (Time.unscaledTime < _nextTick) return;
         _nextTick = Time.unscaledTime + TickSeconds;
         Tick();

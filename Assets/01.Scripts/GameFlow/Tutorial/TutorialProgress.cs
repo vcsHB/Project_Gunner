@@ -28,12 +28,17 @@ public sealed class TutorialProgress
     /// <summary>지금 단계가 시작된 뒤 탈출했다.</summary>
     public bool ExtractedSinceStep => Extractions > StepExtractions;
 
+    /// <summary>안내가 시작된 뒤 한 번이라도 탈출했다 — 탈출 단계와 필드 단계의 "이미 끝남". 단계 순서와 무관(앞 단계에서 미리 탈출해도 센다).</summary>
+    public bool HasExtracted => Extractions > 0;
+
+    /// <summary>켠다 — 탈출 횟수도 0부터(<see cref="HasExtracted"/>는 안내 시작 뒤만 센다).</summary>
     public void Begin()
     {
         StepId = 0;
         Finished = false;
         Disabled = false;
-        StepExtractions = Extractions;
+        Extractions = 0;
+        StepExtractions = 0;
     }
 
     public void SetStep(int id)
