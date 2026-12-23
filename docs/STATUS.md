@@ -256,7 +256,7 @@ TextMeshPro와 UI 스프라이트 시트가 들어와 있습니다.
 | CameraManager | ✅ |
 | CameraFollowEffector | ✅ (플레이어↔조준점 중간, 정조준 줌) |
 | 발사 / 피격 / 착륙 화면 흔들림 | ✅ (`WeaponFireCameraShake`, `DamageCameraShake`, `SkidCameraShake`) |
-| 손맛 (단계 7-3) | 🟡 맞힘 번쩍임 `HitFlashFeedback` · 파괴 멈칫 `HitStopFeedback`(`GameTime` 히트스톱) · 파괴 폭발(임시) · 피해 숫자 `DamageNumbers` · 연발 무기 예고 `_windup`(미사일 0.6). **대시 없음**(질문 C). 값으로 확인, 손 확인 전 ([feedback](arch/feedback.md)) |
+| 손맛 (단계 7-3) | 🟡 맞힘 번쩍임 `HitFlashFeedback` · 파괴 멈칫 `HitStopFeedback`(`GameTime` 히트스톱) · 파괴 폭발(임시) · 피해 숫자 `DamageNumbers` · 연발 무기 예고 `_windup`(미사일 0.6). 대시(Shift 짧게, `PlayerMoveController.TryDash`). 값으로 확인, 손 확인 전 ([feedback](arch/feedback.md)) |
 | CameraShakeEffector | ✅ (`CameraRig` 아래 `MainCamera`를 흔든다) |
 | 두께 셰이더 | 🟡 (2026-11-30) `Gunner/CommonUnit`(HLSL, 셰이더 그래프 대체) — 화면 아래로 옆면. `Unit_Common` 0.12 / `World_Block` 0.45. 시트 스프라이트는 `SpriteExtrusion`. Y 정렬 없음 ([rendering](arch/rendering.md)) |
 | 필드 맵 | 🟡 (2026-12-22) 시험 맵 외곽 폐허(160×120), 굽기·검사, 타일 팔레트, 청크 그림, 벽 판정(이동·탄·폭발·조준·시야), 적 자리·길 지도, 광석 자리, 필드 미니맵·안개·전체 지도, 약한 벽 드릴 파괴, 설치기(5001)·설치 블록, 맵 치트 5종. 코드 확인 ✅(벽 통과 0, 길 2,091칸 도달, 드릴 1.5초, 블록 적 탄에 부서짐, 적 다 깨워 평균 12.4ms). **손 확인 전, 실제 맵은 사용자** ([map](arch/map.md)) |

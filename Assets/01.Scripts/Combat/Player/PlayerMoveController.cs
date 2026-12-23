@@ -38,12 +38,31 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     /// <summary>지상에서 착지 불가 지역에 미끄러져 들어가, 연료가 있어 자동으로 떴다. 착륙 잠금을 무시한다.</summary>
     public event Action OnAutoGlideEvent;
 
+    /// <summary>대시가 시작됐다. 인자는 월드 방향(정규화). 연출용.</summary>
+    public event Action<Vector2> OnDashEvent;
+
     [Header("부스터 (Shift)")]
     [Tooltip("부스터 가동 시 이동속도 배율. 0.4면 +40%.")]
     [SerializeField] private float _sprintBonus = 0.4f;
 
     [Tooltip("부스터가 초당 소모하는 연료.")]
     [SerializeField] private float _boostFuelPerSecond = 15f;
+
+    [Header("대시 (Shift 짧게)")]
+    [Tooltip("Shift를 이 시간(초)보다 짧게 눌렀다 떼면 대시, 길게 누르면 부스터. 부스터가 이만큼 늦게 켜진다.")]
+    [SerializeField, Min(0.01f)] private float _dashTapTime = 0.15f;
+
+    [Tooltip("대시 거리(월드 유닛). 벽에 막히면 짧아진다.")]
+    [SerializeField, Min(0f)] private float _dashDistance = 3.5f;
+
+    [Tooltip("대시에 걸리는 시간(초).")]
+    [SerializeField, Min(0.01f)] private float _dashDuration = 0.15f;
+
+    [Tooltip("대시 한 번에 드는 연료.")]
+    [SerializeField, Min(0f)] private float _dashFuel = 12f;
+
+    [Tooltip("대시 쿨다운(초). 대시가 시작된 때부터 잰다. 무적은 없다.")]
+    [SerializeField, Min(0f)] private float _dashCooldown = 1.5f;
 
     [Tooltip("입력이 바뀔 때 속도가 따라붙는 속도. 클수록 즉각적이다.")]
     [SerializeField] private float _acceleration = 40f;
@@ -121,6 +140,12 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     // 연료가 바닥나면 누르고 있어도 부스터가 안 켜진다.
     private bool _sprintHeld;
     private bool _sprintActive;
+    private float _sprintPressedAt;
+
+    // 대시 — 남은 시간·방향·다음 가능 시각(Time.time).
+    private float _dashTimer;
+    private Vector2 _dashDirection;
+    private float _dashReadyAt;
 
     // modifier origin은 참조 동일성으로 비교된다. 부스터(this)와 활공을 따로 걷어내야 해서 분리한다.
     private readonly object _glideOrigin = new();
@@ -136,6 +161,11 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     private float _liftProgress;
 
     public bool IsSprinting => _sprintActive;
+
+    public bool IsDashing => _dashTimer > 0f;
+
+    /// <summary>대시 쿨다운 남은 비율(1 = 막 썼다, 0 = 준비). HUD용.</summary>
+    public float DashCooldownRatio => _dashCooldown <= 0f ? 0f : Mathf.Clamp01((_dashReadyAt - Time.time) / _dashCooldown);
     public MechaMoveMode Mode => _mode;
     public bool IsGliding => _mode == MechaMoveMode.Gliding;
     public bool IsSkidding => _skidding;
@@ -317,6 +347,12 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
             return;
         }
 
+        if (_dashTimer > 0f)
+        {
+            TickDash(deltaTime);
+            return;
+        }
+
         Vector2 target = CanMove ? MoveWorld.normalized * CurrentSpeed : Vector2.zero;
 
         Vector2 velocity = Vector2.MoveTowards(_rigidbody.linearVelocity, target, _acceleration * deltaTime);
@@ -369,6 +405,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
 
         _moveInput = Vector2.zero;
         _sprintHeld = false;
+        _dashTimer = 0f;
 
         if (current == null) return;
 
@@ -380,7 +417,20 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     private void HandleMove(Vector2 input) => _moveInput = input;
 
     // 입력은 눌림 여부만 기록한다. 실제로 부스터가 켜지는지는 연료를 보고 FixedUpdate에서 정한다.
-    private void HandleSprint(bool value) => _sprintHeld = value;
+    // 짧게 눌렀다 떼면 대시 — 부스터는 _dashTapTime을 넘겨 누르고 있어야 켜진다(UpdateSprint).
+    private void HandleSprint(bool value)
+    {
+        if (value)
+        {
+            _sprintHeld = true;
+            _sprintPressedAt = Time.time;
+            return;
+        }
+
+        bool tap = _sprintHeld && Time.time - _sprintPressedAt < _dashTapTime;
+        _sprintHeld = false;
+        if (tap) TryDash();
+    }
 
     private void HandleGlideToggle()
     {
@@ -413,7 +463,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     /// </summary>
     private void UpdateSprint(float deltaTime)
     {
-        bool wanted = _sprintHeld && CanMove && !_skidding && !IsBoosterBroken && MoveWorld.sqrMagnitude > 0.01f;
+        bool wanted = _sprintHeld && Time.time - _sprintPressedAt >= _dashTapTime && !IsDashing && CanMove && !_skidding && !IsBoosterBroken && MoveWorld.sqrMagnitude > 0.01f;
 
         if (wanted && _vitals != null)
             wanted = _vitals.TryConsume(VitalType.Fuel, _boostFuelPerSecond * deltaTime);
@@ -434,6 +484,49 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
             _status.MoveSpeed.AddModifier(this, _sprintBonus, ModifierMode.Percent);
         else
             _status.MoveSpeed.RemoveModifier(this);
+    }
+
+    #endregion
+
+    #region 대시
+
+    /// <summary>
+    /// 입력 방향으로 짧게 튄다. 입력이 없으면 지금 움직이는 방향, 그것도 없으면 안 한다.
+    /// 무적 없음 — 예고된 큰 공격을 피하는 수단. 벽·착지 불가 지역은 걷기와 같이 막힌다(활공 중이면 벽만).
+    /// </summary>
+    private void TryDash()
+    {
+        if (_crashing || _skidding || IsDashing || !CanMove || IsHeld || IsBoosterBroken) return;
+        if (UIInputBlocker.IsMoveBlocked) return;
+        if (Time.time < _dashReadyAt) return;
+
+        Vector2 direction = MoveWorld;
+        if (direction.sqrMagnitude < 0.01f) direction = _rigidbody.linearVelocity;
+        if (direction.sqrMagnitude < 0.01f) return;
+
+        if (_vitals != null && !_vitals.TryConsume(VitalType.Fuel, _dashFuel)) return;
+
+        _dashDirection = direction.normalized;
+        _dashTimer = _dashDuration;
+        _dashReadyAt = Time.time + _dashCooldown;
+        SetSprintActive(false);
+
+        OnDashEvent?.Invoke(_dashDirection);
+    }
+
+    private void TickDash(float deltaTime)
+    {
+        _dashTimer -= deltaTime;
+
+        // 끝나는 프레임에는 평소 최고 속도로 내려 놓는다 — 대시 속도에서 천천히 감속하면 거리가 늘고, 착륙하면 미끄러진다.
+        Vector2 velocity = _dashTimer > 0f
+            ? _dashDirection * (_dashDistance / _dashDuration)
+            : _dashDirection * Mathf.Min(CurrentSpeed, (_dashDistance / _dashDuration));
+
+        if (!IsGliding)
+            velocity = NoLandingZone.ClampWalk(_rigidbody.position, velocity, deltaTime, _edgeMargin);
+
+        SetVelocity(velocity, deltaTime);
     }
 
     #endregion
@@ -470,6 +563,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         if (ratio > _skidSpeedRatio)
         {
             _skidding = true;
+            _dashTimer = 0f;
             OnSkidStartedEvent?.Invoke(ratio);
         }
     }
@@ -500,6 +594,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         _crashing = true;
         _onCrashImpact = onImpact;
         _skidding = false;
+        _dashTimer = 0f;
         SetSprintActive(false);
 
         OnCrashStartedEvent?.Invoke();
@@ -565,6 +660,8 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         _onCrashImpact = null;
         _skidding = false;
         _glideLockTimer = 0f;
+        _dashTimer = 0f;
+        _dashReadyAt = 0f;
         _liftProgress = 0f;
         _rigidbody.linearVelocity = Vector2.zero;
 
