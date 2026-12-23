@@ -1,0 +1,310 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// 보스 한 기 — 부위(<see cref="BossPart"/>)·페이즈·주저앉음·추가 무기·소환·싸움터(<see cref="BossArena"/>).
+/// 이동·대상·주 무기는 보통 적처럼 <see cref="EnemyAIController"/>가 한다. 여기는 그 위에 얹는 것만.
+///
+/// <b>추가 무기</b> — <see cref="Agent"/>는 같은 타입 컴포넌트를 하나만 등록한다(계층에서 첫 <see cref="UnitWeapon"/> = 주 무기, AI가 쏜다).
+/// 나머지 무기는 여기서 Initialize·Tick·Dispose 한다. 무기별로 열리는 페이즈와 달린 부위가 있다 — 부위가 부서지면 그 무기는 멈춘다.
+///
+/// <b>주저앉음</b> — 부위가 <see cref="_collapseEvery"/>개 부서질 때마다 <see cref="_collapseDuration"/>초 기절. 그동안 못 쏘고
+/// 약점 히트박스(<see cref="_weakPoints"/>)가 켜진다. 평소 몸통 히트박스는 프리팹에서 피해 배율을 낮게 둔다(장갑).
+/// </summary>
+public class BossController : MonoBehaviour, IAgentComponent
+{
+    [Serializable]
+    public struct WeaponSlot
+    {
+        public UnitWeapon weapon;
+
+        [Tooltip("이 페이즈(0부터)부터 쏜다.")]
+        [Min(0)] public int fromPhase;
+
+        [Tooltip("달린 부위. 부서지면 이 무기는 멈춘다. 비우면 몸통.")]
+        public BossPart mount;
+    }
+
+    [Header("부위")]
+    [SerializeField] private BossPart[] _parts;
+
+    [Tooltip("부위가 하나 부서질 때마다 이동속도에 더하는 비율(Percent).")]
+    [SerializeField, Range(-0.5f, 0f)] private float _slowPerBrokenPart = -0.12f;
+
+    [Header("주저앉음")]
+    [Tooltip("부위가 이만큼 부서질 때마다 주저앉는다.")]
+    [SerializeField, Min(1)] private int _collapseEvery = 2;
+
+    [SerializeField, Min(0.1f)] private float _collapseDuration = 3f;
+
+    [Tooltip("주저앉았을 때만 켜지는 약점(히트박스 달린 오브젝트).")]
+    [SerializeField] private GameObject[] _weakPoints;
+
+    [Tooltip("주저앉으면 이만큼 눌린다(몸 그림 y 배율).")]
+    [SerializeField] private Transform _bodyVisual;
+    [SerializeField, Range(0.5f, 1f)] private float _collapseSquash = 0.8f;
+
+    [Header("페이즈")]
+    [Tooltip("몸통 체력 비율 문턱(내림차순). 0.667·0.333이면 페이즈 셋.")]
+    [SerializeField] private float[] _phaseThresholds = { 0.667f, 0.333f };
+
+    [Tooltip("마지막 페이즈의 쉼 배율 — 1보다 작으면 자주 쏜다.")]
+    [SerializeField, Range(0.3f, 1f)] private float _lastPhaseRestScale = 0.75f;
+
+    [SerializeField] private WeaponSlot[] _weapons;
+
+    [Header("소환 (이 페이즈부터)")]
+    [SerializeField] private UnitDataSO _summon;
+    [SerializeField, Min(0)] private int _summonFromPhase = 2;
+    [SerializeField, Min(0.5f)] private float _summonInterval = 9f;
+    [SerializeField, Min(1)] private int _summonCount = 2;
+    [SerializeField, Min(1)] private int _summonMaxAlive = 4;
+
+    [Header("싸움터")]
+    [Tooltip("들어오면 입구가 닫힌다(이기거나 부서져야 나간다). 끄면 싸움터 없음.")]
+    [SerializeField] private bool _closeEntrance = true;
+
+    [Tooltip("싸움터 반경(유닛). 스폰 자리가 중심.")]
+    [SerializeField, Min(4f)] private float _arenaRadius = 14f;
+
+    /// <summary>페이즈가 바뀌었다(새 페이즈, 0부터).</summary>
+    public event Action<int> OnPhaseChangedEvent;
+
+    /// <summary>주저앉음 시작(true)·끝(false).</summary>
+    public event Action<bool> OnCollapseChangedEvent;
+
+    /// <summary>보스가 하나라도 살아 있을 때 HUD가 고른다. 가장 최근에 깨어난 것.</summary>
+    public static BossController Current { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => Current = null;
+
+    private Agent _owner;
+    private EnemyAIController _ai;
+    private AgentConditionEffector _conditions;
+    private UnitWeapon _primary;
+    private BossArena _arena;
+
+    private readonly List<UnitWeapon> _owned = new();
+    private readonly List<Enemy> _summoned = new();
+
+    private int _phase;
+    private int _brokenCount;
+    private int _brokenAtLastCollapse;
+    private float _collapseEndsAt = -1f;
+    private float _nextSummonAt;
+    private Vector3 _bodyScale = Vector3.one;
+
+    public int Phase => _phase;
+    public int PhaseCount => (_phaseThresholds?.Length ?? 0) + 1;
+    public bool IsCollapsed => _collapseEndsAt >= 0f;
+    public IReadOnlyList<BossPart> Parts => _parts;
+    public Health Health => _owner != null ? _owner.AgentHealth : null;
+    public string DisplayName => _owner is Enemy e && e.Data != null ? e.Data.DisplayName : name;
+    public IReadOnlyList<float> PhaseThresholds => _phaseThresholds;
+
+    public void Initialize(Agent owner) => _owner = owner;
+
+    public void AfterInitialize()
+    {
+        _ai = _owner.GetCompo<EnemyAIController>();
+        _conditions = _owner.GetCompo<AgentConditionEffector>();
+        _primary = _owner.GetCompo<UnitWeapon>();
+        if (_bodyVisual != null) _bodyScale = _bodyVisual.localScale;
+
+        if (_weapons != null)
+            for (int i = 0; i < _weapons.Length; i++)
+            {
+                UnitWeapon w = _weapons[i].weapon;
+                if (w == null || w == _primary || _owned.Contains(w)) continue;
+                w.Initialize(_owner);
+                w.AfterInitialize();
+                w.FireGate = CanFire;
+                _owned.Add(w);
+            }
+
+        if (_primary != null) _primary.FireGate = CanFire;
+
+        if (_parts != null)
+            for (int i = 0; i < _parts.Length; i++)
+                if (_parts[i] != null) _parts[i].OnBrokenEvent += HandlePartBroken;
+
+        SetWeakPoints(false);
+
+        if (_owner.AgentHealth != null)
+        {
+            _owner.AgentHealth.OnHealthChangedEvent += HandleHealthChanged;
+            _owner.AgentHealth.OnDeadEvent += HandleDead;
+        }
+
+        if (_closeEntrance)
+        {
+            _arena = new GameObject($"{name} Arena").AddComponent<BossArena>();
+            _arena.Setup(this, transform.position, _arenaRadius);
+        }
+
+        _nextSummonAt = Time.time + _summonInterval;
+        Current = this;
+    }
+
+    public void Dispose()
+    {
+        for (int i = 0; i < _owned.Count; i++) if (_owned[i] != null) _owned[i].Dispose();
+        _owned.Clear();
+
+        if (_parts != null)
+            for (int i = 0; i < _parts.Length; i++)
+                if (_parts[i] != null) _parts[i].OnBrokenEvent -= HandlePartBroken;
+
+        if (_owner != null && _owner.AgentHealth != null)
+        {
+            _owner.AgentHealth.OnHealthChangedEvent -= HandleHealthChanged;
+            _owner.AgentHealth.OnDeadEvent -= HandleDead;
+        }
+
+        if (_arena != null) Destroy(_arena.gameObject);
+        if (Current == this) Current = null;
+    }
+
+    private void OnEnable()
+    {
+        if (_owner != null && !_owner.IsDead) Current = this;
+    }
+
+    private bool CanFire() => !IsCollapsed;
+
+    private void Update()
+    {
+        if (_owner == null || _owner.IsDead) return;
+        float dt = Time.deltaTime;
+
+        if (IsCollapsed && Time.time >= _collapseEndsAt) EndCollapse();
+
+        TickWeapons(dt);
+        TickSummon();
+    }
+
+    private void TickWeapons(float dt)
+    {
+        if (_weapons == null) return;
+
+        TargetBase target = _ai != null ? _ai.AimTarget : null;
+        bool engaged = target != null && _ai.CurrentState == EnemyStateType.Attack && !IsCollapsed;
+
+        for (int i = 0; i < _weapons.Length; i++)
+        {
+            WeaponSlot slot = _weapons[i];
+            if (slot.weapon == null || slot.weapon == _primary) continue;
+
+            bool open = _phase >= slot.fromPhase && (slot.mount == null || !slot.mount.IsBroken);
+            if (!open)
+            {
+                if (slot.weapon.Phase != UnitWeaponPhase.Idle) slot.weapon.Stop(true);
+                continue;
+            }
+
+            bool aimed = engaged && slot.weapon.CanHit(target) && target.DistanceFrom(slot.weapon.Muzzle.position) <= slot.weapon.Range;
+            slot.weapon.Tick(aimed, dt);
+        }
+    }
+
+    private void TickSummon()
+    {
+        if (_summon == null || _phase < _summonFromPhase || Time.time < _nextSummonAt) return;
+        if (_ai == null || !_ai.HasTarget) return;
+
+        _nextSummonAt = Time.time + _summonInterval;
+
+        for (int i = _summoned.Count - 1; i >= 0; i--)
+            if (_summoned[i] == null || _summoned[i].IsDead) _summoned.RemoveAt(i);
+
+        int room = Mathf.Min(_summonCount, _summonMaxAlive - _summoned.Count);
+        int threat = _owner is Enemy e ? e.Threat : RegionThreat.Min;
+        for (int i = 0; i < room; i++)
+        {
+            // 연출용 퍼짐이 아니라 자리라서 월드 시드. 몸 양옆에서 나온다.
+            float angle = GameRandom.World.Range(0f, Mathf.PI * 2f);
+            Vector2 at = (Vector2)transform.position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 3f;
+            Enemy drone = Enemy.Create(_summon, at, threat);
+            if (drone != null) _summoned.Add(drone);
+        }
+    }
+
+    private void HandleHealthChanged(float current, float max)
+    {
+        if (max <= 0f || _phaseThresholds == null) return;
+
+        float ratio = current / max;
+        int phase = 0;
+        for (int i = 0; i < _phaseThresholds.Length; i++)
+            if (ratio <= _phaseThresholds[i]) phase = i + 1;
+
+        // 페이즈는 되돌아가지 않는다(회복이 있어도).
+        if (phase <= _phase) return;
+        _phase = phase;
+
+        if (_phase >= PhaseCount - 1 && PhaseCount > 1)
+        {
+            if (_primary != null) _primary.RestScale = _lastPhaseRestScale;
+            for (int i = 0; i < _owned.Count; i++) _owned[i].RestScale = _lastPhaseRestScale;
+        }
+
+        _nextSummonAt = Mathf.Min(_nextSummonAt, Time.time + 1.5f);
+        OnPhaseChangedEvent?.Invoke(_phase);
+    }
+
+    private void HandlePartBroken(BossPart part)
+    {
+        _brokenCount++;
+
+        if (_owner.AgentStatus != null)
+            _owner.AgentStatus.MoveSpeed.AddModifier(part, _slowPerBrokenPart, ModifierMode.Percent);
+
+        Vector2 at = part.transform.position;
+        EffectPlayer.Play(PoolType.FX_Explosion_Small, at, (at - (Vector2)transform.position).normalized);
+        PartBreakFeedback.RaiseBroken(at, false);
+
+        if (_brokenCount - _brokenAtLastCollapse >= _collapseEvery && !_owner.IsDead)
+        {
+            _brokenAtLastCollapse = _brokenCount;
+            BeginCollapse();
+        }
+    }
+
+    private void BeginCollapse()
+    {
+        _collapseEndsAt = Time.time + _collapseDuration;
+        _conditions?.AddCondition(ConditionType.Stun, 1, _collapseDuration, this);
+
+        if (_primary != null) _primary.Stop(true);
+        for (int i = 0; i < _owned.Count; i++) _owned[i].Stop(true);
+
+        SetWeakPoints(true);
+        if (_bodyVisual != null) _bodyVisual.localScale = new Vector3(_bodyScale.x, _bodyScale.y * _collapseSquash, _bodyScale.z);
+        OnCollapseChangedEvent?.Invoke(true);
+    }
+
+    private void EndCollapse()
+    {
+        _collapseEndsAt = -1f;
+        SetWeakPoints(false);
+        if (_bodyVisual != null) _bodyVisual.localScale = _bodyScale;
+        OnCollapseChangedEvent?.Invoke(false);
+    }
+
+    private void SetWeakPoints(bool on)
+    {
+        if (_weakPoints == null) return;
+        for (int i = 0; i < _weakPoints.Length; i++)
+            if (_weakPoints[i] != null) _weakPoints[i].SetActive(on);
+    }
+
+    private void HandleDead()
+    {
+        if (IsCollapsed) EndCollapse();
+        for (int i = 0; i < _owned.Count; i++) _owned[i].Stop(true);
+        if (_arena != null) _arena.Release();
+        if (Current == this) Current = null;
+    }
+}

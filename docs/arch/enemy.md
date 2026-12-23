@@ -173,6 +173,23 @@ MechaPartController.ApplyEntries
 
 배치: `Map_OuterRuins` (-28,-12) 셀 `Tile_Squad_Scout`(옛 TestEnemy_x1 자리).
 
+### 보스 — 다부위 (단계 7-2)
+
+`Combat/Enemy/Boss/`. 보스 = 보통 `Enemy` 프리팹 + `BossController`(IAgentComponent) + 자식 `BossPart`들. 몸 구성은 프리팹마다.
+
+- 맵: `BossTile : MarkerTile`(`MarkerType.Boss` = 4, `boss` = UnitDataSO) → `MapBaker` → `EnemySpot.boss` → `FieldEnemySpawner.Spawn` → `EnemyManager.SpawnAt` 1기(위협 배율 없음)
+- 피해 경로: `HitBox.BossPart`(GetComponentInParent, 지연) → `DamageCastEffector`가 `DamageData.bossPart`(실드 HitBox면 null) → `Health.ApplyDamage`가 `_parts.TryAbsorb` 앞에서 `bossPart.TryAbsorb` → 흡수하면 몸 피해 없음. 부서진 부위는 흡수 안 함 → 몸으로 감
+- `BossPart`: 자기 체력, 부서지면 자식 Collider2D 끔 + `_visuals` 색 `_brokenTint`. `OnBrokenEvent`. 인스턴스화라 풀 리셋 없음(`ResetPart`만)
+- 부위 파괴 → 이동속도 Percent modifier(origin = 부위, `_slowPerBrokenPart` -0.12) + `FX_Explosion_Small` + `PartBreakFeedback.RaiseBroken`(멈칫). `_collapseEvery`(2)개마다 주저앉음: Stun(`_collapseDuration` 3) + 무기 `FireGate` 닫힘·`Stop` + `_weakPoints` 켜짐 + 몸 `_bodyVisual` y × `_collapseSquash`
+- 페이즈: 체력 비율 `_phaseThresholds`(0.667/0.333) 이하 → 오르기만. 마지막 페이즈 = 모든 무기 `RestScale` × `_lastPhaseRestScale`(0.75). `OnPhaseChangedEvent`
+- 무기: 첫 `UnitWeapon`(Agent TryAdd) = 주무기, AI가 쏨. `_weapons[]`의 나머지는 컨트롤러가 `Initialize`·`Tick` — AI Attack + 대상 + 안 주저앉음 + `fromPhase` + `mount` 부위 안 부서짐 + 사거리
+- 소환: `_summonFromPhase`(2)부터 `_summonInterval`(9)마다 `_summonCount`(2), 살아 있는 것 `_summonMaxAlive`(4)까지. 자리 = `GameRandom.World` 각, 3칸
+- 싸움터 `BossArena`(`_closeEntrance`, `_arenaRadius` 14): 로컬 메카가 반경-2.5 안 → 닫힘(빨간 LineRenderer 고리). 보스 죽음 = `Release`(영구 열림), 메카 없음/죽음 = 열림. 벽 타일 아님 — `PlayerMoveController.SetVelocity` → `BossArena.ClampVelocity`(가장자리 바깥 성분 제거, 반경+1 밖 몸은 무시). 적·탄은 안 막음
+- `BossController.Current`(static, SubsystemRegistration 리셋) — HUD용. 협동 때는 보스마다 다시
+- 보상(첫 처치 확정 + 전용 부품)은 결정 D/E 대기. 지금은 `UnitDataSO._guaranteedSalvageTier` 2
+
+거미 `Enemy_Boss_Spider`(`Item_Unit_Boss_Spider` 9013, 체력 1500, 속도 2.2) = `Enemy_Escort` 복제. 몸 `Base` HitBox ×0.35(반경 1.6), 다리 `Legs/Leg_0~5`(BoxCollider2D + HitBox + BossPart 160), 약점 `WeakPoint` HitBox ×2(꺼져 있음). 주무기 기관총(`GunSocket`), 포(`CannonSocket`, 앞다리 Leg_0 달림), 미사일(`MissileSocket`, 페이즈 1부터). 소환 = 사격 드론. 배치 `Map_OuterRuins` 지역 셀 (120,48) `Tile_Boss_Spider`.
+
 ### 미사일 — 맞는 탄 (2026-11-26)
 
 `Missile_0`은 `Projectile` 그대로다. 두 가지가 붙었다 — 판정은 [combat-core](combat-core.md#agent-없이-맞는-것)에.

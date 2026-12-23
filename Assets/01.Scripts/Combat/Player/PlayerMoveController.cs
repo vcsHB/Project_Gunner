@@ -364,11 +364,12 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         SetVelocity(velocity, deltaTime);
     }
 
-    // 몸을 움직이는 마지막 길목 — 걷기·활공·미끄러짐·추락이 전부 벽(MapGrid)에 막힌다. 기지 건물은 땅에 있을 때만(활공은 위로).
+    // 몸을 움직이는 마지막 길목 — 걷기·활공·미끄러짐·추락이 전부 벽(MapGrid)·닫힌 보스 싸움터에 막힌다. 기지 건물은 땅에 있을 때만(활공은 위로).
     private void SetVelocity(Vector2 velocity, float deltaTime)
     {
         if (!IsGliding)
             velocity = BuildingBody.ClampVelocity(_rigidbody.position, velocity, deltaTime, _wallRadius);
+        velocity = BossArena.ClampVelocity(_rigidbody.position, velocity, deltaTime, _wallRadius);
         _rigidbody.linearVelocity = MapGrid.ClampVelocity(_rigidbody.position, velocity, deltaTime, _wallRadius);
     }
 

@@ -53,6 +53,7 @@ public class DamageCastEffector : MonoBehaviour, ICastEffector
 
         HitBox hitBox = hit.HitBox;
         damageData.hitPart = hitBox != null ? hitBox.Part : EquipSlotType.Core;
+        damageData.bossPart = hitBox != null && !hitBox.IsShield ? hitBox.BossPart : null;
 
         if (hitBox != null && hitBox.IsShield)
         {

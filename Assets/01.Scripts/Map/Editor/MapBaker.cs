@@ -97,6 +97,7 @@ public static class MapBaker
                 Vector2Int cell = (Vector2Int)p - origin;
                 switch (source.Markers.GetTile(p))
                 {
+                    case BossTile boss: enemies.Add(new MapDataSO.EnemySpot { cell = cell, unit = boss.boss, count = 1, boss = true }); break;
                     case MarkerTile { marker: MarkerTile.MarkerType.Spawn }: spawns.Add(cell); break;
                     case MarkerTile { marker: MarkerTile.MarkerType.Extraction }: extractions.Add(cell); break;
                     case MarkerTile { marker: MarkerTile.MarkerType.Stronghold }: strongholds.Add(cell); break;

@@ -17,6 +17,9 @@ public class PartBreakFeedback : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => OnAnyBrokenEvent = null;
 
+    /// <summary>이 컴포넌트 밖에서 부위가 떨어졌다(보스 부위 <see cref="BossController"/>). 같은 화면 연출을 받게.</summary>
+    public static void RaiseBroken(Vector2 at, bool wreck) => OnAnyBrokenEvent?.Invoke(at, wreck);
+
     /// <summary>잔해 오브젝트를 만들었다. 잔해에 적재함을 얹는 쪽(<see cref="WreckLoot"/>)이 듣는다.</summary>
     public event System.Action<GameObject> OnWreckSpawnedEvent;
 

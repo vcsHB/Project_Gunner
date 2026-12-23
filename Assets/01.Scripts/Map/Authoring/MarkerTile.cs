@@ -11,6 +11,7 @@ public class MarkerTile : Tile
         Extraction = 1,
         Stronghold = 2,
         Interact = 3,
+        Boss = 4,
     }
 
     public MarkerType marker;

@@ -29,6 +29,19 @@ public class HitBox : MonoBehaviour
 
     private int _isShield = -1;
 
+    private bool _bossPartResolved;
+    private BossPart _bossPart;
+
+    /// <summary>이 히트박스가 속한 보스 부위. 없으면 null. 계층은 안 바뀐다고 보고 한 번만 찾는다.</summary>
+    public BossPart BossPart
+    {
+        get
+        {
+            if (!_bossPartResolved) { _bossPart = GetComponentInParent<BossPart>(); _bossPartResolved = true; }
+            return _bossPart;
+        }
+    }
+
     /// <summary>원형 실드 원(<see cref="ShieldHitArea"/>)이다. 맞으면 장갑 몫은 탄 선상의 안쪽 파츠로 간다.</summary>
     public bool IsShield
     {

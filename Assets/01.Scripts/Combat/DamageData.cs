@@ -21,6 +21,9 @@ public struct DamageData
     /// </summary>
     public EquipSlotType hitPart;
 
+    /// <summary>보스 부위(다리·팔)에 맞았으면 그 부위 — 장갑을 지난 피해를 먼저 받는다(<see cref="BossPart.TryAbsorb"/>). 아니면 null.</summary>
+    public BossPart bossPart;
+
     /// <summary>실드·장갑을 어떻게 깎나. 기본 struct(<see cref="DamageProfile.valid"/> false)면 옛 규칙.</summary>
     public DamageProfile profile;
 

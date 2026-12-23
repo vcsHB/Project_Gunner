@@ -153,6 +153,13 @@ public class FieldEnemySpawner : MonoBehaviour
         }
 
         if (site.spot.unit == null) return;
+        if (site.spot.boss)
+        {
+            Enemy boss = _enemies.SpawnAt(site.spot.unit, at, threat);
+            if (boss != null) site.members.Add(boss);
+            return;
+        }
+
         _enemies.SpawnGroup(site.spot.unit, _map.Grid.CellCenter(site.spot.cell), RegionThreat.EnemyCount(site.spot.count, threat), site.members, threat);
     }
 

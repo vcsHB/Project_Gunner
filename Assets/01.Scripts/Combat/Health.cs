@@ -206,6 +206,13 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
                 conditions.AddCondition(ConditionType.Burn, DamageRules.BurnLevel, DamageRules.BurnDuration, damageData.origin);
         }
 
+        // 보스 부위(다리 등)에 맞았으면 그 부위가 받는다. 부서졌으면 몸통으로.
+        if (damageData.bossPart != null && damageData.bossPart.TryAbsorb(finalDamage))
+        {
+            RaiseDamaged(damageData);
+            return DamageResponse.Hit();
+        }
+
         // 팔·추진체에 맞았으면 그 부위가 받는다. 부위가 없거나 이미 부서졌으면 본체(코어)로 온다.
         if (_parts != null && _parts.TryAbsorb(part, finalDamage))
         {
