@@ -24,6 +24,8 @@ public class UIButtonStyle : MonoBehaviour
 {
     [SerializeField] private UIButtonKind _kind = UIButtonKind.Secondary;
 
+    private static readonly Color DisabledTint = new(0.38f, 0.38f, 0.38f, 0.75f);
+
     public UIButtonKind Kind
     {
         get => _kind;
@@ -44,6 +46,11 @@ public class UIButtonStyle : MonoBehaviour
             UIButtonKind.Danger => palette.buttonDanger,
             _ => palette.buttonSecondary,
         };
+
+        // 기본 꺼짐 틴트(0.78)로는 주 버튼(주황)이 켜진 것처럼 보인다 — 확실히 어둡게.
+        ColorBlock colors = button.colors;
+        colors.disabledColor = DisabledTint;
+        button.colors = colors;
 
         TextMeshProUGUI label = GetComponentInChildren<TextMeshProUGUI>(true);
         if (label != null) label.color = _kind == UIButtonKind.Primary ? new Color(0.1f, 0.08f, 0.04f, 1f) : palette.text;

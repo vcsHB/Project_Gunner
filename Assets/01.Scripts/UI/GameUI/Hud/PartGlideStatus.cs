@@ -22,6 +22,7 @@ public class PartGlideStatus : MonoBehaviour
     [SerializeField] private string _lockedText = "착륙";
     [SerializeField] private string _noFuelText = "연료 없음";
     [SerializeField] private string _brokenText = "추진체 파손";
+    [SerializeField] private string _missingText = "추진체 없음";
     [SerializeField] private string _noLandingText = "착륙 불가 지역";
 
     [Header("색")]
@@ -38,11 +39,16 @@ public class PartGlideStatus : MonoBehaviour
         Locked,
         NoFuel,
         Broken,
+        Missing,
         NoLanding,
     }
 
     private PlayerMoveController _move;
+    private MechaPartHealth _parts;
     private State _state;
+
+    // 이번에 붙은 기체에서 추진체가 부서졌나. 부서지면 슬롯에서 빠져 "처음부터 없음"과 같아 보이므로 따로 든다.
+    private bool _boosterLost;
 
     // HUD와 같은 방식. Agent의 컴포넌트 초기화가 Awake에서 끝나므로 Start에서 붙는다.
     private void Start()
@@ -54,12 +60,27 @@ public class PartGlideStatus : MonoBehaviour
         PlayerPilot.OnLocalMechaChangedEvent += Bind;
     }
 
-    private void OnDestroy() => PlayerPilot.OnLocalMechaChangedEvent -= Bind;
+    private void OnDestroy()
+    {
+        PlayerPilot.OnLocalMechaChangedEvent -= Bind;
+        if (_parts != null) _parts.OnPartDestroyedEvent -= HandlePartDestroyed;
+    }
 
     public void Bind(Player player)
     {
+        if (_parts != null) _parts.OnPartDestroyedEvent -= HandlePartDestroyed;
+
         _move = player != null ? player.GetCompo<PlayerMoveController>() : null;
+        _parts = player != null ? player.GetCompo<MechaPartHealth>() : null;
+        if (_parts != null) _parts.OnPartDestroyedEvent += HandlePartDestroyed;
+
+        _boosterLost = false;
         _state = State.None;
+    }
+
+    private void HandlePartDestroyed(EquipSlotType slot)
+    {
+        if (slot == EquipSlotType.Booster) _boosterLost = true;
     }
 
     private void Update()
@@ -83,7 +104,8 @@ public class PartGlideStatus : MonoBehaviour
 
     private State Evaluate()
     {
-        if (_move.IsBoosterBroken) return State.Broken;
+        if (_move.IsBoosterBroken) return _boosterLost ? State.Broken : State.Missing;
+        _boosterLost = false; // 다시 달렸다
         if (_move.IsGliding) return _move.IsOverNoLandingZone ? State.NoLanding : State.Gliding;
         if (_move.IsOutOfFuel) return State.NoFuel;
         if (_move.GlideLockRemaining > 0f) return State.Locked;
@@ -99,6 +121,7 @@ public class PartGlideStatus : MonoBehaviour
             State.Locked => (_lockedText, _lockedColor),
             State.NoFuel => (_noFuelText, _blockedColor),
             State.Broken => (_brokenText, _blockedColor),
+            State.Missing => (_missingText, _lockedColor),
             State.NoLanding => (_noLandingText, _blockedColor),
             _ => (_readyText, _readyColor),
         };

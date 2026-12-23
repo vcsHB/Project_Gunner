@@ -30,6 +30,7 @@ public static class SceneFlow
     private static void ResetOnPlay()
     {
         IsLoading = false;
+        _confirmMecha = null;
         SceneManager.sceneLoaded -= HandleSceneLoaded;
         SceneManager.sceneLoaded += HandleSceneLoaded;
     }
@@ -55,8 +56,103 @@ public static class SceneFlow
             return;
         }
 
+        if (!ConfirmLoadout(PlayerPilot.LocalMecha)) return;
+
         Go(FieldScene, carryMecha: true);
     }
+
+    #region 무장 확인
+
+    // 무장이 빈약하면 한 번 경고하고, 이 시간 안에 다시 누르면 그대로 나간다. 창 확인 대화 대신 — 출격구(E)와 창 버튼이 같은 길을 쓴다.
+    private const float ConfirmWindow = 3f;
+    private static Player _confirmMecha;
+    private static float _confirmUntil;
+
+    /// <summary>
+    /// 이 기체로 나가도 되는가. 팔이 둘 다 비면 막는다. 무기가 없거나(도구만) 적재함에 맞는 탄이 하나도 없으면
+    /// 경고하고 false — <see cref="ConfirmWindow"/>초 안에 다시 부르면 true.
+    /// </summary>
+    public static bool ConfirmLoadout(Player mecha)
+    {
+        if (mecha == null) return true;
+
+        LoadoutIssue issue = CheckLoadout(mecha, out string reason);
+        if (issue == LoadoutIssue.None) return true;
+
+        if (issue == LoadoutIssue.Block)
+        {
+            Toast.Warn(reason);
+            return false;
+        }
+
+        // 창 버튼은 타기 전과 SceneFlow.Sortie에서 두 번 묻는다 — 창 안이면 둘 다 통과.
+        if (_confirmMecha == mecha && Time.unscaledTime < _confirmUntil) return true;
+
+        _confirmMecha = mecha;
+        _confirmUntil = Time.unscaledTime + ConfirmWindow;
+        Toast.Warn(Localization.Format("ui.sortie.confirm", "{0} — 한 번 더 누르면 출격", reason));
+        return false;
+    }
+
+    public enum LoadoutIssue
+    {
+        None,
+        /// <summary>경고만 — 다시 누르면 나간다.</summary>
+        Warn,
+        /// <summary>나갈 수 없다.</summary>
+        Block,
+    }
+
+    /// <summary>무장 점검. 팔 둘이 비었으면 Block, 무기가 없거나 쏠 탄이 없으면 Warn.</summary>
+    public static LoadoutIssue CheckLoadout(Player mecha, out string reason)
+    {
+        reason = null;
+        EquipmentController equipment = mecha != null ? mecha.GetCompo<EquipmentController>() : null;
+        if (equipment == null) return LoadoutIssue.None;
+
+        EquipableItemDataSO left = equipment.Get(EquipSlotType.ArmLeft);
+        EquipableItemDataSO right = equipment.Get(EquipSlotType.ArmRight);
+        if (left == null && right == null)
+        {
+            reason = Localization.Get("ui.sortie.noArms", "팔에 무기를 달아야 출격할 수 있습니다");
+            return LoadoutIssue.Block;
+        }
+
+        PlayerWeaponDataSO weaponL = left as PlayerWeaponDataSO;
+        PlayerWeaponDataSO weaponR = right as PlayerWeaponDataSO;
+        if (weaponL == null && weaponR == null)
+        {
+            reason = Localization.Get("ui.sortie.noWeapon", "무기가 없습니다");
+            return LoadoutIssue.Warn;
+        }
+
+        InventoryController inventoryController = mecha.GetCompo<InventoryController>();
+        Inventory cargo = inventoryController != null ? inventoryController.Inventory : null;
+        if (CanShoot(weaponL, cargo) || CanShoot(weaponR, cargo)) return LoadoutIssue.None;
+
+        reason = Localization.Get("ui.sortie.noAmmo", "적재함에 맞는 탄이 없습니다");
+        return LoadoutIssue.Warn;
+    }
+
+    private static bool CanShoot(PlayerWeaponDataSO weapon, Inventory cargo)
+    {
+        if (weapon == null) return false;
+        if (!weapon.UsesAmmo) return true;
+        if (cargo == null) return false;
+
+        for (int i = 0; i < cargo.Capacity; i++)
+        {
+            ItemStack slot = cargo[i];
+            if (slot.IsEmpty) continue;
+
+            AmmoDataSO ammo = slot.Resolve<AmmoDataSO>();
+            if (ammo != null && ammo.FitsIn(weapon)) return true;
+        }
+
+        return false;
+    }
+
+    #endregion
 
     /// <summary>주둔지로. <paramref name="withMecha"/>가 false면 기체를 잃은 채로 돌아온다(조립기에서 새로 만든다).</summary>
     public static void ReturnToGarrison(bool withMecha) => Go(GarrisonScene, withMecha);

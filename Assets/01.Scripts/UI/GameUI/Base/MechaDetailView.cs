@@ -204,6 +204,9 @@ public class MechaDetailView : MonoBehaviour
             return;
         }
 
+        // 타기 전에 묻는다 — 경고에 멈추면 기체에 탄 채로 남지 않게.
+        if (!SceneFlow.ConfirmLoadout(_mecha)) return;
+
         if (!pilot.Board(_mecha)) return;
         SceneFlow.Sortie();
     }

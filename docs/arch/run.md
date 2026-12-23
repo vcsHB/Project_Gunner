@@ -121,7 +121,9 @@ UI는 적재함을 직접 부르지 않고 적재함도 UI를 부르지 않습�
 
 **주둔지에서는 아무것도 저절로 타지 않는다**(지휘 모드, 2026-12-14 — [base](base.md#지휘-모드-2026-12-14)). 기체는 눌러서 출격·탑승·수리(`PopupMechaInfo`).
 
-**조립기** `AssemblyStation`(지휘 모드: 건물 창의 열기 / 타고 있으면 E) → `PanelAssembly`(오른쪽 창. 타고 있을 때만 카메라가 조립기를 봄 — `CameraFollowEffector.Focus`)
+**출격 무장 점검** `SceneFlow.ConfirmLoadout`(창 버튼은 타기 전, 출격구는 `Sortie` 안) — 팔 둘 다 빔 = 막음 / 무기 없음(도구만)·적재함에 맞는 탄 없음 = 경고 토스트, 3초 안에 다시 누르면 나감(같은 기체). `CheckLoadout`이 판정
+
+**조립기** `AssemblyStation`(지휘 모드: 건물 창의 열기 / 타고 있으면 E) → `PanelAssembly`(오른쪽 창. 타고 있을 때만 카메라가 조립기를 봄 — `CameraFollowEffector.Focus`). 줄 = 이름 한 줄 + 제작이면 `CostStrip`. 제작 목록 = 구성 재료가 있는 코어 중 `CoreDataSO._enemyOnly` 끈 것(적 코어 6002~6007은 켬 — 재료는 잔해용)
 
 | 고를 것 | 대가 |
 |---|---|
