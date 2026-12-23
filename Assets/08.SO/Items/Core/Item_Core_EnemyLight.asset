@@ -18,10 +18,10 @@ MonoBehaviour:
   <IconSprite>k__BackingField: {fileID: -279147052, guid: 701bdf2292304274994900e48a5708da, type: 3}
   _worldSprite: {fileID: -279147052, guid: 701bdf2292304274994900e48a5708da, type: 3}
   _maxStackCount: 1
-  _maxDurability: 150
   _editorName: EnemyLight
-  _displayName: EnemyLight
-  _description: 
+  _displayName: "\uD558\uC774\uBE0C \uACBD\uC7A5 \uCF54\uC5B4"
+  _description: "\uD558\uC774\uBE0C \uACBD\uC7A5 \uAE30\uCCB4\uC758 \uCF54\uC5B4.
+    \uBD80\uC11C\uC9C0\uBA74 \uC7AC\uB8CC\uAC00 \uD769\uC5B4\uC9C4\uB2E4."
   _localizationKey: item.core.enemylight
   _composition:
   - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
@@ -35,6 +35,9 @@ MonoBehaviour:
   _disassemblable: 0
   _allowedSlots: 06000000
   _partHealth: 0
+  _armor:
+    armorClass: 0
+    fireproof: 0
   _deltas:
   - type: 1
     mode: 0
@@ -48,3 +51,7 @@ MonoBehaviour:
   _viewPrefab: {fileID: 3046632986548956840, guid: b366564413b7f7c4888b072cb3fb5c3e, type: 3}
   _aimPoint: 51
   _aimRange: 15
+  _shieldTraits:
+    fireResistant: 0
+    reflective: 0
+  _enemyOnly: 1

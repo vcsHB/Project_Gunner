@@ -21,7 +21,7 @@ MonoBehaviour:
   _editorName: EnemyLight
   _displayName: "\uC801 \uCF54\uC5B4 (\uC2E4\uB4DC\uD615)"
   _description: 
-  _localizationKey: item.core.enemylight
+  _localizationKey: item.core.defshielded
   _composition:
   - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
     count: 4
@@ -53,3 +53,4 @@ MonoBehaviour:
   _shieldTraits:
     fireResistant: 0
     reflective: 0
+  _enemyOnly: 1

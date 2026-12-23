@@ -52,10 +52,10 @@ MonoBehaviour:
     aimRange: 11
     maxTargetCount: 1
     criticalRate: 0
-    heatPerShot: 0
+    heatPerShot: 45
     heatCapacity: 100
-    heatCooling: 0
-    overheatLockTime: 0
+    heatCooling: 18
+    overheatLockTime: 2.5
     magazineSize: 1
     reloadTime: 1.8
     recoil: 3

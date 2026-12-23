@@ -19,9 +19,10 @@ MonoBehaviour:
   _worldSprite: {fileID: 21300000, guid: bc423ff2823a2254998e6eb3347e6b09, type: 3}
   _maxStackCount: 1
   _editorName: Scatter
-  _displayName: Scatter
-  _description: "\uB2E8\uBC1C\uD615 "
-  _localizationKey: Item_Weapon_Scatter
+  _displayName: "\uAE4C\uB9C8\uADC0 \uB3CC\uACA9\uCD1D"
+  _description: "\uC18C\uAD6C\uACBD \uD0C4\uC744 \uBE60\uB974\uAC8C \uC3DF\uC544\uBD93\uB294
+    \uC790\uB3D9\uCD1D. \uC624\uB798 \uC3E0\uC218\uB85D \uD769\uC5B4\uC9C4\uB2E4."
+  _localizationKey: item.weapon.scatter
   _composition:
   - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
     count: 4
@@ -30,6 +31,9 @@ MonoBehaviour:
   _disassemblable: 0
   _allowedSlots: 0100000002000000
   _partHealth: 150
+  _armor:
+    armorClass: 0
+    fireproof: 0
   playerWeaponPrefab: {fileID: 2678460667007415043, guid: be7a14945f27a2442b4dd4bb5a118bc0, type: 3}
   _category: 3
   _moduleSlots: 040000000100000003000000
@@ -63,3 +67,14 @@ MonoBehaviour:
     chargeTime: 0
     explosionRadius: 0
     knockback: 0
+    shieldPenetration: 0.1
+    ricochetChance: 0.35
+  _damageProfile:
+    element: 0
+    shieldPenetration: 0.1
+    ricochetChance: 0.35
+    lightArmorMultiplier: 1
+    heavyArmorMultiplier: 0.7
+    shieldMultiplier: 1
+    ignites: 0
+    valid: 1

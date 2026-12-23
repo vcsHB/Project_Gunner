@@ -18,12 +18,22 @@ MonoBehaviour:
   <IconSprite>k__BackingField: {fileID: 5392016908914726326, guid: 6946aaf7276f232438e5cd3f666874ea, type: 3}
   _worldSprite: {fileID: 5392016908914726326, guid: 6946aaf7276f232438e5cd3f666874ea, type: 3}
   _maxStackCount: 240
-  _maxDurability: 0
   _editorName: Normal_Small
-  _displayName: Normal_Small
+  _displayName: "\uC77C\uBC18 \uC18C\uAD6C\uACBD \uD0C4\uD658"
   _description: 
   _localizationKey: Item_Ammo_NormalSmall
+  _composition: []
+  _disassemblable: 0
   _caliber: 1
   _costPerShot: 1
   _deltas: []
+  _damageProfile:
+    element: 0
+    shieldPenetration: 0.1
+    ricochetChance: 0.35
+    lightArmorMultiplier: 1
+    heavyArmorMultiplier: 0.7
+    shieldMultiplier: 1
+    ignites: 0
+    valid: 1
   _projectilePool: 1

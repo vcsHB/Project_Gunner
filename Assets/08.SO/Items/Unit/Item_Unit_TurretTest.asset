@@ -19,7 +19,7 @@ MonoBehaviour:
   _worldSprite: {fileID: 0}
   _maxStackCount: 1
   _editorName: TurretTest
-  _displayName: "\uD14C\uC2A4\uD2B8 \uD130\uB81B"
+  _displayName: "\uD558\uC774\uBE0C \uD3EC\uD0D1"
   _description: 
   _localizationKey: item.unit.turrettest
   _composition:
@@ -53,4 +53,6 @@ MonoBehaviour:
     chance: 0.15
     minCount: 1
     maxCount: 1
+  _guaranteedSalvageTier: 0
+  _exclusiveReward: {fileID: 0}
   _groupSize: {x: 1, y: 1}

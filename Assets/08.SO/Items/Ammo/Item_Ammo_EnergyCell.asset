@@ -20,8 +20,9 @@ MonoBehaviour:
   _maxStackCount: 240
   _editorName: Normal_Small
   _displayName: "\uC5D0\uB108\uC9C0\uC140"
-  _description: 
-  _localizationKey: Item_Ammo_NormalSmall
+  _description: "\uC5D0\uB108\uC9C0 \uBB34\uAE30(\uCCA0\uCC3D \uC800\uACA9\uD3EC\xB7\uC9C1\uC870\uC790
+    \uC9D1\uAC8C\uD3EC)\uAC00 \uC4F0\uB294 \uC804\uC9C0."
+  _localizationKey: item.ammo.energycell
   _composition: []
   _disassemblable: 0
   _caliber: 7

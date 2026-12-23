@@ -5,6 +5,7 @@ using UnityEngine;
 
 /// <summary>
 /// 조립기 화면. <see cref="AssemblyStation"/>이 모은 고를 것을 줄로 늘어놓고, 누르면 실행한다 — 새 기체가 선다(타지 않는다).
+/// 줄 = 이름 한 줄 + 제작이면 재료 칸(<see cref="CostStrip"/>).
 ///
 /// 지휘 모드에서는 조립기를 눌러 열고 ESC로 닫는다. 타고 있으면(시험 운전) E로 열고, 조립기에서 멀어지면 닫힌다.
 /// 타고 있을 때 떠 있는 동안 카메라는 조립기를 본다(<see cref="CameraFollowEffector.Focus"/>). 지휘 시점은 그대로 둔다.
@@ -129,6 +130,15 @@ public class PanelAssembly : UIPanelBase
                 text.color = option.affordable ? _textColor : _disabledTextColor;
             }
 
+            // 제작 줄만 재료 칸 — 줄 견본의 CostStrip(이름 한 줄 + 칸, 건설 창과 같은 모양).
+            CostStrip strip = _rows[i].GetComponentInChildren<CostStrip>(true);
+            if (strip != null)
+            {
+                bool craft = option.kind == AssemblyStation.OptionKind.Craft;
+                strip.gameObject.SetActive(craft);
+                if (craft) strip.Set(option.core.Composition, StorageRoute.LocalWallet);
+            }
+
             _rows[i].onClick.RemoveAllListeners();
             _rows[i].onClick.AddListener(() => Choose(option));
         }
@@ -160,14 +170,7 @@ public class PanelAssembly : UIPanelBase
                 break;
 
             case AssemblyStation.OptionKind.Craft:
-                _sb.Append(option.core.DisplayName).Append(" — ").Append(Localization.Get("ui.assembly.craft", "제작")).Append(": ");
-                IReadOnlyList<ItemAmount> cost = option.core.Composition;
-                for (int i = 0; i < cost.Count; i++)
-                {
-                    if (!cost[i].IsValid) continue;
-                    if (i > 0) _sb.Append(", ");
-                    _sb.Append(cost[i].item.DisplayName).Append(" ×").Append(cost[i].count);
-                }
+                _sb.Append(option.core.DisplayName).Append(" — ").Append(Localization.Get("ui.assembly.craft", "제작"));
                 break;
 
             case AssemblyStation.OptionKind.Parked:

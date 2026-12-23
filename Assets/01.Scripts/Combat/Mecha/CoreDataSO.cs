@@ -21,7 +21,12 @@ public class CoreDataSO : PartDataSO
     [Tooltip("원형 실드 특성. 실드 양은 Deltas(MaxShield)로.")]
     [SerializeField] private ShieldTraits _shieldTraits;
 
+    [Header("Player")]
+    [Tooltip("적 기체만 쓰는 코어. 조립기 제작 목록에 안 나온다. 구성 재료는 잔해 드롭에만 쓰인다.")]
+    [SerializeField] private bool _enemyOnly;
+
     public ShieldTraits ShieldTraits => _shieldTraits;
+    public bool EnemyOnly => _enemyOnly;
 
     public PlayerAimPointStateType AimPoint => _aimPoint;
     public float AimRange => _aimRange;

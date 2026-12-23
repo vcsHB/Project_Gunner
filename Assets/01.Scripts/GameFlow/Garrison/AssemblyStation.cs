@@ -131,6 +131,7 @@ public class AssemblyStation : MonoBehaviour, IInteractable
             {
                 ItemDataSO data = database.All[i];
                 if (data == null || data == _freeCore || !data.IsRegistered || !IsCore(data) || data.Composition.Count == 0) continue;
+                if (data is CoreDataSO core && core.EnemyOnly) continue; // 구성 재료가 잔해용이라 적혀 있을 뿐
 
                 into.Add(new Option { kind = OptionKind.Craft, core = data, affordable = CanAfford(StorageRoute.LocalWallet, data) });
             }

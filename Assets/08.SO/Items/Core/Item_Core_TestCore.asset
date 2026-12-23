@@ -18,10 +18,11 @@ MonoBehaviour:
   <IconSprite>k__BackingField: {fileID: -279147052, guid: 701bdf2292304274994900e48a5708da, type: 3}
   _worldSprite: {fileID: -279147052, guid: 701bdf2292304274994900e48a5708da, type: 3}
   _maxStackCount: 1
-  _maxDurability: 150
   _editorName: TestCore
-  _displayName: TestCore
-  _description: 
+  _displayName: "\uC2A4\uCE90\uBE48\uC800 \uCF54\uC5B4"
+  _description: "\uADA4\uB3C4 \uC6A9\uBCD1\uB4E4\uC774 \uD754\uD788 \uC4F0\uB294
+    \uAE30\uBCF8 \uCF54\uC5B4. \uC870\uB9BD\uAE30\uC5D0\uC11C \uBB34\uB8CC\uB85C
+    \uBC1B\uB294\uB2E4."
   _localizationKey: item.core.testcore
   _composition:
   - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
@@ -35,6 +36,9 @@ MonoBehaviour:
   _disassemblable: 0
   _allowedSlots: 06000000
   _partHealth: 0
+  _armor:
+    armorClass: 0
+    fireproof: 0
   _deltas:
   - type: 1
     mode: 0
@@ -48,3 +52,6 @@ MonoBehaviour:
   _viewPrefab: {fileID: 3046632986548956840, guid: b366564413b7f7c4888b072cb3fb5c3e, type: 3}
   _aimPoint: 51
   _aimRange: 15
+  _shieldTraits:
+    fireResistant: 0
+    reflective: 0

@@ -20,8 +20,9 @@ MonoBehaviour:
   _maxStackCount: 240
   _editorName: Normal_Small
   _displayName: "\uC18C\uAD6C\uACBD \uC18C\uC774\uD0C4"
-  _description: 
-  _localizationKey: Item_Ammo_NormalSmall
+  _description: "\uB9DE\uC740 \uACF3\uC5D0 \uBD88\uC744 \uBD99\uC774\uB294 \uC18C\uAD6C\uACBD
+    \uD0C4\uD658."
+  _localizationKey: item.ammo.incendiarysmall
   _composition: []
   _disassemblable: 0
   _caliber: 1

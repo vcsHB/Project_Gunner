@@ -19,7 +19,7 @@ MonoBehaviour:
   _worldSprite: {fileID: 5392016908914726326, guid: 6946aaf7276f232438e5cd3f666874ea, type: 3}
   _maxStackCount: 240
   _editorName: Rusty_Small
-  _displayName: Rusty_Small
+  _displayName: "\uB179\uC2A8 \uC18C\uAD6C\uACBD \uD0C4\uD658"
   _description: 
   _localizationKey: Item_Ammo_RustySmall
   _composition: []
