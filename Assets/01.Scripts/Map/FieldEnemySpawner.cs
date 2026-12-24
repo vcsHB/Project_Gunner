@@ -186,7 +186,8 @@ public class FieldEnemySpawner : MonoBehaviour
         site.spawned = true;
         if (_enemies == null) return;
 
-        int threat = _map.Threat;
+        // 하이브 경계가 오르면 새로 깨는 자리도 위협이 오른다(이미 나온 무리는 그대로).
+        int threat = HiveAlert.ThreatFor(_map);
         Vector2 at = _map.Grid.CellCenter(site.spot.cell);
         if (site.spot.squad != null)
         {

@@ -7,6 +7,7 @@ using UnityEngine.InputSystem;
 /// 기지 통신 창 — 필드 왼쪽 아래. C로 펴고 접는다(게임은 안 멈춘다). 편 동안 사격 입력만 막는다(이동은 된다 — 창을 누르다 쏘지 않게).
 /// 줄 = 이번 출격에 실은 지원(<see cref="PlayerProfile.SupportLoaded"/>). 누르거나 숫자키 → <see cref="SupportCaller.Request"/>.
 /// 포격은 부르면 창을 접고 조준으로 넘어간다. <see cref="GarrisonUILoader"/>가 필드에서 만든다.
+/// 하이브 경계가 오르면 머리 줄 위에 기지 통신 한 줄을 잠깐 띄운다(<see cref="HiveAlert.OnStepRaisedEvent"/>).
 /// </summary>
 public class HudComms : MonoBehaviour
 {
@@ -19,6 +20,15 @@ public class HudComms : MonoBehaviour
     private readonly List<TextMeshProUGUI> _rowTexts = new();
     private bool _open;
 
+    [Tooltip("하이브 경계 통신 줄을 띄워 두는 시간(초, unscaled).")]
+    [SerializeField, Min(0f)] private float _noticeSeconds = 8f;
+
+    private string _notice;
+    private float _noticeUntil;
+
+    /// <summary>지금 띄운 통신 줄(없으면 null, 확인용).</summary>
+    public string Notice => Time.unscaledTime < _noticeUntil ? _notice : null;
+
     private void Awake()
     {
         if (_rowTemplate != null) _rowTemplate.gameObject.SetActive(false);
@@ -27,11 +37,16 @@ public class HudComms : MonoBehaviour
 
     private void Start() => Refresh();
 
-    private void OnEnable() => SupportCaller.OnChangedEvent += Refresh;
+    private void OnEnable()
+    {
+        SupportCaller.OnChangedEvent += Refresh;
+        HiveAlert.OnStepRaisedEvent += ShowAlert;
+    }
 
     private void OnDisable()
     {
         SupportCaller.OnChangedEvent -= Refresh;
+        HiveAlert.OnStepRaisedEvent -= ShowAlert;
         if (_open) UIInputBlocker.Pop();
         _open = false;
     }
@@ -41,6 +56,7 @@ public class HudComms : MonoBehaviour
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null) return;
 
+        if (_notice != null && Time.unscaledTime >= _noticeUntil) { _notice = null; Refresh(); }
         if (keyboard.cKey.wasPressedThisFrame) SetOpen(!_open);
         if (!_open) return;
 
@@ -60,6 +76,16 @@ public class HudComms : MonoBehaviour
 
         _open = open;
         if (_body != null) _body.SetActive(open);
+        Refresh();
+    }
+
+    private void ShowAlert(int step)
+    {
+        bool threatRose = HiveAlert.ThreatBump(step) > HiveAlert.ThreatBump(step - 1) && HiveAlert.Current != null;
+        _notice = threatRose
+            ? Localization.Format("ui.hive.commsThreat", "[기지] 하이브 경계 {0}단계 — 증원 접근, 위협 {1}", step, HiveAlert.Current.Threat)
+            : Localization.Format("ui.hive.comms", "[기지] 하이브 경계 {0}단계 — 증원 접근", step);
+        _noticeUntil = Time.unscaledTime + _noticeSeconds;
         Refresh();
     }
 
@@ -85,9 +111,13 @@ public class HudComms : MonoBehaviour
         int count = profile != null ? profile.SupportLoaded.Count : 0;
 
         if (_header != null)
+        {
             _header.text = _open
                 ? Localization.Get("ui.comms.title", "기지 통신")
                 : Localization.Format("ui.comms.closed", "[C] 기지 통신 · 지원 {0}", Remaining(profile));
+            string notice = Notice;
+            if (notice != null) _header.text = $"<color=#{ColorUtility.ToHtmlStringRGB(palette.bad)}>{notice}</color>\n{_header.text}";
+        }
 
         if (!_open || _rowTemplate == null) return;
 

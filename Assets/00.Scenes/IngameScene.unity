@@ -651,6 +651,61 @@ MonoBehaviour:
   _respawnDelay: 3
   _returnToGarrisonOnDeath: 1
   _spawnPoint: {fileID: 0}
+--- !u!1 &289320233
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 289320234}
+  - component: {fileID: 289320235}
+  m_Layer: 0
+  m_Name: HiveAlert
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &289320234
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 289320233}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2101241768}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &289320235
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 289320233}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 74ab39823a0f54d4eb1b5bdb6bbb6398, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HiveAlert
+  _map: {fileID: 71793117}
+  _enemies: {fileID: 629077300}
+  _run: {fileID: 253598720}
+  _units:
+  - {fileID: 11400000, guid: f3268ea4ac4d9ac43a456b3763141702, type: 2}
+  - {fileID: 11400000, guid: f3268ea4ac4d9ac43a456b3763141702, type: 2}
+  - {fileID: 11400000, guid: 6c280c30f4eda484a82ccc099534a2ac, type: 2}
+  - {fileID: 11400000, guid: 17142b6eca16fcf469a7db8c2743aff1, type: 2}
+  - {fileID: 11400000, guid: 7099667eb10ef5a4ebe9a1d153ec88d1, type: 2}
+  _spawnDistance: {x: 38, y: 52}
+  _spawnSpread: 2
 --- !u!1 &418679103
 GameObject:
   m_ObjectHideFlags: 0
@@ -2610,6 +2665,7 @@ Transform:
   - {fileID: 1714490162}
   - {fileID: 253598719}
   - {fileID: 1796707908}
+  - {fileID: 289320234}
   m_Father: {fileID: 1106223405}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2108203358

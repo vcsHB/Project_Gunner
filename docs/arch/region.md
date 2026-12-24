@@ -14,7 +14,7 @@
 
 - 등급 1~5(`Max`). 지역 데이터 상한 1~3(`RegionMax`), 전진 게이트가 +2까지. 주기 `PeriodMs` = 1시간(`WorldClock.NowMs / PeriodMs`)
 - `Of(seed, regionId, period, maxThreat)` — `SeededRandomSource`로 45/40/15(/10/6)%, maxThreat로 자름. 상한 3 이하면 예전 굴림 그대로. 저장 없음(시각으로 다시 굴림). `Of(region, now)` 상한 = MaxThreat + `ProjectService.ThreatCapBonus`
-- 출격 때 `FieldMap.PickRegion()`이 한 번 굴려 `FieldMap.Threat`에 고정 — 판 도중 안 바뀐다
+- 출격 때 `FieldMap.PickRegion()`이 한 번 굴려 `FieldMap.Threat`에 고정 — 판 도중 안 바뀐다. 새로 나오는 적의 위협은 그 위에 하이브 경계 보너스(`HiveAlert.ThreatFor`, 판 시간 0/0/+1/+1/+2, 상한 MaxThreat+게이트) — [map](map.md#하이브-경계--hivealert)
 - 효과(t = 등급):
 
 | 함수 | 값 | 쓰는 곳 |

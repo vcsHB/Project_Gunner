@@ -81,6 +81,7 @@ public class GarrisonUILoader : MonoBehaviour
             SpawnHud("HudFieldMinimap");
             SpawnHud("HudComms");
             SpawnHud("HudBoss");
+            SpawnHud("HudHiveAlert");
         }
         SpawnHud("HudTutorialComms", true); // 두 씬 다 — 안 돌면 스스로 숨는다. 창 위(PopupGroup) — 연구·제작 창을 연 채 17~19단계 글이 보이게
 

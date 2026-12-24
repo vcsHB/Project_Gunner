@@ -25,7 +25,7 @@ MonoBehaviour:
   _branchGroup: 0
   _regionId: 0
   _objective: 2
-  _amount: 600
+  _amount: 400
   _points: []
   _requiresExtraction: 0
   _rewards:

@@ -67,6 +67,9 @@ public sealed class TutorialFieldSession : MonoBehaviour
     /// <summary>훈련 동안 적재함에 보충해 준 탄 합계(확인용).</summary>
     public int AmmoToppedUp { get; private set; }
 
+    /// <summary>훈련 중(안내 9~15단계) — 하이브 경계 시계를 멈춘다(<see cref="HiveAlert"/>).</summary>
+    public bool IsTraining => StepAtOrBefore(StepLoot);
+
     /// <summary>호위가 나왔다(살아 있거나 죽었거나).</summary>
     public bool EscortSpawned => _escortSpawned;
 

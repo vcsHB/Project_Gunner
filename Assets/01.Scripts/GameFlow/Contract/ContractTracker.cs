@@ -27,6 +27,10 @@ public class ContractTracker : MonoBehaviour
     private readonly List<Track> _tracks = new();
     private int _kills;
     private float _nextCheck;
+    private readonly FieldRunScan _scan = new();
+
+    /// <summary>이 판에 훑은 칸(잡일 탐사 의뢰). 맵 교체에서 0.</summary>
+    public FieldRunScan RunScan => _scan;
 
     private void Start()
     {
@@ -44,7 +48,12 @@ public class ContractTracker : MonoBehaviour
         if (_map != null) _map.OnLoadedEvent -= Setup;
     }
 
-    private void HandleEnemyDead(Enemy enemy) => _kills++;
+    // 처치율은 맵 적 기준 — 하이브 경계 증원은 안 센다(분모 TotalEnemies에도 없다).
+    private void HandleEnemyDead(Enemy enemy)
+    {
+        if (HiveAlert.Current != null && HiveAlert.Current.IsReinforcement(enemy)) return;
+        _kills++;
+    }
 
     private void Setup()
     {
@@ -53,6 +62,7 @@ public class ContractTracker : MonoBehaviour
             if (_tracks[i].uplinks[k] != null) Destroy(_tracks[i].uplinks[k].gameObject);
         _tracks.Clear();
         _kills = 0;
+        _scan.Reset(_map);
 
         ContractState state = ContractService.State;
         RegionDataSO region = _map.Region;
@@ -81,6 +91,10 @@ public class ContractTracker : MonoBehaviour
 
     private void Update()
     {
+        // TODO(협동): 조종사마다 따로 센다.
+        Player mecha = PlayerPilot.LocalMecha;
+        if (mecha != null && !mecha.IsDead) _scan.Scan(mecha.transform.position);
+
         if (Time.time < _nextCheck || _tracks.Count == 0) return;
         _nextCheck = Time.time + _checkInterval;
 
@@ -120,7 +134,7 @@ public class ContractTracker : MonoBehaviour
             {
                 // 잡일은 이 판에 훑은 만큼(완료마다 새로 탐사), 메인·분기는 누적 탐사도.
                 int permille = c.Kind == ContractKindType.Misc
-                    ? (HudFieldMinimap.Current != null ? HudFieldMinimap.Current.RunExplorePermille : 0)
+                    ? _scan.Permille
                     : BaseState.Current.Regions.ExplorePermille(_map.Region.Id);
                 met = permille >= amount;
                 return permille;

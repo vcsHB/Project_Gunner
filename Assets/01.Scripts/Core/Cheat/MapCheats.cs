@@ -24,6 +24,8 @@ internal static class MapCheats
     {
         if (HudFieldMinimap.Current == null) { Debug.LogWarning("[Cheat] 필드 미니맵이 없다."); return; }
         HudFieldMinimap.Current.RevealAll();
+        ContractTracker tracker = Object.FindFirstObjectByType<ContractTracker>();
+        if (tracker != null) tracker.RunScan.ScanAll();
     }
 
     [Cheat(Category, "탈출 지점으로 이동", Order = 2, Tooltip = "index번째 탈출 지점으로 순간이동")]

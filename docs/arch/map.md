@@ -45,7 +45,20 @@ FieldMap.Load(map) → Lay(): MapGrid 새로 + MapBlocks 새로 + MapChunkView.B
 - `EnemySpot{cell,unit,count}` → 기체가 가까워지면 채움, 멀면 끔(상태 유지). 출격마다 다시. `SpawnAll()` = 치트
 - 잠재움 `SetHold(center, radius)`/`ReleaseHold()` — 원 안 자리 안 나옴·나온 무리 SetActive(false), 풀면 다음 검사부터 평소. `HeldSiteCount`. 안내 훈련용(`TutorialFieldSession`)
 - 길: `FieldPaths` → 대상별 `FieldPathMap`(정수 거리장) 걷기·비행 한 장씩, 대상 칸 이동·`Version` 변경 시만. 맵 없으면 직진. 습격 `RaidFlowField`와 같은 방식
+- 위협: `Spawn`이 `HiveAlert.ThreatFor(map)`(하이브 경계 반영, 없으면 `map.Threat`). `TotalEnemies`(처치율 분모)는 맵 위협 그대로
 - 시야: `EnemyAIController.SeesTarget` → `MapGrid.IsSightBlocked`. 블록 너머는 보고 쏨 → 탄이 블록을 깎음
+
+## 하이브 경계 — HiveAlert
+
+- 필드 씬 Managers 아래 하나. `IEnemyDirector`. 정적 `Current`·`OnStepRaisedEvent(int)`(SubsystemRegistration·OnDestroy에서 비움). 저장 없음
+- 판 시계 `ElapsedMs` = `Time.deltaTime` 누적(float 나머지 `_carryMs`). 멈춤 `Suppressed`: 맵/그리드 없음·`RunController.IsWaitingRespawn`·로컬 기체 없음/죽음·`TutorialFieldSession.IsTraining`(안내 ≤15)
+- `Advance(ms)` — 단계 오르면 즉시 증원 + 다음 = +간격, 이벤트. 그 뒤 간격마다 증원. 검증·치트도 이걸
+- 정적 표(테스트 `HiveAlertTests`): `StepMs` 165000, `MaxStep` 4, `ThreatBump` 0/0/1/1/2, `WaveSize` 0/2/3/4/5, `WaveIntervalMs` 0/60k/45k/35k/25k, `LiveCapAt` 0/4/6/9/12. `EffectiveThreat(base,step,cap)` = clamp(base+bump, 1, clamp(max(base,cap),1,5)). `ThreatCap(map)` = Region.MaxThreat + `ProjectService.ThreatCapBonus`(지역 없으면 RegionMax)
+- 증원: 로컬 기체 둘레 `_spawnDistance` 38~52 고리에서 Floor·`OverlapsWall(1)` 아닌 칸 24번 굴림(`GameRandom.World`) → 실패면 그 회차 건너뜀. `_spawnSpread` 2로 흩음. `EnemyManager.SpawnAt(unit, pos, Threat)` + `ai.SetDirector(this)`. `_units` 목록에서 무작위(중복 = 가중치)
+- 디렉터: `PickTarget` = 가장 가까운 살아 있는 `PlayerPilot.All[i].Mecha`의 `TargetBase`, `MarchDirection` = `ai.PathDirection`(FieldPaths, 걷기·비행)
+- 리셋 `ResetRun`: Start·`FieldMap.OnLoadedEvent`·`RunController.OnRunStartedEvent`. 증원 적 자체는 `EnemyManager.ClearAll`/씬 내림이 치움. `IsReinforcement(e)` → `ContractTracker`가 처치율에서 뺌
+- HUD `HudHiveAlert`(`Resources/UI/Base`, `GarrisonUILoader` 필드 분기) — 미니맵 아래 (−12,−172) 208×40, 글 1초마다·진행 칸 = 오른쪽 앵커, 3단계부터 bad색, 단계 오르면 3초 깜빡. 훈련 중(멈춤 + 0ms) 숨김. `HudComms`는 머리 줄 위에 8초 통신 줄(`Notice`)
+- TODO(협동): 월드 하나에 하나. 호스트가 시계·증원, 단계·시계만 동기화. 증원 고리 기준을 기체마다 돌림
 
 ## 탄·폭발
 

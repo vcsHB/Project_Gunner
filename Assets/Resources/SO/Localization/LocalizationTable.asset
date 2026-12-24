@@ -704,8 +704,8 @@ MonoBehaviour:
   - key: item.core.supplycore.desc
     values:
     - "\uC13C\uD130\uD0C0\uC6CC\uAC00 \uBB34\uB8CC\uB85C \uB0B4\uC8FC\uB294 \uBCF4\uAE09
-      \uCF54\uC5B4. \uBD84\uD574\uD574\uB3C4 \uB098\uC624\uB294 \uAC83\uC774 \uC5C6\uB2E4."
-    - A free supply core issued by the Center Tower. Dismantling it yields nothing.
+      \uCF54\uC5B4. \uBD84\uD574\uD560 \uC218 \uC5C6\uB2E4."
+    - A free supply core issued by the Center Tower. Cannot be dismantled.
   - key: item.booster.supplybooster.desc
     values:
     - "\uBCF4\uAE09 \uAE30\uCCB4\uC5D0 \uB2EC\uB824 \uB098\uC624\uB294 \uCD94\uC9C4\uCCB4.
@@ -718,8 +718,26 @@ MonoBehaviour:
     - A cheaply stamped copy of the burst rifle. It has no module sockets.
   - key: ui.outpost.destroyedNoLoot
     values:
-    - "\uC804\uCD08\uAE30\uC9C0 \uD30C\uAD34 \u2014 \uD3EC\uD0D1\uC774 \uBD80\uC234
-      \uAC74\uC9C8 \uAC8C \uC5C6\uC2B5\uB2C8\uB2E4. {0}\uBD84 \uB4A4 \uB2E4\uC2DC
-      \uC12D\uB2C8\uB2E4"
-    - "Outpost destroyed \u2014 turrets took it down, nothing to salvage. Rebuilds
+    - "\uC804\uCD08\uAE30\uC9C0 \uD30C\uAD34 \u2014 \uAE30\uCCB4\uAC00 \uC9C1\uC811
+      \uBD80\uC234\uC57C \uC794\uD574\uB97C \uAC74\uC9D1\uB2C8\uB2E4. {0}\uBD84 \uB4A4
+      \uB2E4\uC2DC \uC12D\uB2C8\uB2E4"
+    - "Outpost destroyed \u2014 only a mecha's own kill leaves salvage. Rebuilds
       in {0} min"
+  - key: ui.hive.meter
+    values:
+    - "\uD558\uC774\uBE0C \uACBD\uACC4 {0}/{1} \xB7 \uB2E4\uC74C {2}"
+    - "Hive alert {0}/{1} \xB7 next {2}"
+  - key: ui.hive.meterMax
+    values:
+    - "\uD558\uC774\uBE0C \uACBD\uACC4 {0}/{1} \xB7 \uCD5C\uACE0"
+    - "Hive alert {0}/{1} \xB7 max"
+  - key: ui.hive.comms
+    values:
+    - "[\uAE30\uC9C0] \uD558\uC774\uBE0C \uACBD\uACC4 {0}\uB2E8\uACC4 \u2014 \uC99D\uC6D0
+      \uC811\uADFC"
+    - "[Base] Hive alert {0} \u2014 reinforcements inbound"
+  - key: ui.hive.commsThreat
+    values:
+    - "[\uAE30\uC9C0] \uD558\uC774\uBE0C \uACBD\uACC4 {0}\uB2E8\uACC4 \u2014 \uC99D\uC6D0
+      \uC811\uADFC, \uC704\uD611 {1}"
+    - "[Base] Hive alert {0} \u2014 reinforcements inbound, threat {1}"

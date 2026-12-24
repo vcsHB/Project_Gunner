@@ -36,9 +36,7 @@ public class HudFieldMinimap : MonoBehaviour, IPointerClickHandler
 
     private MapGrid _grid;
     private bool[] _seen;
-    private bool[] _scanned;   // 이 판에 반경 안에 들어온 칸(기록과 상관없이) — 잡일 탐사 의뢰(RunExplorePermille)
-    private int _scannedCount;
-    private int _scanTotal;
+    private bool[] _scanned;   // 이 판에 반경 안에 들어온 칸 — 다시 훑지 않게(그리기 전용). 의뢰용 판 탐사는 FieldRunScan
     private RegionRecord _record;
     private byte[] _terrain;
     private Color32[] _pixels;
@@ -94,15 +92,9 @@ public class HudFieldMinimap : MonoBehaviour, IPointerClickHandler
     {
         if (_grid == null) return;
 
-        for (int i = 0; i < _seen.Length; i++) { Mark(i); Scan(i); }
+        for (int i = 0; i < _seen.Length; i++) { Mark(i); _scanned[i] = true; }
         PaintAll();
     }
-
-    /// <summary>
-    /// 이 판에 훑은 칸 ‰(빈 칸 제외, 분모 = 지역 기록의 totalCount). 누적 탐사도(<see cref="RegionState.ExplorePermille"/>)와 달리 판마다 0부터 —
-    /// 잡일 탐사 의뢰가 이걸 본다(다 밝힌 지역에서 들어가자마자 끝나는 농사 막기, 10-3).
-    /// </summary>
-    public int RunExplorePermille => _scanTotal <= 0 ? 0 : (int)((long)_scannedCount * 1000 / _scanTotal);
 
     public bool IsSeen(Vector2Int cell) => _grid != null && _grid.Contains(cell) && _seen[cell.y * _grid.Width + cell.x];
 
@@ -121,8 +113,6 @@ public class HudFieldMinimap : MonoBehaviour, IPointerClickHandler
         _pixels = new Color32[grid.Width * grid.Height];
         _seen = new bool[_pixels.Length];
         _scanned = new bool[_pixels.Length];
-        _scannedCount = 0;
-        _scanTotal = 0;
 
         FieldMap field = FieldMap.Current;
         _record = null;
@@ -132,7 +122,6 @@ public class HudFieldMinimap : MonoBehaviour, IPointerClickHandler
             _terrain = field.Data.Terrain;
             _record = BaseState.Current.Regions.Prepare(field.Region.Id, field.Data);
             for (int i = 0; i < _seen.Length; i++) _seen[i] = _record.IsSeen(i);
-            _scanTotal = _record.totalCount;
         }
 
         _lastCell = new Vector2Int(int.MinValue, 0);
@@ -153,7 +142,7 @@ public class HudFieldMinimap : MonoBehaviour, IPointerClickHandler
             int dy = y - center.y;
             if (_scanned[i] || dx * dx + dy * dy > r * r) continue;
 
-            Scan(i);
+            _scanned[i] = true;
             if (_seen[i]) continue;
 
             Mark(i);
@@ -165,13 +154,6 @@ public class HudFieldMinimap : MonoBehaviour, IPointerClickHandler
     {
         _seen[i] = true;
         _record?.Mark(i, _terrain[i] != (byte)TerrainType.Empty);
-    }
-
-    private void Scan(int i)
-    {
-        if (_scanned[i]) return;
-        _scanned[i] = true;
-        if (_terrain != null && _terrain[i] != (byte)TerrainType.Empty) _scannedCount++;
     }
 
     private void HandleCellChanged(Vector2Int cell, TerrainType before, TerrainType after) => Paint(cell.x, cell.y);
