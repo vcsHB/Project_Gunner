@@ -77,9 +77,12 @@ public static class ContractService
         {
             if (i >= State.active.Count) continue; // 분기 닫힘으로 줄었다
             ActiveContract a = State.active[i];
+            ContractDataSO c = ContractDatabaseSO.Find(a.contractId);
+
+            // 잡일 탐사는 판마다 0부터 — 판 밖(주둔지 의뢰 탭)에 지난 판 %가 남지 않게.
+            if (!(a.met && extracted) && c != null && c.Kind == ContractKindType.Misc && c.Objective == ContractObjectiveType.Explore) a.progress = 0;
             if (!a.met) continue;
 
-            ContractDataSO c = ContractDatabaseSO.Find(a.contractId);
             if (extracted && c != null) Complete(c);
             else a.met = false;
         }

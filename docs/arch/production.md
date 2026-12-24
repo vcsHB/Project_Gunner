@@ -131,7 +131,7 @@
 | 만들기 | `StorageRoute.WalletOf(프로필)`, 로컬은 `StorageRoute.LocalWallet`. 치트의 임시 창고는 `CostWallet.Single(inv)` |
 | API | `CountOf`·`Has`·`Remove`·`Add`(Inventory와 같은 뜻) + `CanAfford`·`TryPay`(비용 목록) + `Refund` |
 | 돌려주기 | `Refund` — 창고가 차서 넘치면 **센터타워 출고함**으로. 코어도 없을 때만 부르는 쪽이 그 자리에 떨어뜨린다 |
-| 쓰는 곳 | 건설·업그레이드·계획 취소, 제작 걸기·취소·반복, 조립기 코어 제작, 수리, 비용 칸(`CostStrip`의 보유 수), 치트 — `Inventory`를 받던 비용 API가 전부 지갑을 받는다(두 벌 두지 않는다) |
+| 쓰는 곳 | 건설·업그레이드·계획 취소, 제작 걸기·취소·반복, 수리, 비용 칸(`CostStrip`의 보유 수), 치트 — `Inventory`를 받던 비용 API가 전부 지갑을 받는다(두 벌 두지 않는다) |
 | 주인 | `OwnerId` — 제작 작업(`FabricationJob.ownerId`)·반복·수리(`RepairJob.ownerId`)에 남긴다. 공사 계획에는 아직 안 남긴다(취소는 누른 사람의 지갑으로 — 1인에서는 같다) |
 
 ## 센터타워 — `CenterTower` (2026-12-14)

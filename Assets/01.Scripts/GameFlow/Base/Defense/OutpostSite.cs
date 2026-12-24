@@ -240,7 +240,7 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
         int minutes = Mathf.CeilToInt(_rebuildMinutes);
         Toast.Show(loot.Count > 0
             ? Localization.Format("ui.outpost.destroyed", "전초기지 파괴 — 잔해에 특수 부품이 있습니다. {0}분 뒤 다시 섭니다", minutes)
-            : Localization.Format("ui.outpost.destroyedNoLoot", "전초기지 파괴 — 포탑이 부숴 건질 게 없습니다. {0}분 뒤 다시 섭니다", minutes));
+            : Localization.Format("ui.outpost.destroyedNoLoot", "전초기지 파괴 — 기체가 직접 부숴야 잔해를 건집니다. {0}분 뒤 다시 섭니다", minutes));
     }
 
     private void RollLoot(List<ItemStack> loot)

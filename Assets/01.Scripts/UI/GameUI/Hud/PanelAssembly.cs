@@ -188,6 +188,10 @@ public class PanelAssembly : UIPanelBase
         {
             UnityEngine.UI.Button row = Instantiate(_rowTemplate, _rowRoot);
             row.gameObject.SetActive(true);
+
+            // 줄 견본의 재료 칸(CostStrip)은 켜진 채 저장돼 있다 — 조립기 줄은 제작이 없어 끈다.
+            CostStrip strip = row.GetComponentInChildren<CostStrip>(true);
+            if (strip != null) strip.gameObject.SetActive(false);
             _rows.Add(row);
         }
     }

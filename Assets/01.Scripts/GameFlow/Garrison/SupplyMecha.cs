@@ -7,11 +7,12 @@ using UnityEngine;
 /// | | |
 /// |---|---|
 /// | 구성 | <see cref="GarrisonLoadoutSO.SupplyMecha"/>(새 게임 구성의 칸) — 보급형 코어·헌터(왼팔)·추진체 + 소구경 탄 60 |
-/// | 조건 | 주둔지 · 씬의 기체(탄 것 포함)·격납 기록·건너온 기록 어디에도 "코어 + 팔 무기"가 없음(<see cref="CanSortie(Player)"/>) · <b>보급형 코어가 어디에도 없음</b>(기체·기록·두 창고·적재함, <see cref="Owns"/>) |
+/// | 조건 | 주둔지 · 씬의 기체(탄 것 포함)·격납 기록·건너온 기록 어디에도 "코어 + 팔 무기"가 없음(<see cref="CanSortie(Player)"/>) · <b>플레이어 무기가 어디에도 없음</b>(기체 칸·적재함·기록·두 창고, <see cref="HasAnyWeapon"/>) |
 /// | 창고 | 쓸 만한 부품이 창고에 있어도 준다 — 조건은 기체만 본다 |
 /// | 탄 | 채워 주기 — 구성의 탄 수 − 이미 가진 수(창고·적재함), 0 아래면 안 줌 |
 ///
-/// 보급형 코어·탄 조건 = 받고 → 총·탄을 창고로 빼고 → 내리면 다시 뜨는 농사를 막는다.
+/// 무기·탄 조건 = 받고 → 총·탄을 창고로 빼고 → 내리면 다시 뜨는 농사를 막는다.
+/// 보급형 코어는 조건에 안 넣는다 — 코어 칸은 잠겨 있어 무기 없이 남은 보급형 기체가 영영 막을 수 있다(헌터를 다른 코어로 옮겨 잃은 경우).
 ///
 /// 보급형 부품은 재료 구성이 비어 있다 — 분해·잃은 가치·수리비 0, 제작 목록에 안 뜸(<see cref="ItemValue"/>).
 /// 두 번 눌러도 한 대 — 받은 기체가 곧 출격 가능한 기체라 조건이 꺼진다.
@@ -40,20 +41,57 @@ public static class SupplyMecha
         foreach (Player mecha in Object.FindObjectsByType<Player>(FindObjectsSortMode.None))
             if (mecha != null && !mecha.IsDead && CanSortie(mecha)) return false;
 
-        ItemDataSO core = SupplyCore;
-        return core == null || Owns(profile, core.Id) == 0;
+        return !HasAnyWeapon(profile);
     }
 
-    /// <summary>구성의 코어(보급형 코어).</summary>
-    private static ItemDataSO SupplyCore
+    /// <summary>플레이어 무기(<see cref="PlayerWeaponDataSO"/>)가 어디든 있나 — 기지·개인 창고, 격납·건너온 기록(장착·적재함), 씬 기체(장착·적재함).</summary>
+    public static bool HasAnyWeapon(PlayerProfile profile)
     {
-        get
+        if (BaseState.Current != null && HasWeapon(BaseState.Current.Storage)) return true;
+        if (profile != null)
         {
-            if (Loadout == null) return null;
-            foreach (MechaLoadoutSO.Entry entry in Loadout.Entries)
-                if (entry.IsValid && entry.slot == EquipSlotType.Core) return entry.item;
-            return null;
+            if (HasWeapon(profile.Storage) || HasWeapon(profile.Sortie)) return true;
+            for (int i = 0; i < profile.Hangar.Count; i++)
+                if (HasWeapon(profile.Hangar[i])) return true;
         }
+
+        // TODO(멀티): 주인 것만.
+        foreach (Player mecha in Object.FindObjectsByType<Player>(FindObjectsSortMode.None))
+        {
+            if (mecha == null || mecha.IsDead) continue;
+
+            EquipmentController equipment = mecha.GetCompo<EquipmentController>();
+            if (equipment != null)
+                for (int s = 0; s < MechaRecord.Slots.Length; s++)
+                    if (equipment.Get(MechaRecord.Slots[s]) is PlayerWeaponDataSO) return true;
+
+            InventoryController cargo = mecha.GetCompo<InventoryController>();
+            if (cargo != null && HasWeapon(cargo.Inventory)) return true;
+        }
+
+        return false;
+    }
+
+    private static bool HasWeapon(Inventory inventory)
+    {
+        if (inventory == null) return false;
+        for (int i = 0; i < inventory.Capacity; i++)
+        {
+            ItemStack stack = inventory[i];
+            if (!stack.IsEmpty && stack.Resolve() is PlayerWeaponDataSO) return true;
+        }
+
+        return false;
+    }
+
+    private static bool HasWeapon(MechaRecord record)
+    {
+        if (record == null) return false;
+        for (int s = 0; s < MechaRecord.Slots.Length; s++)
+            if (record.GetEquipped(MechaRecord.Slots[s]).Resolve() is PlayerWeaponDataSO) return true;
+        for (int i = 0; i < record.Cargo.Count; i++)
+            if (record.Cargo[i].Resolve() is PlayerWeaponDataSO) return true;
+        return false;
     }
 
     /// <summary>가진 수 — 기지·개인 창고 + 씬 기체(장착·적재함) + 격납·건너온 기록(장착·적재함).</summary>
