@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc75ccdfe7e0ee438210294c0453598, type: 3}
+  m_Name: Item_Booster_SupplyBooster
+  m_EditorClassIdentifier: Assembly-CSharp::BoosterDataSO
+  _id: 6008
+  <ItemGrade>k__BackingField: 1
+  <ItemCategory>k__BackingField: 6
+  <IconSprite>k__BackingField: {fileID: -2546996724597251944, guid: d1ccf41d5d6ec754a9d209535dd8ec7e, type: 3}
+  _worldSprite: {fileID: 0}
+  _maxStackCount: 1
+  _editorName: SupplyBooster
+  _displayName: "\uBCF4\uAE09\uD615 \uCD94\uC9C4\uCCB4"
+  _description: "\uBCF4\uAE09 \uAE30\uCCB4\uC5D0 \uB2EC\uB824 \uB098\uC624\uB294
+    \uCD94\uC9C4\uCCB4. \uBD80\uC2A4\uD130\uAC00 \uC870\uAE08 \uC57D\uD558\uB2E4."
+  _localizationKey: item.booster.supplybooster
+  _composition: []
+  _disassemblable: 0
+  _allowedSlots: 0c000000
+  _partHealth: 100
+  _armor:
+    armorClass: 0
+    fireproof: 0
+  _deltas:
+  - type: 13
+    mode: 0
+    value: 30
+  _viewPrefab: {fileID: 4219316179201598320, guid: 82fa8a326885c9e4d8eb3e744819def9, type: 3}
+  _boostMultiplier: 1.5
+  _fuelPerSecond: 5

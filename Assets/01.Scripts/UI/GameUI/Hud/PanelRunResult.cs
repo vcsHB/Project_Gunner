@@ -19,7 +19,7 @@ using UnityEngine;
 /// | 파괴 | 잃은 것을 늘어놓은 읽기 전용 칸(<see cref="Inventory.IsReadOnly"/>) | 전부 붉은 판(<see cref="CellInventorySlot.SetLost"/>) |
 ///
 /// 왼쪽에는 글 요약(작전 시간·목록)이 남는다. 빈 곳 클릭이나 ESC로 닫는다. 닫으면 결과를 비운다 — 다시 뜨지 않게.
-/// 같은 아이템은 묶어서 센다. 가치·점수는 아이템 가치가 정해지면 더한다.
+/// 같은 아이템은 묶어서 센다. 파괴면 목록 위에 "잃은 가치"(재료 환산 합 + 재료별, <see cref="RunResult.LostValue"/>) 한 줄.
 /// </summary>
 public class PanelRunResult : UIPanelBase
 {
@@ -108,6 +108,8 @@ public class PanelRunResult : UIPanelBase
 
         AppendBossKills(result.BossKills, result.Extracted);
         AppendContracts(result.Contracts);
+
+        if (!result.Extracted) AppendLostValue(result);
 
         AppendList(result.Extracted ? _broughtHeader : _lostHeader, result.Items);
 
@@ -202,6 +204,21 @@ public class PanelRunResult : UIPanelBase
         string color = palette != null ? UIPaletteSO.Hex(delta > 0 ? palette.good : palette.bad) : (delta > 0 ? "8CFF99" : "FF7366");
         _builder.Append("  <color=#").Append(color).Append('>').Append(faction.DisplayName()).Append(' ')
             .Append(delta > 0 ? "+" : "").Append(delta).Append("</color>");
+    }
+
+    // "잃은 가치 (재료 환산) 34 — 강철 18 · 회로 6 · …"
+    private void AppendLostValue(RunResult result)
+    {
+        _builder.Append("<b>").Append(Localization.Format("ui.result.lostValue", "잃은 가치 (재료 환산) {0}", result.LostValueTotal)).Append("</b>");
+
+        for (int i = 0; i < result.LostValue.Count; i++)
+        {
+            ItemStack entry = result.LostValue[i];
+            ItemDataSO data = entry.Resolve();
+            _builder.Append(i == 0 ? " — " : " · ").Append(data != null ? data.DisplayName : $"#{entry.itemId}").Append(' ').Append(entry.count);
+        }
+
+        _builder.Append("\n\n");
     }
 
     private void AppendList(string header, List<ItemStack> stacks)

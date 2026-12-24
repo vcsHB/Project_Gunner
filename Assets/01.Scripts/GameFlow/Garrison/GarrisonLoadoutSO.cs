@@ -12,6 +12,7 @@ using UnityEngine;
 /// | <see cref="Mecha"/> | 탄 채로 시작할 기체(출격 구성 재사용). 비우면 조립기에서 시작 |
 /// | <see cref="Buildings"/> | 처음부터 서 있을 건물(다 지은 레벨). 조립기처럼 하나만인 것은 레벨만 올린다 |
 /// | <see cref="DroneCount"/> | 건설 드론 수. 0이면 기본 |
+/// | <see cref="SupplyMecha"/> | 보급 기체 구성(<see cref="global::SupplyMecha"/>) — 새 게임 구성 것만 읽는다 |
 /// </summary>
 [CreateAssetMenu(menuName = "SO/Base/GarrisonLoadout")]
 public class GarrisonLoadoutSO : ScriptableObject
@@ -51,6 +52,9 @@ public class GarrisonLoadoutSO : ScriptableObject
 
     [SerializeField, Min(0)] private int _droneCount;
 
+    [Tooltip("출격할 기체가 없을 때 센터타워·조립기에서 무료로 받는 보급 기체(SupplyMecha). 새 게임 구성 것만 쓴다.")]
+    [SerializeField] private MechaLoadoutSO _supplyMecha;
+
     [Tooltip("이 구성으로 시작하면 안내(TutorialDirector)를 처음부터 켠다. 새 게임 구성만 — 개발 구성은 끔.")]
     [SerializeField] private bool _startsTutorial;
 
@@ -58,5 +62,6 @@ public class GarrisonLoadoutSO : ScriptableObject
     public MechaLoadoutSO Mecha => _mecha;
     public IReadOnlyList<BuildingEntry> Buildings => _buildings;
     public int DroneCount => _droneCount;
+    public MechaLoadoutSO SupplyMecha => _supplyMecha;
     public bool StartsTutorial => _startsTutorial;
 }

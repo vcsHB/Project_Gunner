@@ -181,6 +181,10 @@ public class PanelAssembly : UIPanelBase
                 _sb.Append(option.core.DisplayName).Append(" — ").Append(Localization.Get("ui.assembly.craft", "제작"));
                 break;
 
+            case AssemblyStation.OptionKind.Supply:
+                _sb.Append(Localization.Get("ui.supply.receive", "보급 기체 받기")).Append(" — ").Append(Localization.Get("ui.supply.note", "무료 · 출격할 기체가 없을 때"));
+                break;
+
             case AssemblyStation.OptionKind.Parked:
                 EquipmentController equipment = option.parked != null ? option.parked.GetCompo<EquipmentController>() : null;
                 ItemDataSO core = equipment != null ? equipment.GetStack(EquipSlotType.Core).Resolve() : null;

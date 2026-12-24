@@ -674,3 +674,31 @@ MonoBehaviour:
     values:
     - "\uC7A5\uCC29"
     - Equip
+  - key: item.core.supplycore.name
+    values:
+    - "\uBCF4\uAE09\uD615 \uCF54\uC5B4"
+    - Supply Core
+  - key: item.weapon.supplyhunter.name
+    values:
+    - "\uBCF4\uAE09\uD615 \uC810\uC0AC\uCD1D"
+    - Supply Hunter
+  - key: item.booster.supplybooster.name
+    values:
+    - "\uBCF4\uAE09\uD615 \uCD94\uC9C4\uCCB4"
+    - Supply Booster
+  - key: ui.supply.receive
+    values:
+    - "\uBCF4\uAE09 \uAE30\uCCB4 \uBC1B\uAE30"
+    - Receive supply mecha
+  - key: ui.supply.note
+    values:
+    - "\uBB34\uB8CC \xB7 \uCD9C\uACA9\uD560 \uAE30\uCCB4\uAC00 \uC5C6\uC744 \uB54C"
+    - "Free \xB7 when no mecha can sortie"
+  - key: ui.supply.granted
+    values:
+    - "\uBCF4\uAE09 \uAE30\uCCB4\uAC00 \uC130\uC2B5\uB2C8\uB2E4"
+    - Supply mecha is ready
+  - key: ui.result.lostValue
+    values:
+    - "\uC783\uC740 \uAC00\uCE58 (\uC7AC\uB8CC \uD658\uC0B0) {0}"
+    - Value lost (materials) {0}

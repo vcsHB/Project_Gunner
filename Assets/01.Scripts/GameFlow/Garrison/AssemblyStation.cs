@@ -11,6 +11,7 @@ using UnityEngine;
 /// | 창고의 코어 | 창고에서 빠진다 |
 /// | 코어 제작 | 재료(기지 창고) — 레시피는 지금 <b>임시로 코어의 재료 구성(<see cref="ItemDataSO.Composition"/>)</b>. 작업장 기획이 나오면 바뀐다 |
 /// | 세워 둔 기체 | 그냥 탄다 |
+/// | 보급 기체 | 무료 — 출격할 기체가 하나도 없을 때만 맨 위에(<see cref="SupplyMecha"/>) |
 ///
 /// 새 기체는 <see cref="_buildPoint"/>에 선다(차 있으면 옆으로). 타고 있던 기체는 그 자리에 남는다(격납).
 /// 화면은 <see cref="PanelAssembly"/>가 그린다 — 여기는 고를 것을 모으고 실행한다. 타고 있으면 E로, 지휘 모드에서는 건물 창의 열기 버튼으로(<see cref="PopupBuildingInfo"/>).
@@ -23,6 +24,7 @@ public class AssemblyStation : MonoBehaviour, IInteractable
         Storage,
         Craft,
         Parked,
+        Supply,
     }
 
     public struct Option
@@ -112,6 +114,9 @@ public class AssemblyStation : MonoBehaviour, IInteractable
         PlayerPilot pilot = PlayerPilot.Local;
         Inventory storage = pilot != null ? pilot.Profile.Storage : null;
 
+        if (SupplyMecha.IsAvailable())
+            into.Add(new Option { kind = OptionKind.Supply, affordable = true });
+
         if (_freeCore != null)
             into.Add(new Option { kind = OptionKind.Free, core = _freeCore, affordable = true });
 
@@ -174,6 +179,9 @@ public class AssemblyStation : MonoBehaviour, IInteractable
         if (option.kind == OptionKind.Parked)
             return option.parked != null && pilot.Board(option.parked);
 
+        if (option.kind == OptionKind.Supply)
+            return SupplyMecha.Grant(BuildOrigin) != null;
+
         ItemStack core = TakeCore(pilot.Profile.Storage, StorageRoute.LocalWallet, option);
         if (core.IsEmpty) return false;
 
@@ -216,26 +224,10 @@ public class AssemblyStation : MonoBehaviour, IInteractable
         return ItemStack.Empty;
     }
 
+    private Vector2 BuildOrigin => _buildPoint != null ? (Vector2)_buildPoint.position : (Vector2)transform.position + Vector2.down * 3f;
+
     /// <summary>세울 자리. 다른 기체와 겹치면 옆으로 비켜 찾는다.</summary>
-    private Vector2 FindBuildPosition()
-    {
-        Vector2 origin = _buildPoint != null ? (Vector2)_buildPoint.position : (Vector2)transform.position + Vector2.down * 3f;
-        Player[] mechas = FindObjectsByType<Player>(FindObjectsSortMode.None);
-
-        for (int step = 0; step < 12; step++)
-        {
-            float side = step % 2 == 0 ? 1f : -1f;
-            Vector2 candidate = origin + Vector2.right * (side * ((step + 1) / 2) * _clearance);
-
-            bool clear = true;
-            for (int i = 0; i < mechas.Length && clear; i++)
-                clear = ((Vector2)mechas[i].transform.position - candidate).sqrMagnitude >= _clearance * _clearance;
-
-            if (clear) return candidate;
-        }
-
-        return origin;
-    }
+    private Vector2 FindBuildPosition() => SupplyMecha.FindClearPosition(BuildOrigin, _clearance);
 
     #endregion
 

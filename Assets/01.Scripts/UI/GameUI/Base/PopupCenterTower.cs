@@ -8,6 +8,7 @@ using UnityEngine;
 /// | 구역 | 내용 |
 /// |---|---|
 /// | 왼쪽 목록 | 격납고 기체(세워 둔 것 전부) — 코어 이름 · 코어 체력 · 상태(대기 / 수리 중 남은 시간 / 손상). <see cref="UIListRow"/> |
+/// | 목록 아래 | "보급 기체 받기" — 출격할 기체가 하나도 없을 때만(<see cref="SupplyMecha"/>). 타워 앞에 선다 |
 /// | 오른쪽 상세 | 고른 기체 — <see cref="MechaDetailView"/>(맵에서 기체를 눌렀을 때와 같은 부품: 출격·탑승·수리) |
 /// | 목적지 | "목적지: 지역 이름"(<see cref="BaseState.SelectedRegion"/>) + 행성 지도 버튼(<see cref="PanelPlanetMap"/>) |
 /// | 타워 줄 | 레벨 · 건설 드론 수 · 기본 채굴(광석 n/상한) |
@@ -25,6 +26,9 @@ public class PopupCenterTower : UIPanelBase
     [SerializeField] private UIListRow _rowTemplate;
     [SerializeField] private RectTransform _rowRoot;
     [SerializeField] private TextMeshProUGUI _textEmpty;
+
+    [Tooltip("보급 기체 받기(SupplyMecha). 출격할 기체가 없을 때만 보인다.")]
+    [SerializeField] private UnityEngine.UI.Button _buttonSupply;
 
     [SerializeField] private MechaDetailView _detail;
     [SerializeField] private TextMeshProUGUI _textDestination;
@@ -63,6 +67,14 @@ public class PopupCenterTower : UIPanelBase
         if (_buttonUpgrade != null) _buttonUpgrade.onClick.AddListener(Upgrade);
         if (_buttonTasks != null) _buttonTasks.onClick.AddListener(OpenTasks);
         if (_buttonPlanet != null) _buttonPlanet.onClick.AddListener(OpenPlanet);
+        if (_buttonSupply != null) _buttonSupply.onClick.AddListener(ReceiveSupply);
+    }
+
+    private void ReceiveSupply()
+    {
+        Player mecha = SupplyMecha.Grant(MechaSpawner.Current != null ? MechaSpawner.Current.ArrivalPosition : Vector2.zero);
+        RenderList();
+        if (mecha != null) Pick(mecha, moveCamera: true);
     }
 
     private static void OpenPlanet()
@@ -227,6 +239,8 @@ public class PopupCenterTower : UIPanelBase
             _rows[i].Payload = mecha;
             _rows[i].Set(core != null ? core.IconSprite : null, core != null ? core.DisplayName : mecha.name, sub, MechaDetailView.ShortState(mecha), mecha == picked);
         }
+
+        if (_buttonSupply != null) _buttonSupply.gameObject.SetActive(SupplyMecha.IsAvailable());
 
         if (_textEmpty != null)
         {

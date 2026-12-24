@@ -132,8 +132,11 @@ UI는 적재함을 직접 부르지 않고 적재함도 UI를 부르지 않습�
 | 창고의 코어 | 창고에서 빠짐 |
 | 코어 제작 | 기지 창고의 재료 — **레시피는 임시로 코어의 재료 구성(`Composition`)**. 무료 코어를 뺀 등록된 코어 전부 |
 | 세워 둔 기체 | 탄다 |
+| 보급 기체(맨 위, 조건부) | 무료 — `SupplyMecha` 아래 |
 
 새 기체는 `BuildPoint`에 **서기만 한다**(다른 기체와 `_clearance` 떨어진 자리를 옆으로 찾음). 창은 ESC로 닫히고 닫히면 없앤다.
+
+**보급 기체** `SupplyMecha`(static, 10-2) — 출격 가능한 기체(코어 + 팔에 `PlayerWeaponDataSO`, `CheckLoadout`과 같은 기준)가 씬·`Profile.Hangar`·`Profile.Sortie` 어디에도 없을 때만 `IsAvailable`. 주둔지·로딩 아님 조건. `Grant(origin)` = 다시 확인 → `MechaRecord.FromLoadout(GarrisonLoadoutSO.NewGame.SupplyMecha)` → `MechaSpawner.Spawn`(타지 않음), 남는 것은 `StorageRoute.Store`. 입구 둘: `AssemblyStation` `OptionKind.Supply`(조립 지점 근처) · `PopupCenterTower._buttonSupply`(왼쪽 목록 아래, `RenderList`마다 보이기, 도착 지점 근처). 빈자리 찾기 `SupplyMecha.FindClearPosition` — 조립기도 이걸 씀. 받으면 조건이 거짓 → 두 번 눌러도 하나. 창고에 부품이 있어도 뜸. 횟수 제한 없음
 
 **갈아타기** — 서 있는 기체에 다른 기체로 다가가 E(`MechaBoardable`, 프리팹에 붙음, 주둔지에서만).
 
@@ -146,7 +149,7 @@ UI는 적재함을 직접 부르지 않고 적재함도 UI를 부르지 않습�
 | | 어떻게 | 기체 | 결과 화면 목록 |
 |---|---|---|---|
 | **탈출** | `ExtractionZone` 안에서 버틴다 — 반경 3, 8초. **맞아도 끊기지 않는다.** 나가면 멈추고 돌아오면 이어서. 떠 있어도 찬다 | 들고 온다(손상·적재함 그대로) | 들고 나온 적재함 |
-| **파괴** | `RunController` — 부서지고 3초(사망 연출) 뒤 | 잃는다. **안전 슬롯은 창고로** | 잃은 것(파츠·적재함) + 창고로 옮긴 것 |
+| **파괴** | `RunController` — 부서지고 3초(사망 연출) 뒤 | 잃는다. **안전 슬롯은 창고로** | 잃은 가치(`RunResult.LostValue`, 재료 환산 합 + 재료별) + 잃은 것(파츠·적재함) + 창고로 옮긴 것 |
 
 - 결과는 떠나는 순간 `PlayerPilot.LeaveScene(carry, recordResult)`가 `Profile.LastResult`(`RunResult`)에 적는다 — 필드 → 주둔지 이동일 때만(`SceneFlow`가 판단). 스택을 복사한 표시용이다
 - 주둔지에 들어오면 `GarrisonUILoader`가 결과가 있을 때만 `PanelRunResult`를 만들어 띄운다([ui](ui.md#주둔지-창은-처음-쓸-때-만든다--garrisonuiloader-2026-12-06)). 클릭·ESC로 닫으면 결과를 비우고 창도 없앤다. 게임플레이 입력을 막는다

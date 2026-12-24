@@ -9,7 +9,7 @@ using System.Collections.Generic;
 /// | 파괴 | 잃은 것 — 장착 파츠 + 적재함 | 안전 슬롯(창고로 옮겨진다) |
 ///
 /// 스택을 복사해 둔 것뿐이다 — 표시용. 아이템의 주인은 바뀌지 않는다.
-/// 아이템 가치·점수는 가치가 정해지면 여기에 더한다.
+/// 파괴면 잃은 것의 재료 가치(<see cref="LostValue"/>, <see cref="ItemValue"/>)도 적는다. 저장하지 않는다(한 번 보고 버림).
 /// </summary>
 public class RunResult
 {
@@ -21,6 +21,11 @@ public class RunResult
     public List<ItemStack> Items { get; } = new();
 
     public List<ItemStack> Kept { get; } = new();
+
+    /// <summary>파괴했을 때 잃은 것(<see cref="Items"/>)의 재료 가치 — 재료별 합(<see cref="ItemValue"/>). 보급형 부품은 0.</summary>
+    public List<ItemStack> LostValue { get; } = new();
+
+    public int LostValueTotal => ItemValue.Total(LostValue);
 
     /// <summary>이번 판에 잡은 보스(<see cref="BaseState.RunBossKillLog"/>의 사본).</summary>
     public List<BossKillEntry> BossKills { get; } = new();
@@ -65,6 +70,8 @@ public class RunResult
 
         if (extracted)
             CollectGained(result.Items, departure, result.Gained);
+        else
+            for (int i = 0; i < result.Items.Count; i++) ItemValue.Add(result.Items[i], result.LostValue);
 
         return result;
     }

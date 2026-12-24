@@ -24,4 +24,5 @@ MonoBehaviour:
   _mecha: {fileID: 11400000, guid: 8812d633b0f6c1f47bc13892e28f8bf7, type: 2}
   _buildings: []
   _droneCount: 0
+  _supplyMecha: {fileID: 11400000, guid: b3942ac01f97d524285b55ae0f1b500c, type: 2}
   _startsTutorial: 1

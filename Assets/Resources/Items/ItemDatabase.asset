@@ -22,7 +22,7 @@ MonoBehaviour:
     label: "\uBB34\uAE30"
     start: 1000
     end: 1999
-    nextId: 1005
+    nextId: 1006
   - typeName: ModuleDataSO
     label: "\uBB34\uAE30 \uBAA8\uB4C8"
     start: 2000
@@ -47,7 +47,7 @@ MonoBehaviour:
     label: "\uAE30\uCCB4 \uD30C\uCE20"
     start: 6000
     end: 6999
-    nextId: 6008
+    nextId: 6010
   - typeName: MaterialDataSO
     label: "\uC7AC\uB8CC"
     start: 7000
@@ -85,6 +85,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e38f35e9d5a8c9549925ca76862f2a9e, type: 2}
   - {fileID: 11400000, guid: 8769d5808fd97fe47a5db94bcebdfcb1, type: 2}
   - {fileID: 11400000, guid: 8b92a3e5d7d53384fbfc255ee96b9785, type: 2}
+  - {fileID: 11400000, guid: 9307b98b8034be24f8caa35996c92545, type: 2}
   - {fileID: 11400000, guid: f5cab53e7556c654ab198ca933014009, type: 2}
   - {fileID: 11400000, guid: f4196b1aae1596d419fd2c186d00f932, type: 2}
   - {fileID: 11400000, guid: c3122c77dca47854fac8350cd4e90f8b, type: 2}
@@ -103,6 +104,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 50c8da7b5f07d8949881e8ec75018f20, type: 2}
   - {fileID: 11400000, guid: d23a63eec95e2e74fa0adbc6954fa4ab, type: 2}
   - {fileID: 11400000, guid: ddd526e332c7f4b438b60069ecea34fc, type: 2}
+  - {fileID: 11400000, guid: 4a29b297b19c0804184bed0756c5f30d, type: 2}
+  - {fileID: 11400000, guid: fc0346cdf80abe640ab356e08e1e6bf8, type: 2}
   - {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
   - {fileID: 11400000, guid: 7dd504073820644428834d6a5572c492, type: 2}
   - {fileID: 11400000, guid: e33b253691234ca4db3188b78704e6ab, type: 2}

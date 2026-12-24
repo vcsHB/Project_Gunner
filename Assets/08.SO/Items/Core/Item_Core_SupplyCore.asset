@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be41aa593fcf7684fa30c4d85f831b09, type: 3}
+  m_Name: Item_Core_SupplyCore
+  m_EditorClassIdentifier: Assembly-CSharp::CoreDataSO
+  _id: 6009
+  <ItemGrade>k__BackingField: 1
+  <ItemCategory>k__BackingField: 6
+  <IconSprite>k__BackingField: {fileID: -279147052, guid: 701bdf2292304274994900e48a5708da, type: 3}
+  _worldSprite: {fileID: -279147052, guid: 701bdf2292304274994900e48a5708da, type: 3}
+  _maxStackCount: 1
+  _editorName: SupplyCore
+  _displayName: "\uBCF4\uAE09\uD615 \uCF54\uC5B4"
+  _description: "\uC13C\uD130\uD0C0\uC6CC\uAC00 \uBB34\uB8CC\uB85C \uB0B4\uC8FC\uB294
+    \uBCF4\uAE09 \uCF54\uC5B4. \uBD84\uD574\uD574\uB3C4 \uB098\uC624\uB294 \uAC83\uC774
+    \uC5C6\uB2E4."
+  _localizationKey: item.core.supplycore
+  _composition: []
+  _disassemblable: 0
+  _allowedSlots: 06000000
+  _partHealth: 0
+  _armor:
+    armorClass: 0
+    fireproof: 0
+  _deltas:
+  - type: 1
+    mode: 0
+    value: 40
+  - type: 10
+    mode: 0
+    value: 800
+  - type: 12
+    mode: 0
+    value: 90
+  _viewPrefab: {fileID: 3046632986548956840, guid: b366564413b7f7c4888b072cb3fb5c3e, type: 3}
+  _aimPoint: 51
+  _aimRange: 15
+  _shieldTraits:
+    fireResistant: 0
+    reflective: 0
+  _enemyOnly: 0

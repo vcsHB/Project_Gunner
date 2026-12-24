@@ -87,6 +87,7 @@
 | 잡다한 것 C08–C12 (평판 +3) | 탐사25% S15 · 탐사40% C10 · 처치30% Pb20 · 처치50% P15 · 탐사60% Au4 | **매시간** 굴림 |
 | 튜토리얼 16 / 17 / 18 | Cu60 Pb30 C16 S10 WpnT1×2 / Cu60 Pb40 / Cu40 Pb20 | 1회 |
 | 새 게임 | 공유 창고 NormalSmall 120 Cu60 Pb30 · 개인 Scatter 1 · 기체 `Loadout_NewGame`(TestCore·Hunter·Booster1·탄 60) | |
+| 보급 기체 `Loadout_Supply` (`SupplyMecha`) | SupplyCore 6009 · SupplyHunter 1005 · SupplyBooster 6008 · NormalSmall 60. 구성 비움 → 분해·가치·수리 0 | 출격 가능한 기체 없을 때마다, 무료 |
 
 ## 3. 나감
 
@@ -149,7 +150,7 @@ L1 S10 C4 60s · L2 S20 C10 WpnT1×2 120s · L3 S30 C20 P10 WpnT2×2 240s. FireP
 ### 분해
 
 - Scrap → S2 P1. 모듈 2종(HeavyCoolant·ScopeReddot)도 분해됨 — **구성 = 제작 입력 그대로(100% 환불)**
-- 나머지 파츠는 분해 불가
+- 나머지 파츠는 분해 불가. 보급형 3종도 불가(구성 비움, `_disassemblable` 0)
 
 ### 수리 (`RepairBay`)
 
@@ -171,7 +172,7 @@ L1 S10 C4 60s · L2 S20 C10 WpnT1×2 120s · L3 S30 C20 P10 WpnT2×2 240s. FireP
 | 습격 패배 `RaidTableSO.lossPermille` 200 | 창고 스택마다 floor(20%) (`BaseState.LoseStorage`). 20분 간격, 점수 6 이상(타워 레벨×3 + 다른 건물 레벨 합, 벨트·벽 빼고) |
 | 출격 지원 | 포격 S12 C3 · 보급 투하 Scrap20 F3 C2. 컨소시엄 평판 할인 최대 20% |
 | 전진 게이트 `Project_ForwardGate` | 1: S150 C40 Cu60 (20분) · 2: S250 C80 P60 Ti30 (40분) · 3: S400 Ti120 C80 Au20 (90분) · 4: Ti150 U40 C200 Au50 (3h). 합 S800 C400 P60 Ti300 Au70 U40 Cu60 |
-| 파괴 | 들고 나간 기체·적재물 전부(안전 슬롯 빼고) |
+| 파괴 | 들고 나간 기체·적재물 전부(안전 슬롯 빼고). 결과 화면 "잃은 가치" = 구성 펼친 합(`ItemValue`, 모듈 포함, 탄·개량 제외). TestCore+Hunter = 20개(S11 Ti2 C3 F2 P2), 보급 기체 = 0 |
 
 ## 4. 1출격 길이
 
