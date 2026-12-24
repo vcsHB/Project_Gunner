@@ -163,12 +163,13 @@ public class FieldEnemySpawner : MonoBehaviour
         return any;
     }
 
-    /// <summary>이번 판 맵 전체 적 수 — 의뢰 처치 비율의 분모. 나온 자리는 실제 수, 안 나온 자리는 맵 위협 기준.</summary>
+    /// <summary>이번 판 맵 전체 적 수 — 의뢰 처치 비율의 분모. 나온 자리는 실제 수, 안 나온 자리는 지금 위협(하이브 경계 반영) 기준.</summary>
     public int TotalEnemies
     {
         get
         {
-            int threat = _map != null ? _map.Threat : RegionThreat.Min;
+            // Spawn과 같은 위협 — 맵 위협이면 경계가 오른 뒤 분모가 작게 잡혀 처치율 의뢰가 일찍 닫힌다.
+            int threat = _map != null ? HiveAlert.ThreatFor(_map) : RegionThreat.Min;
             int n = 0;
             for (int i = 0; i < _sites.Count; i++)
                 n += _sites[i].spawned ? _sites[i].spawnedCount : _sites[i].spot.CountAt(threat);

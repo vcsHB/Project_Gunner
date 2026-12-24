@@ -39,6 +39,7 @@ public sealed class MapGrid
     public event Action<Vector2Int, TerrainType, TerrainType> OnCellChangedEvent;
 
     private readonly byte[] _cells;
+    private readonly System.Collections.Generic.Queue<int> _floodQueue = new(); // FloodWalkable 재사용 — 메인 스레드 전용
 
     public int Width { get; }
     public int Height { get; }
@@ -100,7 +101,8 @@ public sealed class MapGrid
 
         if (!IsWalkable(from.x, from.y)) return into;
 
-        System.Collections.Generic.Queue<int> queue = new();
+        System.Collections.Generic.Queue<int> queue = _floodQueue;
+        queue.Clear();
         into[from.y * Width + from.x] = true;
         queue.Enqueue(from.y * Width + from.x);
 

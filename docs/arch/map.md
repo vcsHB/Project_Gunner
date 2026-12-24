@@ -45,7 +45,7 @@ FieldMap.Load(map) → Lay(): MapGrid 새로 + MapBlocks 새로 + MapChunkView.B
 - `EnemySpot{cell,unit,count}` → 기체가 가까워지면 채움, 멀면 끔(상태 유지). 출격마다 다시. `SpawnAll()` = 치트
 - 잠재움 `SetHold(center, radius)`/`ReleaseHold()` — 원 안 자리 안 나옴·나온 무리 SetActive(false), 풀면 다음 검사부터 평소. `HeldSiteCount`. 안내 훈련용(`TutorialFieldSession`)
 - 길: `FieldPaths` → 대상별 `FieldPathMap`(정수 거리장) 걷기·비행 한 장씩, 대상 칸 이동·`Version` 변경 시만. 맵 없으면 직진. 습격 `RaidFlowField`와 같은 방식
-- 위협: `Spawn`이 `HiveAlert.ThreatFor(map)`(하이브 경계 반영, 없으면 `map.Threat`). `TotalEnemies`(처치율 분모) = 깬 자리 `Site.spawnedCount`(실제 나온 수, 경계 위협 반영) + 안 깬 자리 `spot.CountAt(map.Threat)`
+- 위협: `Spawn`이 `HiveAlert.ThreatFor(map)`(하이브 경계 반영, 없으면 `map.Threat`). `TotalEnemies`(처치율 분모) = 깬 자리 `Site.spawnedCount`(실제 나온 수, 경계 위협 반영) + 안 깬 자리 `spot.CountAt(HiveAlert.ThreatFor(map))`(Spawn과 같은 위협 — 맵 위협이면 경계 뒤 분모가 작아 처치율 래치가 일찍 닫힘)
 - 시야: `EnemyAIController.SeesTarget` → `MapGrid.IsSightBlocked`. 블록 너머는 보고 쏨 → 탄이 블록을 깎음
 
 ## 하이브 경계 — HiveAlert
@@ -54,10 +54,10 @@ FieldMap.Load(map) → Lay(): MapGrid 새로 + MapBlocks 새로 + MapChunkView.B
 - 판 시계 `ElapsedMs` = `Time.deltaTime` 누적(float 나머지 `_carryMs`). 멈춤 `Suppressed`: 맵/그리드 없음·`RunController.IsWaitingRespawn`·로컬 기체 없음/죽음·`TutorialFieldSession.IsTraining`(안내 ≤15)
 - `Advance(ms)` — 단계 오르면 즉시 증원 + 다음 = +간격, 이벤트. 그 뒤 간격마다 증원. 검증·치트도 이걸
 - 정적 표(테스트 `HiveAlertTests`): `StepMs` 165000, `MaxStep` 4, `ThreatBump` 0/0/1/1/2, `WaveSize` 0/2/3/4/5, `WaveIntervalMs` 0/60k/45k/35k/25k, `LiveCapAt` 0/4/6/9/12. `EffectiveThreat(base,step,cap)` = clamp(base+bump, 1, clamp(max(base,cap),1,5)). `ThreatCap(map)` = Region.MaxThreat + `ProjectService.ThreatCapBonus`(지역 없으면 RegionMax)
-- 증원: 로컬 기체 둘레 `_spawnDistance` 38~52 고리에서 Floor·`OverlapsWall(1)` 아니고 기체에서 걸어서 닿는 칸(`MapGrid.FloodWalkable` 4방향, 벽·구렁 막힘 — `FieldPathMap`은 45칸까지라 못 씀. 기체 칸·`Grid.Version` 바뀔 때만 다시)·`NoLandingZone` 아님·탈출 원(반경 + `ExtractionMargin` 4) 아님인 칸 24번 굴림(`GameRandom.World`) → 실패면 그 회차 건너뜀. `_spawnSpread` 2로 흩음. `EnemyManager.SpawnAt(unit, pos, Threat)` + `ai.SetDirector(this)`. `_units` 목록에서 무작위(중복 = 가중치)
+- 증원: 로컬 기체 둘레 `_spawnDistance` 38~52 고리에서 Floor·`OverlapsWall(1)` 아니고 기체에서 걸어서 닿는 칸(`MapGrid.FloodWalkable` 4방향, 벽·구렁 막힘 — `FieldPathMap`은 45칸까지라 못 씀. 기체 칸·`Grid.Version` 바뀔 때만 다시, 큐는 `MapGrid._floodQueue` 재사용)·`NoLandingZone` 아님·탈출 원(반경 + `ExtractionMargin` 4) 아님인 칸 24번 굴림(`GameRandom.World`) → 실패면 그 회차 건너뜀. `_spawnSpread` 2로 흩음(흩은 칸도 착지 불가·탈출 원 거름, 실패면 원점). `EnemyManager.SpawnAt(unit, pos, Threat)` + `ai.SetDirector(this)`. `_units` 목록에서 무작위(중복 = 가중치)
 - 디렉터: `PickTarget` = 가장 가까운 살아 있는 `PlayerPilot.All[i].Mecha`의 `TargetBase`, `MarchDirection` = `ai.PathDirection`(FieldPaths, 걷기·비행)
 - 증원은 `GrantsExclusiveReward`·`DropsPartSalvage` false → 기본 드롭표만
-- 길 잃음: 1초마다 `DespawnStuck` — 가장 가까운 기체에서 `StuckDistance` 60 넘게 `StuckMs` 60초면 Destroy(`DespawnedStuck` 셈)
+- 길 잃음: 1초마다 `DespawnStuck` — 가장 가까운 기체에서 `StuckDistance` 60 넘게 `StuckMs` 60초면 Destroy(`DespawnedStuck` 셈). `Prune`이 죽은 키도 `_farSince`에서 뺌
 - 리셋 `ResetRun`: Start·`FieldMap.OnLoadedEvent`·`RunController.OnRunStartedEvent`. 살아 있는 증원 Destroy + 목록·길 잃음·닿는 칸 캐시 비움. `ThreatBeforeStep` = 마지막 단계 직전 위협(`HudComms`가 실제로 올랐을 때만 "위협 N"). `IsReinforcement(e)` → `ContractTracker`가 처치율에서 뺌
 - HUD `HudHiveAlert`(`Resources/UI/Base`, `GarrisonUILoader` 필드 분기) — 미니맵 아래 (−12,−172) 208×40, 글 1초마다·진행 칸 = 오른쪽 앵커, 3단계부터 bad색, 단계 오르면 3초 깜빡. 훈련 중(멈춤 + 0ms) 숨김. `HudComms`는 머리 줄 위에 8초 통신 줄(`Notice`)
 - TODO(협동): 월드 하나에 하나. 호스트가 시계·증원, 단계·시계만 동기화. 증원 고리 기준을 기체마다 돌림

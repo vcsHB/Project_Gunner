@@ -64,6 +64,7 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
 
     private readonly List<Enemy> _reinforcements = new();
     private readonly Dictionary<Enemy, long> _farSince = new();
+    private static readonly List<Enemy> s_deadKeys = new();
     private float _carryMs;
     private long _nextWaveMs;
     private long _nextStuckCheckMs;
@@ -360,7 +361,9 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
         {
             float angle = GameRandom.World.Range(0f, Mathf.PI * 2f);
             Vector2 at = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * GameRandom.World.Range(0f, _spawnSpread);
-            if (grid.At(at) == TerrainType.Floor && !grid.OverlapsWall(at, 0.9f) && !MapGrid.IsBlocked(center, at)) return at;
+            if (grid.At(at) != TerrainType.Floor || grid.OverlapsWall(at, 0.9f) || MapGrid.IsBlocked(center, at)) continue;
+            if (NoLandingZone.Contains(at) || InExtraction(at)) continue;
+            return at;
         }
 
         return center;
@@ -370,6 +373,13 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
     {
         for (int i = _reinforcements.Count - 1; i >= 0; i--)
             if (_reinforcements[i] == null || _reinforcements[i].IsDead) _reinforcements.RemoveAt(i);
+
+        if (_farSince.Count == 0) return;
+        s_deadKeys.Clear();
+        foreach (Enemy key in _farSince.Keys)
+            if (key == null || key.IsDead) s_deadKeys.Add(key);
+        for (int i = 0; i < s_deadKeys.Count; i++) _farSince.Remove(s_deadKeys[i]);
+        s_deadKeys.Clear();
     }
 
     // 가장 가까운 살아 있는 탄 기체(멀티 — 조종권 전부).
