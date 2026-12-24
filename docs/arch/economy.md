@@ -1,0 +1,246 @@
+# 경제 표 (10-1 측정, 2026-12-25)
+
+밸런싱 기준 한 장. 수치는 SO에서 뽑음(측정 시점, 10-3 조정 전). 기대값 = 확률×평균 개수. "전멸" = 맵의 적 전부 처치. 근거 SO는 각 절 끝.
+
+## 1. 자원 목록
+
+| 갈래 | Id | 이름 | 스택 | 비고 |
+|---|---|---|---|---|
+| 원광 | 7005 Copper · 7006 Gold · 7007 Lead · 7008 Tin · 7009 Titanium · 7010 Uranium | Cu Au Pb Sn Ti U | 50 | 기지 채굴 + 필드 광석 |
+| 가공재 | 7004 Steel · 7000 Circuit · 7002 Polymer · 7001 FuelCell | S C P F | 50 | 가공소 + 고철 분해(S·P) |
+| 고철 | 7003 Scrap | | 50 | 분해 → S2 P1 |
+| 보스 재료 | 7011 WeaverGyro · 7012 WeaverNeuralCore | Gyro · Neural | 50 | 거미 보스만 |
+| 특수 부품 | 11000–11002 Core T1–3 · 11003–11005 Prop T1–3 · 11006–11008 Wpn T1–3 | CoreTn PropTn WpnTn | 50 | 필드만(+전초기지) |
+| 탄 | 3001 NormalSmall · 3005 Incendiary · 3006 Piercing · 3004 EnergyCell · 3007 TurretGrenade · 3003 Rusty | | 240 | 1발 1개. Rusty는 제작법 없음(테스트) |
+| 기타 | 10000 RepairKit | | 10 | |
+
+## 2. 들어옴
+
+### 필드 — 적 드롭 (`UnitDataSO._loot`, 모든 굴림 `GameRandom.World`)
+
+| 적 | 드롭 (확률 × 개수) | 기대값/처치 |
+|---|---|---|
+| 하이브 보병 (TestEnemy·Def_* 4종·Elite) | CoreT1 1.0×1–2 · PropT1 0.6 · CoreT2 0.2 · PropT2 0.15 · CoreT3 0.05 | CoreT1 1.5 PropT1 0.6 CoreT2 0.2 PropT2 0.15 CoreT3 0.05 |
+| Elite 추가 | gSalvT=1 → 무작위 갈래 1개, 등급 = 위협 | 1 |
+| 드론 (Bomb·Gun)·Escort | WpnT1 0.3 | 0.3 |
+| 포탑 (Cannon·Missile) | WpnT1 0.8×1–2 · WpnT2 0.15 | WpnT1 1.2 WpnT2 0.15 |
+| 부표 Buoy | 없음 | — |
+| 거미 보스 | Neural 첫 처치 1, 다시 잡으면 0.25 · gSalvT=2(등급=위협) · WpnT1 0.3 · 부위(`BossPart` 6개) 부술 때마다 Gyro 0.35 | Neural 1 / 0.25, Gyro 2.1, 부품 2 |
+| 잔해 `WreckLoot` (모든 적 프리팹) | Scrap 0–2 | Scrap 1 |
+| 부위 잔해 `PartWreckLoot` (Enemy_Test 프리팹 = 보병만) | 부서진 파츠마다 0.5, 갈래 = 슬롯(코어/추진/팔→무기), **등급 = 위협** | 0.5 × 부서진 파츠 수 |
+
+- 고정 드롭표의 등급은 위협과 무관. 위협이 올리는 건 `gSalvT`·부위 잔해 등급, 적 수·체력·피해
+- 부위 잔해 가정: 처치당 파츠 1개가 부서지고, 슬롯 4개에 고르게(코어 ¼ 추진 ¼ 무기 ½). **실측 필요**
+
+### 필드 — 맵 (Map_OuterRuins, 지역 1, 유일한 맵)
+
+적 자리 23곳. 위협별 수 = `RegionThreat.EnemyCount`.
+
+| 묶음 | t1 | t2 | t3 |
+|---|---|---|---|
+| 보병 (Elite 포함) | 11 | 19 | 21 |
+| 드론 + Escort | 23 | 40 | 47 |
+| 포탑 | 5 | 10 | 10 |
+| 부표 | 2 | 3 | 4 |
+| 보스 | 1 | 1 | 1 |
+| 적 체력 합 (보스 빼고, 위협 배율 포함) | 4,710 | ≈11,100 | ≈14,000 |
+
+- 소대 Squad_Scout(Elite + Escort 2 + DroneGun 3): t1은 앞 3마리(Elite·Escort 2), t2·t3은 6마리 전부로 가정
+- 광석 자리 19곳(Cu6 Au2 Pb3 Sn3 Ti3 U2). 양 = 블록 양 × ⅓(`_mapAmountScale`). 자리당 몇 개 → 출격당 원광 수십. 기지 채굴에 비하면 무시할 양
+- 드릴 1.5/s, 사거리 1.2
+
+### 1출격 기대 수입 (전멸, 보스 빼고)
+
+| | t1 | t3 | 보스 추가 |
+|---|---|---|---|
+| CoreT1 | 16.5 (+부위 1.4) | 31.5 | |
+| PropT1 | 6.6 (+부위 1.4) | 12.6 | |
+| WpnT1 | 13.0 (+부위 2.8) ≈ 16 | 26 | 0.3 |
+| CoreT2 / PropT2 | 2.2 / 1.65 | 4.2 / 3.15 | |
+| WpnT2 | 0.75 | 1.5 | |
+| CoreT3 | 0.55 | 1.05 | |
+| 위협 등급 부품 (부위 잔해 + Elite) | — (T1, 위에 포함) | T3 × ≈11.5 (Wpn 5.3 Core 2.6 Prop 2.6 + Elite 1) | 위협 등급 ×2 |
+| Scrap → S P | 41 → S82 P41 | 82 → S164 P82 | 1 |
+| Neural / Gyro | | | 1(첫)·0.25 / 2.1 |
+
+- t2(시간의 40%): 부위 잔해 T2 ≈ 9.5(Wpn 4.75) + 포탑 WpnT2 1.5 → **WpnT2 ≈ 6/출격**. t1의 8배
+- 현실 출격 = 전멸의 절반쯤 가정 → 위 값 ×0.5
+- 적재 30칸(`AgentStatus.inventorySize` 30, 코어 Deltas에 InventorySize 없음) × 50스택. 종류 ~12 → 칸 부족 없음
+
+### 기지
+
+| 출처 | 양 | 비고 |
+|---|---|---|
+| 자동 채굴기 `AutoMiner` | L1 6s/개 = **600/h**, L2 4s/개 = **900/h** | 붙은 노드 하나. 노드 57,600–86,400 = 사실상 무한 |
+| 노드 분포 `ResourceFieldGenerator` | 18±4개, 50×36. 가중 Cu30 Pb22 Sn22 Ti12 Au8 U6 | Au ≈ 1.4개·U ≈ 1개/기지 — 희소는 **자리** 문제 |
+| 센터타워 추출 `CenterTower._extract` | Cu 10s(360/h) · Pb 20s(180/h) · Sn 20s(180/h), 창고에 200 차면 멈춤 | |
+| 오프라인 | 경과 시간만큼, 창고 크기(60칸×50 = 3,000)에서 잘림 | |
+| 전초기지 `OutpostSite` (주둔지) | 부수면 T1 부품 2–3 + T2 확률 25%×(단계−1). 60분 뒤 단계+1(최대 5)로 재건 | 출격 없이 부품 |
+| 습격 적 | 처치 시 위 드롭표 그대로(기지 안) + Scrap | |
+
+### 보상
+
+| 출처 | 보상 | 반복 |
+|---|---|---|
+| 메인 C01 탐사 15% / C02 거점 2 / C03 통신 3+탈출 | S20 / Ti10 C10 / Ti15 Au5 | 1회 |
+| 분기 C04–C07 (평판 +15, 경쟁 −10) | S30 Pb20 / C15 P15 / Ti20 Au5 / Au8 P20 | 1회(묶음) |
+| 잡다한 것 C08–C12 (평판 +3) | 탐사25% S15 · 탐사40% C10 · 처치30% Pb20 · 처치50% P15 · 탐사60% Au4 | **매시간** 굴림 |
+| 튜토리얼 16 / 17 / 18 | Cu60 Pb30 C16 S10 WpnT1×2 / Cu60 Pb40 / Cu40 Pb20 | 1회 |
+| 새 게임 | 공유 창고 NormalSmall 120 Cu60 Pb30 · 개인 Scatter 1 · 기체 `Loadout_NewGame`(TestCore·Hunter·Booster1·탄 60) | |
+
+## 3. 나감
+
+### 건물 (레벨별)
+
+| 건물 | L1 | L2 | L3 |
+|---|---|---|---|
+| CenterTower | 배치됨 | Cu200 S40 C20 | S100 C50 P30 CoreT2×2 |
+| Assembler | 배치됨 | Cu120 Pb80 Ti40 | |
+| Fabricator | Cu60 Pb40 | Cu80 Ti30 CoreT1×2 | |
+| Refinery | Cu60 Pb40 | Cu80 Ti40 CoreT1×2 | |
+| Workshop | Cu80 Pb40 S20 | S60 C30 WpnT1×3 | |
+| ResearchLab | Cu80 Pb40 C10 | S60 C40 CoreT2×2 | |
+| RepairBay | Cu80 Pb40 (조립기 L2) | | |
+| AutoMiner | Cu30 Pb15 | Cu60 Sn30 | |
+| GunTurret | Cu40 S15 | Cu60 S30 | |
+| GrenadeTurret | S40 C10 | S60 C20 | |
+| Wall / Conveyor | Cu6 → S4 / Cu2 | | |
+
+### 연구 (특수 부품 합계, 유한 노드)
+
+| 부품 | 합 | 노드 |
+|---|---|---|
+| CoreT1 | 15 | Process L1·L2(2+4), 2·3(2+2), 4(5) |
+| CoreT2 | 13 | Process L3 2, 5(3), 6(3+5) |
+| WpnT1 | 18 | 7 L1·L2(2+4), 8(2), 9(2), 10(5), 21(3) |
+| WpnT2 | 8 | 7 L3(2), 11(3), 12(3) |
+| PropT1 | 19 | 13(2), 14·15 L1·L2(2+4 ×2), 16(5) |
+| PropT2 | 7 | 14·15 L3(2+2), 17(3) |
+| PropT3 | 2 | 18 |
+| Gyro | 2 | 26 |
+
+- 재료(S C P F)는 노드당 S10–80 C5–40 — 기지 몇 분치
+- 무한 노드 23(제작 시간)·24(피해 +2%)·25(체력 +2%): S80 C40 + 부품×3(CoreT2/WpnT2/PropT2), 단계마다 ×1.5(올림). **유일한 끝없는 부품 소비처**
+
+### 작업장 개량 (`UpgradeSO`, 4종 각각)
+
+L1 S10 C4 60s · L2 S20 C10 WpnT1×2 120s · L3 S30 C20 P10 WpnT2×2 240s. FirePower·Cooling은 freeLevel 2.
+
+### 제작 (Fabricator / Refinery)
+
+| 출력 | 입력 | 시간 |
+|---|---|---|
+| TestCore | S12 C6 F4 P4 | 30s |
+| Booster1 | S8 F4 PropT1×3 | 30s |
+| Hunter / Scatter | S10 Ti4 / S8 Cu8 | 30s / 22s |
+| Burster | S12 C4 WpnT1×3 | 45s |
+| IronSpear | S12 C8 WpnT2×2 | 60s |
+| WeaverClaw | Neural1 Gyro2 S16 C10 F6 | 90s |
+| Drill / Placer | Cu12 Pb8 / Cu40 S10 | 15s / — |
+| ScopeReddot / HeavyCoolant | S6 C4 / S8 P4 | 20s / 25s |
+| Proto Overload / Cryo / Thruster / Fusion | S20 C10 WpnT2×2 / P15 F6 CoreT2 / F10 S10 PropT2×2 / S30 C20 CoreT3 WpnT3 | 60–120s |
+| 탄 NormalSmall ×40 / Piercing ×40 / Incendiary ×40 | Pb4 Cu2 / +S1 / +P1 | 15–20s |
+| EnergyCell ×20 | F2 C1 **WpnT1×1** | 30s |
+| TurretGrenade ×10 | S1 Pb2 | 15s |
+| 가공소: Steel×2 / Circuit / Polymer / FuelCell | Pb2 Ti1 / Cu2 Au1 / Sn2 Pb1 / U1 Cu2 | 10 / 12 / 8 / 15s |
+
+가공소 1채 연속 가동/h: Steel 720(Pb720 Ti360) · Circuit 300(Cu600 Au300) · Polymer 450(Sn900 Pb450) · FuelCell 240(U240 Cu480).
+
+### 분해
+
+- Scrap → S2 P1. 모듈 2종(HeavyCoolant·ScopeReddot)도 분해됨 — **구성 = 제작 입력 그대로(100% 환불)**
+- 나머지 파츠는 분해 불가
+
+### 수리 (`RepairBay`)
+
+파츠마다, 구성 재료마다 `ceil(개수 × 잃은 내구도 / 10000)`. 시간 = 잃은 합 × 30s / 10000(최소 5s) ÷ 레벨. 구성에 특수 부품 없음 → 수리는 가공재만, 전파괴여도 구성 1벌(TestCore 전파괴 = S6 C3 F2 P2).
+
+### 탄 소모 (열 제한 지속 사격, 열 용량 100 공통)
+
+| 무기 | 열/발 | 냉각/s | 지속 발/s | 발/분 | 1분 비용 |
+|---|---|---|---|---|---|
+| Hunter·Burster | 11 | 30 | 2.7 | 164 | Pb16 Cu8 |
+| Scatter | 7 | 35 | 5 | 300 | Pb30 Cu15 |
+| IronSpear | 34 | 22 | 0.65 | 39 | F4 C2 **WpnT1×2** |
+| WeaverClaw | 45 | 18 | 0.4 | 24 | F2.4 C1.2 WpnT1×1.2 |
+
+### 기타 나감
+
+| 항목 | 값 |
+|---|---|
+| 습격 패배 `RaidTableSO.lossPermille` 200 | 창고 스택마다 floor(20%) (`BaseState.LoseStorage`). 20분 간격, 점수 6 이상(타워 레벨×3 + 다른 건물 레벨 합, 벨트·벽 빼고) |
+| 출격 지원 | 포격 S12 C3 · 보급 투하 Scrap20 F3 C2. 컨소시엄 평판 할인 최대 20% |
+| 전진 게이트 `Project_ForwardGate` | 1: S150 C40 Cu60 (20분) · 2: S250 C80 P60 Ti30 (40분) · 3: S400 Ti120 C80 Au20 (90분) · 4: Ti150 U40 C200 Au50 (3h). 합 S800 C400 P60 Ti300 Au70 U40 Cu60 |
+| 파괴 | 들고 나간 기체·적재물 전부(안전 슬롯 빼고) |
+
+## 4. 1출격 길이
+
+| 항목 | 값 |
+|---|---|
+| 걷기 | `AgentStatus.moveSpeed` 14 u/s (1칸 = 1u). 질주 +40% = 19.6(연료 15/s), 활공 +50% |
+| 맵 | 160×120, 바닥 14,774칸. 출발 (12,12) |
+| 탈출 | (146,14)·(146,105). 바닥 BFS: 가까운 곳 164칸 = **12초**, 먼 곳 227칸 = **16초**. 가장 먼 바닥 248칸. 탈출 대기 `ExtractionZone._duration` 8초 |
+| 최소 출격 | 출발 → 탈출 ≈ **20~25초** |
+| 사격 시간 (t1 전멸) | 체력 4,710. Hunter 혼자 27 dps → 175초, Hunter+Scatter 77 dps → 61초 |
+| 사격 시간 (t3 전멸) | ≈14,000 → Hunter+Scatter 180초 (+보스 1,500×1.5) |
+| 23곳 순회 | 경로 ≈ 1,000칸 → 걷기 70초 |
+| 전멸 출격 추정 | t1 **4~6분**, t3 **8~10분** (줍기·회피·회복 포함 대충 ×2) |
+
+- 새 게임 탄: 기체 60 + 창고 120 = 180발 = 피해 1,800. t1 전멸에 필요한 탄 ≈ 470발(빗나감 없이) → 첫 출격은 탄이 먼저 떨어짐
+- 시간 압박 없음 → 길이는 플레이어 마음. 최소 20초, 전멸 4~10분
+
+### 적 출현 — 시간에 따라 (10-4의 바탕)
+
+- `FieldEnemySpawner`: 맵에 찍은 자리(`MapDataSO.Enemies`)만. **가장 가까운 기체**가 32u 안에 오면 깨어남(찍어냄), 44u 밖이면 꺼 둠. 0.25초마다 검사
+- 처치한 적은 그 판에 다시 안 나옴. **시간에 따른 증원·재출현·위협 상승 없음**
+- 위협은 출격 때 고정(`RegionThreat`, 실제 시각 60분 주기 굴림 45/40/15). 판 중에 바뀌지 않음
+- 예외: 보스가 DroneGun을 부름. 튜토리얼 잠재움 원(`_hold`)
+- 즉 지금은 오래 있어도 위험이 늘지 않음 → 결정 5(하이브 경계)가 넣을 자리
+
+## 5. 파생 수치
+
+### 무장 다시 갖추기 (전멸의 절반 기준 출격 수)
+
+| 등급 | 구성 | 막는 것 | 출격 |
+|---|---|---|---|
+| 시작 | TestCore + Hunter + Booster1 + 탄 60 | PropT1×3 | **≈1** (t1 절반 PropT1 3.3). 재료는 고철 S82로 충분 |
+| 보급 상당(무기 하나) | Hunter | 없음(S10 Ti4) | **0** — 기지만으로 |
+| 중간 | + Burster(WpnT1×3) + 개량 L2 2종(WpnT1×4) + 모듈 2 | WpnT1 7 | **≈1** (t1 절반 WpnT1 8) |
+| 최고 | IronSpear(WpnT2×2) + WeaverClaw(Neural+Gyro2) + 개량 L3(WpnT2×2씩) + Proto Thruster(PropT2×2) | Neural | t1에선 WpnT2 0.4/출격 → IronSpear만 5출격. t2에선 1출격 미만. WeaverClaw는 재처치 25% → **보스 4번** |
+
+→ 목표(일반 무기 2~3출격, 좋은 한 벌 5~6출격) 대비: 일반 무기는 **너무 싸고**(0~1), 좋은 한 벌은 Neural 하나가 4출격을 혼자 만듦. t2가 시간의 40%라 WpnT2 병목은 시각 운에 달림.
+
+### 건물·연구
+
+| 목표 | 막는 것 | 출격 |
+|---|---|---|
+| 제작소·가공소 L2 | CoreT1 4 | 1 미만 |
+| 작업장 L2 | WpnT1 3 | 1 미만 |
+| 센터타워 L3 + 연구소 L2 + 노드 5·6 | CoreT2 12 | t1 절반 1.1/출격 → **≈10출격**, t2 부위 잔해 포함 ≈4 |
+| 유한 연구 전부 | CoreT2 13 · PropT2 7 · WpnT2 8 · PropT3 2 | t1만: ≈12출격. t2·t3 섞으면 ≈5 |
+| 전진 게이트 | Ti300 Au70 + 시간 5.8h | 출격 무관 — Au 노드에 채굴기 하나면 7분 |
+
+### 기지 생산 vs 소비 (1시간)
+
+| | 들어옴 | 소비 |
+|---|---|---|
+| 채굴기 3대 + 타워 | 원광 ≈2,500/h | 가공소 1채가 Steel 720/h에 Pb720 Ti360 |
+| 가공재 | 가공소 1채당 수백/h | 건물 전부 합 S≈600 C≈300, 연구 유한 합 S≈900 C≈500 → **몇 시간이면 끝** |
+| 탄 | NormalSmall 160발/분(제작소 1채) | 사격 164발/분 = 제작소 1채가 사격 1명을 감당 |
+
+## 6. 문제
+
+| # | 문제 | 근거 |
+|---|---|---|
+| 1 | **기지 원광이 넘침** — 채굴기 1대 600/h, 유한 소비처(건물·연구·게이트) 합이 몇천 → 몇 시간 뒤 원광은 탄·무한 연구 말고 갈 곳 없음. 가공 속도가 유일한 제한 | 2·3절 |
+| 2 | **일반 무장이 너무 쌈** — Hunter는 기지만으로(S10 Ti4), Burster·Booster도 t1 한 번이면. 잃어도 안 아픔 (10-3 목표 2~3출격과 어긋남) | 5절 |
+| 3 | **CoreT1·PropT1 쌓임** — 보병 CoreT1 100%(1.5개). 유한 소비 CoreT1 ≈19 뒤엔 소비처 없음. PropT1도 연구 19 + Booster 3 뒤로 Booster뿐 | 2·3절 |
+| 4 | **위협 등급 = 시각 운** — 45/40/15 굴림이라 t2·t3 부품(WpnT2·T3)이 진행이 아니라 출격 시각에 달림. t1→t2에서 WpnT2 8배 | 2절 |
+| 5 | **공짜 농사** — 잡다한 탐사 의뢰(C08·C09·C12)는 지역 탐사 기록이 남아 매시간 그냥 완료 가능(S15·C10·Au4). 전초기지는 60분마다 재건 → 출격 없이 T1 부품 2–3(+T2). 모듈은 분해 100% 환불(손해 없는 저장 형태) | 2·3절 |
+| 6 | **Neural이 최고 무장의 유일한 병목** — 재처치 25%, 보스 1마리. 다른 최고 부품은 t2 한 번이면 | 5절 |
+| 7 | 출격이 시간 압박 없이 짧을 수 있음 — 최소 20초, 전멸 4~10분. 오래 있어도 위험 안 늚 | 4절 |
+| 8 | 첫 출격 탄 부족 — 180발로는 t1 체력의 40% | 4절 |
+| 9 | EnergyCell이 WpnT1을 분당 2개 먹음 — IronSpear 쓰기가 무기 부품 소비처(좋은 쪽) 지만 숨겨진 비용 | 3절 |
+| 10 | 소비처 없음: Rusty 탄(제작법·용도 없음, 테스트). 그 밖에 소비처 없는 자원은 없음 — Sn(Polymer·채굴기 L2), Au(Circuit·게이트), U(FuelCell) 모두 있음 | 3절 |
+
+근거 SO: `Assets/08.SO/Items/**`(Id·구성·드롭표), 제작법·건물·테크·개량·프로젝트·지원·의뢰·습격 SO, `Map_OuterRuins`, 프리팹 `PlayerMecha`(`AgentStatus`)·`AutoMiner`·`Building_CenterTower`·`Enemy_Boss_Spider`.
