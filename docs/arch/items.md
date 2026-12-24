@@ -133,7 +133,7 @@ enum 이름(`ArmLeft`, `MaxShield`)은 화면에 내지 않습니다. 슬롯·�
 
 보스 재료: 직조자 자이로 7011(등급 3, 다리 부서질 때 35%) · 직조자 신경핵 7012(등급 4, 거미 `_exclusiveReward`). 아이콘 = 특수 부품 T3 자리(`Icon_Salvage_PropulsionT3`·`CoreT3`). 전용 무기 직조자 집게포 1004(PlayerWeapon, IronSpear 복제, 오른팔만).
 
-보급형 3종(10-2, 보급 기체 `Loadout_Supply`): SupplyCore 6009 · SupplyHunter 1005("보급형 점사총", 모듈 칸·개량 없음) · SupplyBooster 6008. 일반형 복제 후 조금 낮춤. **구성 비움 + `_disassemblable` 0** → 분해 불가·가치 0·수리비 0·조립기 제작 목록 제외. 아이콘은 일반형 그대로.
+보급형 3종(10-2, 보급 기체 `Loadout_Supply`): SupplyCore 6009 · SupplyHunter 1005("보급형 점사총", 모듈 칸·개량 없음) · SupplyBooster 6008. 일반형 복제 후 조금 낮춤. **구성 비움 + `_disassemblable` 0** → 분해 불가·가치 0·수리비 0·조립기 제작 목록 제외. 아이콘은 일반형 그대로. **보급 기체에 묶임**(10-4 리뷰): `EquipmentController.IsSupplyBound`(칸 아이템이 `SupplyMecha.IsSupplyPart`) → `IsSlotLocked` → CanTake/Take 막힘(옮기기·바꾸기·버리기 다 막힘), CanAccept도 보급형 거부. 사유 `ui.equip.supplyLocked`. 코드 경로(`Equip`/`Unequip` — 기록 복원·파츠 상실·죽음)는 그대로 통과.
 
 **재료 가치** `ItemValue`(static) — 구성 × 개수 펼친 합(무기 개체의 모듈 구성 포함). 구성 없는 `MaterialDataSO`·`SalvageDataSO`만 그 자체로. 탄·수리 키트·보급형 = 0, 개량 단계 재료 안 셈. 쓰는 곳: `RunResult.LostValue`(파괴 결과).
 

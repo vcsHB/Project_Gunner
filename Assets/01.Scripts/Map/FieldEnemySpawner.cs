@@ -24,6 +24,7 @@ public class FieldEnemySpawner : MonoBehaviour
     {
         public MapDataSO.EnemySpot spot;
         public bool spawned;
+        public int spawnedCount; // 실제로 나온 수 — 하이브 경계로 위협이 올라 나온 자리는 맵 위협 기준보다 많다
         public readonly List<Enemy> members = new();
     }
 
@@ -162,14 +163,15 @@ public class FieldEnemySpawner : MonoBehaviour
         return any;
     }
 
-    /// <summary>이번 판 맵 전체 적 수(위협 반영) — 의뢰 처치 비율의 분모.</summary>
+    /// <summary>이번 판 맵 전체 적 수 — 의뢰 처치 비율의 분모. 나온 자리는 실제 수, 안 나온 자리는 맵 위협 기준.</summary>
     public int TotalEnemies
     {
         get
         {
             int threat = _map != null ? _map.Threat : RegionThreat.Min;
             int n = 0;
-            for (int i = 0; i < _sites.Count; i++) n += _sites[i].spot.CountAt(threat);
+            for (int i = 0; i < _sites.Count; i++)
+                n += _sites[i].spawned ? _sites[i].spawnedCount : _sites[i].spot.CountAt(threat);
             return n;
         }
     }
@@ -186,6 +188,13 @@ public class FieldEnemySpawner : MonoBehaviour
         site.spawned = true;
         if (_enemies == null) return;
 
+        int before = site.members.Count;
+        SpawnMembers(site);
+        site.spawnedCount = site.members.Count - before;
+    }
+
+    private void SpawnMembers(Site site)
+    {
         // 하이브 경계가 오르면 새로 깨는 자리도 위협이 오른다(이미 나온 무리는 그대로).
         int threat = HiveAlert.ThreatFor(_map);
         Vector2 at = _map.Grid.CellCenter(site.spot.cell);

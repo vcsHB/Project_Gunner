@@ -741,3 +741,8 @@ MonoBehaviour:
     - "[\uAE30\uC9C0] \uD558\uC774\uBE0C \uACBD\uACC4 {0}\uB2E8\uACC4 \u2014 \uC99D\uC6D0
       \uC811\uADFC, \uC704\uD611 {1}"
     - "[Base] Hive alert {0} \u2014 reinforcements inbound, threat {1}"
+  - key: ui.equip.supplyLocked
+    values:
+    - "\uBCF4\uAE09\uD615 \uBD80\uD488\uC740 \uBCF4\uAE09 \uAE30\uCCB4\uC5D0\uC11C
+      \uBE84 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - Supply parts can't be removed from the supply mecha

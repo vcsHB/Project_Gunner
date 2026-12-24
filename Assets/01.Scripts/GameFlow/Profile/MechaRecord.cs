@@ -27,6 +27,7 @@ public class MechaRecord
     private readonly List<ItemStack> _safeSlot = new();
 
     public IReadOnlyList<ItemStack> Cargo => _cargo;
+    public IReadOnlyList<ItemStack> SafeSlot => _safeSlot;
 
     /// <summary>세워 둔 자리(격납). 씬을 건너는 기체는 쓰지 않는다 — 도착 지점에 선다.</summary>
     public UnityEngine.Vector2 Position { get; set; }

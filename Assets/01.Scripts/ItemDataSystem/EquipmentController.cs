@@ -12,6 +12,7 @@ using UnityEngine;
 /// 잠금은 <b>UI 경로(<see cref="IItemSlotContainer"/>)만</b> 막는다 — 드래그로 빼거나 끼우지 못한다.
 /// 코드가 부르는 <see cref="Equip(EquipSlotType, ItemStack)"/> / <see cref="Unequip"/>(출격 로드아웃, 죽음, 툴)는 그대로 통한다.
 /// 주둔지(<see cref="GarrisonZone"/>)가 풀고(<see cref="SetLocked"/>(false)) <b>코어만</b> 따로 잠근다(<see cref="SetSlotLocked"/>) — 코어 교체는 조립기에서만.
+/// <b>보급형 부품</b>(<see cref="SupplyMecha.IsSupplyPart"/>)이 든 칸은 늘 잠겨 있고, 보급형 부품은 어느 칸에도 끼울 수 없다 — 보급 기체 밖에 존재하지 않는다(10-4 리뷰).
 /// </summary>
 public class EquipmentController : MonoBehaviour, IAgentComponent, IItemSlotContainer
 {
@@ -45,15 +46,24 @@ public class EquipmentController : MonoBehaviour, IAgentComponent, IItemSlotCont
         if (changed) OnLockChangedEvent?.Invoke(IsLocked);
     }
 
-    public bool IsSlotLocked(EquipSlotType slot) => IsLocked || _lockedSlots.Contains(slot);
+    public bool IsSlotLocked(EquipSlotType slot) => IsLocked || _lockedSlots.Contains(slot) || IsSupplyBound(slot);
+
+    /// <summary>보급형 부품이 든 칸 — 빼기·바꾸기·버리기 전부 막힌다.</summary>
+    public bool IsSupplyBound(EquipSlotType slot) => SupplyMecha.IsSupplyPart(GetStack(slot).itemId);
 
     /// <summary>잠겨 있을 때 화면에 보일 이유.</summary>
     public static string LockedReason => Localization.Get("ui.equip.locked", "안전지대에서만 교체할 수 있습니다");
 
     public static string CoreLockedReason => Localization.Get("ui.equip.coreLocked", "코어는 조립기에서만 바꿀 수 있습니다");
 
+    public static string SupplyLockedReason => Localization.Get("ui.equip.supplyLocked", "보급형 부품은 보급 기체에서 뺄 수 없습니다");
+
     public string GetLockedReason(EquipSlotType slot)
-        => !IsLocked && slot == EquipSlotType.Core ? CoreLockedReason : LockedReason;
+    {
+        if (IsLocked) return LockedReason;
+        if (IsSupplyBound(slot)) return SupplyLockedReason;
+        return slot == EquipSlotType.Core ? CoreLockedReason : LockedReason;
+    }
 
     public void Initialize(Agent owner)
     {
@@ -147,6 +157,12 @@ public class EquipmentController : MonoBehaviour, IAgentComponent, IItemSlotCont
         if (item == null)
         {
             reason = "장착할 수 없는 아이템입니다.";
+            return false;
+        }
+
+        if (SupplyMecha.IsSupplyPart(item.Id))
+        {
+            reason = SupplyLockedReason;
             return false;
         }
 

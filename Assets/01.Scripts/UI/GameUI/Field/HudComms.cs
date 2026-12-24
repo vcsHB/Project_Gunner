@@ -81,9 +81,10 @@ public class HudComms : MonoBehaviour
 
     private void ShowAlert(int step)
     {
-        bool threatRose = HiveAlert.ThreatBump(step) > HiveAlert.ThreatBump(step - 1) && HiveAlert.Current != null;
+        HiveAlert alert = HiveAlert.Current;
+        bool threatRose = alert != null && alert.Threat > alert.ThreatBeforeStep; // 상한에 걸려 안 오른 단계는 위협을 말하지 않는다
         _notice = threatRose
-            ? Localization.Format("ui.hive.commsThreat", "[기지] 하이브 경계 {0}단계 — 증원 접근, 위협 {1}", step, HiveAlert.Current.Threat)
+            ? Localization.Format("ui.hive.commsThreat", "[기지] 하이브 경계 {0}단계 — 증원 접근, 위협 {1}", step, alert.Threat)
             : Localization.Format("ui.hive.comms", "[기지] 하이브 경계 {0}단계 — 증원 접근", step);
         _noticeUntil = Time.unscaledTime + _noticeSeconds;
         Refresh();

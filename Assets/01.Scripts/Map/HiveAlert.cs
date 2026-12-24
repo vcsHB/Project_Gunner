@@ -19,6 +19,8 @@ using UnityEngine;
 ///
 /// 상태는 판 단위 — 새 판(<see cref="RunController.OnRunStartedEvent"/>)·맵 교체에서 0, 씬이 내려가면(탈출·파괴) 사라진다. 저장 안 함.
 /// 증원은 <see cref="IEnemyDirector"/>로 가장 가까운 기체를 쫓는다. 난수는 <see cref="GameRandom.World"/>.
+/// 증원 자리 = 기체 칸에서 걸어 닿는 바닥(<see cref="MapGrid.FloodWalkable"/>), 탈출 원·착지 불가 지역 밖. 60칸 밖에 60초 머문 증원은 치운다(끼임).
+/// 증원 전리품 = 유닛의 기본 표만 — 부위 잔해 특수 부품·확정 칸 없음(<see cref="Enemy.DropsPartSalvage"/>, 오래 버티기가 농사가 되지 않게). 위협 + 는 늦게 깨는 맵 자리에만 득.
 /// TODO(협동): 경계는 월드 하나에 하나(플레이어별 아님). 시계·증원 찍기는 호스트가 갖고 단계·시계만 동기화한다.
 /// </summary>
 public class HiveAlert : MonoBehaviour, IEnemyDirector
@@ -30,6 +32,11 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
     private static readonly int[] s_waveSize = { 0, 2, 3, 4, 5 };
     private static readonly int[] s_waveIntervalMs = { 0, 60_000, 45_000, 35_000, 25_000 };
     private static readonly int[] s_liveCap = { 0, 4, 6, 9, 12 };
+
+    private const float StuckDistance = 60f;
+    private const long StuckMs = 60_000;
+    private const long StuckCheckMs = 1_000;
+    private const float ExtractionMargin = 4f;
 
     [SerializeField] private FieldMap _map;
     [SerializeField] private EnemyManager _enemies;
@@ -56,12 +63,26 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
     }
 
     private readonly List<Enemy> _reinforcements = new();
+    private readonly Dictionary<Enemy, long> _farSince = new();
     private float _carryMs;
     private long _nextWaveMs;
+    private long _nextStuckCheckMs;
+
+    // 기체 칸에서 걸어 닿는 칸 — 기체 칸·격자 판이 바뀔 때만 다시 채운다.
+    private bool[] _reach;
+    private Vector2Int _reachFrom = new(int.MinValue, int.MinValue);
+    private int _reachVersion = -1;
+    private MapGrid _reachGrid;
+
+    /// <summary>끼여서 치운 증원 수(확인용).</summary>
+    public int DespawnedStuck { get; private set; }
 
     /// <summary>이 판의 필드 시간(ms).</summary>
     public long ElapsedMs { get; private set; }
     public int Step { get; private set; }
+
+    /// <summary>마지막으로 단계가 오르기 직전의 <see cref="Threat"/> — 통신 줄이 실제로 위협이 올랐는지 본다(상한에 걸리면 안 오른다).</summary>
+    public int ThreatBeforeStep { get; private set; }
 
     /// <summary>지금 시계가 멈췄는가 — 훈련(안내 9~15)·기체 없음·죽는 중.</summary>
     public bool Suppressed { get; private set; }
@@ -135,18 +156,27 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
         if (_map != null) _map.OnLoadedEvent -= ResetRun;
         if (_run != null) _run.OnRunStartedEvent -= ResetRun;
         _reinforcements.Clear();
+        _farSince.Clear();
         if (Current == this) Current = null;
     }
 
-    /// <summary>판 처음으로 — 시계·단계·증원 목록. 증원 적 자체는 새 판의 <see cref="EnemyManager.ClearAll"/>이 치운다.</summary>
+    /// <summary>판 처음으로 — 시계·단계·증원. 살아 있는 증원은 없앤다(맵 교체는 <see cref="EnemyManager.ClearAll"/>이 안 불린다).</summary>
     public void ResetRun()
     {
         ElapsedMs = 0;
         _carryMs = 0f;
         Step = 0;
         _nextWaveMs = 0;
+        _nextStuckCheckMs = 0;
         SpawnedTotal = 0;
+        DespawnedStuck = 0;
+        ThreatBeforeStep = Threat;
+
+        for (int i = 0; i < _reinforcements.Count; i++)
+            if (_reinforcements[i] != null) Destroy(_reinforcements[i].gameObject);
         _reinforcements.Clear();
+        _farSince.Clear();
+        _reachGrid = null;
     }
 
     private void Update()
@@ -169,6 +199,7 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
         int step = StepAt(ElapsedMs);
         if (step > Step)
         {
+            ThreatBeforeStep = Threat;
             Step = step;
             SpawnWave();
             _nextWaveMs = ElapsedMs + WaveIntervalMs(Step);
@@ -180,6 +211,34 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
         {
             SpawnWave();
             _nextWaveMs = ElapsedMs + WaveIntervalMs(Step);
+        }
+
+        if (ElapsedMs >= _nextStuckCheckMs)
+        {
+            _nextStuckCheckMs = ElapsedMs + StuckCheckMs;
+            DespawnStuck();
+        }
+    }
+
+    // 기체에서 60칸 밖에 60초 머문 증원 — 길이 막혔거나 놓쳤다. 상한 자리를 비워 준다.
+    private void DespawnStuck()
+    {
+        for (int i = _reinforcements.Count - 1; i >= 0; i--)
+        {
+            Enemy enemy = _reinforcements[i];
+            if (enemy == null || enemy.IsDead) { _farSince.Remove(enemy); _reinforcements.RemoveAt(i); continue; }
+
+            Player near = NearestMecha(enemy.transform.position);
+            bool far = near == null || ((Vector2)near.transform.position - (Vector2)enemy.transform.position).sqrMagnitude > StuckDistance * StuckDistance;
+            if (!far) { _farSince.Remove(enemy); continue; }
+
+            if (!_farSince.TryGetValue(enemy, out long since)) { _farSince[enemy] = ElapsedMs; continue; }
+            if (ElapsedMs - since < StuckMs) continue;
+
+            _farSince.Remove(enemy);
+            _reinforcements.RemoveAt(i);
+            Destroy(enemy.gameObject);
+            DespawnedStuck++;
         }
     }
 
@@ -218,6 +277,9 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
             Enemy enemy = _enemies.SpawnAt(unit, Scatter(origin), threat);
             if (enemy == null) continue;
 
+            enemy.GrantsExclusiveReward = false; // 기본 전리품 표만
+            enemy.DropsPartSalvage = false;
+
             EnemyAIController ai = enemy.GetCompo<EnemyAIController>();
             if (ai != null) ai.SetDirector(this);
             _reinforcements.Add(enemy);
@@ -225,11 +287,12 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
         }
     }
 
-    // 기체 둘레 고리에서 바닥 칸 하나. 벽·구렁·맵 밖은 다시 굴린다.
+    // 기체 둘레 고리에서 바닥 칸 하나. 벽·구렁·맵 밖·걸어 못 닿는 칸·탈출 원·착지 불가 지역은 다시 굴린다.
     private bool TryPickOrigin(Vector2 around, out Vector2 origin)
     {
         const int Tries = 24;
         MapGrid grid = _map.Grid;
+        bool[] reach = ReachFrom(grid, grid.WorldToCell(around));
 
         for (int i = 0; i < Tries; i++)
         {
@@ -239,12 +302,54 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
             Vector2Int cell = grid.WorldToCell(at);
 
             if (!grid.Contains(cell) || grid.Get(cell) != TerrainType.Floor || grid.OverlapsWall(at, 1f)) continue;
+            if (reach != null && !reach[cell.y * grid.Width + cell.x]) continue;
+            if (NoLandingZone.Contains(at) || InExtraction(at)) continue;
 
             origin = grid.CellCenter(cell);
             return true;
         }
 
         origin = around;
+        return false;
+    }
+
+    /// <summary>이 칸이 지금 기체 칸에서 걸어 닿나(확인용). 기체 칸이 막혀 있으면(구렁 위 활공) 거르지 않는다.</summary>
+    public bool IsReachable(Vector2 world)
+    {
+        if (_map == null || _map.Grid == null) return false;
+        Player mecha = PlayerPilot.LocalMecha;
+        if (mecha == null) return false;
+
+        MapGrid grid = _map.Grid;
+        bool[] reach = ReachFrom(grid, grid.WorldToCell(mecha.transform.position));
+        Vector2Int cell = grid.WorldToCell(world);
+        return grid.Contains(cell) && (reach == null || reach[cell.y * grid.Width + cell.x]);
+    }
+
+    // null = 기체 칸이 걸을 수 없는 칸이라 거르지 않음.
+    private bool[] ReachFrom(MapGrid grid, Vector2Int from)
+    {
+        if (_reachGrid != grid || _reachFrom != from || _reachVersion != grid.Version)
+        {
+            _reach = grid.FloodWalkable(from, _reach);
+            _reachGrid = grid;
+            _reachFrom = from;
+            _reachVersion = grid.Version;
+        }
+
+        return grid.Contains(from) && _reach[from.y * grid.Width + from.x] ? _reach : null;
+    }
+
+    private static bool InExtraction(Vector2 at)
+    {
+        IReadOnlyList<ExtractionZone> zones = ExtractionZone.All;
+        for (int i = 0; i < zones.Count; i++)
+        {
+            if (zones[i] == null) continue;
+            float r = zones[i].Radius + ExtractionMargin;
+            if (((Vector2)zones[i].transform.position - at).sqrMagnitude < r * r) return true;
+        }
+
         return false;
     }
 

@@ -88,6 +88,49 @@ public sealed class MapGrid
     public bool IsWall(int x, int y) => Get(x, y).IsWall();
     public bool IsWall(Vector2Int cell) => Get(cell).IsWall();
 
+    /// <summary>
+    /// <paramref name="from"/>에서 네 방향으로 걸어 닿는 칸(벽·구렁은 막힘) — <paramref name="into"/>[y*Width+x]. 길이가 Width*Height가 아니면 새로 만든다.
+    /// 시작 칸이 막혀 있으면 전부 false. 하이브 증원이 닿을 수 없는 곳에 나오지 않게(<see cref="HiveAlert"/>).
+    /// </summary>
+    public bool[] FloodWalkable(Vector2Int from, bool[] into = null)
+    {
+        int count = Width * Height;
+        if (into == null || into.Length != count) into = new bool[count];
+        else Array.Clear(into, 0, count);
+
+        if (!IsWalkable(from.x, from.y)) return into;
+
+        System.Collections.Generic.Queue<int> queue = new();
+        into[from.y * Width + from.x] = true;
+        queue.Enqueue(from.y * Width + from.x);
+
+        while (queue.Count > 0)
+        {
+            int i = queue.Dequeue();
+            int x = i % Width, y = i / Width;
+            for (int d = 0; d < 4; d++)
+            {
+                int nx = x + (d == 0 ? 1 : d == 1 ? -1 : 0);
+                int ny = y + (d == 2 ? 1 : d == 3 ? -1 : 0);
+                if (!IsWalkable(nx, ny)) continue;
+
+                int n = ny * Width + nx;
+                if (into[n]) continue;
+                into[n] = true;
+                queue.Enqueue(n);
+            }
+        }
+
+        return into;
+    }
+
+    private bool IsWalkable(int x, int y)
+    {
+        if (x < 0 || y < 0 || x >= Width || y >= Height) return false;
+        TerrainType t = (TerrainType)_cells[y * Width + x];
+        return !t.IsWall() && t != TerrainType.Chasm;
+    }
+
     public void Set(Vector2Int cell, TerrainType type)
     {
         if (!Contains(cell)) return;

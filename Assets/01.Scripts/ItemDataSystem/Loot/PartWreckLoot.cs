@@ -46,7 +46,7 @@ public class PartWreckLoot : MonoBehaviour
     // 이 순간에는 부서진 파츠가 아직 슬롯에 있다(MechaPartHealth.OnPartDestroyedEvent 안).
     private void HandlePartWreckSpawned(EquipSlotType slot, GameObject debris)
     {
-        if (_owner is not Enemy) return; // 플레이어 부위는 비어 있다
+        if (_owner is not Enemy enemy || !enemy.DropsPartSalvage) return; // 플레이어 부위·하이브 증원은 비어 있다
 
         ItemDataSO part = _equipment != null ? _equipment.Get(slot) : null;
         if (part == null) return;

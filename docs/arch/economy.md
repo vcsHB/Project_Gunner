@@ -87,7 +87,7 @@
 | 잡다한 것 C08–C12 (평판 +3) | 탐사25% S15 · 탐사40% C10 · 처치30% Pb20 · 처치50% P15 · 탐사40% Au4(10-4 60→40) | **매시간** 굴림. 탐사는 **그 판에 훑은 ‰**(10-3, 누적 기록 아님, `FieldRunScan`) |
 | 튜토리얼 16 / 17 / 18 | Cu60 Pb30 C16 S10 WpnT1×2 / Cu60 Pb40 / Cu40 Pb20 | 1회 |
 | 새 게임 | 공유 창고 NormalSmall 120 Cu60 Pb30 · 개인 Scatter 1 · 기체 `Loadout_NewGame`(TestCore·Hunter·Booster1·탄 150, 10-4 60→150) | |
-| 보급 기체 `Loadout_Supply` (`SupplyMecha`) | SupplyCore 6009 · SupplyHunter 1005 · SupplyBooster 6008 · NormalSmall 60. 구성 비움 → 분해·가치·수리 0 | 출격 가능한 기체 없고 플레이어 무기가 어디에도 없을 때마다, 무료 |
+| 보급 기체 `Loadout_Supply` (`SupplyMecha`) | SupplyCore 6009 · SupplyHunter 1005 · SupplyBooster 6008 · NormalSmall 60. 구성 비움 → 분해·가치·수리 0 | 출격 가능한 기체가 없을 때마다, 무료. 보급형 3종은 보급 기체에 묶임(빼기·버리기 불가) → 밖으로 안 나옴. 탄 채워 주기 = 60 − 가진 소구경(창고·적재함·안전 슬롯·바닥) |
 
 ## 3. 나감
 
@@ -209,8 +209,9 @@ L1 S10 C4 60s · L2 S20 C10 WpnT1×2 120s · L3 S30 C20 P10 WpnT2×2 240s. FireP
 | 3 | 8:15 | 1 | 4 | 35s | 9 |
 | 4 | 11:00 | 2 | 5 | 25s | 12 |
 
-- 위협 + = 새로 깨는 맵 자리·증원의 `Enemy.Threat`(체급·수·부위 잔해/엘리트 부품 등급). 상한 = 지역 MaxThreat + 전진 게이트, 맵 위협 아래로는 안 내림. t1 판도 5:30부터 t2, 11:00부터 t3 → 문제 4(위협 운)가 "오래 버틸까"로 바뀜
+- 위협 + = 새로 깨는 맵 자리·증원의 `Enemy.Threat`(체급·수, 맵 자리 적은 부위 잔해/엘리트 부품 등급도). 상한 = 지역 MaxThreat + 전진 게이트, 맵 위협 아래로는 안 내림. t1 판도 5:30부터 t2, 11:00부터 t3 → 문제 4(위협 운)가 "오래 버틸까"로 바뀜
 - 증원 = 기체에서 38~52 바닥(깨우는 거리 32보다 멀리)에서 무리로, `IEnemyDirector`로 가장 가까운 기체 추격. TestEnemy×2·DroneGun·DroneBomb·Escort 중 `GameRandom.World`
+- 증원 전리품 = 유닛 기본 드롭표만. 부위 잔해(`DropsPartSalvage` false)·엘리트 부품(`GrantsExclusiveReward` false) 없음 — 버티기 = 특수 부품 무한 농사 막기(10-4 리뷰)
 - 쌓이는 양(상한 기준): 5:30까지 4기(t+0) → 8:15 6기(t+1) → 11:00 9기 → 그 뒤 25초마다 5기, 12기 상한 + t+2
 - 처치율 의뢰에 안 셈. 제한 시간·강제 종료 없음 — 탈출은 늘 열림
 - 출격 길이 목표: 훑고 나가기 3~5분(경계 0~1), t1 전멸 4~6분(경계 1~2), 욕심 8~11분(경계 3~4), 12분 넘으면 상한 꽉
