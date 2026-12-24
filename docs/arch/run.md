@@ -124,15 +124,13 @@ UI는 적재함을 직접 부르지 않고 적재함도 UI를 부르지 않습�
 
 **출격 무장 점검** `SceneFlow.ConfirmLoadout`(창 버튼은 타기 전, 출격구는 `Sortie` 안) — 팔 둘 다 빔 = 막음 / 무기 없음(도구만)·적재함에 맞는 탄 없음 = 경고 토스트, 3초 안에 다시 누르면 나감(같은 기체). `CheckLoadout`이 판정
 
-**조립기** `AssemblyStation`(지휘 모드: 건물 창의 열기 / 타고 있으면 E) → `PanelAssembly`(오른쪽 창. 타고 있을 때만 카메라가 조립기를 봄 — `CameraFollowEffector.Focus`). 줄 = 이름 한 줄 + 제작이면 `CostStrip`. 제작 목록 = 구성 재료가 있는 코어 중 `CoreDataSO._enemyOnly` 끈 것(적 코어 6002~6007은 켬 — 재료는 잔해용)
+**조립기** `AssemblyStation`(지휘 모드: 건물 창의 열기 / 타고 있으면 E) → `PanelAssembly`(오른쪽 창. 타고 있을 때만 카메라가 조립기를 봄 — `CameraFollowEffector.Focus`). 줄 = 이름 한 줄. 무료 기본 코어·구성 재료로 코어 제작은 10-3에서 뺌(`OptionKind` Free·Craft 삭제 — 저장 안 됨) — 제작소 레시피(특수 부품)를 건너뛰는 길이었다. 코어는 제작소에서
 
 | 고를 것 | 대가 |
 |---|---|
-| 기본 코어(TestCore) | 무료. **코어만** |
 | 창고의 코어 | 창고에서 빠짐 |
-| 코어 제작 | 기지 창고의 재료 — **레시피는 임시로 코어의 재료 구성(`Composition`)**. 무료 코어를 뺀 등록된 코어 전부 |
 | 세워 둔 기체 | 탄다 |
-| 보급 기체(맨 위, 조건부) | 무료 — `SupplyMecha` 아래 |
+| 보급 기체(맨 위, 조건부) | 무료 — `SupplyMecha` 아래. 기체를 다 잃었을 때 갇히지 않는 길은 이것 하나 |
 
 새 기체는 `BuildPoint`에 **서기만 한다**(다른 기체와 `_clearance` 떨어진 자리를 옆으로 찾음). 창은 ESC로 닫히고 닫히면 없앤다.
 

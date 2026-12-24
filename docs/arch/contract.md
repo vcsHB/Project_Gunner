@@ -39,7 +39,7 @@ amount 뜻: Explore·KillRatio = permille, 거점·통신 = 개수(0 = points �
 - 배선: `_map`(FieldMap) · `_spawner`(FieldEnemySpawner) · `_uplinkPrefab`(`03.Prefabs/World/ContractUplink`)
 - Start: BeginRun, `Enemy.OnAnyDeadEvent` 구독(처치 수), `FieldMap.OnLoadedEvent` → `Setup` — 이 지역 active만 트랙
 - 점: SO points, 없으면 맵 표시(`MapDataSO.Strongholds`/`Interacts`, 표시 타일 `Tile_Marker_Stronghold`·`Tile_Marker_Interact`)
-- 0.5초마다 Measure: Explore = `ExplorePermille` · KillRatio = 처치×1000/`TotalEnemies`(이번 위협 기준 맵 전체) · 거점 = `FieldEnemySpawner.IsCleared(점, 8칸)` 개수 · Interact = 연결된 uplink 수
+- 0.5초마다 Measure: Explore = 메인·분기는 누적 `ExplorePermille`, **잡일(Misc)은 이 판에 훑은 ‰**(`HudFieldMinimap.RunExplorePermille` — 판마다 0부터, 기록과 무관한 `_scanned`. 10-3, 다 밝힌 지역에서 들어가자마자 완료되던 농사 막기) · KillRatio = 처치×1000/`TotalEnemies`(이번 위협 기준 맵 전체) · 거점 = `FieldEnemySpawner.IsCleared(점, 8칸)` 개수 · Interact = 연결된 uplink 수
 - 다 채우면: 탈출 요구 → `met` + 토스트, 아니면 즉시 `Complete`
 - `PlayerPilot.LeaveScene`(로컬, 결과 기록 때) → `EndRun(carried)` → `RunResult.Contracts`
 

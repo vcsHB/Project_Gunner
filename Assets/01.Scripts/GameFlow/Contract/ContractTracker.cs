@@ -118,7 +118,10 @@ public class ContractTracker : MonoBehaviour
         {
             case ContractObjectiveType.Explore:
             {
-                int permille = BaseState.Current.Regions.ExplorePermille(_map.Region.Id);
+                // 잡일은 이 판에 훑은 만큼(완료마다 새로 탐사), 메인·분기는 누적 탐사도.
+                int permille = c.Kind == ContractKindType.Misc
+                    ? (HudFieldMinimap.Current != null ? HudFieldMinimap.Current.RunExplorePermille : 0)
+                    : BaseState.Current.Regions.ExplorePermille(_map.Region.Id);
                 met = permille >= amount;
                 return permille;
             }

@@ -22,6 +22,8 @@ MonoBehaviour:
     count: 4
   - item: {fileID: 11400000, guid: e33b253691234ca4db3188b78704e6ab, type: 2}
     count: 4
+  - item: {fileID: 11400000, guid: 74a71e338131faa4da7577ce52b7310f, type: 2}
+    count: 20
   _output: {fileID: 11400000, guid: 8c41d7b60e59f2a4b93c05d8e7146af2, type: 2}
   _outputCount: 1
   _seconds: 30

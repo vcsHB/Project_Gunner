@@ -7,11 +7,11 @@ using UnityEngine;
 ///
 /// | 고르는 것 | 대가 |
 /// |---|---|
-/// | 기본 코어 | 무료 — 자원이 0이어도 갇히지 않게. <b>코어만</b> 준다(팔·추진체는 창고에서 끼운다) |
-/// | 창고의 코어 | 창고에서 빠진다 |
-/// | 코어 제작 | 재료(기지 창고) — 레시피는 지금 <b>임시로 코어의 재료 구성(<see cref="ItemDataSO.Composition"/>)</b>. 작업장 기획이 나오면 바뀐다 |
+/// | 창고의 코어 | 창고에서 빠진다. 코어는 제작소(<see cref="Fabricator"/>)에서 만든다 |
 /// | 세워 둔 기체 | 그냥 탄다 |
-/// | 보급 기체 | 무료 — 출격할 기체가 하나도 없을 때만 맨 위에(<see cref="SupplyMecha"/>) |
+/// | 보급 기체 | 무료 — 출격할 기체가 하나도 없을 때만 맨 위에(<see cref="SupplyMecha"/>). 갇히지 않는 길은 이것 하나 |
+///
+/// 무료 기본 코어·재료 구성으로 코어 제작은 10-3에서 뺐다 — 제작소 레시피(특수 부품)를 건너뛰는 공짜·싼 길이었다.
 ///
 /// 새 기체는 <see cref="_buildPoint"/>에 선다(차 있으면 옆으로). 타고 있던 기체는 그 자리에 남는다(격납).
 /// 화면은 <see cref="PanelAssembly"/>가 그린다 — 여기는 고를 것을 모으고 실행한다. 타고 있으면 E로, 지휘 모드에서는 건물 창의 열기 버튼으로(<see cref="PopupBuildingInfo"/>).
@@ -20,9 +20,7 @@ public class AssemblyStation : MonoBehaviour, IInteractable
 {
     public enum OptionKind
     {
-        Free,
         Storage,
-        Craft,
         Parked,
         Supply,
     }
@@ -40,9 +38,6 @@ public class AssemblyStation : MonoBehaviour, IInteractable
 
     /// <summary>열어 달라. 이 화면의 조립 창이 듣는다.</summary>
     public static event Action<AssemblyStation> OnOpenRequestedEvent;
-
-    [Tooltip("무료로 주는 기본 코어.")]
-    [SerializeField] private EquipableItemDataSO _freeCore;
 
     [Tooltip("새 기체가 서는 자리. 비우면 이 오브젝트 아래쪽.")]
     [SerializeField] private Transform _buildPoint;
@@ -117,28 +112,12 @@ public class AssemblyStation : MonoBehaviour, IInteractable
         if (SupplyMecha.IsAvailable())
             into.Add(new Option { kind = OptionKind.Supply, affordable = true });
 
-        if (_freeCore != null)
-            into.Add(new Option { kind = OptionKind.Free, core = _freeCore, affordable = true });
-
         if (storage != null)
         {
             for (int i = 0; i < storage.Capacity; i++)
             {
                 if (IsCore(storage[i].Resolve()))
                     into.Add(new Option { kind = OptionKind.Storage, core = storage[i].Resolve(), storageSlot = i, affordable = true });
-            }
-        }
-
-        ItemDatabaseSO database = ItemDatabaseSO.Instance;
-        if (database != null)
-        {
-            for (int i = 0; i < database.All.Count; i++)
-            {
-                ItemDataSO data = database.All[i];
-                if (data == null || data == _freeCore || !data.IsRegistered || !IsCore(data) || data.Composition.Count == 0) continue;
-                if (data is CoreDataSO core && core.EnemyOnly) continue; // 구성 재료가 잔해용이라 적혀 있을 뿐
-
-                into.Add(new Option { kind = OptionKind.Craft, core = data, affordable = CanAfford(StorageRoute.LocalWallet, data) });
             }
         }
 
@@ -151,20 +130,6 @@ public class AssemblyStation : MonoBehaviour, IInteractable
     }
 
     private static bool IsCore(ItemDataSO data) => data is EquipableItemDataSO equip && equip.CanEquipTo(EquipSlotType.Core);
-
-    private static bool CanAfford(CostWallet storage, ItemDataSO core)
-    {
-        if (storage == null) return false;
-
-        IReadOnlyList<ItemAmount> cost = core.Composition;
-        for (int i = 0; i < cost.Count; i++)
-        {
-            if (!cost[i].IsValid) continue;
-            if (!storage.Has(cost[i].item.Id, cost[i].count)) return false;
-        }
-
-        return true;
-    }
 
     #endregion
 
@@ -182,7 +147,7 @@ public class AssemblyStation : MonoBehaviour, IInteractable
         if (option.kind == OptionKind.Supply)
             return SupplyMecha.Grant(BuildOrigin) != null;
 
-        ItemStack core = TakeCore(pilot.Profile.Storage, StorageRoute.LocalWallet, option);
+        ItemStack core = TakeCore(pilot.Profile.Storage, option);
         if (core.IsEmpty) return false;
 
         MechaSpawner spawner = MechaSpawner.Current;
@@ -197,31 +162,14 @@ public class AssemblyStation : MonoBehaviour, IInteractable
         return spawner.Spawn(MechaRecord.WithCore(core), FindBuildPosition()) != null;
     }
 
-    // 창고의 코어는 개인 창고에서, 제작 비용은 지갑(기지 창고 + 개인 창고)에서.
-    private static ItemStack TakeCore(Inventory storage, CostWallet payer, Option option)
+    // 창고의 코어 — 개인 창고에서 꺼낸다.
+    private static ItemStack TakeCore(Inventory storage, Option option)
     {
-        switch (option.kind)
-        {
-            case OptionKind.Free:
-                return ItemInstanceRegistry.CreateStack(option.core);
+        if (option.kind != OptionKind.Storage || storage == null || storage[option.storageSlot].Resolve() != option.core) return ItemStack.Empty;
 
-            case OptionKind.Storage:
-                if (storage == null || storage[option.storageSlot].Resolve() != option.core) return ItemStack.Empty;
-                ItemStack taken = storage[option.storageSlot];
-                storage.SetAt(option.storageSlot, ItemStack.Empty);
-                return taken;
-
-            case OptionKind.Craft:
-                if (!CanAfford(payer, option.core)) return ItemStack.Empty;
-
-                IReadOnlyList<ItemAmount> cost = option.core.Composition;
-                for (int i = 0; i < cost.Count; i++)
-                    if (cost[i].IsValid) payer.Remove(cost[i].item.Id, cost[i].count);
-
-                return ItemInstanceRegistry.CreateStack(option.core);
-        }
-
-        return ItemStack.Empty;
+        ItemStack taken = storage[option.storageSlot];
+        storage.SetAt(option.storageSlot, ItemStack.Empty);
+        return taken;
     }
 
     private Vector2 BuildOrigin => _buildPoint != null ? (Vector2)_buildPoint.position : (Vector2)transform.position + Vector2.down * 3f;

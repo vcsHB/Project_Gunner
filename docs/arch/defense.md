@@ -74,6 +74,7 @@
 - `OutpostState{placed,cell,stage,destroyed,health,clockMs}`. 자리 = 시드 구석, 자원 블록을 깐 **뒤에** 정함(기존 시드 배치 불변)
 - 본체 내구도만 저장. 터렛·지키는 적은 씬 들어올 때 새로
 - 파괴 → `LootContainer`(1등급 2~3, 단계 오르면 2등급 확률) + 60분 → 단계 +1(최대 5)
+- 잔해는 **마지막 한 방이 `Player`일 때만**(`_lastHitByPlayer`, `Health.OnDamagedEvent`의 `origin is Player`). 포탑이 부수면 잔해 없음 + 토스트 `ui.outpost.destroyedNoLoot`. 치트 `DestroyNow`는 기체로 침(10-3, 출격 없는 농사 막기)
 - 본체 4×4, 중장갑, 2000(단계마다 +25%), 둘레 3칸 건설 금지. 터렛 2(+1/단계, 최대 4), 지키는 적 2(+1/단계)
 
 ## 치트 "습격" — `RaidCheats`

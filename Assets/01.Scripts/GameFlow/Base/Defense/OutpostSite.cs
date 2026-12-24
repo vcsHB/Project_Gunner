@@ -57,6 +57,7 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
     private GameObject _wreck;
     private DurabilityBar _bar;
     private bool _fell;
+    private bool _lastHitByPlayer; // 마지막 한 방이 기체였나 — 잔해(특수 부품)는 그때만(포탑이 혼자 부수면 없음, 10-3)
 
     private static OutpostState State => BaseState.Current.Outpost;
 
@@ -161,6 +162,8 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
             State.health = Mathf.CeilToInt(current);
             bar.Set(State.health, MaxHealth);
         };
+        _lastHitByPlayer = false;
+        health.OnDamagedEvent += data => _lastHitByPlayer = data.origin is Player;
         health.OnWreckedEvent += () => _fell = true; // 피해를 돌리는 중이다 — 치우는 건 Update에서
 
         int extra = State.stage - 1;
@@ -222,7 +225,7 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
         _posts.Clear();
 
         List<ItemStack> loot = new();
-        RollLoot(loot);
+        if (_lastHitByPlayer) RollLoot(loot);
 
         // 본체가 그대로 잔해가 된다 — 몸과 막대만 떼고 어둡게.
         _wreck = _body;
@@ -231,10 +234,13 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
         Destroy(_bar.gameObject);
         foreach (SpriteRenderer r in _wreck.GetComponentsInChildren<SpriteRenderer>())
             r.color = new Color(r.color.r * 0.35f, r.color.g * 0.35f, r.color.b * 0.35f, r.color.a);
-        _wreck.AddComponent<LootContainer>().Fill(loot);
+        if (loot.Count > 0) _wreck.AddComponent<LootContainer>().Fill(loot);
 
         EffectPlayer.Play(PoolType.FX_Explosion_Small, Center, 0f);
-        Toast.Show(Localization.Format("ui.outpost.destroyed", "전초기지 파괴 — 잔해에 특수 부품이 있습니다. {0}분 뒤 다시 섭니다", Mathf.CeilToInt(_rebuildMinutes)));
+        int minutes = Mathf.CeilToInt(_rebuildMinutes);
+        Toast.Show(loot.Count > 0
+            ? Localization.Format("ui.outpost.destroyed", "전초기지 파괴 — 잔해에 특수 부품이 있습니다. {0}분 뒤 다시 섭니다", minutes)
+            : Localization.Format("ui.outpost.destroyedNoLoot", "전초기지 파괴 — 포탑이 부숴 건질 게 없습니다. {0}분 뒤 다시 섭니다", minutes));
     }
 
     private void RollLoot(List<ItemStack> loot)
@@ -274,7 +280,9 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
     /// <summary>[치트] 지금 부순다.</summary>
     public void DestroyNow()
     {
-        if (_body != null) _body.GetComponentInChildren<Health>().Kill();
+        if (_body == null) return;
+        _lastHitByPlayer = true; // 치트는 기체가 부순 것으로
+        _body.GetComponentInChildren<Health>().Kill();
     }
 
     #endregion

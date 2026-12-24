@@ -123,7 +123,7 @@ enum 이름(`ArmLeft`, `MaxShield`)은 화면에 내지 않습니다. 슬롯·�
 
 | 누가 | 어떻게 |
 |---|---|
-| 분해(우클릭 → 분해) | `_disassemblable`을 켠 것만. 하나 꺼내 재료를 같은 적재함에, 넘치면 발밑에(`ItemDisassembly`) |
+| 분해(우클릭 → 분해) | `_disassemblable`을 켠 것만. 하나 꺼내 재료를 같은 적재함에, 넘치면 발밑에(`ItemDisassembly`). 모듈(`ModuleDataSO`)은 절반 내림(`ReturnCount`, 10-3), 0개는 안 줌. 고철은 그대로 |
 | 잔해 | 부서진 적의 **코어** 구성에서 일부(`WreckLoot`). 코어는 분해를 꺼 둔다 — 구성은 잔해용 |
 | 제작(나중) | 레시피로 |
 

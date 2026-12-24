@@ -387,11 +387,6 @@ MonoBehaviour:
     - "\uC138\uC6CC \uB454 \uAE30\uCCB4"
     - Parked mecha
     - 
-  - key: ui.assembly.craft
-    values:
-    - "\uC81C\uC791"
-    - Craft
-    - 
   - key: ui.storage.shared
     values:
     - "\uAE30\uC9C0 \uCC3D\uACE0"
@@ -721,3 +716,10 @@ MonoBehaviour:
     - "\uB9E4 \uC810\uC0AC\uCD1D\uC744 \uAC12\uC2F8\uAC8C \uCC0D\uC5B4 \uB0B8 \uBCF4\uAE09\uD488.
       \uBAA8\uB4C8\uC744 \uAF42\uC744 \uC790\uB9AC\uAC00 \uC5C6\uB2E4."
     - A cheaply stamped copy of the burst rifle. It has no module sockets.
+  - key: ui.outpost.destroyedNoLoot
+    values:
+    - "\uC804\uCD08\uAE30\uC9C0 \uD30C\uAD34 \u2014 \uD3EC\uD0D1\uC774 \uBD80\uC234
+      \uAC74\uC9C8 \uAC8C \uC5C6\uC2B5\uB2C8\uB2E4. {0}\uBD84 \uB4A4 \uB2E4\uC2DC
+      \uC12D\uB2C8\uB2E4"
+    - "Outpost destroyed \u2014 turrets took it down, nothing to salvage. Rebuilds
+      in {0} min"
