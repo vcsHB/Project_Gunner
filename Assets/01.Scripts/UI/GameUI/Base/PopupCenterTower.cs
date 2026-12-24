@@ -8,7 +8,7 @@ using UnityEngine;
 /// | 구역 | 내용 |
 /// |---|---|
 /// | 왼쪽 목록 | 격납고 기체(세워 둔 것 전부) — 코어 이름 · 코어 체력 · 상태(대기 / 수리 중 남은 시간 / 손상). <see cref="UIListRow"/> |
-/// | 목록 아래 | "보급 기체 받기" — 출격할 기체가 하나도 없을 때만(<see cref="SupplyMecha"/>). 타워 앞에 선다 |
+/// | 목록 아래 | "보급 기체 받기" — 출격할 기체가 하나도 없을 때만(<see cref="SupplyMecha"/>). 도착 지점 근처에 선다 |
 /// | 오른쪽 상세 | 고른 기체 — <see cref="MechaDetailView"/>(맵에서 기체를 눌렀을 때와 같은 부품: 출격·탑승·수리) |
 /// | 목적지 | "목적지: 지역 이름"(<see cref="BaseState.SelectedRegion"/>) + 행성 지도 버튼(<see cref="PanelPlanetMap"/>) |
 /// | 타워 줄 | 레벨 · 건설 드론 수 · 기본 채굴(광석 n/상한) |
@@ -72,7 +72,9 @@ public class PopupCenterTower : UIPanelBase
 
     private void ReceiveSupply()
     {
+        // 목록을 그린 뒤 조건이 바뀌었을 수 있다 — Grant가 다시 본다.
         Player mecha = SupplyMecha.Grant(MechaSpawner.Current != null ? MechaSpawner.Current.ArrivalPosition : Vector2.zero);
+        if (mecha == null) Toast.Warn(Localization.Get("ui.supply.unavailable", "지금은 보급 기체를 받을 수 없습니다"));
         RenderList();
         if (mecha != null) Pick(mecha, moveCamera: true);
     }

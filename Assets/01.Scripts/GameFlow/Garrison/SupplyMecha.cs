@@ -7,8 +7,11 @@ using UnityEngine;
 /// | | |
 /// |---|---|
 /// | 구성 | <see cref="GarrisonLoadoutSO.SupplyMecha"/>(새 게임 구성의 칸) — 보급형 코어·헌터(왼팔)·추진체 + 소구경 탄 60 |
-/// | 조건 | 주둔지 · 씬의 기체(탄 것 포함)·격납 기록·건너온 기록 어디에도 "코어 + 팔 무기"가 없음(<see cref="CanSortie(Player)"/>) |
+/// | 조건 | 주둔지 · 씬의 기체(탄 것 포함)·격납 기록·건너온 기록 어디에도 "코어 + 팔 무기"가 없음(<see cref="CanSortie(Player)"/>) · <b>보급형 코어가 어디에도 없음</b>(기체·기록·두 창고·적재함, <see cref="Owns"/>) |
 /// | 창고 | 쓸 만한 부품이 창고에 있어도 준다 — 조건은 기체만 본다 |
+/// | 탄 | 채워 주기 — 구성의 탄 수 − 이미 가진 수(창고·적재함), 0 아래면 안 줌 |
+///
+/// 보급형 코어·탄 조건 = 받고 → 총·탄을 창고로 빼고 → 내리면 다시 뜨는 농사를 막는다.
 ///
 /// 보급형 부품은 재료 구성이 비어 있다 — 분해·잃은 가치·수리비 0, 제작 목록에 안 뜸(<see cref="ItemValue"/>).
 /// 두 번 눌러도 한 대 — 받은 기체가 곧 출격 가능한 기체라 조건이 꺼진다.
@@ -33,10 +36,68 @@ public static class SupplyMecha
         for (int i = 0; i < profile.Hangar.Count; i++)
             if (CanSortie(profile.Hangar[i])) return false;
 
+        // TODO(멀티): 씬의 기체를 주인(로컬 조종사) 것만 거른다. 지금은 씬의 모든 기체를 센다.
         foreach (Player mecha in Object.FindObjectsByType<Player>(FindObjectsSortMode.None))
             if (mecha != null && !mecha.IsDead && CanSortie(mecha)) return false;
 
-        return true;
+        ItemDataSO core = SupplyCore;
+        return core == null || Owns(profile, core.Id) == 0;
+    }
+
+    /// <summary>구성의 코어(보급형 코어).</summary>
+    private static ItemDataSO SupplyCore
+    {
+        get
+        {
+            if (Loadout == null) return null;
+            foreach (MechaLoadoutSO.Entry entry in Loadout.Entries)
+                if (entry.IsValid && entry.slot == EquipSlotType.Core) return entry.item;
+            return null;
+        }
+    }
+
+    /// <summary>가진 수 — 기지·개인 창고 + 씬 기체(장착·적재함) + 격납·건너온 기록(장착·적재함).</summary>
+    public static int Owns(PlayerProfile profile, uint itemId)
+    {
+        int total = BaseState.Current != null ? BaseState.Current.Storage.CountOf(itemId) : 0;
+        if (profile == null) return total;
+
+        total += profile.Storage.CountOf(itemId);
+        if (profile.Sortie != null) total += CountIn(profile.Sortie, itemId);
+        for (int i = 0; i < profile.Hangar.Count; i++) total += CountIn(profile.Hangar[i], itemId);
+
+        // TODO(멀티): 주인 것만.
+        foreach (Player mecha in Object.FindObjectsByType<Player>(FindObjectsSortMode.None))
+        {
+            if (mecha == null || mecha.IsDead) continue;
+
+            EquipmentController equipment = mecha.GetCompo<EquipmentController>();
+            if (equipment != null)
+                for (int s = 0; s < MechaRecord.Slots.Length; s++)
+                    if (equipment.Get(MechaRecord.Slots[s]) is ItemDataSO data && data.Id == itemId) total++;
+
+            InventoryController cargo = mecha.GetCompo<InventoryController>();
+            if (cargo != null && cargo.Inventory != null) total += cargo.Inventory.CountOf(itemId);
+        }
+
+        return total;
+    }
+
+    private static int CountIn(MechaRecord record, uint itemId)
+    {
+        if (record == null) return 0;
+
+        int total = 0;
+        for (int s = 0; s < MechaRecord.Slots.Length; s++)
+        {
+            ItemStack stack = record.GetEquipped(MechaRecord.Slots[s]);
+            if (stack.itemId == itemId) total += stack.count;
+        }
+
+        for (int i = 0; i < record.Cargo.Count; i++)
+            if (record.Cargo[i].itemId == itemId) total += record.Cargo[i].count;
+
+        return total;
     }
 
     /// <summary>출격할 수 있는 기체 — 코어와 팔 무기(도구 말고) 하나 이상. 탄은 따지지 않는다(창고에서 싣는다).</summary>
@@ -63,7 +124,9 @@ public static class SupplyMecha
 
         PlayerPilot pilot = PlayerPilot.Local;
         List<ItemStack> leftover = new();
-        Player mecha = MechaSpawner.Current.Spawn(MechaRecord.FromLoadout(Loadout), FindClearPosition(origin, Clearance), leftover);
+        PlayerProfile profile = pilot.Profile;
+        MechaRecord record = MechaRecord.FromLoadout(Loadout, (item, count) => Mathf.Max(0, count - Owns(profile, item.Id)));
+        Player mecha = MechaSpawner.Current.Spawn(record, FindClearPosition(origin, Clearance), leftover);
 
         for (int i = 0; i < leftover.Count; i++)
             StorageRoute.Store(leftover[i], pilot.Profile, markNew: false);

@@ -40,7 +40,8 @@ public class MechaRecord
     }
 
     /// <summary>출격 구성(<see cref="MechaLoadoutSO"/>)대로 새 기록을 만든다 — 파츠마다 새 인스턴스. 주둔지 시작 구성(<see cref="GarrisonLoadoutSO"/>)이 쓴다.</summary>
-    public static MechaRecord FromLoadout(MechaLoadoutSO loadout)
+    /// <paramref name="cargoCount"/> = 적재물 수를 바꾼다(아이템, 구성 수 → 줄 수). 0 이하면 그 줄을 뺀다. 보급 기체의 탄 채워 주기가 쓴다.
+    public static MechaRecord FromLoadout(MechaLoadoutSO loadout, System.Func<ItemDataSO, int, int> cargoCount = null)
     {
         MechaRecord record = new();
         if (loadout == null) return record;
@@ -52,10 +53,13 @@ public class MechaRecord
         {
             if (!cargo.IsValid) continue;
 
+            int count = cargoCount != null ? cargoCount(cargo.item, cargo.count) : cargo.count;
+            if (count <= 0) continue;
+
             if (cargo.item.RequiresInstance)
-                for (int i = 0; i < cargo.count; i++) record._cargo.Add(ItemInstanceRegistry.CreateStack(cargo.item));
+                for (int i = 0; i < count; i++) record._cargo.Add(ItemInstanceRegistry.CreateStack(cargo.item));
             else
-                record._cargo.Add(new ItemStack(cargo.item.Id, cargo.count));
+                record._cargo.Add(new ItemStack(cargo.item.Id, count));
         }
 
         return record;

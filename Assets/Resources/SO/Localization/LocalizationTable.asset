@@ -702,3 +702,22 @@ MonoBehaviour:
     values:
     - "\uC783\uC740 \uAC00\uCE58 (\uC7AC\uB8CC \uD658\uC0B0) {0}"
     - Value lost (materials) {0}
+  - key: ui.supply.unavailable
+    values:
+    - "\uC9C0\uAE08\uC740 \uBCF4\uAE09 \uAE30\uCCB4\uB97C \uBC1B\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - A supply mecha is not available right now
+  - key: item.core.supplycore.desc
+    values:
+    - "\uC13C\uD130\uD0C0\uC6CC\uAC00 \uBB34\uB8CC\uB85C \uB0B4\uC8FC\uB294 \uBCF4\uAE09
+      \uCF54\uC5B4. \uBD84\uD574\uD574\uB3C4 \uB098\uC624\uB294 \uAC83\uC774 \uC5C6\uB2E4."
+    - A free supply core issued by the Center Tower. Dismantling it yields nothing.
+  - key: item.booster.supplybooster.desc
+    values:
+    - "\uBCF4\uAE09 \uAE30\uCCB4\uC5D0 \uB2EC\uB824 \uB098\uC624\uB294 \uCD94\uC9C4\uCCB4.
+      \uBD80\uC2A4\uD130\uAC00 \uC870\uAE08 \uC57D\uD558\uB2E4."
+    - The booster that comes with a supply mecha. Its boost is slightly weaker.
+  - key: item.weapon.supplyhunter.desc
+    values:
+    - "\uB9E4 \uC810\uC0AC\uCD1D\uC744 \uAC12\uC2F8\uAC8C \uCC0D\uC5B4 \uB0B8 \uBCF4\uAE09\uD488.
+      \uBAA8\uB4C8\uC744 \uAF42\uC744 \uC790\uB9AC\uAC00 \uC5C6\uB2E4."
+    - A cheaply stamped copy of the burst rifle. It has no module sockets.
