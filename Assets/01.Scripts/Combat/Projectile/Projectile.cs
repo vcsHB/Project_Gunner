@@ -145,7 +145,11 @@ public class Projectile : PoolableMono
 
         Steer(deltaTime);
 
+        // 남은 사거리까지만 — 빠른 탄(광선)이 마지막 프레임에 사거리를 넘어 맞히지 않게.
+        float remaining = Mathf.Max(0f, _data.range - _travelled);
         float step = _data.speed * deltaTime;
+        bool reachesRange = step >= remaining;
+        if (reachesRange) step = remaining;
         Vector2 from = transform.position;
         Vector2 to = from + _data.direction * step;
 
@@ -190,7 +194,7 @@ public class Projectile : PoolableMono
             return;
         }
 
-        if (_travelled >= _data.range || _aliveTime >= _maxLifeTime)
+        if (reachesRange || _aliveTime >= _maxLifeTime)
             Die();
     }
 

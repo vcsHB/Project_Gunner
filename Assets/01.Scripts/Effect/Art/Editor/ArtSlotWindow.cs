@@ -216,6 +216,7 @@ public class ArtSlotWindow : EditorWindow
             EditorApplication.delayCall += () =>
             {
                 ImportInto(slot, src, true);
+                if (this == null) return; // 그 사이 창이 닫혔다
                 _artCache.Clear();
                 Repaint();
             };
