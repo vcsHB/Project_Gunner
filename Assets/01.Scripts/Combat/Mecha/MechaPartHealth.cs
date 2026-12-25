@@ -212,9 +212,13 @@ public class MechaPartHealth : MonoBehaviour, IAgentComponent
         ItemStack stack = _equipment.GetStack(slot);
         if (stack.IsEmpty) return;
 
-        LostPart lost = new() { Stack = stack };
-        ItemValue.Add(stack, lost.Value); // 개체를 지우기 전에 — 모듈이 개체에 있다
-        _lostParts.Add(lost);
+        // 결과 화면은 플레이어 기체만 본다 — 조립 적(Enemy_Test 등)까지 적으면 버려지는 할당만 는다.
+        if (_owner is Player)
+        {
+            LostPart lost = new() { Stack = stack };
+            ItemValue.Add(stack, lost.Value); // 개체를 지우기 전에 — 모듈이 개체에 있다
+            _lostParts.Add(lost);
+        }
 
         _instances[index] = null; // 다 닳은 기록(0)을 빈 슬롯 리셋이 덮어쓰지 않게 먼저 끊는다
         _equipment.Unequip(slot);

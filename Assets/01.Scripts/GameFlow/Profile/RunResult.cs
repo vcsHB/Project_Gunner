@@ -104,6 +104,8 @@ public class RunResult
         }
     }
 
+    // instanceId 비교라 판 중간에 ItemInstanceRegistry.ClearExcept가 돌아 Id가 다시 쓰이면 엉뚱한 것을 "되찾음"으로 볼 수 있다.
+    // 지금은 ClearExcept가 판 사이에만 돌아 생기지 않는다 — 판 중간에 부르게 되면 여기를 다시 볼 것.
     private static bool IsHeld(uint instanceId, EquipmentController equipment, InventoryController inventory)
     {
         if (instanceId == 0) return false; // 개체 없는 스택은 가릴 수 없다 — 잃은 것으로 센다
