@@ -78,16 +78,16 @@ public static class ItemTransfer
         if (!rejected.IsEmpty)
         {
             // 넣기 실패. 양쪽 다 원래대로 되돌린다.
-            to.Place(toKey, swapped);
-            from.Place(fromKey, rejected);
+            Rescue(to.Place(toKey, swapped), from, to);
+            Rescue(from.Place(fromKey, rejected), from, to);
             return false;
         }
 
         ItemStack returned = from.Place(fromKey, swapped);
         if (returned.IsEmpty) return true;
 
-        // CanMove에서 확인했으므로 정상적으로는 오지 않는다.
-        Debug.LogError($"[ItemTransfer] 교환한 아이템을 되돌릴 자리가 없습니다. (남은 수량 {returned.count})");
+        // CanMove에서 확인했지만, 교체 도중 칸 수가 바뀌는 식으로 자리가 사라질 수 있다. 잃지는 않는다.
+        Rescue(returned, from, to);
         return true;
     }
 
@@ -98,12 +98,50 @@ public static class ItemTransfer
         if (leftover.IsEmpty) return true;
 
         // 칸이 꽉 차서 일부만 들어갔다. 나머지는 원래 자리로.
-        ItemStack returned = from.Place(fromKey, leftover);
-        if (!returned.IsEmpty)
-            Debug.LogError($"[ItemTransfer] 남은 아이템을 되돌리지 못했습니다. (수량 {returned.count})");
+        Rescue(from.Place(fromKey, leftover), from, to);
 
         // 하나도 못 옮겼으면 실패로 본다.
         return leftover.count < moving.count;
+    }
+
+    /// <summary>
+    /// 제자리로 못 돌아간 스택. 양쪽 중 적재함이 있으면 빈 데 넣고, 그래도 남으면 이 화면 조종권 발밑에 떨군다.
+    /// 어디에도 못 두면 에러 — 조용히 사라지는 길은 없다.
+    /// </summary>
+    private static void Rescue(ItemStack stack, IItemSlotContainer from, IItemSlotContainer to)
+    {
+        if (stack.IsEmpty) return;
+
+        if (TryAddAnywhere(from as Inventory, ref stack) || TryAddAnywhere(to as Inventory, ref stack))
+            return;
+
+        Transform anchor = PlayerPilot.LocalMecha != null ? PlayerPilot.LocalMecha.transform
+            : PlayerPilot.Local != null ? PlayerPilot.Local.transform : null;
+
+        if (anchor != null)
+        {
+            Debug.LogWarning($"[ItemTransfer] 되돌릴 자리가 없어 발밑에 떨궜습니다. (아이템 {stack.itemId} x{stack.count})");
+            WorldItemSpawner.Spawn(stack, anchor.position);
+            return;
+        }
+
+        Debug.LogError($"[ItemTransfer] 되돌릴 자리도 떨굴 곳도 없습니다. (아이템 {stack.itemId} x{stack.count})");
+    }
+
+    private static bool TryAddAnywhere(Inventory inventory, ref ItemStack stack)
+    {
+        if (inventory == null) return false;
+
+        if (stack.HasInstance)
+        {
+            if (!inventory.AddStack(stack)) return false;
+            stack = ItemStack.Empty;
+            return true;
+        }
+
+        int left = inventory.Add(stack.itemId, stack.count);
+        stack = left > 0 ? new ItemStack(stack.itemId, left) : ItemStack.Empty;
+        return stack.IsEmpty;
     }
 
     /// <summary>

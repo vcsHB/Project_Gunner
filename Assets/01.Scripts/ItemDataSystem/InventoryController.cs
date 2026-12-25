@@ -54,6 +54,7 @@ public class InventoryController : MonoBehaviour, IAgentComponent
 
     private AgentStatus _status;
     private readonly List<ItemStack> _overflowBuffer = new();
+    private bool _shrinkPending;
 
     // 물리 질의는 논알로케이션으로. 0.1초마다 돌지만 버퍼를 매번 만들 이유가 없다.
     private readonly Collider2D[] _buffer = new Collider2D[MaxDetectCount];
@@ -106,7 +107,35 @@ public class InventoryController : MonoBehaviour, IAgentComponent
         Inventory?.Clear();
     }
 
+    /// <summary>
+    /// 늘어나는 건 바로, 줄어드는 건 그 프레임 끝(<see cref="LateUpdate"/>)에.
+    /// 파츠 교체는 "뗀다(−) → 단다(+)" 순서라 같은 칸 수로 돌아오는 교체에서도 잠깐 줄어든다 —
+    /// 그 순간 줄이면 ItemTransfer가 되돌려 놓을 칸이 사라지고 화물이 쏟아진다. 프레임 끝의 최종 값만 본다.
+    /// </summary>
     private void HandleCapacityChanged(int newCapacity)
+    {
+        if (Inventory == null) return;
+
+        if (ClampCapacity(newCapacity) >= Inventory.Capacity)
+        {
+            _shrinkPending = false;
+            ApplyCapacity(newCapacity);
+            return;
+        }
+
+        _shrinkPending = true;
+    }
+
+    private void LateUpdate()
+    {
+        if (!_shrinkPending) return;
+
+        _shrinkPending = false;
+        if (_status != null)
+            ApplyCapacity(_status.InventorySize.TotalValue);
+    }
+
+    private void ApplyCapacity(int newCapacity)
     {
         _overflowBuffer.Clear();
         Inventory.Resize(ClampCapacity(newCapacity), _overflowBuffer);

@@ -387,3 +387,9 @@ assets.Sort((a, b) => {
 
 - `Tools/Art Slots/Sync Table`을 지우고 `[MenuItem("Tools/Art Slots")]`(창)을 만든 첫 컴파일 뒤 `ExecuteMenuItem("Tools/Art Slots")` 실패, `Unsupported.GetSubmenus("Tools")`에도 없음
 - 결론: `refresh_unity compile=request scope=scripts`로 한 번 더 리로드하면 뜬다. 같은 경로에 항목과 하위 메뉴를 같이 둘 수 없음
+
+## 파츠 교체 중 스탯이 잠깐 내려가 적재함이 쏟아졌다 (2026-12-25)
+
+- Beetle(적재 +8) 장착 중 추진체 교체: `ItemTransfer.Swap` = from.Take → to.Take(해제, 칸 −8 → `Resize`가 넘친 것 떨굼) → to.Place → from.Place(N) 실패 → 로그만 찍고 true. Beetle→Beetle·점유 칸 `Equip`도 같은 −8/+8 골짜기(`MechaPartController.HandleEquipChanged`가 Remove 후 Add)
+- 결론: 최대값을 따라가는 쪽(적재 칸 줄이기·연료/전력 자르기)은 `LateUpdate`에서 최종 값으로 한 번. `ItemTransfer.Rescue` — 제자리로 못 간 스택은 적재함 빈 데 → 조종권 발밑 순, 조용히 사라지는 길 없음
+

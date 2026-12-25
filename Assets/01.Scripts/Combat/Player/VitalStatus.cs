@@ -50,6 +50,7 @@ public class VitalStatus : MonoBehaviour, IAgentComponent
 
     private float _powerIdleTime;
     private bool _powerLocked;
+    private bool _maxDirty;
 
     /// <summary>전력이 바닥나 잠긴 상태인지. 임계치까지 차야 풀린다.</summary>
     public bool IsPowerEmpty => _powerLocked;
@@ -78,6 +79,12 @@ public class VitalStatus : MonoBehaviour, IAgentComponent
         _status = _owner.GetCompo<AgentStatus>();
         _health = _owner.GetCompo<Health>();
 
+        if (_status != null)
+        {
+            _status.MaxPower.OnChangedEvent += HandleMaxChanged;
+            _status.MaxFuel.OnChangedEvent += HandleMaxChanged;
+        }
+
         ResetAll();
     }
 
@@ -85,7 +92,32 @@ public class VitalStatus : MonoBehaviour, IAgentComponent
     {
         // modifier를 걸어둔 채로 사라지면 안 된다.
         if (_status != null)
+        {
             _status.MoveSpeed.RemoveModifier(_fuelPenaltyOrigin);
+            _status.MaxPower.OnChangedEvent -= HandleMaxChanged;
+            _status.MaxFuel.OnChangedEvent -= HandleMaxChanged;
+        }
+    }
+
+    /// <summary>
+    /// 최대가 바뀌었다(추진체 교체·파괴). 현재값 자르기는 프레임 끝에 한 번 — 교체는 "뗀다 → 단다"라
+    /// 같은 추진체로 바꿔도 잠깐 최대가 내려간다. 그 순간 자르면 연료를 잃는다.
+    /// </summary>
+    private void HandleMaxChanged(float _) => _maxDirty = true;
+
+    private void LateUpdate()
+    {
+        if (!_maxDirty) return;
+        _maxDirty = false;
+
+        for (int i = 0; i < _current.Length; i++)
+        {
+            VitalType type = (VitalType)i;
+            float max = GetMax(type);
+
+            _current[i] = Mathf.Clamp(_current[i], 0f, max);
+            OnVitalChangedEvent?.Invoke(type, _current[i], max);
+        }
     }
 
     private void OnDestroy() => Dispose();
