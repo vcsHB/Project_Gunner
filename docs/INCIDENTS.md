@@ -404,3 +404,9 @@ assets.Sort((a, b) => {
 
 - `Recipe_ImpactCorrector` = Recipe_Swift 복제 → `_id` 30 그대로. 연구는 GUID로 이어져 안 보였고 리뷰에서 발견 → 38
 - 결론: `IdTests`(제작법·연구·아이템 Id 겹침, AssetDatabase 전수)로 막음. SO 복제 뒤 Id 먼저 바꾼다
+
+## 플레이 뒤 씬을 디스크에서 다시 열어 사용자 편집이 날아갈 뻔했다 (2026-12-26, 다듬기 2-4)
+
+- 플레이 stop 뒤 `EditorSceneManager.OpenScene(GarrisonScene)` → 저장 안 된 씬 변경을 묻지 않고 버림. 사용자가 씬에 그림 배치(`Boss_Spider_Visual`·`Boss_Sky_Visual`)를 해 둔 상태였음(이번엔 저장돼 있어 남음)
+- 결론: GarrisonScene은 다시 열지 않는다. stop만 하면 편집 상태로 돌아온다. 다른 씬이 필요하면 열기 전 `isDirty` 확인, 더러우면 열지 않고 보고
+- 씬 오브젝트를 프리팹으로 옮길 땐 씬 쪽은 읽기만 — 새 GameObject를 만들고 `EditorUtility.CopySerialized`로 SpriteRenderer 복사(씬 간 Instantiate·SetParent 안 씀 → 씬이 더러워지지 않음)
