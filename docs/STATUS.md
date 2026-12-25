@@ -147,6 +147,7 @@
 | 실제 발사 로직 | ✅ | `PlayerRangedWeapon`. 쿨타임, 산탄, 반동 이벤트 |
 | 탄약 급탄 | ✅ | `WeaponAmmoController`. 적재함에서 바로 당겨 쓴다 |
 | 과열 | ✅ | `WeaponHeatController`. 소프트(쿨타임 +15%까지) + 하드(락). 게이지 UI는 미착수 |
+| 새 계열 4종 (11-1) | 🟡 | FireAnt 1006 화염(Flamer, 원뿔 연사·Fire·발화) · Firefly 1007 광선(Beam, 초고속 탄 = 광선, 도탄 0) · Heron 1008 레일(Charge, 관통 4·설치 블록 통과) · Osprey 1009 유도(Rocket, 조준점 4 안 잠금 → Missile_1). **탄 없음**(`_calibers` 빈칸, 과열만). 제작 26~29 · 연구 27~30. 그림 임시(틴트). 값 확인 ✅(피해식·작열·과열 락·블록 통과·벽 멈춤·유도 명중). **손 확인 전** ([weapon](arch/weapon.md#새-계열-4종-2026-12-25-11-1)) |
 | 근접 무기 | ⬜ | `PlayerWeaponBase`를 상속해 캐스터를 직접 Cast하면 됩니다 |
 | 도구 (블럭 파괴) | ⬜ | 팔 슬롯을 무기와 공유하되 **판정은 분리** |
 

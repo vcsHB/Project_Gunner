@@ -334,6 +334,7 @@ public class PlayerRangedWeapon : PlayerWeaponBase
             penetration = Mathf.Max(0, Mathf.RoundToInt(Status.Value(WeaponStatType.Penetration))),
             explosionRadius = Mathf.Max(0f, Status.Value(WeaponStatType.ExplosionRadius)),
             hitFactions = ResolveHitFactions(),
+            homingTarget = FindLockOnTarget(origin, aim),
         };
 
         for (int i = 0; i < count; i++)
@@ -359,7 +360,43 @@ public class PlayerRangedWeapon : PlayerWeaponBase
         return FactionType.All & ~FactionType.Enemy;
     }
 
-    /// <summary>탄약이 자기 투사체를 지정했으면 그것, 아니면 무기의 기본 투사체.</summary>
+    /// <summary>
+    /// 락온(<see cref="PlayerWeaponDataSO.LockOnRadius"/> &gt; 0) — 조준점에서 반경 안의 가장 가까운 적. 쏠 때 한 번 잡는다.
+    /// Agent가 있는 대상만(미사일 몸 빼고), 내 편·중립 빼고. 조준점을 모르면 총구 앞 사거리 절반.
+    /// </summary>
+    private TargetBase FindLockOnTarget(Vector2 origin, Vector2 aim)
+    {
+        float radius = Data.LockOnRadius;
+        if (radius <= 0f) return null;
+
+        Vector2 point = _aim is IAimPointProvider provider
+            ? provider.AimPosition
+            : origin + aim * (Status.Value(WeaponStatType.Range) * 0.5f);
+
+        TargetBase self = Owner != null ? Owner.GetCompo<TargetBase>() : null;
+        FactionType selfFaction = self != null ? self.Faction : FactionType.Player;
+
+        TargetBase best = null;
+        float bestSqr = radius * radius;
+
+        var active = TargetBase.Active;
+        for (int i = 0; i < active.Count; i++)
+        {
+            TargetBase target = active[i];
+            if (target == null || target == self || !target.IsTargetable) continue;
+            if (target.Owner == null || target.Owner == Owner) continue;
+            if (target.Faction == selfFaction || target.Faction == FactionType.Neutral) continue;
+
+            float sqr = (target.AimPosition - point).sqrMagnitude;
+            if (sqr > bestSqr) continue;
+
+            bestSqr = sqr;
+            best = target;
+        }
+
+        return best;
+    }
+
     /// <summary>
     /// 이 발의 피해 프로필 — 물린 탄의 것(없으면 무기의 것). 실드 관통·도탄은 <b>스탯</b>으로 덮어쓴다:
     /// 탄 델타·모듈·개량이 그 길로 들어와 있다(스탯 적용 경로는 하나).
@@ -374,6 +411,7 @@ public class PlayerRangedWeapon : PlayerWeaponBase
         return profile;
     }
 
+    /// <summary>탄약이 자기 투사체를 지정했으면 그것, 아니면 무기의 기본 투사체.</summary>
     private PoolType ResolveProjectilePool()
     {
         AmmoDataSO ammo = Ammo.LoadedAmmo;

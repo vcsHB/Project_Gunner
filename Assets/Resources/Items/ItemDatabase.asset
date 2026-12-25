@@ -22,7 +22,7 @@ MonoBehaviour:
     label: "\uBB34\uAE30"
     start: 1000
     end: 1999
-    nextId: 1006
+    nextId: 1010
   - typeName: ModuleDataSO
     label: "\uBB34\uAE30 \uBAA8\uB4C8"
     start: 2000
@@ -86,6 +86,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8769d5808fd97fe47a5db94bcebdfcb1, type: 2}
   - {fileID: 11400000, guid: 8b92a3e5d7d53384fbfc255ee96b9785, type: 2}
   - {fileID: 11400000, guid: 9307b98b8034be24f8caa35996c92545, type: 2}
+  - {fileID: 11400000, guid: ae9eebdbbcff5414895bd4bd2835e5fa, type: 2}
+  - {fileID: 11400000, guid: 3a6c5e0c68a7d6f4f8f868296fa2aa57, type: 2}
+  - {fileID: 11400000, guid: 36731c2296ee6434484791b0ecf757a1, type: 2}
+  - {fileID: 11400000, guid: 14087d5926187d6428550fbf9530afc6, type: 2}
   - {fileID: 11400000, guid: f5cab53e7556c654ab198ca933014009, type: 2}
   - {fileID: 11400000, guid: f4196b1aae1596d419fd2c186d00f932, type: 2}
   - {fileID: 11400000, guid: c3122c77dca47854fac8350cd4e90f8b, type: 2}

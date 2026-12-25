@@ -357,3 +357,131 @@ MonoBehaviour:
     placeholder: {fileID: 21300000, guid: e16144d2e1b76e241ac50d6d7f6b1f95, type: 3}
     placeholderNote: Block_Placeholder
     notes: 
+  - slot: Weapon_FireAnt
+    category: 2
+    usedBy: "\uBD88\uAC1C\uBBF8 \uD654\uC5FC\uBC29\uC0AC\uAE30 \uD314 \uADF8\uB9BC(PlayerWeapon_FireAnt,
+      1006)"
+    sizePx: {x: 32, y: 8}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: -7846986129049372994, guid: 6b20b914aa1e8cc4589280e68ee7e8a1, type: 3}
+    placeholderNote: "IronSpear \uADF8\uB9BC \uC8FC\uD669 \uD2F4\uD2B8"
+    notes: "\uC6D4\uB4DC \uADF8\uB9BC, +X\uAC00 \uCD1D\uAD6C"
+  - slot: Icon_Weapon_FireAnt
+    category: 3
+    usedBy: "\uBD88\uAC1C\uBBF8 \uD654\uC5FC\uBC29\uC0AC\uAE30 \uC544\uC774\uCF58(1006)"
+    sizePx: {x: 16, y: 16}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: "IronSpear \uC544\uC774\uCF58 \uADF8\uB300\uB85C"
+    notes: "\uC778\uBCA4\uD1A0\uB9AC\xB7\uC81C\uC791 \uC544\uC774\uCF58"
+  - slot: FX_Flame
+    category: 5
+    usedBy: "\uD654\uC5FC \uC785\uC790 \u2014 Flame_0 \uD22C\uC0AC\uCCB4(\uC9E7\uAC8C
+      \uB0A0\uC544\uAC00\uBA70 \uD37C\uC9C0\uB294 \uBD88\uAF43)"
+    sizePx: {x: 16, y: 16}
+    frames: 6
+    directions: 0
+    linked: 0
+    placeholder: {fileID: -4007758457087264168, guid: 3c73867512bbd9b4bae3d10231f762ac, type: 3}
+    placeholderNote: "Bullet_0 \uC8FC\uD669 \uD2F4\uD2B8\xB7\uD655\uB300"
+    notes: 
+  - slot: Weapon_Firefly
+    category: 2
+    usedBy: "\uBC18\uB527\uBD88 \uAD11\uC120\uD3EC \uD314 \uADF8\uB9BC(PlayerWeapon_Firefly,
+      1007)"
+    sizePx: {x: 32, y: 8}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: -7846986129049372994, guid: 6b20b914aa1e8cc4589280e68ee7e8a1, type: 3}
+    placeholderNote: "IronSpear \uADF8\uB9BC \uBD84\uD64D \uD2F4\uD2B8"
+    notes: "\uC6D4\uB4DC \uADF8\uB9BC, +X\uAC00 \uCD1D\uAD6C"
+  - slot: Icon_Weapon_Firefly
+    category: 3
+    usedBy: "\uBC18\uB527\uBD88 \uAD11\uC120\uD3EC \uC544\uC774\uCF58(1007)"
+    sizePx: {x: 16, y: 16}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: "IronSpear \uC544\uC774\uCF58 \uADF8\uB300\uB85C"
+    notes: "\uC778\uBCA4\uD1A0\uB9AC\xB7\uC81C\uC791 \uC544\uC774\uCF58"
+  - slot: FX_Beam
+    category: 5
+    usedBy: "\uB808\uC774\uC800 \uAD11\uC120 \u2014 Laser_0(\uBE60\uB978 \uD0C4 +
+      \uC9E7\uC740 \uAF2C\uB9AC\uB85C \uAD11\uC120\uCC98\uB7FC \uBCF4\uC784). \uAC00\uB85C\uB85C
+      \uB298\uC5EC \uC4F0\uB294 \uAD11\uC120 \uC870\uAC01"
+    sizePx: {x: 16, y: 4}
+    frames: 4
+    directions: 0
+    linked: 0
+    placeholder: {fileID: -4007758457087264168, guid: 3c73867512bbd9b4bae3d10231f762ac, type: 3}
+    placeholderNote: "Bullet_0 \uBD89\uC740 \uD2F4\uD2B8 + \uAF2C\uB9AC"
+    notes: 
+  - slot: Weapon_Heron
+    category: 2
+    usedBy: "\uC65C\uAC00\uB9AC \uB808\uC77C\uAC74 \uD314 \uADF8\uB9BC(PlayerWeapon_Heron,
+      1008)"
+    sizePx: {x: 32, y: 8}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: -7846986129049372994, guid: 6b20b914aa1e8cc4589280e68ee7e8a1, type: 3}
+    placeholderNote: "IronSpear \uADF8\uB9BC \uD558\uB298 \uD2F4\uD2B8\xB7\uAE38\uAC8C"
+    notes: "\uC6D4\uB4DC \uADF8\uB9BC, +X\uAC00 \uCD1D\uAD6C"
+  - slot: Icon_Weapon_Heron
+    category: 3
+    usedBy: "\uC65C\uAC00\uB9AC \uB808\uC77C\uAC74 \uC544\uC774\uCF58(1008)"
+    sizePx: {x: 16, y: 16}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: "IronSpear \uC544\uC774\uCF58 \uADF8\uB300\uB85C"
+    notes: "\uC778\uBCA4\uD1A0\uB9AC\xB7\uC81C\uC791 \uC544\uC774\uCF58"
+  - slot: FX_RailSlug
+    category: 5
+    usedBy: "\uB808\uC77C \uD0C4 \u2014 Rail_0(\uBE14\uB85D\uC744 \uB6AB\uB294 \uAE34
+      \uD0C4 + \uAF2C\uB9AC)"
+    sizePx: {x: 16, y: 4}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: -4007758457087264168, guid: 3c73867512bbd9b4bae3d10231f762ac, type: 3}
+    placeholderNote: "Bullet_0 \uD558\uB298 \uD2F4\uD2B8\xB7\uAE38\uAC8C + \uAF2C\uB9AC"
+    notes: 
+  - slot: Weapon_Osprey
+    category: 2
+    usedBy: "\uBB3C\uC218\uB9AC \uC720\uB3C4\uD3EC \uD314 \uADF8\uB9BC(PlayerWeapon_Osprey,
+      1009)"
+    sizePx: {x: 32, y: 8}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: -7846986129049372994, guid: 6b20b914aa1e8cc4589280e68ee7e8a1, type: 3}
+    placeholderNote: "IronSpear \uADF8\uB9BC \uC5F0\uB450 \uD2F4\uD2B8"
+    notes: "\uC6D4\uB4DC \uADF8\uB9BC, +X\uAC00 \uCD1D\uAD6C"
+  - slot: Icon_Weapon_Osprey
+    category: 3
+    usedBy: "\uBB3C\uC218\uB9AC \uC720\uB3C4\uD3EC \uC544\uC774\uCF58(1009)"
+    sizePx: {x: 16, y: 16}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: "IronSpear \uC544\uC774\uCF58 \uADF8\uB300\uB85C"
+    notes: "\uC778\uBCA4\uD1A0\uB9AC\xB7\uC81C\uC791 \uC544\uC774\uCF58"
+  - slot: FX_SeekerMissile
+    category: 5
+    usedBy: "\uD50C\uB808\uC774\uC5B4 \uC720\uB3C4 \uBBF8\uC0AC\uC77C \u2014 Missile_1"
+    sizePx: {x: 12, y: 6}
+    frames: 2
+    directions: 0
+    linked: 0
+    placeholder: {fileID: -4007758457087264168, guid: 3c73867512bbd9b4bae3d10231f762ac, type: 3}
+    placeholderNote: "Missile_0 \uC5F0\uB450 \uD2F4\uD2B8"
+    notes: 

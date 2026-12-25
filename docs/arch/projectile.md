@@ -68,6 +68,18 @@ PlayerRangedWeapon ──(발사 시점의 스탯을 값으로 복사)──▶ 
 
 산탄 각도와 치명타는 **`GameRandom.Combat`** 을 씁니다. `UnityEngine.Random`은 프로세스 전역이라 멀티에서 클라마다 탄이 다른 곳으로 날아갑니다.
 
+### 플레이어 전용 탄 (11-1)
+
+| 풀 | 프리팹 | 무엇 |
+|---|---|---|
+| 11 Flame_0 | Bullet_0 사본 | 주황·넓게, 반경 .22, 수명 2 |
+| 12 Rail_0 | Bullet_0 사본 | `_throughBlocks` true, 하늘색 길게 + Trail |
+| 13 Laser_0 | Bullet_0 사본 | 붉은 가는 탄 + 짧은 Trail(.07) |
+| 14 Missile_1 | Missile_0 사본 | 플레이어 유도탄 — 몸체 `TargetBase._faction` Player, 선회 260, 유도 지연 .12 |
+
+- `Projectile._throughBlocks` — `MapGrid.Raycast(from,to,throughBlocks)`에 넘김(총구 클립·매 프레임 둘 다). Block 칸 통과, **깎지 않음**. OuterWall·WeakWall에선 멈춤
+- PoolPresetSO에 11~14 미리 만듦. `PoolType.cs`는 PoolEnumGenerator로 다시 생성
+
 ### 투사체 프리팹 구조
 
 폭발 캐스터는 직격 캐스터의 **형제**여야 합니다. 자식으로 두면 `CasterBase`가 `GetComponentsInChildren`으로 상대의 이펙터까지 집어갑니다.

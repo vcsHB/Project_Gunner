@@ -113,8 +113,8 @@
 |---|---|---|
 | CoreT1 | 15 | Process L1·L2(2+4), 2·3(2+2), 4(5) |
 | CoreT2 | 13 | Process L3 2, 5(3), 6(3+5) |
-| WpnT1 | 18 | 7 L1·L2(2+4), 8(2), 9(2), 10(5), 21(3) |
-| WpnT2 | 8 | 7 L3(2), 11(3), 12(3) |
+| WpnT1 | 24 | 7 L1·L2(2+4), 8(2), 9(2), 10(5), 21(3), 27(3), 28(3) |
+| WpnT2 | 13 | 7 L3(2), 11(3), 12(3), 29(2), 30(3) |
 | PropT1 | 19 | 13(2), 14·15 L1·L2(2+4 ×2), 16(5) |
 | PropT2 | 7 | 14·15 L3(2+2), 17(3) |
 | PropT3 | 2 | 18 |
@@ -137,6 +137,8 @@ L1 S10 C4 60s · L2 S20 C10 WpnT1×2 120s · L3 S30 C20 P10 WpnT2×2 240s. FireP
 | Burster | S12 C4 WpnT1 3 → **14** | 45s |
 | IronSpear | S12 C8 WpnT2 2 → **4** | 60s |
 | WeaverClaw | Neural1 Gyro2 S16 C10 F6 | 90s |
+| FireAnt / Firefly (11-1) | S10 P6 WpnT1 18 / S8 C6 WpnT1 20 — t1 ≈2.3 / 2.5출격 | 45s / 50s |
+| Osprey / Heron (11-1) | S12 C8 WpnT2 4 / S14 C8 Ti6 WpnT2 5 — 섞어 ≈3출격 | 60s / 75s |
 | Drill / Placer | Cu12 Pb8 / Cu40 S10 | 15s / — |
 | ScopeReddot / HeavyCoolant | S6 C4 / S8 P4 | 20s / 25s |
 | Proto Overload / Cryo / Thruster / Fusion | S20 C10 WpnT2 2→**4** / P15 F6 CoreT2 1→**3** / F10 S10 PropT2 2→**4** / S30 C20 CoreT3 WpnT3 (그대로) | 60–120s |
@@ -164,6 +166,12 @@ L1 S10 C4 60s · L2 S20 C10 WpnT1×2 120s · L3 S30 C20 P10 WpnT2×2 240s. FireP
 | Scatter | 7 | 35 | 5 | 300 | Pb30 Cu15 |
 | IronSpear | 34 | 22 | 0.65 | 39 | F4 C2 **WpnT1×2** |
 | WeaverClaw | 45 | 18 | 0.4 | 24 | F2.4 C1.2 WpnT1×1.2 |
+| FireAnt (2발씩) | 4 | 30 | 7.5 | 450 | 0 (탄 없음) |
+| Firefly | 5 | 30 | 6 | 360 | 0 |
+| Heron | 40 | 22 | 0.55 | 33 | 0 |
+| Osprey | 22 | 24 | 1.1 | 65 | 0 |
+
+11-1 4종은 탄을 안 씀 → 소모 0, 과열만 제한([weapon](weapon.md#새-계열-4종-2026-12-25-11-1)). 연구: 27 화염 방사(←20, P20 F8 WpnT1 3) · 28 광선 집속(←10, S30 C20 WpnT1 3) · 29 유도 체계(←11, S40 C25 WpnT2 2, 연구소 2) · 30 레일 가속(←21, S50 C30 P10 WpnT2 3, 연구소 2)
 
 ### 기타 나감
 

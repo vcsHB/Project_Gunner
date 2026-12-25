@@ -746,3 +746,51 @@ MonoBehaviour:
     - "\uBCF4\uAE09\uD615 \uBD80\uD488\uC740 \uBCF4\uAE09 \uAE30\uCCB4\uC5D0\uC11C
       \uBE84 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
     - Supply parts can't be removed from the supply mecha
+  - key: item.weapon.fireant.name
+    values:
+    - "\uBD88\uAC1C\uBBF8 \uD654\uC5FC\uBC29\uC0AC\uAE30"
+    - Fire Ant Flamer
+  - key: item.weapon.fireant.desc
+    values:
+    - "\uAC00\uAE4C\uC774 \uBD88\uC744 \uBFDC\uB294 \uD504\uB860\uD2F0\uC5B4 \uAC1C\uCC99\uC6A9
+      \uBC29\uC0AC\uAE30. \uBD88\uAE38\uC774 \uC5EC\uB7FF\uC744 \uD55C\uAEBC\uBC88\uC5D0
+      \uC0AC\uB974\uACE0 \uB9DE\uC740 \uAE30\uCCB4\uB97C \uD0DC\uC6B4\uB2E4. \uAE08\uBC29
+      \uB2EC\uC544\uC624\uB978\uB2E4."
+    - A Frontier clearing torch that sprays fire at close range. The flames sweep
+      through several targets and set them burning. It heats up fast.
+  - key: item.weapon.osprey.name
+    values:
+    - "\uBB3C\uC218\uB9AC \uC720\uB3C4\uD3EC"
+    - Osprey Seeker
+  - key: item.weapon.osprey.desc
+    values:
+    - "\uC870\uC900\uC810 \uAC00\uAE4C\uC6B4 \uC801\uC744 \uC7A1\uC544 \uBBF8\uC0AC\uC77C\uC744
+      \uCAD3\uAC8C \uD558\uB294 \uCEE8\uC18C\uC2DC\uC5C4\uC81C \uC720\uB3C4\uD3EC.
+      \uBE60\uB978 \uB4DC\uB860\uB3C4 \uB193\uCE58\uC9C0 \uC54A\uC9C0\uB9CC \uC2E4\uB4DC\uC5D0\uB294
+      \uC57D\uD558\uB2E4."
+    - A Consortium launcher that locks onto the enemy nearest your aim and sends
+      a missile after it. Fast drones can't shake it, but shields blunt it.
+  - key: item.weapon.heron.name
+    values:
+    - "\uC65C\uAC00\uB9AC \uB808\uC77C\uAC74"
+    - Heron Railgun
+  - key: item.weapon.heron.desc
+    values:
+    - "\uC624\uB798 \uBAA8\uC544 \uC3D8\uB294 \uCEE8\uC18C\uC2DC\uC5C4\uC81C \uB808\uC77C\uAC74.
+      \uD55C \uBC1C\uC774 \uC5EC\uB7EC \uB300\uC0C1\uACFC \uC124\uCE58 \uBE14\uB85D\uC744
+      \uAFF0\uB6AB\uACE0 \uB450\uAEBC\uC6B4 \uC7A5\uAC11\uC5D0 \uAC15\uD558\uB2E4.
+      \uC9C4\uC9DC \uBCBD\uC740 \uBABB \uB6AB\uB294\uB2E4."
+    - A Consortium railgun that takes a long charge. Each slug punches through several
+      targets and placed blocks, and bites hard into heavy armour. Solid walls still
+      stop it.
+  - key: item.weapon.firefly.name
+    values:
+    - "\uBC18\uB527\uBD88 \uAD11\uC120\uD3EC"
+    - Firefly Beam
+  - key: item.weapon.firefly.desc
+    values:
+    - "\uB04A\uAE40 \uC5C6\uC774 \uC3D8\uB294 \uAD11\uC120\uD3EC. \uD295\uAE30\uC9C0
+      \uC54A\uACE0 \uD30C\uCE20 \uC2E4\uB4DC\uB97C \uC798 \uAE4E\uC9C0\uB9CC \uAE08\uBC29
+      \uACFC\uC5F4\uB41C\uB2E4. \uAD11\uC120\uC740 \uBCBD\uC5D0\uC11C \uBA48\uCD98\uB2E4."
+    - A beam that fires without pause. It never ricochets and strips part shields
+      well, but overheats quickly. Walls stop the beam.

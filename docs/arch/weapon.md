@@ -58,6 +58,23 @@ ModdingController  ← 살아있는 무기에 반영 (스탯 modifier, 모듈 �
 - 미리보기 `WeaponStatusBuilder.BuildPreview(instance, upgrade, level, slot, module)` — 개체 안 건드림
 - 툴팁: 무기 줄에 "개량 화력 2 · 냉각 1"(`ItemStatSheet.UpgradeSummary`)
 
+## 새 계열 4종 (2026-12-25, 11-1)
+
+| 무기 | Id | 범주 | 발사 | 투사체 | 프로필(속성, 중장갑, 실드, 발화) | 핵심 |
+|---|---|---|---|---|---|---|
+| FireAnt 불개미 | 1006 | Flamer 8 | Auto | Flame_0 (11) | Fire .5 1.5 발화 | 피해 4, 0.07s, 2발·퍼짐 24, 관통 2, 사거리 7. 열 4/100/냉각 30/락 2 |
+| Firefly 반딧불 | 1007 | Beam 9 | Auto | Laser_0 (13) | Energy .6 1.6 | 피해 7, 0.08s, 속도 240 = 광선. r 0, 관통 0, 사거리 13. 열 5/100/30/2.5 |
+| Heron 왜가리 | 1008 | SniperRifle 4 | Charge 1.4s | Rail_0 (12) | Kinetic 1.3 1 | 피해 150, p .6, 관통 4, 블록 통과. 열 40/냉각 22 |
+| Osprey 물수리 | 1009 | Rocket 6 | Single | Missile_1 (14) | Explosive .9 .6 | 피해 45, 폭발 1.6, 잠금 4. 열 22/냉각 24 |
+
+- **탄 없음** — `_calibers` 빈칸 → `Ammo.CanFire` 늘 true, 소모 없음. 이유: 장전 탄이 무기 투사체(`_projectilePool`)·프로필을 **덮어쓴다** → EnergyCell을 쓰면 레일·광선·화염이 Bullet_0 + 탄 프로필로 돌아감. 우선순위 규칙을 새로 만들지 않으려고 빼 둠. 출격 점검(`CheckLoadout`)도 None
+- **잠금** `PlayerWeaponDataSO._lockOnRadius`(>0만) → `PlayerRangedWeapon.FindLockOnTarget` — 쏘는 순간 조준점(`IAimPointProvider.AimPosition`, 없으면 총구 + 사거리 절반) 반경 안 `TargetBase.Active` 중 가장 가까운 것. 거름: 자신·같은 Owner·Owner 없음(미사일 몸체)·같은 진영·Neutral·`!IsTargetable`. `ProjectileLaunchData.homingTarget`으로 넘김 — 유도 안 하는 탄은 무시
+- 광선은 새 캐스터가 아니라 **빠른 풀 탄**(벽 멈춤·피해 경로 그대로). 진짜 빔 연출은 아트 슬롯 `FX_Beam`
+- 범주 `PlayerWeaponCategory.Flamer`·`Beam` 뒤에 추가. 모듈 허용: HeavyCoolant += 6·8·9, ScopeReddot += 6·9
+- 손 프리팹 `PlayerWeapon_{FireAnt,Firefly,Heron,Osprey}` = IronSpear 사본 + Visual 틴트·크기. 아이콘·월드 그림 = IronSpear 것(슬롯 `Weapon_*`·`Icon_Weapon_*`)
+- 이름 키 `item.weapon.{fireant,firefly,heron,osprey}.name/.desc`(KR·EN)
+- 적 구성표에는 안 넣음
+
 ## 탄약
 
 재장전은 없습니다. 구경·탄종 두 층은 그대로 남고, 탄창이 사라져 적재함에서 **자동 급탄**합니다.

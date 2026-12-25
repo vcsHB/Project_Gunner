@@ -37,6 +37,9 @@ public class Projectile : PoolableMono
     [Tooltip("사거리로도 안 죽는 경우의 안전장치. 화면 밖으로 나간 탄이 영원히 남지 않게 한다.")]
     [SerializeField] private float _maxLifeTime = 5f;
 
+    [Tooltip("설치 블록(TerrainType.Block)을 지나친다 — 레일. 진짜 벽에서는 멈춘다. 지나친 블록은 깎지 않는다.")]
+    [SerializeField] private bool _throughBlocks;
+
     [Header("유도")]
     [Tooltip("초당 꺾는 각도(도). 0이면 직진.")]
     [SerializeField, Min(0f)] private float _turnRate;
@@ -94,8 +97,9 @@ public class Projectile : PoolableMono
         _pierceLeft = Mathf.Max(0, data.penetration);
 
         // 벽에 붙어 서면 총구가 벽 너머로 나간다. 쏜 몸에서 총구까지 막혔으면 벽 앞에서 시작한다 — 안 그러면 벽에 총을 대고 뚫어 쏜다.
-        if (data.owner != null)
-            position = MapGrid.ClipLine(data.owner.transform.position, position);
+        if (data.owner != null && MapGrid.Current != null
+            && MapGrid.Current.Raycast(data.owner.transform.position, position, _throughBlocks, out MapGrid.Hit muzzleWall))
+            position = muzzleWall.Point + muzzleWall.Normal * MapGrid.SurfaceGap;
 
         ApplyRotation();
         transform.position = position;
@@ -147,7 +151,7 @@ public class Projectile : PoolableMono
 
         // 구간으로 본다 — 한 프레임에 벽 한 칸을 넘는 빠른 탄도 걸린다. 벽 앞까지만 옮기고 훑으므로 벽 너머는 안 맞는다.
         MapGrid.Hit wall = default;
-        bool blocked = MapGrid.Current != null && MapGrid.Current.Raycast(from, to, out wall);
+        bool blocked = MapGrid.Current != null && MapGrid.Current.Raycast(from, to, _throughBlocks, out wall);
         if (blocked) to = wall.Point + wall.Normal * MapGrid.SurfaceGap;
 
         transform.position = new Vector3(to.x, to.y, transform.position.z);

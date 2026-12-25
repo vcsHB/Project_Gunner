@@ -30,7 +30,7 @@ MonoBehaviour:
     count: 4
   _disassemblable: 1
   _slot: 4
-  _allowedCategories: 04000000
+  _allowedCategories: 04000000060000000800000009000000
   _deltas:
   - type: 20
     mode: 0

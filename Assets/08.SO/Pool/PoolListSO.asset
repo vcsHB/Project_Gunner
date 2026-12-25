@@ -30,6 +30,26 @@ MonoBehaviour:
       _objectName: 
       _prefab: {fileID: 8624728626379941717, guid: 28d0f752ee65cfb4b910dd5e4c9cbb55, type: 3}
       _prewarmCount: 12
+    - _id: 11
+      _enumName: Flame_0
+      _objectName: 
+      _prefab: {fileID: 1176884436255772881, guid: 2950a73af5cca3e428847c507cace57c, type: 3}
+      _prewarmCount: 24
+    - _id: 12
+      _enumName: Rail_0
+      _objectName: 
+      _prefab: {fileID: 1176884436255772881, guid: 88d19d91c00c9d249b3de84f970292c7, type: 3}
+      _prewarmCount: 8
+    - _id: 13
+      _enumName: Laser_0
+      _objectName: 
+      _prefab: {fileID: 1176884436255772881, guid: 923c7acf6175c194d9c805971e6c839b, type: 3}
+      _prewarmCount: 24
+    - _id: 14
+      _enumName: Missile_1
+      _objectName: 
+      _prefab: {fileID: 8624728626379941717, guid: b8d319290eddc484696c67e5dca157df, type: 3}
+      _prewarmCount: 8
   - _name: Sound
     _items:
     - _id: 3

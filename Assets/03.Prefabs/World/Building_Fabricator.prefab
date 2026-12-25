@@ -177,6 +177,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: dffd4c4e1cfabb24fba32f7bc5e64144, type: 2}
   - {fileID: 11400000, guid: 0a742cf7c0b553644b2d610b2669e8fd, type: 2}
   - {fileID: 11400000, guid: 9aa6c7b94460f00468327231eefb5e1a, type: 2}
+  - {fileID: 11400000, guid: 3aaf67b2a43da9149b581207cc75a244, type: 2}
+  - {fileID: 11400000, guid: d7c77638cc27adc47ae62b5e42d450fb, type: 2}
+  - {fileID: 11400000, guid: 6172099a639429e48907fac3daf691c8, type: 2}
+  - {fileID: 11400000, guid: c9158a5ecc4263548b48aef3abef06b3, type: 2}
   _interactPoint: {fileID: 6333391056452625451}
 --- !u!1 &1429660187837804247
 GameObject:

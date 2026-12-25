@@ -73,3 +73,27 @@ MonoBehaviour:
     art: {fileID: 0}
   - slot: Map_Block
     art: {fileID: 0}
+  - slot: Weapon_FireAnt
+    art: {fileID: 0}
+  - slot: Icon_Weapon_FireAnt
+    art: {fileID: 0}
+  - slot: FX_Flame
+    art: {fileID: 0}
+  - slot: Weapon_Firefly
+    art: {fileID: 0}
+  - slot: Icon_Weapon_Firefly
+    art: {fileID: 0}
+  - slot: FX_Beam
+    art: {fileID: 0}
+  - slot: Weapon_Heron
+    art: {fileID: 0}
+  - slot: Icon_Weapon_Heron
+    art: {fileID: 0}
+  - slot: FX_RailSlug
+    art: {fileID: 0}
+  - slot: Weapon_Osprey
+    art: {fileID: 0}
+  - slot: Icon_Weapon_Osprey
+    art: {fileID: 0}
+  - slot: FX_SeekerMissile
+    art: {fileID: 0}

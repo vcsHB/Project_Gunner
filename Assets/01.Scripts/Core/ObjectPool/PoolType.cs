@@ -13,6 +13,10 @@ public enum PoolType
     Bullet_0 = 1,
     WorldItem = 2,
     Missile_0 = 9,
+    Flame_0 = 11,
+    Rail_0 = 12,
+    Laser_0 = 13,
+    Missile_1 = 14,
 
     // Sound
     SoundPlayer = 3,

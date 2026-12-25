@@ -43,8 +43,13 @@ public class PlayerWeaponDataSO : EquipableItemDataSO, IHandItemData
     [Tooltip("탄을 쓰지 않는 무기의 피해 프로필(속성·장갑 배수·실드 배수). 탄을 쓰면 탄의 것. 실드 관통·도탄은 늘 스탯에서.")]
     [SerializeField] private DamageProfile _damageProfile = DamageProfile.Kinetic;
 
+    [Header("Lock-on")]
+    [Tooltip("0보다 크면 쏠 때 조준점에서 이 반경(월드) 안의 가장 가까운 적을 잡아 유도탄에 넘긴다. 유도하지 않는 탄은 무시한다.")]
+    [SerializeField, Min(0f)] private float _lockOnRadius;
+
     public DamageProfile DamageProfile => _damageProfile;
     public PoolType DefaultProjectile => _defaultProjectile;
+    public float LockOnRadius => _lockOnRadius;
 
     /// <summary>탄약을 쓰는 무기인지. 허용 구경이 하나도 없으면 탄약 개념이 없는 무기다.</summary>
     public bool UsesAmmo => _calibers.Count > 0;
