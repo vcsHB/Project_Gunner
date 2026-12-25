@@ -88,6 +88,7 @@
 - **중단** — 건물 창(`PopupBuildingInfo`)의 "수리 중단", **건 사람만**. 흐른 만큼 채우고(파츠마다 `걸 때 + 잃은 만큼 × 흐른 ÷ 전체`, 내림) 남은 비율의 재료를 돌려준다(`낸 수 × 남은 ÷ 전체`, 내림) — 전부 정수(`BaseState.CancelRepair`). 창고가 차면 시설 앞에 떨어뜨린다. 수리 중엔 철거 계획이 안 걸린다
 - 끝남·중단 모두 `BaseState.OnRepairEndedEvent(수리, 다 됐나)`
 - 상호작용 문구가 바뀌면 `PartInteractPrompt`가 다시 쓴다(대상이 같아도)
+- **낱개 즉시 수리**(B-4) — `ItemRepair`: 우클릭 메뉴 "수리 · 재료 n…"(`ItemContextActions`). 주둔지 + 돌아가는 `RepairBay` 하나 이상(비어 있을 필요 없음) + **장착 칸이 아닌** 깎인 장비(창고·적재함). 비용 = `RepairQuote.AddCostOf`(시설과 같은 식) × `InstantMultiplier` 2, 올림 정수, `StorageRoute.LocalWallet`. 즉시 `RepairFull`. 배율 2 = 떼고 고치고 다시 끼우는 우회가 시설(시간 작업)보다 비쌈. 재료 구성이 빈 것은 공짜
 - **플레이어 번호** `PlayerProfile.Id`(1인 = `LocalId` 1) — 기지 것에 "누구 것"을 적는 첫 자리. 멀티(M8)에서 세션이 정한다
 
 에셋: `08.SO/Base/Building_RepairBay`(Id 4, 3×3, Lv1 구리 20·납 10 / 60초, 헐기 10초, 조건 조립기 Lv2), 프리팹 `03.Prefabs/World/Building_RepairBay`(제작소 복사 + 초록, `Dock`(0, -2.6), 자식 `RepairDrone`). 주둔지 카탈로그에 넣었다. 치트: 기지 > 수리 전부 끝내기, 상태 글에 수리 줄.

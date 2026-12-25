@@ -1053,3 +1053,19 @@ MonoBehaviour:
     values:
     - "\uC7A5\uBE44"
     - Gear
+  - key: ui.item.action.repair
+    values:
+    - "\uC218\uB9AC"
+    - Repair
+  - key: ui.item.action.repair.garrison
+    values:
+    - "\uC8FC\uB454\uC9C0\uC5D0\uC11C\uB9CC"
+    - Garrison only
+  - key: ui.item.action.repair.noBay
+    values:
+    - "\uC218\uB9AC \uC2DC\uC124 \uC5C6\uC74C"
+    - No repair bay
+  - key: ui.item.action.repair.done
+    values:
+    - "{0} \uC218\uB9AC \uC644\uB8CC"
+    - '{0} repaired'

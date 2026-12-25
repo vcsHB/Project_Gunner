@@ -21,23 +21,23 @@ public class VitalStatus : MonoBehaviour, IAgentComponent
 
     [Header("전력")]
     [Tooltip("제너레이터가 초당 채우는 양.")]
-    [SerializeField] private float _powerRegenPerSecond = 20f;
+    [SerializeField] private float _powerRegenPerSecond = 10f;
 
     [Tooltip("마지막으로 전력을 쓴 뒤 이 시간이 지나야 다시 찬다.")]
-    [SerializeField] private float _powerRegenDelay = 1f;
+    [SerializeField] private float _powerRegenDelay = 1.5f;
 
     [Tooltip("바닥나면 이 비율만큼 찰 때까지 다시 쓸 수 없다. 0.2면 20%.")]
     [SerializeField, Range(0f, 1f)] private float _powerRecoverThreshold = 0.2f;
 
     [Header("연료 고갈")]
-    [Tooltip("연료가 0일 때 초당 들어오는 손상. 방어력을 무시한다.")]
-    [SerializeField] private float _emptyFuelDamagePerSecond = 1f;
+    [Tooltip("연료가 0일 때 초당 들어오는 손상. 방어력을 무시한다. 0 = 없음(기본 — 바닥나도 기어서 탈출할 수 있어야 한다).")]
+    [SerializeField, Min(0f)] private float _emptyFuelDamagePerSecond = 0f;
 
     [Tooltip("연료가 0일 때 이동속도 감소율. 0.5면 -50%.")]
-    [SerializeField, Range(0f, 1f)] private float _emptyFuelMoveSpeedPenalty = 0.5f;
+    [SerializeField, Range(0f, 1f)] private float _emptyFuelMoveSpeedPenalty = 0.4f;
 
-    [Tooltip("연료가 0일 때 전력 회복 배율. 제너레이터도 연료를 먹는다.")]
-    [SerializeField, Range(0f, 1f)] private float _emptyFuelPowerRegenScale = 0.4f;
+    [Tooltip("연료가 0일 때 전력 회복 배율. 제너레이터도 연료를 먹는다. 0 = 안 참(기본) → 남은 전력을 다 쓰면 실드 회복도 멈춘다.")]
+    [SerializeField, Range(0f, 1f)] private float _emptyFuelPowerRegenScale = 0f;
 
     // 값 타입을 origin으로 쓰면 참조 동일성 비교라 제거가 안 된다.
     private readonly object _fuelPenaltyOrigin = new();
@@ -231,15 +231,15 @@ public class VitalStatus : MonoBehaviour, IAgentComponent
     #region 연료 고갈
 
     /// <summary>
-    /// 연료가 바닥나면 페널티와 손상을 <b>둘 다</b> 준다.
-    /// 페널티는 modifier라 켜고 끄는 순간에만 손대고, 손상은 매 프레임 들어간다.
-    /// 손상이 방어력을 무시하는 이유 — 장갑을 둘렀다고 연료가 덜 떨어지지는 않는다.
+    /// 연료가 바닥나면 이동 페널티(+ 손상, 기본 0)를 준다. 부스터·대시·활공은 <see cref="TryConsume"/>가 막고, 전력 회복은 <see cref="TickPowerRegen"/>가 멈춘다.
+    /// <b>잠기지는 않는다</b> — 느리게라도 걸어서 탈출 지점까지 갈 수 있어야 한다.
+    /// 페널티는 modifier라 켜고 끄는 순간에만 손대고, 손상은 매 프레임 들어간다(방어력 무시 — 장갑을 둘렀다고 연료가 덜 떨어지지는 않는다).
     /// </summary>
     private void TickEmptyFuel(float deltaTime)
     {
         ApplyFuelPenalty(IsFuelEmpty);
 
-        if (!IsFuelEmpty || _health == null) return;
+        if (!IsFuelEmpty || _health == null || _emptyFuelDamagePerSecond <= 0f) return;
 
         _health.ApplyDirectDamage(_emptyFuelDamagePerSecond * deltaTime);
     }

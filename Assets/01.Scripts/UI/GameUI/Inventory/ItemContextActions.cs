@@ -18,6 +18,7 @@ public struct ItemContextAction
 /// | 사용 | 쓸 수 있는 아이템(지금은 수리 키트) |
 /// | 분할 | 겹친 것(2개 이상), 적재함 칸 |
 /// | 장착 | 무기·파츠, 장착 칸이 아닌 곳, 주인에게 EquipmentController(맞는 칸이 없거나 막히면 회색) |
+/// | 수리 | 주둔지, 장착 칸이 아닌 깎인 장비(<see cref="ItemRepair"/> — 시설 없음·재료 모자람이면 회색) |
 /// | 버리기 | 언제나(못 빼는 칸이면 회색, 훈련 중 탄도 회색) |
 ///
 /// | 분해 | 재료가 적혀 있고 분해를 켠 아이템(<see cref="ItemDataSO.CanDisassemble"/>), 적재함 칸 |
@@ -100,6 +101,23 @@ public static class ItemContextActions
                     run = () => ItemTransfer.Move(container, slotKey, equipment, target, stack.count),
                 });
             }
+        }
+
+        // 수리 — 주둔지, 끼우지 않은 깎인 장비. 비용·조건은 ItemRepair가(시설 견적 × 2, 즉시).
+        if (SceneFlow.IsInGarrison && ItemRepair.IsCandidate(container, stack, out ItemInstance damaged))
+        {
+            List<ItemStack> cost = new();
+            ItemRepair.Quote(damaged, cost);
+            CostWallet wallet = StorageRoute.LocalWallet;
+            string repairReason = ItemRepair.Check(cost, wallet);
+
+            actions.Add(new ItemContextAction
+            {
+                label = ItemRepair.Label(cost),
+                enabled = repairReason == null,
+                reason = repairReason,
+                run = () => ItemRepair.TryRepair(container, slotKey, StorageRoute.LocalWallet),
+            });
         }
 
         // 버리기 — 통째로. 일부만 버리려면 분할하거나 Alt 드래그로 패널 밖에.

@@ -217,6 +217,7 @@ MonoBehaviour:
   _bodyArmor:
     armorClass: 0
     fireproof: 0
+    deflective: 0
   _bodyShield:
     fireResistant: 0
     reflective: 0
@@ -249,9 +250,9 @@ MonoBehaviour:
   inventorySize:
     _defaultValue: 30
   maxPower:
-    _defaultValue: 1000
+    _defaultValue: 200
   maxFuel:
-    _defaultValue: 1000
+    _defaultValue: 500
   maxShield:
     _defaultValue: 0
   shieldRegenDelay:
@@ -293,13 +294,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 30fba7a5f67d5064dad0b645cac367e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMoveController
-  _sprintBonus: 0.3
-  _boostFuelPerSecond: 15
   _dashTapTime: 0.1
-  _dashDistance: 3.5
   _dashDuration: 0.15
-  _dashFuel: 12
-  _dashCooldown: 1.5
   _acceleration: 40
   _glideBonus: 1.2
   _glideFuelPerSecond: 5
@@ -410,12 +406,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f75a8c201e87af418b34f31830483b4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::VitalStatus
-  _powerRegenPerSecond: 20
-  _powerRegenDelay: 1
+  _powerRegenPerSecond: 10
+  _powerRegenDelay: 1.5
   _powerRecoverThreshold: 0.2
-  _emptyFuelDamagePerSecond: 1
-  _emptyFuelMoveSpeedPenalty: 0.5
-  _emptyFuelPowerRegenScale: 0.4
+  _emptyFuelDamagePerSecond: 0
+  _emptyFuelMoveSpeedPenalty: 0.4
+  _emptyFuelPowerRegenScale: 0
 --- !u!114 &8447995419132739219
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -475,7 +471,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6055b6fa1b1bfec47a8d4a7df2b5eee6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShieldStatus
-  _powerPerShield: 0.05
+  _powerPerShield: 0.25
 --- !u!114 &8118610352432579736
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -81,7 +81,7 @@
 | 투척무기 | ❌ | 한 버튼 구조와 충돌. 되살리려면 눌러-떼기로 재작성 |
 | 핫바 (인벤토리 앞 7칸) | ❌ | 무장은 장비 슬롯이 정한다 |
 | 무기 들기 | ✅ | 핫바가 아니라 `Equipment[ArmLeft/ArmRight]`를 따라감 |
-| 전력 / 연료 | ✅ | `VitalStatus`. 전력은 차고 연료는 안 찬다. 고갈 시 페널티 + 손상 |
+| 전력 / 연료 | ✅ | `VitalStatus`. 전력 200(실드 회복만 씀) · 연료 500(부스터·대시·활공). 연료 0 = 부스트 ✗·이동 -40%·전력 회복 멈춤, 손상·잠김 없음(B-4). 값 확인 ✅(리플렉션) ([mecha](arch/mecha.md#기체-자원--전력과-연료)) |
 | 피해 계산 (단계 4.5) | 🟡 | 실드 관통률 p(실드 몫 d·(1−p), 장갑 몫 d·p) · 도탄(장갑 직격 60°↑, 경 ×0.5 / 중 ×1.5) · 장갑 경/중·내화 · 실드 발화 저항·반사 · 파츠 자체 실드 `PartShield`(적) · 작열(소이). 탄 프로필 `DamageProfile`, p·r은 무기 스탯. 값 확인 ✅ (도탄 60발 중 36 — 기대 31.5). **손 확인 전**. 시험 적 4종 치트 "전투 > 방어 유형 적 소환". 갑각(`deflective`, 11-4) = 탄 직격 각도 문턱 없음 — 셸백·버즈 치트 "시험 상대 소환" ([combat-core](arch/combat-core.md#피해-계산--실드-관통도탄장갑-2026-12-18-단계-45)) |
 | 실드 | ✅ | `ShieldStatus`. 피해를 먼저 받고 실드 몫만 깎음(관통분은 장갑으로, 단계 4.5). 20초 대기 후 전력을 쓰며 회복. 코어 Deltas로 수치. 실드 원(`ShieldHitArea`)이 판정 — 실드가 있는 동안만 켜짐. 실드 프리팹 `UnitShield`(플레이어·`Enemy_Test` 공용), 0이면 그림도 꺼짐. 플레이어 1000 / 적 400·700. 깨짐·복귀 연출 `ShieldFeedback`(프리팹) + `ShieldBreakCameraShake` |
 | 부위파괴 | 🟡 | `MechaPartHealth`. 팔·추진체 체력(`EquipableItemDataSO._partHealth`), 코어 = `Health`. 맞은 부위는 히트박스가 붙은 소켓으로. 부서지면 어두운 조각으로 떨어져 나가고(`PartBreakFeedback`) 화면 크게 흔들림. 팔 파괴 = 무기 정지, 추진체 파괴 = 활공·부스터 불가 + 40% 감속. 추진체 `Item_Booster_Booster1`(Unit_Booster_1_0, 체력 120) + 히트박스. HUD 실루엣 `PartMechaSilhouette` |
@@ -187,7 +187,7 @@
 | UI 애니메이션 (`UIAnimationPlayer`) | 🟡 | 레거시 Animation. Show/Hide/이름 클립, `UIPanelBase` 연동, 멈춤에도 돎. `04.Animations/UI/` 자동 Legacy·메뉴·인스펙터 버튼. **에디터에서 아직 안 돌려 봄** ([ui](arch/ui.md#애니메이션--uianimationplayer-2026-11-30)) |
 | 슬롯 컨테이너 추상화 | ✅ | `IItemSlotContainer` — 인벤토리/장비가 구현 |
 | 드래그 이동 | ✅ | 병합·스왑. **Alt 드래그 = 반**(홀수면 원래 칸에 큰 쪽). 왼쪽 버튼만 — 오른쪽은 메뉴. `ItemTransfer` 한 곳에 규칙(뺄 수 있는지 `CanTake`까지) |
-| 우클릭 메뉴 | 🟡 | `PopupItemContext` — 커서 옆 작은 메뉴. 목록은 `ItemContextActions`: 사용(수리 키트 — 그 칸의 키트로 `MechaRepair.TryStartRepair(slot)`) · 분할 · 분해 · 버리기. 못 하면 회색 + 이유. 메뉴 밖 클릭·ESC로 닫힘. **자세히 보기(도감) 없음** |
+| 우클릭 메뉴 | 🟡 | `PopupItemContext` — 커서 옆 작은 메뉴. 목록은 `ItemContextActions`: 사용(수리 키트 — 그 칸의 키트로 `MechaRepair.TryStartRepair(slot)`) · 분할 · 분해 · 장착 · 수리(주둔지, 끼우지 않은 깎인 장비 — `ItemRepair`) · 버리기. 못 하면 회색 + 이유. 메뉴 밖 클릭·ESC로 닫힘. **자세히 보기(도감) 없음** |
 | 분할 창 | ✅ | `PopupItemSplit` — 슬라이더 + 입력칸(서로 맞춤), 취소/확인. 같은 적재함의 첫 빈 칸으로. 처음 값은 반 |
 | 아이템 선택 | ✅ | `ItemSelectionController`, 어느 칸이든 클릭 |
 | 버리기 | ✅ | **패널 밖에 놓으면 버린다** — `ItemDragController._keepAreas`(각 Section 상자) 밖. 밖으로 나가면 고스트에 "버리기" + 패널 뒤 붉게(`DiscardHint`). 버리는 길은 `ItemDiscard` 하나(드래그·메뉴·`ItemDropArea`). 버린 사람은 줍기 반경을 한 번 벗어나야 다시 줍는다(`WorldItem.IgnorePickupBy`) |
@@ -239,7 +239,7 @@ TextMeshPro와 UI 스프라이트 시트가 들어와 있습니다.
 | 공장 보강 | 🟡 (2026-12-16) 채굴 6초/4초, 블록 ~72,000(실제 5일), 기지 창고 칸당 ×20, 비용 ×3~4·시간 ½, 벨트 1초, **코어 Lv1~3 = 드론 2~4**, **센터타워 기본 채굴**(구리·납·주석, 상한 200). 코드 확인 ✅(드론 2→3, 기본 채굴 100초 → 10·상한 200, 채굴기 6000/4000ms). **손 확인 전** ([base](arch/base.md#건설-드론-수--코어-레벨-2026-12-16), [production](arch/production.md#코어-기본-채굴--바닥-보장-2026-12-16)) |
 | 비용 지갑 | ✅ (2026-12-16) `CostWallet` — 기지 창고 + 개인 창고, 아이템마다 갈 창고에서 낸다. 건설·제작·반복·조립·수리·비용 칸 전부. 넘친 환불은 센터타워 출고함 ([production](arch/production.md#비용-지갑--costwallet-2026-12-16)) |
 | 특수 부품 | 🟡 (2026-12-16) `SalvageDataSO` 9종(무기·추진·코어 × 3등급, Id 11000~), 개인 창고. 적 잔해 = 전리품 표, 적 부위 잔해 = 그 계열 1등급 50%, 플레이어 부위 잔해 = 없음. 굴림 확인 ✅(코드로). **필드에서 실제로 부숴 보기 전, 3등급 쓰는 곳 없음, 아이콘 임시(16px)** ([items](arch/items.md#특수-부품--salvagedataso-2026-12-16)) |
-| 수리 시설 | 🟡 (2026-12-06) `RepairBay`(창구·묶기)·`RepairJob`/`RepairQuote`(정수 견적)·`BaseState.Repairs`(꺼도 흐름)·`RepairDrone`(연출). 탄 기체만, 비용 = 재료 구성 × 잃은 비율 올림, 시간 작업, 수리 중 묶임(이동·장비 잠금). 주인(`PlayerProfile.Id`), 건물 창에서 중단(흐른 만큼 채우고 남은 비율 환불). 에셋(Id 4, 조립기 Lv2 조건)·카탈로그·플레이 확인 ✅(코드로) ([base](arch/production.md#수리-시설-2026-12-06)) |
+| 수리 시설 | 🟡 (2026-12-06) `RepairBay`(창구·묶기)·`RepairJob`/`RepairQuote`(정수 견적)·`BaseState.Repairs`(꺼도 흐름)·`RepairDrone`(연출). 탄 기체만, 비용 = 재료 구성 × 잃은 비율 올림, 시간 작업, 수리 중 묶임(이동·장비 잠금). 주인(`PlayerProfile.Id`), 건물 창에서 중단(흐른 만큼 채우고 남은 비율 환불). 에셋(Id 4, 조립기 Lv2 조건)·카탈로그·플레이 확인 ✅(코드로). 낱개 즉시 수리(`ItemRepair`, 우클릭, 시설 견적 ×2, B-4) 값 확인 ✅ ([base](arch/production.md#수리-시설-2026-12-06)) |
 | 출고함 공통화 | ✅ (2026-12-06) `OutputBin` — `BaseState.Outputs`(건물 번호 →). 제작소·센터타워(·채굴기)가 같이 씀. 합치기·받기·철거 막기·인스턴스 보존. 플레이 확인 ✅(코드로) ([base](arch/production.md#출고함--outputbin-2026-12-06)) |
 | 센터타워 | 🟡 (2026-12-14) `CenterTower` — 맵에 하나, 6×6, 주인 없음, 맵 가운데(출격 코어 2×2를 대체). 기지 물자는 기지 창고, 장비는 센터타워 출고함(센터타워 창에서 받기). **센터타워 창**(2026-12-16) — 격납고 목록 + 기체 상세(출격·탑승·수리) + 목적지 자리. 귀환 기체는 코어 앞. 벨트 → 코어 → 창고 확인 ✅(코드로). **아트 없음**(파랑 원) ([production](arch/production.md#커맨더-코어--commandercore-2026-12-14)) |
 | 건설 모드 조작 | 🟡 (2026-12-08) 휠 줌, 우클릭 끌어 영역 헐기(ESC 취소 — `EscapeInterceptor`), 바닥 격자 셰이더 교체(`Gunner/GridBackground`), 블록 크기 = 2×2칸. 건설 창 분류 탭(`BuildingCategoryType` — 생산·운반·시설·기타), 건설 모드에선 활공 안 됨, 실패 이유는 토스트, 조건 미달 줄은 검은 덮개 + 까닭, 요구량은 가진/필요, 나가기는 B만·우클릭 한 번 = 헐기(2026-12-08 오후). 헐기 경로는 코드로 확인, 끌기 화면은 손으로 확인 전 ([base](arch/base.md#건설-모드-조작-더-2026-12-08)) |

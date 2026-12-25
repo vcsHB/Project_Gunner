@@ -93,16 +93,27 @@ public sealed class RepairQuote
             Durability.Add(instance.Durability);
             LostTotal += lost;
 
-            IReadOnlyList<ItemAmount> composition = instance.Data.Composition;
-            for (int i = 0; i < composition.Count; i++)
-            {
-                ItemAmount entry = composition[i];
-                if (!entry.IsValid || !entry.item.IsRegistered) continue;
+            AddCostOf(instance.Data, lost, 1, Cost);
+        }
+    }
 
-                // 올림 — 정수만.
-                int count = (int)(((long)entry.count * lost + ItemInstance.DurabilityMax - 1) / ItemInstance.DurabilityMax);
-                if (count > 0) AddCost(entry.item.Id, count);
-            }
+    /// <summary>
+    /// 개체 하나의 수리 비용을 <paramref name="into"/>에 더한다 — 재료마다 <c>올림(수량 × 잃은 내구도 × 배율 ÷ 10000)</c>. 정수만.
+    /// 시설 수리(배율 1)와 낱개 즉시 수리(<see cref="ItemRepair"/>)가 같은 식을 쓴다.
+    /// </summary>
+    public static void AddCostOf(ItemDataSO data, int lost, int multiplier, List<ItemStack> into)
+    {
+        if (data == null || lost <= 0 || multiplier <= 0) return;
+
+        IReadOnlyList<ItemAmount> composition = data.Composition;
+        for (int i = 0; i < composition.Count; i++)
+        {
+            ItemAmount entry = composition[i];
+            if (!entry.IsValid || !entry.item.IsRegistered) continue;
+
+            long scaled = (long)entry.count * lost * multiplier;
+            int count = (int)((scaled + ItemInstance.DurabilityMax - 1) / ItemInstance.DurabilityMax);
+            if (count > 0) AddCost(into, entry.item.Id, count);
         }
     }
 
@@ -122,16 +133,16 @@ public sealed class RepairQuote
         return Math.Max(1L, ms);
     }
 
-    private void AddCost(uint itemId, int count)
+    private static void AddCost(List<ItemStack> cost, uint itemId, int count)
     {
-        for (int i = 0; i < Cost.Count; i++)
+        for (int i = 0; i < cost.Count; i++)
         {
-            if (Cost[i].itemId != itemId) continue;
+            if (cost[i].itemId != itemId) continue;
 
-            Cost[i] = new ItemStack(itemId, Cost[i].count + count);
+            cost[i] = new ItemStack(itemId, cost[i].count + count);
             return;
         }
 
-        Cost.Add(new ItemStack(itemId, count));
+        cost.Add(new ItemStack(itemId, count));
     }
 }
