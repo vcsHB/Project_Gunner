@@ -242,12 +242,16 @@ public class PopupCenterTower : UIPanelBase
             _rows[i].Set(core != null ? core.IconSprite : null, core != null ? core.DisplayName : mecha.name, sub, MechaDetailView.ShortState(mecha), mecha == picked);
         }
 
-        if (_buttonSupply != null) _buttonSupply.gameObject.SetActive(SupplyMecha.IsAvailable());
+        bool supply = SupplyMecha.IsAvailable();
+        if (_buttonSupply != null) _buttonSupply.gameObject.SetActive(supply);
 
+        // 보급 버튼이 떠 있으면 그걸 가리키는 문구 — "조립기에서 세운다"만 쓰면 바로 아래 버튼과 말이 어긋난다.
         if (_textEmpty != null)
         {
             _textEmpty.gameObject.SetActive(_mechas.Count == 0);
-            _textEmpty.text = Localization.Get("ui.hangar.empty", "격납고가 비었습니다 — 조립기에서 기체를 세웁니다");
+            _textEmpty.text = supply
+                ? Localization.Get("ui.hangar.emptySupply", "격납고가 비었습니다 — 아래에서 보급 기체를 받거나 조립기에서 세웁니다")
+                : Localization.Get("ui.hangar.empty", "격납고가 비었습니다 — 조립기에서 기체를 세웁니다");
         }
     }
 

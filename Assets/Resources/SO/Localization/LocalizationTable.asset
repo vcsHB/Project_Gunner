@@ -956,3 +956,15 @@ MonoBehaviour:
       \uC5F4\uC774 40% \uB354 \uC624\uB974\uACE0 \uD0C4\uC774 6\xB0 \uD37C\uC9C4\uB2E4."
     - "Adds a second tube to an explosive weapon. One more round per shot, but heat
       +40% and 6\xB0 spread."
+  - key: ui.hangar.empty
+    values:
+    - "\uACA9\uB0A9\uACE0\uAC00 \uBE44\uC5C8\uC2B5\uB2C8\uB2E4 \u2014 \uC870\uB9BD\uAE30\uC5D0\uC11C
+      \uAE30\uCCB4\uB97C \uC138\uC6C1\uB2C8\uB2E4"
+    - "The hangar is empty \u2014 build a mecha at the assembler"
+  - key: ui.hangar.emptySupply
+    values:
+    - "\uACA9\uB0A9\uACE0\uAC00 \uBE44\uC5C8\uC2B5\uB2C8\uB2E4 \u2014 \uC544\uB798\uC5D0\uC11C
+      \uBCF4\uAE09 \uAE30\uCCB4\uB97C \uBC1B\uAC70\uB098 \uC870\uB9BD\uAE30\uC5D0\uC11C
+      \uC138\uC6C1\uB2C8\uB2E4"
+    - "The hangar is empty \u2014 receive a supply mecha below or build one at the
+      assembler"

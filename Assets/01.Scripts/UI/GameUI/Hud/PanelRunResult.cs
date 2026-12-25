@@ -18,12 +18,19 @@ using UnityEngine;
 /// | 탈출 | 기체 적재함 그 자체(만질 수 있다) | 이번 판에 얻은 것에 노란 점(<see cref="HighlightType.NewItem"/>, 커서를 올리면 꺼짐) |
 /// | 파괴 | 잃은 것을 늘어놓은 읽기 전용 칸(<see cref="Inventory.IsReadOnly"/>) | 전부 붉은 판(<see cref="CellInventorySlot.SetLost"/>) |
 ///
-/// 왼쪽에는 글 요약(작전 시간·목록)이 남는다. 빈 곳 클릭이나 ESC로 닫는다. 닫으면 결과를 비운다 — 다시 뜨지 않게.
-/// 같은 아이템은 묶어서 센다. 파괴면 목록 위에 "잃은 가치"(재료 환산 합 + 재료별, <see cref="RunResult.LostValue"/>) 한 줄.
-/// 탈출이어도 도중에 부서진 파츠(<see cref="RunResult.LostParts"/>)가 있으면 "잃은 가치"와 그 목록을 붙인다.
+/// 왼쪽에는 글 요약(작전 시간·보스·의뢰·잃은 가치)과 <b>칸에 없는 목록</b>만 — 파괴면 안전 슬롯, 탈출이면 도중에 부서진 파츠(<see cref="RunResult.LostParts"/>).
+/// 칸이 보여 주는 들고 나온 것·잃은 것은 글로 다시 적지 않는다(제목이 두 번 나오던 것).
+/// 빈 곳 클릭이나 ESC로 닫는다. 닫으면 결과를 비운다 — 다시 뜨지 않게. 같은 아이템은 묶어서 센다.
+/// 떠 있는 동안 <see cref="IsOpen"/> — 안내 통신 상자(창 위 층)가 비켜 준다.
 /// </summary>
 public class PanelRunResult : UIPanelBase
 {
+    /// <summary>결과 화면이 떠 있나(로컬 화면 상태).</summary>
+    public static bool IsOpen { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => IsOpen = false;
+
     [SerializeField] private TextMeshProUGUI _textTitle;
     [SerializeField] private TextMeshProUGUI _textDetail;
     [SerializeField] private TextMeshProUGUI _textFooter;
@@ -39,7 +46,6 @@ public class PanelRunResult : UIPanelBase
     [SerializeField] private string _wreckedTitle = "기체 파괴 — 비상 탈출";
     [Tooltip("{0} = 분, {1} = 초")]
     [SerializeField] private string _durationFormat = "작전 시간 {0}:{1:00}";
-    [SerializeField] private string _broughtHeader = "들고 나온 것";
     [SerializeField] private string _lostHeader = "잃은 것";
     [SerializeField] private string _keptHeader = "창고로 옮긴 것 (안전 슬롯)";
     [SerializeField] private string _nothing = "없음";
@@ -63,10 +69,18 @@ public class PanelRunResult : UIPanelBase
     /// <summary>한 번 보고 마는 창 — 닫히면 없앤다.</summary>
     public override bool ReleaseWhenHidden => true;
 
-    protected override void OnShow() => Render();
+    protected override void OnShow()
+    {
+        IsOpen = true;
+        Render();
+    }
+
+    private void OnDestroy() => IsOpen = false;
 
     protected override void OnHide()
     {
+        IsOpen = false;
+
         if (_grid != null) _grid.Unbind();
 
         // 한 번 봤으면 끝. 다음에 주둔지에 올 때 다시 뜨지 않는다.
@@ -113,18 +127,9 @@ public class PanelRunResult : UIPanelBase
         bool lostParts = result.Extracted && result.LostParts.Count > 0;
         if (!result.Extracted || lostParts) AppendLostValue(result);
 
-        AppendList(result.Extracted ? _broughtHeader : _lostHeader, result.Items);
-
-        if (!result.Extracted)
-        {
-            _builder.Append('\n');
-            AppendList(_keptHeader, result.Kept);
-        }
-        else if (lostParts)
-        {
-            _builder.Append('\n');
-            AppendList(_lostHeader, result.LostParts);
-        }
+        // 들고 나온 것·잃은 것은 오른쪽 칸(제목 포함)이 보여 준다 — 글에는 칸에 없는 것만.
+        if (!result.Extracted) AppendList(_keptHeader, result.Kept);
+        else if (lostParts) AppendList(_lostHeader, result.LostParts);
 
         if (_textDetail != null) _textDetail.text = _builder.ToString();
         if (_textFooter != null) _textFooter.text = _footer;

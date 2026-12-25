@@ -159,13 +159,14 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
         ((RectTransform)transform).anchoredPosition = _basePos + new Vector2(offset ? _garrisonOffsetX : 0f, 0f);
     }
 
-    /// <summary>위에 떠야 할 것(아이템 메뉴·정보·나누기, 파괴 화면)이 있으면 숨고 클릭을 안 받는다.</summary>
+    /// <summary>위에 떠야 할 것(아이템 메뉴·정보·나누기, 파괴 화면, 결과 화면)이 있으면 숨고 클릭을 안 받는다.</summary>
     private void UpdateCovered()
     {
         bool covered = PopupItemContext.IsOpen
             || (PopupItemInformation.HasInstance && PopupItemInformation.Instance.IsShown)
             || (PopupItemSplit.Instance != null && PopupItemSplit.Instance.IsShown)
-            || PanelDeathScreen.IsShown;
+            || PanelDeathScreen.IsShown
+            || PanelRunResult.IsOpen; // 결과 화면은 화면 전체 — 닫기 안내(아래 가운데)를 가렸다
         if (covered == _covered) return;
         _covered = covered;
         _group.alpha = covered ? 0f : 1f;

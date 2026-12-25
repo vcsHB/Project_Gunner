@@ -29,6 +29,7 @@ public class MechaDetailView : MonoBehaviour
     private Player _mecha;
     private string _message;
     private float _nextRender;
+    private UIButtonStyle _sortieStyle;
 
     public Player Mecha => _mecha;
 
@@ -105,13 +106,27 @@ public class MechaDetailView : MonoBehaviour
         }
 
         if (_buttonSortie != null) _buttonSortie.interactable = !underRepair && !SceneFlow.IsLoading;
+        SetSortieReady(!underRepair && SupplyMecha.CanSortie(_mecha) && SceneFlow.CanSortie(out _));
         if (_buttonBoard != null) _buttonBoard.interactable = !SceneFlow.IsLoading;
         if (_buttonRepair != null) _buttonRepair.interactable = quote != null && quote.IsNeeded && quote.CanPay(wallet);
+    }
+
+    /// <summary>
+    /// 출격 버튼의 주 강조(주황)는 지금 나갈 수 있을 때만 — 코어 + 팔 무기(<see cref="SupplyMecha.CanSortie(Player)"/>)이고 습격·타워·수리에 안 막힘.
+    /// 아니면 보조 색. 꺼진 틴트만으로는 주황이 남아 고른 기체가 없는데도 강조돼 보였다. 누르면 까닭이 뜨는 건 그대로(interactable은 따로).
+    /// </summary>
+    private void SetSortieReady(bool ready)
+    {
+        if (_buttonSortie == null) return;
+        if (_sortieStyle == null) _sortieStyle = _buttonSortie.GetComponent<UIButtonStyle>();
+        UIButtonKind kind = ready ? UIButtonKind.Primary : UIButtonKind.Secondary;
+        if (_sortieStyle != null && _sortieStyle.Kind != kind) _sortieStyle.Kind = kind;
     }
 
     private void SetButtons(bool has)
     {
         if (has) return;
+        SetSortieReady(false);
         if (_buttonSortie != null) _buttonSortie.interactable = false;
         if (_buttonBoard != null) _buttonBoard.interactable = false;
         if (_buttonRepair != null) _buttonRepair.interactable = false;

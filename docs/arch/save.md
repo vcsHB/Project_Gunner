@@ -5,7 +5,7 @@
 | 파일 | 내용 |
 |---|---|
 | `GameFlow/Save/SaveSystem.cs` | 정적. `SaveFile`(version·savedMs·skippedMs·inSortie·sortieName·data). Boot(BeforeSceneLoad)·HasSave·Continue·CloseSession·SaveGarrison·SaveBeforeSortie·NewGame(→StartNew)·quitting |
-| `GameFlow/Save/SaveDriver.cs` | 숨긴 DDOL(AfterSceneLoad). 주둔지 로드 1초 뒤 첫 저장 + 알림 flush, 이후 60초. "저장됨" 표시 = 자체 오버레이 캔버스(sortingOrder 500, 글꼴 = 씬 TMP 중 `HasCharacters("저장됨")`인 것 — 아무거나 빌리면 영문 글꼴이 걸려 □) |
+| `GameFlow/Save/SaveDriver.cs` | 숨긴 DDOL(AfterSceneLoad). 주둔지 로드 1초 뒤 첫 저장 + 알림 flush, 이후 60초. "저장됨" 표시 = 자체 오버레이 캔버스(sortingOrder 500, 글꼴 = 씬 TMP 중 `HasCharacters("저장됨")`인 것 — 아무거나 빌리면 영문 글꼴이 걸려 □). 자리 = 오른쪽 위 미니맵 아래(CanvasScaler 2304×1296, (-16,-172)) — 오른쪽 아래는 기지 정보 창 출고함 버튼과 겹쳤다 |
 | `GameFlow/Save/Editor/SaveMenu.cs` | `Tools/Save/새 게임 (저장 지우기)`(플레이 중이면 `NewGame`, 새 게임 구성) · `새 게임 (개발 구성)`(플레이 중, `GarrisonBootstrap.UseOnce(GarrisonLoadout_Test)` → `NewGame`) · `저장 폴더 열기` |
 
 ## 파일

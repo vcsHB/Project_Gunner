@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// <see cref="SaveSystem"/>의 시계 — 주둔지에 들어오고 1초 뒤 저장(+ 켤 때 모아 둔 알림), 그 뒤 1분마다.
-/// 저장하면 화면 오른쪽 아래에 "저장됨"을 잠깐 띄운다(자체 오버레이 캔버스 — 씬 UI와 무관).
+/// 저장하면 화면 오른쪽 위(미니맵 아래)에 "저장됨"을 잠깐 띄운다(자체 오버레이 캔버스 — 씬 UI와 무관).
 /// 씬에 두지 않는다 — 플레이가 시작되면 숨긴 오브젝트로 하나 만든다.
 /// </summary>
 internal sealed class SaveDriver : MonoBehaviour
@@ -82,17 +82,24 @@ internal sealed class SaveDriver : MonoBehaviour
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 500;
 
+        // 화면 UI(MainCanvas)와 같은 기준 해상도 — 자리를 미니맵에 맞춰 둔다.
+        UnityEngine.UI.CanvasScaler scaler = canvasGo.AddComponent<UnityEngine.UI.CanvasScaler>();
+        scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(2304f, 1296f);
+        scaler.matchWidthOrHeight = 0f;
+
         GameObject textGo = new("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
         textGo.transform.SetParent(canvasGo.transform, false);
 
+        // 오른쪽 위, 주둔지 미니맵(HudMinimap — 위에서 12 + 높이 152) 바로 아래. 오른쪽 아래는 정보 창(출고함 받기 버튼) 자리.
         RectTransform rt = (RectTransform)textGo.transform;
-        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 0f);
-        rt.anchoredPosition = new Vector2(-24f, 20f);
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
+        rt.anchoredPosition = new Vector2(-16f, -172f);
         rt.sizeDelta = new Vector2(240f, 32f);
 
         _mark = textGo.GetComponent<TextMeshProUGUI>();
         _mark.raycastTarget = false;
-        _mark.alignment = TextAlignmentOptions.BottomRight;
+        _mark.alignment = TextAlignmentOptions.TopRight;
         _mark.fontSize = 20f;
         _mark.color = new Color(0.75f, 0.85f, 0.95f, 1f);
 
