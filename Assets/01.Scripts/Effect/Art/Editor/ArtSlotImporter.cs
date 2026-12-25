@@ -62,6 +62,12 @@ public class ArtSlotImporter : AssetPostprocessor
         ArtSlotTableSO table = Resources.Load<ArtSlotTableSO>(ArtSlotTableSO.ResourcePath);
         ArtSlotCatalogSO catalog = ArtSlotCatalogSO.Load();
         if (table == null || catalog == null) return;
+        if (catalog.Entries == null || catalog.Entries.Count == 0)
+        {
+            // 빈 카탈로그(로드 실패·초기화 직후)로 다시 지으면 표가 통째로 비어 런타임 그림이 다 빠진다.
+            Debug.LogWarning("[ArtSlot] 카탈로그가 비어 있어 표 동기화를 건너뛴다.");
+            return;
+        }
 
         bool dirty = false;
         List<ArtSlotTableSO.Entry> rows = table.Entries;

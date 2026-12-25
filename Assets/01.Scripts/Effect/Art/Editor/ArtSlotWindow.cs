@@ -211,8 +211,14 @@ public class ArtSlotWindow : EditorWindow
             if (src == null) return;
             DragAndDrop.AcceptDrag();
             ev.Use();
-            ImportInto(slot, src, true);
-            _artCache.Clear();
+
+            // OnGUI 레이아웃 도중 대화창·임포트를 하면 레이아웃이 깨진다 — 다음 틱으로 미룬다.
+            EditorApplication.delayCall += () =>
+            {
+                ImportInto(slot, src, true);
+                _artCache.Clear();
+                Repaint();
+            };
         }
     }
 
@@ -223,39 +229,90 @@ public class ArtSlotWindow : EditorWindow
     }
 
     /// <summary>
-    /// PNG를 슬롯 자리(<c>Art/&lt;슬롯&gt;.png</c>)로. 이미 있으면 내용만 덮어 GUID 유지. Art 폴더 안의 다른 이름이면 이름 바꾸기, 프로젝트의 다른 곳이면 복사(원본 둠), 프로젝트 밖이면 파일 복사.
+    /// PNG를 슬롯 자리(<c>Art/&lt;슬롯&gt;.png</c>)로. 이미 있으면 내용만 덮어 GUID 유지. Art 폴더 안의 다른 이름이면 이름 바꾸기 —
+    /// 그 이름이 다른 슬롯이면 물어본다(기본 복사, 옮기면 그 슬롯이 빈다). 프로젝트의 다른 곳이면 복사(원본 둠), 프로젝트 밖이면 파일 복사.
+    /// 경로는 전체 경로로 바꿔 대소문자 무시로 비교 — 탐색기에서 온 절대 경로도 프로젝트 안이면 에셋으로 다룬다.
     /// 들여오기 설정·표 채우기는 <see cref="ArtSlotImporter"/>.
     /// </summary>
     public static bool ImportInto(string slot, string sourcePath, bool confirmOverwrite)
     {
         string target = ArtSlotCatalogSO.ArtPath(slot);
-        string src = sourcePath.Replace('\\', '/');
-        if (src == target) return true;
+        string srcFull = Path.GetFullPath(sourcePath).Replace('\\', '/');
+        string targetFull = Path.GetFullPath(target).Replace('\\', '/');
+        if (string.Equals(srcFull, targetFull, System.StringComparison.OrdinalIgnoreCase)) return true;
 
-        bool inProject = src.StartsWith("Assets/");
-        if (File.Exists(target))
+        string src = ToAssetPath(srcFull);
+        bool inProject = src != null;
+
+        try
         {
-            if (confirmOverwrite && !EditorUtility.DisplayDialog("아트 슬롯", $"{slot}.png를 덮어쓸까?", "덮어쓰기", "그만"))
-                return false;
-            File.Copy(inProject ? Path.GetFullPath(src) : src, target, true);
-            AssetDatabase.ImportAsset(target, ImportAssetOptions.ForceUpdate);
+            if (File.Exists(target))
+            {
+                if (confirmOverwrite && !EditorUtility.DisplayDialog("아트 슬롯", $"{slot}.png를 덮어쓸까?", "덮어쓰기", "그만"))
+                    return false;
+                File.Copy(srcFull, targetFull, true);
+                AssetDatabase.ImportAsset(target, ImportAssetOptions.ForceUpdate);
+            }
+            else if (inProject && src.StartsWith(ArtSlotTableSO.ArtFolder + "/", System.StringComparison.OrdinalIgnoreCase))
+            {
+                if (!MoveOrCopyFromArtFolder(slot, src, target)) return false;
+            }
+            else if (inProject)
+            {
+                if (!AssetDatabase.CopyAsset(src, target)) { Fail($"복사 실패: {src}"); return false; }
+            }
+            else
+            {
+                File.Copy(srcFull, targetFull, false);
+                AssetDatabase.ImportAsset(target, ImportAssetOptions.ForceUpdate);
+            }
         }
-        else if (inProject && src.StartsWith(ArtSlotTableSO.ArtFolder + "/"))
+        catch (System.Exception e)
         {
-            string err = AssetDatabase.MoveAsset(src, target);
-            if (!string.IsNullOrEmpty(err)) { Debug.LogError($"[ArtSlot] 이름 바꾸기 실패: {err}"); return false; }
-        }
-        else if (inProject)
-        {
-            if (!AssetDatabase.CopyAsset(src, target)) { Debug.LogError($"[ArtSlot] 복사 실패: {src}"); return false; }
-        }
-        else
-        {
-            File.Copy(src, target, false);
-            AssetDatabase.ImportAsset(target, ImportAssetOptions.ForceUpdate);
+            Fail($"{Path.GetFileName(srcFull)} → {slot}.png 실패: {e.Message}");
+            return false;
         }
 
-        Debug.Log($"[ArtSlot] {slot} ← {Path.GetFileName(src)}");
+        Debug.Log($"[ArtSlot] {slot} ← {Path.GetFileName(srcFull)}");
         return true;
+    }
+
+    /// <summary>Art 폴더 안 파일. 이름이 다른 카탈로그 슬롯이면 옮기기 전에 묻는다 — 말없이 옮기면 그 슬롯의 그림이 사라진다.</summary>
+    private static bool MoveOrCopyFromArtFolder(string slot, string src, string target)
+    {
+        string otherSlot = Path.GetFileNameWithoutExtension(src);
+        ArtSlotCatalogSO catalog = ArtSlotCatalogSO.Load();
+        bool isOtherSlot = catalog != null && catalog.FindEntry(otherSlot) != null;
+
+        if (isOtherSlot)
+        {
+            int choice = EditorUtility.DisplayDialogComplex("아트 슬롯",
+                $"{otherSlot}.png는 슬롯 {otherSlot}의 그림이다. 옮기면 그 슬롯이 빈다.", "복사", "그만", "옮기기");
+            if (choice == 1) return false;
+            if (choice == 0)
+            {
+                if (!AssetDatabase.CopyAsset(src, target)) { Fail($"복사 실패: {src}"); return false; }
+                return true;
+            }
+        }
+
+        string err = AssetDatabase.MoveAsset(src, target);
+        if (!string.IsNullOrEmpty(err)) { Fail($"이름 바꾸기 실패: {err}"); return false; }
+        return true;
+    }
+
+    /// <summary>전체 경로 → <c>Assets/...</c>. 프로젝트 밖이면 null.</summary>
+    private static string ToAssetPath(string fullPath)
+    {
+        string dataPath = Path.GetFullPath(Application.dataPath).Replace('\\', '/');
+        if (string.Equals(fullPath, dataPath, System.StringComparison.OrdinalIgnoreCase)) return "Assets";
+        if (!fullPath.StartsWith(dataPath + "/", System.StringComparison.OrdinalIgnoreCase)) return null;
+        return "Assets" + fullPath.Substring(dataPath.Length);
+    }
+
+    private static void Fail(string message)
+    {
+        Debug.LogError($"[ArtSlot] {message}");
+        EditorUtility.DisplayDialog("아트 슬롯", message, "확인");
     }
 }
