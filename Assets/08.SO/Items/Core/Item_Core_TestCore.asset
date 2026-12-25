@@ -38,6 +38,7 @@ MonoBehaviour:
   _armor:
     armorClass: 0
     fireproof: 0
+  _moduleSlots: 07000000
   _deltas:
   - type: 1
     mode: 0

@@ -50,10 +50,10 @@ public static class ItemStatSheet
         if (data == null) return;
 
         if (data is PlayerWeaponDataSO weapon) CollectWeapon(weapon, stack.ResolveInstance() as WeaponItemInstance, lines);
-        else if (data is PartDataSO part) CollectPart(part, lines);
+        else if (data is PartDataSO part) CollectPart(part, stack.ResolveInstance() as ModdableItemInstance, lines);
         if (data is PrototypeModuleDataSO proto) CollectPrototype(proto, stack.ResolveInstance() as PrototypeItemInstance, lines);
         else if (data is AmmoDataSO ammo) CollectAmmo(ammo, lines);
-        else if (data is ModuleDataSO module) AddWeaponDeltas(module.Deltas, lines);
+        else if (data is ModuleDataSO module) { AddWeaponDeltas(module.Deltas, lines); AddAgentDeltas(module.AgentDeltas, lines); }
         else if (data is RepairKitDataSO kit) CollectRepairKit(kit, lines);
     }
 
@@ -122,11 +122,21 @@ public static class ItemStatSheet
             AddText("ammo", ItemText.Label("ammo", "사용 탄"), JoinCalibers(data.Calibers), lines);
     }
 
-    private static void CollectPart(PartDataSO part, List<ItemStatLine> lines)
+    private static void CollectPart(PartDataSO part, ModdableItemInstance instance, List<ItemStatLine> lines)
     {
         AddPartHealth(part, lines);
+        AddAgentDeltas(part.Deltas, lines);
 
-        IReadOnlyList<AgentStatDelta> deltas = part.Deltas;
+        // 끼운 모듈의 기체 수치는 같은 줄에 합친다(Merge).
+        if (instance != null)
+            foreach (ModuleDataSO module in instance.Modules.Values)
+                if (module != null) AddAgentDeltas(module.AgentDeltas, lines);
+
+        CollectPartTraits(part, lines);
+    }
+
+    private static void AddAgentDeltas(IReadOnlyList<AgentStatDelta> deltas, List<ItemStatLine> lines)
+    {
         for (int i = 0; i < deltas.Count; i++)
         {
             AgentStatDelta delta = deltas[i];
@@ -143,7 +153,10 @@ public static class ItemStatSheet
                 higherIsBetter = delta.type != StatusType.ShieldRegenDelay,
             });
         }
+    }
 
+    private static void CollectPartTraits(PartDataSO part, List<ItemStatLine> lines)
+    {
         if (part is CoreDataSO core)
         {
             Add("core.aimRange", ItemText.StatName(WeaponStatType.AimRange), core.AimRange, ItemStatFormat.Number, true, lines);

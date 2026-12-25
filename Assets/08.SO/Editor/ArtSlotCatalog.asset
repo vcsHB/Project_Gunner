@@ -533,3 +533,75 @@ MonoBehaviour:
     placeholder: {fileID: 0}
     placeholderNote: "Booster1 \uC544\uC774\uCF58 \uADF8\uB300\uB85C"
     notes: "\uC778\uBCA4\uD1A0\uB9AC\xB7\uC81C\uC791 \uC544\uC774\uCF58"
+  - slot: Icon_Module_KillVent
+    category: 3
+    usedBy: "\uC0AC\uC774\uD380 \uBC30\uAE30\uD310 \uBAA8\uB4C8 \uC544\uC774\uCF58(2002)"
+    sizePx: {x: 16, y: 16}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: -4016742669786146721, guid: 6946aaf7276f232438e5cd3f666874ea, type: 3}
+    placeholderNote: "HeavyCoolant \uC544\uC774\uCF58 \uADF8\uB300\uB85C"
+    notes: "\uC778\uBCA4\uD1A0\uB9AC\xB7\uC81C\uC791 \uC544\uC774\uCF58 \xB7 \uD558\uC774\uBE0C
+      \uACF5\uC0DD \uBC30\uAE30\uD310 \u2014 \uC720\uAE30\uC9C8 \uAD00\uACFC \uD54F\uC904
+      \uAC19\uC740 \uBC30\uAE30 \uD540, \uBD89\uC740 \uBCF4\uB77C \uACB0"
+  - slot: Icon_Module_NeedleChoke
+    category: 3
+    usedBy: "\uB2C8\uB4E4 \uCD08\uD06C \uBAA8\uB4C8 \uC544\uC774\uCF58(2003)"
+    sizePx: {x: 16, y: 16}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 3544641322321759557, guid: 6946aaf7276f232438e5cd3f666874ea, type: 3}
+    placeholderNote: "ScopeReddot \uC544\uC774\uCF58 \uADF8\uB300\uB85C"
+    notes: "\uC778\uBCA4\uD1A0\uB9AC\xB7\uC81C\uC791 \uC544\uC774\uCF58 \xB7 \uCEE8\uC18C\uC2DC\uC5C4
+      \uC815\uBC00 \uCD1D\uAD6C \u2014 \uAC00\uB298\uACE0 \uAE34 \uCE68 \uBAA8\uC591
+      \uC18C\uC5FC\uAE30, \uD770 \uBAB8\uCCB4\uC5D0 \uD558\uB298\uC0C9 \uC120"
+  - slot: Icon_Module_BulwarkPlating
+    category: 3
+    usedBy: "\uBD88\uC6CC\uD06C \uC99D\uC7A5\uAC11 \uBAA8\uB4C8 \uC544\uC774\uCF58(2004)"
+    sizePx: {x: 16, y: 16}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: -4016742669786146721, guid: 6946aaf7276f232438e5cd3f666874ea, type: 3}
+    placeholderNote: "HeavyCoolant \uC544\uC774\uCF58 \uADF8\uB300\uB85C"
+    notes: "\uC778\uBCA4\uD1A0\uB9AC\xB7\uC81C\uC791 \uC544\uC774\uCF58 \xB7 \uD504\uB860\uD2F0\uC5B4
+      \uC99D\uC124 \uC7A5\uAC11\uD310 \u2014 \uB450\uAEBC\uC6B4 \uC0AC\uAC01 \uD310\uC5D0
+      \uB9AC\uBCB3, \uD669\uD1A0\xB7\uC9D9\uC740 \uD68C\uC0C9"
+  - slot: Icon_Module_AegisCapacitor
+    category: 3
+    usedBy: "\uC774\uC9C0\uC2A4 \uCD95\uC804\uAE30 \uBAA8\uB4C8 \uC544\uC774\uCF58(2005)"
+    sizePx: {x: 16, y: 16}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 3544641322321759557, guid: 6946aaf7276f232438e5cd3f666874ea, type: 3}
+    placeholderNote: "ScopeReddot \uC544\uC774\uCF58 \uADF8\uB300\uB85C"
+    notes: "\uC778\uBCA4\uD1A0\uB9AC\xB7\uC81C\uC791 \uC544\uC774\uCF58 \xB7 \uCEE8\uC18C\uC2DC\uC5C4
+      \uC2E4\uB4DC \uCD95\uC804\uAE30 \u2014 \uC6D0\uD1B5 \uC140\uC5D0 \uBE5B\uB098\uB294
+      \uD558\uB298\uC0C9 \uB760"
+  - slot: Icon_Module_DashCharge
+    category: 3
+    usedBy: "\uB7F0\uC9C0 \uC810\uD654\uAE30 \uBAA8\uB4C8 \uC544\uC774\uCF58(2006)"
+    sizePx: {x: 16, y: 16}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 3544641322321759557, guid: 6946aaf7276f232438e5cd3f666874ea, type: 3}
+    placeholderNote: "ScopeReddot \uC544\uC774\uCF58 \uADF8\uB300\uB85C"
+    notes: "\uC778\uBCA4\uD1A0\uB9AC\xB7\uC81C\uC791 \uC544\uC774\uCF58 \xB7 \uD558\uC774\uBE0C
+      \uC810\uD654\uAE30 \u2014 \uAC11\uAC01 \uAC19\uC740 \uAECD\uC9C8\uC5D0 \uC8FC\uD669
+      \uC810\uD654\uAD6C"
+  - slot: Icon_Module_ReserveTank
+    category: 3
+    usedBy: "\uC608\uBE44 \uC5F0\uB8CC\uD1B5 \uBAA8\uB4C8 \uC544\uC774\uCF58(2007)"
+    sizePx: {x: 16, y: 16}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: -4016742669786146721, guid: 6946aaf7276f232438e5cd3f666874ea, type: 3}
+    placeholderNote: "HeavyCoolant \uC544\uC774\uCF58 \uADF8\uB300\uB85C"
+    notes: "\uC778\uBCA4\uD1A0\uB9AC\xB7\uC81C\uC791 \uC544\uC774\uCF58 \xB7 \uD504\uB860\uD2F0\uC5B4
+      \uC678\uC7A5 \uC5F0\uB8CC\uD1B5 \u2014 \uB465\uADFC \uCCA0\uD1B5\uC5D0 \uB760
+      \uB450 \uC904, \uC704\uD5D8 \uD45C\uC9C0"

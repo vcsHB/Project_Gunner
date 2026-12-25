@@ -59,7 +59,7 @@
 
 | | |
 |---|---|
-| `Workshop` | 건물 기능(`IBeltSource`). 모듈 즉시(`AttachModule`/`DetachModule` 정적 — 개인 창고 ↔ 무기 개체, 기체 팔 무기도), 개량 걸기 `StartUpgrade(개인 창고, 칸, UpgradeSO, 지갑)` / `Cancel` / `Collect`. 못 거는 까닭 `UpgradeBlockReason` |
+| `Workshop` | 건물 기능(`IBeltSource`). 모듈 즉시(`AttachModule`/`DetachModule` 정적, `ModdableItemInstance` — 개인 창고 ↔ 무기·코어·추진체 개체, 기체 칸도), 개량 걸기 `StartUpgrade(개인 창고, 칸, UpgradeSO, 지갑)` / `Cancel` / `Collect`. 못 거는 까닭 `UpgradeBlockReason` |
 | `WorkshopState` | `BaseState.Workshops`(건물 번호 →). `Jobs`(대기열 없음, 자리 = 레벨, 건 즉시 시작), 출고함 공통 `OutputBin`. 끝 = `SetUpgradeLevel(target)` → 출고함. 타이머·`ResumeTimers`·`CancelAllTimers`·`FinishAll`(치트 "제작 전부 끝내기"에 같이) |
 | `UpgradeJob` | 무기 개체 스택(창고에서 빠진 채)·upgradeId·targetLevel·시각·ownerId·paid |
 
@@ -67,7 +67,7 @@
 - 단계 비용·시간·작업장 레벨 = `UpgradeSO` 단계(`WeaponUpgradeLevel.cost/seconds/requiredLevel`)
 - 헐기 막기: 개량 중·출고함 있음(`BaseBuilder.PlanDemolish`). 건물 업그레이드 끝 → `Slots` = 레벨
 - 개체 보존: `BaseState.CollectInstanceIds`가 작업 중 무기를 남김. 스냅샷 = `WorkshopSnapshot`(작업 그대로, 시각 민다)
-- 에셋: `08.SO/Base/Building_Workshop`(Id 9, 시설), 프리팹 `03.Prefabs/World/Building_Workshop`(가공소 복사, 보라, Fabricator → Workshop). 모듈 제작법 `Recipe_ScopeReddot`(12)·`Recipe_HeavyCoolant`(13) 제작소에
+- 에셋: `08.SO/Base/Building_Workshop`(Id 9, 시설), 프리팹 `03.Prefabs/World/Building_Workshop`(가공소 복사, 보라, Fabricator → Workshop). 모듈 제작법 `Recipe_ScopeReddot`(12)·`Recipe_HeavyCoolant`(13)·11-3 `Recipe_KillVent`(32)·`NeedleChoke`(33)·`Bulwark`(34)·`Aegis`(35)·`DashCharge`(36)·`ReserveTank`(37) 제작소에(목록 31줄)
 - 확인(2026-12-17, 코드): 모듈 끼움(창고 −1) → 화력 1 미리보기 피해 10→11 → 걸기(강철 −10, 창고에서 빠짐) → Hunter "자리가 없습니다" / Burster 3단계 "작업장 레벨 2 필요" → 61초 감기 → 출고함 "화력 1" → 받기. 취소 = 강철 돌아옴·무기 출고함. 스냅샷 저장 → 모듈·개량 지움 → 불러오기 → 돌아옴
 
 ## 수리 시설 (2026-12-06)

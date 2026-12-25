@@ -25,6 +25,22 @@ MechaPartController  ← PartDataSO.Deltas 를 AgentStatus modifier 로
 
 **`Status<int>`에는 Percent를 걸 수 없습니다.** modifier 값이 int라서 0.2가 0으로 잘립니다(`StatusCombiner.CombineInt`). `MechaPartController`가 경고를 내고 건너뜁니다 — 조용히 틀리는 것보다 낫습니다.
 
+### 파츠 모듈 (11-3)
+
+| | |
+|---|---|
+| 칸 | `ModuleSlotType.CoreSystem` 7(플레이어 코어 5종) · `BoosterNozzle` 8(Booster1·Beetle·Swift). `PartDataSO._moduleSlots`, 보급형·적 파츠 없음 |
+| 개체 | `PartDataSO.CreateRuntimeInstance` → `PartItemInstance : ModdableItemInstance`. 저장 = `InstanceSnapshot.modules`(형식 그대로) |
+| 수치 | `ModuleDataSO._agentDeltas` → `MechaPartController.Reapply`가 파츠 Deltas와 **같은 SlotOrigin**으로. 개체 `OnModuleChangedEvent` 구독(`Hook`/`Unhook`) → 다시 걸기 |
+| 동작 | `ModuleDataSO._mechaBehaviourPrefab`(`MechaModuleBehaviour`: `OnAttached(Agent, ModuleDataSO)`/`OnDetached`) — Reapply가 기체 밑에 생성·제거. `BehavioursAt(slot)` |
+| 2004 Bulwark 불워크 증장갑 | 7 · Health +200 · MoveSpeed −8% |
+| 2005 Aegis 이지스 축전기 | 7 · MaxShield +200 · MaxPower −150 |
+| 2006 DashCharge 런지 점화기 | 8 · `DashChargeModule`: `PlayerMoveController.OnDashEvent` → 손마다 `PlayerRangedWeapon` Damage +40% Percent(origin = 모듈) 1.5초, 첫 `OnFiredEvent`·시간·손 바뀜·떼기에 걷음. 겹치지 않음 |
+| 2007 ReserveTank 예비 연료통 | 8 · MaxFuel +200 · MoveSpeed −6% |
+
+- 확인(코드): 넷 다 끼고 빼면 기준값 그대로 · 추진체에 Bulwark 거부 · 추진체를 Swift로 바꾸면 점화기 동작 0 · 옛 개체 모듈 바꿔도 기체 영향 없음
+- 툴팁 `ItemStatSheet`: 파츠 = Deltas + 모듈 agentDeltas 합침. 작업장 `PanelWorkshop` 목록에 코어·추진체(개인 창고·기체 칸), 개량은 무기만
+
 **비주얼은 여기서 만들지 않습니다.** 스탯과 프리팹 생성을 한 클래스가 들면, 프리팹이 없는 파츠에서 스탯까지 같이 빠집니다. 아트가 안 나온 파츠로도 밸런스를 볼 수 있어야 합니다.
 
 ### 진입할 때 기체를 채우는 것

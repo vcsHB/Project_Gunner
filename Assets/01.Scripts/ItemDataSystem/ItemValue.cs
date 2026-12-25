@@ -25,9 +25,9 @@ public static class ItemValue
 
         AddData(data, stack.count, into);
 
-        if (stack.instanceId != 0 && ItemInstanceRegistry.TryGet(stack.instanceId, out ItemInstance instance) && instance is WeaponItemInstance weapon)
+        if (stack.instanceId != 0 && ItemInstanceRegistry.TryGet(stack.instanceId, out ItemInstance instance) && instance is ModdableItemInstance moddable)
         {
-            foreach (KeyValuePair<ModuleSlotType, ModuleDataSO> pair in weapon.Modules)
+            foreach (KeyValuePair<ModuleSlotType, ModuleDataSO> pair in moddable.Modules)
                 if (pair.Value != null) AddData(pair.Value, 1, into);
         }
     }

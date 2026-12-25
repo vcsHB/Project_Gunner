@@ -131,7 +131,7 @@ public class Workshop : MonoBehaviour, IInteractable, IBeltSource
     /// <summary>
     /// 모듈을 끼운다 — <paramref name="personal"/>에서 하나 꺼낸다. 칸이 차 있으면 있던 것을 창고로 돌려보낸 뒤(자리가 없으면 막는다).
     /// </summary>
-    public static bool AttachModule(WeaponItemInstance weapon, ModuleDataSO module, Inventory personal, out string reason)
+    public static bool AttachModule(ModdableItemInstance weapon, ModuleDataSO module, Inventory personal, out string reason)
     {
         reason = null;
         if (weapon == null || module == null || personal == null) { reason = Localization.Get("ui.workshop.unavailable", "개량할 수 없습니다"); return false; }
@@ -140,7 +140,7 @@ public class Workshop : MonoBehaviour, IInteractable, IBeltSource
         ModuleDataSO old = weapon.GetModule(module.Slot);
         if (old == module) return true;
 
-        // 같은 모듈이 다른 칸에 있으면 못 끼운다(WeaponItemInstance 규칙). 있던 것을 빼기 전에 본다.
+        // 같은 모듈이 다른 칸에 있으면 못 끼운다(ModdableItemInstance 규칙). 있던 것을 빼기 전에 본다.
         if (old == null && !weapon.CanAttach(module)) { reason = weapon.GetAttachBlockReason(module); return false; }
 
         if (old != null)
@@ -165,7 +165,7 @@ public class Workshop : MonoBehaviour, IInteractable, IBeltSource
     }
 
     /// <summary>모듈을 빼서 <paramref name="personal"/>로. 자리가 없으면 막는다.</summary>
-    public static bool DetachModule(WeaponItemInstance weapon, ModuleSlotType slot, Inventory personal, out string reason)
+    public static bool DetachModule(ModdableItemInstance weapon, ModuleSlotType slot, Inventory personal, out string reason)
     {
         reason = null;
         ModuleDataSO old = weapon != null ? weapon.GetModule(slot) : null;

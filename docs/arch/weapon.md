@@ -4,7 +4,7 @@
 
 ## 무기 모딩
 
-> ⚠ **구조가 일반화될 예정입니다.** 지금은 무기만 모딩할 수 있는데, 코어·추진체도 하위 모듈을 받게 됩니다(`ModdableItemInstance` 추출). 아래 규칙은 그대로 유지됩니다. ([PIVOT.md](../PIVOT.md#용어))
+> 모듈 주인 = `ModdableItemInstance`(무기 `WeaponItemInstance`·파츠 `PartItemInstance` 공통, 11-3). 칸 목록 = `IModuleHostData.ModuleSlots`(무기·`PartDataSO`). 파츠 쪽 반영은 [mecha](mecha.md#파츠-모듈-11-3)
 >
 > 용어 리네임은 끝났습니다 — 무기에 끼우는 것이 **모듈**, 기체를 구성하는 코어·팔·추진체가 **파츠**입니다.
 
@@ -44,6 +44,17 @@ ModdingController  ← 살아있는 무기에 반영 (스탯 modifier, 모듈 �
 ```
 
 `WeaponItemInstance`는 `IItemSlotContainer`도 구현하므로, **인벤토리에서 모듈을 끌어다 모듈 칸에 놓는 게 별도 코드 없이 동작합니다.**
+
+### 모듈 6종 (11-3)
+
+| Id | 이름 | 칸 | 효과 |
+|---|---|---|---|
+| 2002 KillVent 사이펀 배기판 | 동작 | Cooling(4) | `KillVentModule`: `Owner.OnKillEvent` → `Heat.Vent(0.35)`. `WeaponHeatController.Vent`/`VentedHeat`(정적, 테스트) — 끔·잠김이면 무시 |
+| 2003 NeedleChoke 니들 초크 | 수치 | Muzzle(3) | Spread −40% · Range +15% · HeatPerShot +20% |
+| 2004~2007 | 파츠 모듈 | 7/8 | [mecha](mecha.md#파츠-모듈-11-3) |
+
+- `Agent.OnKillEvent(Health)` / `NotifyKill` — `Health.ApplyDamage`가 죽인 뒤 `damageData.origin`(자기 아님)에 알림. 기체 단위(무기 출처 없음) → 배기판 두 팔이면 둘 다 식음
+- 새 모듈 범주 제한 없음(`_allowedCategories` 빈칸). `ModuleDataSO.IsCompatible(ItemDataSO)` — 범주 검사는 무기만
 
 `ModdingController.Unbind()`는 **개체 상태를 건드리지 않습니다.** 거기서 모듈을 떼면 무기를 인벤토리에 넣는 순간 모딩이 통째로 날아갑니다.
 

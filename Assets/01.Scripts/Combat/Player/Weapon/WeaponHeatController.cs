@@ -102,6 +102,23 @@ public class WeaponHeatController
         SetHeat(_heat - cooling * deltaTime);
     }
 
+    /// <summary>
+    /// 용량의 <paramref name="ratioOfCapacity"/>만큼 즉시 식힌다(처치 시 배기 모듈). 잠겨 있으면 아무것도 안 한다 —
+    /// 락은 기다림으로만 풀린다. 식힌 양을 돌려준다.
+    /// </summary>
+    public float Vent(float ratioOfCapacity)
+    {
+        if (!IsEnabled || IsLocked) return 0f;
+
+        float before = _heat;
+        SetHeat(VentedHeat(_heat, Capacity, ratioOfCapacity));
+        return before - _heat;
+    }
+
+    /// <summary><see cref="Vent"/>의 계산. 순수 함수 — 테스트가 부른다.</summary>
+    public static float VentedHeat(float heat, float capacity, float ratioOfCapacity)
+        => Mathf.Clamp(heat - capacity * Mathf.Clamp01(ratioOfCapacity), 0f, Mathf.Max(0f, capacity));
+
     /// <summary>안전지대에서 무기를 바꿀 때처럼, 즉시 식혀야 할 때.</summary>
     public void Reset()
     {

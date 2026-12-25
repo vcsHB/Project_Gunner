@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d449bdd891400574c84f600916e74cae, type: 3}
+  m_Name: Item_Module_NeedleChoke
+  m_EditorClassIdentifier: Assembly-CSharp::ModuleDataSO
+  _id: 2003
+  <ItemGrade>k__BackingField: 3
+  <ItemCategory>k__BackingField: 4
+  <IconSprite>k__BackingField: {fileID: 3544641322321759557, guid: 6946aaf7276f232438e5cd3f666874ea, type: 3}
+  _worldSprite: {fileID: 0}
+  _maxStackCount: 1
+  _editorName: NeedleChoke
+  _displayName: "\uB2C8\uB4E4 \uCD08\uD06C"
+  _description: "\uCEE8\uC18C\uC2DC\uC5C4 \uC815\uBC00 \uCD1D\uAD6C. \uD0C4 \uD37C\uC9D0
+    -40%, \uC0AC\uAC70\uB9AC +15%. \uB300\uC2E0 \uBC1C\uB2F9 \uC5F4 +20%."
+  _localizationKey: item.module.needlechoke
+  _composition:
+  - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+    count: 6
+  - item: {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
+    count: 6
+  _disassemblable: 1
+  _slot: 3
+  _allowedCategories: 
+  _deltas:
+  - type: 9
+    mode: 1
+    value: -0.4
+  - type: 3
+    mode: 1
+    value: 0.15
+  - type: 19
+    mode: 1
+    value: 0.2
+  _agentDeltas: []
+  _addFireModes: 
+  _behaviourPrefab: {fileID: 0}
+  _mechaBehaviourPrefab: {fileID: 0}

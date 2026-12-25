@@ -183,6 +183,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: c9158a5ecc4263548b48aef3abef06b3, type: 2}
   - {fileID: 11400000, guid: 2ae4860f45754cf4ca5d65cf28fb579f, type: 2}
   - {fileID: 11400000, guid: 730a9df435ce3c746888126578764600, type: 2}
+  - {fileID: 11400000, guid: ace4a1a8addb0d04f9873334698b5f9f, type: 2}
+  - {fileID: 11400000, guid: cd35a0fe1bc91d148b8b2370696259b1, type: 2}
+  - {fileID: 11400000, guid: a8d92c48aa6805143bc5603a22f35e67, type: 2}
+  - {fileID: 11400000, guid: 4e9b80a2d4a12e743b07248843b0da82, type: 2}
+  - {fileID: 11400000, guid: c2778fdffaed3904c85e35c6ba1fd5a8, type: 2}
+  - {fileID: 11400000, guid: 69b7bf187e8aee94cbb9f5af61178d12, type: 2}
   _interactPoint: {fileID: 6333391056452625451}
 --- !u!1 &1429660187837804247
 GameObject:

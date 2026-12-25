@@ -61,6 +61,11 @@ public class MechaPartController : MonoBehaviour, IAgentComponent
 
     private readonly Dictionary<EquipSlotType, SlotOrigin> _origins = new();
 
+    // 파츠 모듈(11-3). 장착된 개체의 모듈 변경을 듣고, 동작 모듈은 기체 밑에 띄운다.
+    private readonly Dictionary<EquipSlotType, ModdableItemInstance> _hooked = new();
+    private readonly Dictionary<EquipSlotType, Action<ModuleSlotType, ModuleDataSO>> _hookHandlers = new();
+    private readonly Dictionary<EquipSlotType, List<MechaModuleBehaviour>> _behaviours = new();
+
     private Agent _owner;
     private AgentStatus _status;
 
@@ -102,6 +107,12 @@ public class MechaPartController : MonoBehaviour, IAgentComponent
         if (_equipment != null)
             _equipment.OnEquipChangedEvent -= HandleEquipChanged;
 
+        foreach (EquipSlotType slot in new List<EquipSlotType>(_hooked.Keys))
+            Unhook(slot);
+
+        foreach (EquipSlotType slot in new List<EquipSlotType>(_behaviours.Keys))
+            DespawnBehaviours(slot);
+
         if (_status != null)
         {
             foreach (SlotOrigin origin in _origins.Values)
@@ -128,10 +139,22 @@ public class MechaPartController : MonoBehaviour, IAgentComponent
 
     private void HandleEquipChanged(EquipSlotType slot, ItemStack stack)
     {
+        Unhook(slot);
+        Reapply(slot, stack);
+        Hook(slot, stack.ResolveInstance() as ModdableItemInstance);
+    }
+
+    /// <summary>
+    /// 그 칸의 파츠 스탯 + 끼운 모듈의 기체 스탯(<see cref="ModuleDataSO.AgentDeltas"/>)을 같은 origin으로 다시 건다.
+    /// 무기 칸은 PartDataSO가 아니라 여기서 아무것도 안 한다(무기 모듈은 ModdingController).
+    /// </summary>
+    private void Reapply(EquipSlotType slot, ItemStack stack)
+    {
         SlotOrigin origin = GetOrigin(slot);
 
         // 해제든 교체든 이전 것을 먼저 걷어낸다. 교체에서 빼먹으면 조용히 중첩된다.
         _status.RemoveModifiers(origin);
+        DespawnBehaviours(slot);
 
         PartDataSO part = stack.Resolve<PartDataSO>();
         if (part == null) return;
@@ -139,7 +162,75 @@ public class MechaPartController : MonoBehaviour, IAgentComponent
         IReadOnlyList<AgentStatDelta> deltas = part.Deltas;
         for (int i = 0; i < deltas.Count; i++)
             ApplyDelta(deltas[i], origin, part);
+
+        if (stack.ResolveInstance() is not ModdableItemInstance moddable) return;
+
+        foreach (ModuleDataSO module in moddable.Modules.Values)
+        {
+            if (module == null) continue;
+
+            IReadOnlyList<AgentStatDelta> moduleDeltas = module.AgentDeltas;
+            for (int i = 0; i < moduleDeltas.Count; i++)
+                ApplyDelta(moduleDeltas[i], origin, module);
+
+            SpawnBehaviour(slot, module);
+        }
     }
+
+    private void Hook(EquipSlotType slot, ModdableItemInstance instance)
+    {
+        if (instance == null) return;
+
+        Action<ModuleSlotType, ModuleDataSO> handler = (_, _) => Reapply(slot, _equipment.GetStack(slot));
+        instance.OnModuleChangedEvent += handler;
+
+        _hooked[slot] = instance;
+        _hookHandlers[slot] = handler;
+    }
+
+    private void Unhook(EquipSlotType slot)
+    {
+        if (_hooked.TryGetValue(slot, out ModdableItemInstance instance) && _hookHandlers.TryGetValue(slot, out Action<ModuleSlotType, ModuleDataSO> handler))
+            instance.OnModuleChangedEvent -= handler;
+
+        _hooked.Remove(slot);
+        _hookHandlers.Remove(slot);
+    }
+
+    private void SpawnBehaviour(EquipSlotType slot, ModuleDataSO module)
+    {
+        if (module.MechaBehaviourPrefab == null) return;
+
+        MechaModuleBehaviour behaviour = Instantiate(module.MechaBehaviourPrefab, transform);
+        behaviour.name = $"Module_{slot}_{module.name}";
+        behaviour.OnAttached(_owner, module);
+
+        if (!_behaviours.TryGetValue(slot, out List<MechaModuleBehaviour> list))
+        {
+            list = new List<MechaModuleBehaviour>();
+            _behaviours[slot] = list;
+        }
+
+        list.Add(behaviour);
+    }
+
+    private void DespawnBehaviours(EquipSlotType slot)
+    {
+        if (!_behaviours.TryGetValue(slot, out List<MechaModuleBehaviour> list)) return;
+
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i] == null) continue;
+            list[i].OnDetached();
+            Destroy(list[i].gameObject);
+        }
+
+        list.Clear();
+    }
+
+    /// <summary>그 칸에 떠 있는 동작 모듈. 확인·테스트용.</summary>
+    public IReadOnlyList<MechaModuleBehaviour> BehavioursAt(EquipSlotType slot)
+        => _behaviours.TryGetValue(slot, out List<MechaModuleBehaviour> list) ? list : Array.Empty<MechaModuleBehaviour>();
 
     private SlotOrigin GetOrigin(EquipSlotType slot)
     {
@@ -151,7 +242,7 @@ public class MechaPartController : MonoBehaviour, IAgentComponent
         return origin;
     }
 
-    private void ApplyDelta(AgentStatDelta delta, SlotOrigin origin, PartDataSO part)
+    private void ApplyDelta(AgentStatDelta delta, SlotOrigin origin, ItemDataSO part)
     {
         if (!delta.IsValid) return;
 

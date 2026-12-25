@@ -113,9 +113,9 @@
 |---|---|---|
 | CoreT1 | 15 | Process L1·L2(2+4), 2·3(2+2), 4(5) |
 | CoreT2 | 13 | Process L3 2, 5(3), 6(3+5) |
-| WpnT1 | 24 | 7 L1·L2(2+4), 8(2), 9(2), 10(5), 21(3), 27(3), 28(3) |
+| WpnT1 | 27 | 7 L1·L2(2+4), 8(2), 9(2), 10(5), 21(3), 27(3), 28(3), 33(3) |
 | WpnT2 | 13 | 7 L3(2), 11(3), 12(3), 29(2), 30(3) |
-| PropT1 | 22 | 13(2), 14·15 L1·L2(2+4 ×2), 16(5), 31(3) |
+| PropT1 | 25 | 13(2), 14·15 L1·L2(2+4 ×2), 16(5), 31(3), 34(3) |
 | PropT2 | 10 | 14·15 L3(2+2), 17(3), 32(3) |
 | PropT3 | 2 | 18 |
 | Gyro | 2 | 26 |
@@ -143,6 +143,9 @@ L1 S10 C4 60s · L2 S20 C10 WpnT1×2 120s · L3 S30 C20 P10 WpnT2×2 240s. FireP
 | Osprey / Heron (11-1) | S12 C8 WpnT2 4 / S14 C8 Ti6 WpnT2 5 — 섞어 ≈3출격 | 60s / 75s |
 | Drill / Placer | Cu12 Pb8 / Cu40 S10 | 15s / — |
 | ScopeReddot / HeavyCoolant | S6 C4 / S8 P4 | 20s / 25s |
+| NeedleChoke / ReserveTank (11-3) | S6 C6 WpnT1 8 / S8 F6 PropT1 5 — ≈1 / 1.25출격 | 25s |
+| Bulwark / Aegis (11-3) | S12 P4 CoreT1 9 / S6 C8 CoreT1 12 — ≈1 / 1.3출격 | 30s |
+| KillVent / DashCharge (11-3, 동작·연구 33/34) | S8 C6 P4 WpnT1 14 WpnT2 2 / S8 C6 F4 PropT1 7 PropT2 2 — 섞어 ≈1.4출격 | 40s |
 | Proto Overload / Cryo / Thruster / Fusion | S20 C10 WpnT2 2→**4** / P15 F6 CoreT2 1→**3** / F10 S10 PropT2 2→**4** / S30 C20 CoreT3 WpnT3 (그대로) | 60–120s |
 | 탄 NormalSmall ×40 / Piercing ×40 / Incendiary ×40 | Pb4 Cu2 / +S1 / +P1 | 15–20s |
 | EnergyCell ×20 | F2 C1 **WpnT1×1** | 30s |
@@ -153,7 +156,7 @@ L1 S10 C4 60s · L2 S20 C10 WpnT1×2 120s · L3 S30 C20 P10 WpnT2×2 240s. FireP
 
 ### 분해
 
-- Scrap → S2 P1. 모듈 2종(HeavyCoolant·ScopeReddot)도 분해됨 — 100% → **절반 내림**(10-3, `ItemDisassembly.ReturnCount`): HeavyCoolant S4 P2, ScopeReddot S3 C2
+- Scrap → S2 P1. 모듈 2종(HeavyCoolant·ScopeReddot)도 분해됨 — 100% → **절반 내림**(10-3, `ItemDisassembly.ReturnCount`): HeavyCoolant S4 P2, ScopeReddot S3 C2. 11-3 여섯도 분해됨 — 구성 = 재료(S C P F)만이라 특수 부품은 안 돌아옴(예: Bulwark S6 P2)
 - 나머지 파츠는 분해 불가. 보급형 3종도 불가(구성 비움, `_disassemblable` 0)
 
 ### 수리 (`RepairBay`)

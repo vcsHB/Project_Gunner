@@ -227,7 +227,13 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
         RaiseDamaged(damageData);
 
         if (_currentHealth <= 0f)
+        {
             Die();
+
+            // 막는 쪽(DeathGuard)이 살렸으면 처치가 아니다. 자해(origin이 자신)도 아니다.
+            if (IsDead && damageData.origin != null && damageData.origin != _owner)
+                damageData.origin.NotifyKill(this);
+        }
 
         return DamageResponse.Hit();
     }

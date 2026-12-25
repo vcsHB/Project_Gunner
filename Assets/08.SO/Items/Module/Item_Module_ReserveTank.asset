@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d449bdd891400574c84f600916e74cae, type: 3}
+  m_Name: Item_Module_ReserveTank
+  m_EditorClassIdentifier: Assembly-CSharp::ModuleDataSO
+  _id: 2007
+  <ItemGrade>k__BackingField: 3
+  <ItemCategory>k__BackingField: 4
+  <IconSprite>k__BackingField: {fileID: -4016742669786146721, guid: 6946aaf7276f232438e5cd3f666874ea, type: 3}
+  _worldSprite: {fileID: 0}
+  _maxStackCount: 1
+  _editorName: ReserveTank
+  _displayName: "\uC608\uBE44 \uC5F0\uB8CC\uD1B5"
+  _description: "\uD504\uB860\uD2F0\uC5B4 \uC678\uC7A5 \uC5F0\uB8CC\uD1B5. \uCD94\uC9C4\uCCB4\uC5D0
+    \uB2E8\uB2E4. \uCD5C\uB300 \uC5F0\uB8CC +200, \uC774\uB3D9 \uC18D\uB3C4 -6%."
+  _localizationKey: item.module.reservetank
+  _composition:
+  - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+    count: 8
+  - item: {fileID: 11400000, guid: 7dd504073820644428834d6a5572c492, type: 2}
+    count: 6
+  _disassemblable: 1
+  _slot: 8
+  _allowedCategories: 
+  _deltas: []
+  _agentDeltas:
+  - type: 9
+    mode: 0
+    value: 200
+  - type: 6
+    mode: 1
+    value: -0.06
+  _addFireModes: 
+  _behaviourPrefab: {fileID: 0}
+  _mechaBehaviourPrefab: {fileID: 0}

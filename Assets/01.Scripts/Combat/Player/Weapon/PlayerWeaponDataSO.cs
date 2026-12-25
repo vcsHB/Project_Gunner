@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Serialization;
 
 [CreateAssetMenu(menuName = "SO/Item/PlayerWeaponData")]
-public class PlayerWeaponDataSO : EquipableItemDataSO, IHandItemData
+public class PlayerWeaponDataSO : EquipableItemDataSO, IHandItemData, IModuleHostData
 {
     [Header("Player WeaponData Settings")]
     public PlayerWeaponBase playerWeaponPrefab;

@@ -9,6 +9,12 @@ public class Agent : MonoBehaviour
     [field: SerializeField] public AgentStatus AgentStatus { get; set; }
 
     public bool IsDead { get; protected set; }
+
+    /// <summary>이 유닛이 준 피해로 무언가가 죽었다(피해 = 마지막 한 방). 처치 시 동작(모듈)이 듣는다.</summary>
+    public event Action<Health> OnKillEvent;
+
+    /// <summary><see cref="Health.ApplyDamage"/>가 부른다 — 이 유닛이 <c>origin</c>인 피해가 목숨을 끊었을 때.</summary>
+    public void NotifyKill(Health victim) => OnKillEvent?.Invoke(victim);
     private Dictionary<Type, IAgentComponent> _components = new Dictionary<Type, IAgentComponent>();
 
 

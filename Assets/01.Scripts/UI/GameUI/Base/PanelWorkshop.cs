@@ -41,6 +41,9 @@ public class PanelWorkshop : UIPanelBase
         public ItemStack stack;
         public int storageIndex = -1;
         public Player mecha;
+        /// <summary>모듈을 끼우는 쪽 — 무기·코어·추진체.</summary>
+        public ModdableItemInstance Host => stack.ResolveInstance() as ModdableItemInstance;
+        /// <summary>무기일 때만 — 개량·무기 수치는 무기 전용.</summary>
         public WeaponItemInstance Weapon => stack.ResolveInstance() as WeaponItemInstance;
         public bool OnMecha => mecha != null;
     }
@@ -167,7 +170,7 @@ public class PanelWorkshop : UIPanelBase
         Inventory personal = Personal;
         if (personal != null)
             for (int i = 0; i < personal.Capacity; i++)
-                if (personal[i].ResolveInstance() is WeaponItemInstance)
+                if (IsHost(personal[i]))
                     _entries.Add(new WeaponEntry { stack = personal[i], storageIndex = i });
 
         foreach (Player mecha in FindObjectsByType<Player>(FindObjectsSortMode.InstanceID))
@@ -178,13 +181,22 @@ public class PanelWorkshop : UIPanelBase
 
             AddMechaArm(mecha, equipment, EquipSlotType.ArmLeft);
             AddMechaArm(mecha, equipment, EquipSlotType.ArmRight);
+            AddMechaArm(mecha, equipment, EquipSlotType.Core);
+            AddMechaArm(mecha, equipment, EquipSlotType.Booster);
         }
     }
 
     private void AddMechaArm(Player mecha, EquipmentController equipment, EquipSlotType slot)
     {
         ItemStack stack = equipment.GetStack(slot);
-        if (stack.ResolveInstance() is WeaponItemInstance) _entries.Add(new WeaponEntry { stack = stack, mecha = mecha });
+        if (IsHost(stack)) _entries.Add(new WeaponEntry { stack = stack, mecha = mecha });
+    }
+
+    // 모듈 칸이 하나라도 있는 개체만 — 칸 없는 무기(보급형)는 개량 때문에 무기면 넣는다.
+    private static bool IsHost(ItemStack stack)
+    {
+        if (stack.ResolveInstance() is not ModdableItemInstance host) return false;
+        return host is WeaponItemInstance || (host.ModuleSlots != null && host.ModuleSlots.Count > 0);
     }
 
     private WeaponEntry Selected()
@@ -205,12 +217,13 @@ public class PanelWorkshop : UIPanelBase
             row.gameObject.SetActive(entry != null);
             if (entry == null) continue;
 
+            ModdableItemInstance host = entry.Host;
             WeaponItemInstance weapon = entry.Weapon;
             bool picked = entry.stack.instanceId == _selected;
 
             _sb.Clear();
             if (picked) _sb.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(UIPaletteSO.Current.accent)).Append(">▶ </color>");
-            _sb.Append(weapon.WeaponData != null ? weapon.WeaponData.DisplayName : "?");
+            _sb.Append(host.Data != null ? host.Data.DisplayName : "?");
             if (entry.OnMecha) _sb.Append("  <size=80%>[").Append(Localization.Get("ui.workshop.onMechaTag", "기체")).Append("]</size>");
 
             string summary = ItemStatSheet.UpgradeSummary(weapon);
@@ -222,8 +235,8 @@ public class PanelWorkshop : UIPanelBase
 
     private void RenderModules(WeaponEntry entry)
     {
-        WeaponItemInstance weapon = entry?.Weapon;
-        IReadOnlyList<ModuleSlotType> slots = weapon != null && weapon.WeaponData != null ? weapon.WeaponData.ModuleSlots : null;
+        ModdableItemInstance weapon = entry?.Host;
+        IReadOnlyList<ModuleSlotType> slots = weapon != null ? weapon.ModuleSlots : null;
 
         List<RowInfo> rows = new();
         if (slots != null)
@@ -312,6 +325,12 @@ public class PanelWorkshop : UIPanelBase
     {
         if (_textStats == null) return;
 
+        if (entry != null && entry.Weapon == null && entry.Host != null)
+        {
+            RenderPartStats(entry);
+            return;
+        }
+
         WeaponItemInstance weapon = entry?.Weapon;
         if (weapon == null || weapon.WeaponData == null)
         {
@@ -355,6 +374,23 @@ public class PanelWorkshop : UIPanelBase
             }
 
             _sb.Append('\n');
+        }
+
+        _textStats.text = _sb.ToString();
+    }
+
+    // 코어·추진체 — 기체 수치(파츠 + 끼운 모듈 합). 미리보기 없음.
+    private void RenderPartStats(WeaponEntry entry)
+    {
+        _now.Clear();
+        ItemStatSheet.Collect(entry.stack, _now);
+
+        _sb.Clear();
+        _sb.Append(entry.Host.Data != null ? entry.Host.Data.DisplayName : "?").Append('\n');
+        for (int i = 0; i < _now.Count; i++)
+        {
+            ItemStatLine line = _now[i];
+            _sb.Append(line.label).Append("  ").Append(line.IsText ? line.text : ItemStatSheet.Format(line.value, line.format)).Append('\n');
         }
 
         _textStats.text = _sb.ToString();
@@ -435,14 +471,14 @@ public class PanelWorkshop : UIPanelBase
             case RowKind.Slot:
                 if (info.module != null)
                 {
-                    if (!Workshop.DetachModule(info.entry.Weapon, info.slot, personal, out string reason)) _message = reason;
+                    if (!Workshop.DetachModule(info.entry.Host, info.slot, personal, out string reason)) _message = reason;
                     _hover = null;
                 }
                 else _pickSlot = _pickSlot == info.slot ? ModuleSlotType.None : info.slot;
                 break;
 
             case RowKind.Candidate:
-                if (Workshop.AttachModule(info.entry.Weapon, info.module, personal, out string attachReason)) _pickSlot = ModuleSlotType.None;
+                if (Workshop.AttachModule(info.entry.Host, info.module, personal, out string attachReason)) _pickSlot = ModuleSlotType.None;
                 else _message = attachReason;
                 _hover = null;
                 break;

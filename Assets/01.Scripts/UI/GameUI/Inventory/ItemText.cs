@@ -35,6 +35,8 @@ public static class ItemText
             case ModuleSlotType.Coolant: fallback = "냉각재"; break;
             case ModuleSlotType.Grip: fallback = "손잡이"; break;
             case ModuleSlotType.Stock: fallback = "개머리"; break;
+            case ModuleSlotType.CoreSystem: fallback = "코어 계통"; break;
+            case ModuleSlotType.BoosterNozzle: fallback = "추진 계통"; break;
             default: fallback = slot.ToString(); break;
         }
 

@@ -105,3 +105,15 @@ MonoBehaviour:
     art: {fileID: 0}
   - slot: Icon_Booster_Beetle
     art: {fileID: 0}
+  - slot: Icon_Module_KillVent
+    art: {fileID: 0}
+  - slot: Icon_Module_NeedleChoke
+    art: {fileID: 0}
+  - slot: Icon_Module_BulwarkPlating
+    art: {fileID: 0}
+  - slot: Icon_Module_AegisCapacitor
+    art: {fileID: 0}
+  - slot: Icon_Module_DashCharge
+    art: {fileID: 0}
+  - slot: Icon_Module_ReserveTank
+    art: {fileID: 0}

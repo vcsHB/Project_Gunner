@@ -123,8 +123,10 @@ public sealed class InstanceSnapshot
     public uint itemId;
     public int durability;
 
-    // 무기만.
+    // 모듈 칸이 있는 개체(무기·코어·추진체).
     public List<uint> modules = new();
+
+    // 무기만.
     public List<int> upgradeIds = new();
     public List<int> upgradeLevels = new();
     public uint loadedAmmoId;
@@ -136,10 +138,11 @@ public sealed class InstanceSnapshot
     {
         InstanceSnapshot s = new() { id = id, itemId = inst.ItemId, durability = inst.Durability };
         if (inst is PrototypeItemInstance proto) s.remainingSorties = proto.RemainingSorties;
+        if (inst is ModdableItemInstance moddable)
+            foreach (KeyValuePair<ModuleSlotType, ModuleDataSO> kv in moddable.Modules)
+                if (kv.Value != null) s.modules.Add(kv.Value.Id);
         if (inst is not WeaponItemInstance weapon) return s;
 
-        foreach (KeyValuePair<ModuleSlotType, ModuleDataSO> kv in weapon.Modules)
-            if (kv.Value != null) s.modules.Add(kv.Value.Id);
         foreach (KeyValuePair<UpgradeSO, int> kv in weapon.Upgrades)
             if (kv.Key != null) { s.upgradeIds.Add(kv.Key.Id); s.upgradeLevels.Add(kv.Value); }
         s.loadedAmmoId = weapon.LoadedAmmoId;
@@ -151,10 +154,11 @@ public sealed class InstanceSnapshot
     {
         inst.SetDurability(durability);
         if (inst is PrototypeItemInstance proto) proto.RemainingSorties = remainingSorties;
+        if (inst is ModdableItemInstance moddable)
+            for (int i = 0; i < modules.Count; i++)
+                if (ItemDatabaseSO.Instance != null && ItemDatabaseSO.Instance.Get(modules[i]) is ModuleDataSO module) moddable.AttachModule(module);
         if (inst is not WeaponItemInstance weapon) return;
 
-        for (int i = 0; i < modules.Count; i++)
-            if (ItemDatabaseSO.Instance != null && ItemDatabaseSO.Instance.Get(modules[i]) is ModuleDataSO module) weapon.AttachModule(module);
         for (int i = 0; i < upgradeIds.Count && i < upgradeLevels.Count; i++)
         {
             UpgradeSO upgrade = UpgradeSO.Find(upgradeIds[i]);

@@ -130,7 +130,7 @@
 | 저장/불러오기 | 🟡 | (2026-12-18) 슬롯 1·자동 이어하기, 출격 직전·주둔지 1분·끌 때 저장, 필드에서 끄면 기체 손실, 버전 다르면 백업 후 새 게임, 일시정지 새 게임·타이틀로. 타이틀 씬(2026-12-24, 이어 하기·새 게임 확인·설정 자리·종료) + 프롤로그(2026-12-24, 카드 6 `PanelPrologue`, 넘김·건너뛰기 플레이 확인 ✅) + 새 게임 구성 하나(`Resources/Base/GarrisonLoadout_NewGame`, 오른팔 빔), 코드 확인 ✅(새 게임·이어 하기·타이틀로 왕복). 플레이 확인 ✅(이어 하기·끌 때 저장·출격 중 종료 = 기체 없음·새 게임 두 번 누르기·저장됨 표시). **손 확인 전** ([save](arch/save.md)) |
 | 안내(튜토리얼) | 🟡 | (2026-12-24, 9-3 틀 · 9-4 주둔지 첫 안내 · 9-5 첫 출격 · 9-6 세 고리·첫 습격) `TutorialDirector`(숨긴 DDOL, 0.25초 판정)·`TutorialStepSO`/`TutorialSequenceSO`(`Resources/Tutorial/`)·조건 `TutorialCond*` 23·통신 상자 `HudTutorialComms`·강조 `TutorialMarker`(조립기·센터타워·연구소+건설 줄/탭·탈출 지점)·필드 훈련 `TutorialFieldSession`(드론 2 → 호위 1, 첫 탈출 전만)·저장 `BaseSnapshot.tutorial`·일시정지 끄기/켜기·건너뛰기. 단계 21(주둔지 7 + 필드 7 + 탈출 + 귀환 1 채굴 → 21 다시 출격 → 2·3 연구·제작 + 첫 습격·마무리). 다듬기 P-1: 훈련 중 탄 보충(60 아래 → 시작 양)·훈련 자리 60 안 맵 적 잠재움·마커 RectTransform 고침. 다듬기 P-2: 통신 상자 PopupGroup(창 위, 아이템 팝업·파괴 화면 땐 숨음)·건설 모드 때만 비킴, 탄 보충 = 쏜 만큼까지, 습격 글 자동 넘김, 월드 고리 진하게, 16 보상 + 연구 하나, 1·7 글 = 우클릭 '장착'·'> 기지'. 보이기 조건·보상·첫 습격 호출. 플레이 확인 ✅(4→…→2→9→15→3 → 탈출, 두 번째 출격 무리 없음, 일시정지 중 단계 시간 멈춤 / 9-6 리플렉션: 귀환 1→16 보임·채굴 → 보상, 17 숨김 → 귀환 2, 연구 → 18, 귀환 4 대체 → 19 → 첫 습격 2파도·약화 → 이김·짐 둘 다 → 20 → 끝). **손 확인 전** ([tutorial](arch/tutorial.md))
 
-**에셋** — 무기 `Perro`, `Scatter` / 모듈 `ScopeReddot`, `HeavyCoolant`. 추진체는 [mecha](arch/mecha.md) 목록.
+**에셋** — 무기 `Perro`, `Scatter` / 모듈 `ScopeReddot`, `HeavyCoolant` + 11-3 여섯(2002~2007). 추진체는 [mecha](arch/mecha.md) 목록.
 
 **아트** — `Unit_Core.png`에 코어 13종이 들어와 있습니다. 프리팹으로 올린 것은 하나뿐입니다.
 
@@ -143,6 +143,7 @@
 | WeaponStatus | ✅ | 20종 스탯, 인스턴스별. origin 기반 modifier로 모듈·개량·탄약·열이 전부 얹힌다 |
 | 개량 (`UpgradeSO`) | ✅ | 단계별, 누적 아닌 교체. Id·단계 비용·시간(2026-12-17), 4종(화력·냉각·연사·정밀) `Resources/Upgrades` |
 | 모듈 (`ModuleDataSO`) | ✅ | 스탯만 바꾸면 프리팹 불필요 |
+| 모듈 +6 (11-3) | 🟡 | 무기 KillVent 2002(동작, 처치 → 열 35%)·NeedleChoke 2003 · 코어 Bulwark 2004·Aegis 2005 · 추진체 DashCharge 2006(동작, 대시 → 첫 발 +40%)·ReserveTank 2007. **파츠 모듈 칸**(CoreSystem 7·BoosterNozzle 8, `ModdableItemInstance`·`PartItemInstance`·`MechaModuleBehaviour`). 제작 32~37 · 연구 33·34. 아이콘 임시(기존 둘). 값 확인 ✅ · `ModuleTests`. **손 확인 전** ([mecha](arch/mecha.md#파츠-모듈-11-3), [weapon](arch/weapon.md#모듈-6종-11-3)) |
 | 발사 모드 | ✅ | Single / Burst / Auto / Charge 전부 동작 |
 | 실제 발사 로직 | ✅ | `PlayerRangedWeapon`. 쿨타임, 산탄, 반동 이벤트 |
 | 탄약 급탄 | ✅ | `WeaponAmmoController`. 적재함에서 바로 당겨 쓴다 |
