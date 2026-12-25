@@ -22,6 +22,6 @@ Project_Gunner 구현 에이전트. 지휘 세션(Discord 채널 세션)이 조�
 - 유니티 MCP가 안 되면 바로 멈추고 그 사실을 보고
 
 그림
-- 직접 그리거나 `generate_image` 쓰지 않는다. 그림 자리는 아트 슬롯(ART.md)에 줄만 더한다
+- 직접 그리거나 `generate_image` 쓰지 않는다. 그림 자리는 아트 슬롯(`ArtSlotCatalog`, 창 Tools/Art Slots)에 줄만 더한다
 
 보고(짧게): 끝낸 조각 · 커밋 해시 · 가정한 결정 · 질문 · 손 확인 추가분
