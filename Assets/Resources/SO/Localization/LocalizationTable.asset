@@ -1045,3 +1045,7 @@ MonoBehaviour:
     values:
     - "\uC794\uD574"
     - Wreck
+  - key: ui.mecha.ammoPick
+    values:
+    - "{0} \uD0C4 \xB7 {1} \xD7{2}  \u25B8"
+    - "{0} ammo \xB7 {1} \xD7{2}  \u25B8"

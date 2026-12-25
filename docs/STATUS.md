@@ -202,7 +202,7 @@
 | UIInputBlocker | ✅ | 패널이 뜨면 조준선·발사 차단 (겹침 대비 카운트) |
 | PartEquipmentStatus | ✅ | 팔마다 하나. 잔탄 + 열 게이지(잠기면 남은 시간). **위치·크기는 임시** |
 | PopupReload | ❌ | 재장전 폐기 |
-| PlayerAimPoint | ✅ | 커서 추적. 조준점·조준거리를 **코어**가 정함 |
+| PlayerAimPoint | ✅ | 커서 추적. 조준점·조준거리를 **코어**가 정함(`CoreDataSO._aimPoint`, `Unset`=-1이면 `_defaultStateType`). 코어 계열 200~(`CoreStandard`) |
 | WeaponPartBase | ✅ | `_slot`으로 어느 팔을 볼지 지정. 다른 팔의 변화는 여기서 걸러짐 |
 | PartConditionDisplay ↔ 상태이상 | ✅ | 셀 재사용, 남은 시간 갱신 |
 | PartHudHotbar ↔ Equipment | ❌ | 핫바 폐기. 무장 HUD 좌/우 2칸으로 대체 |

@@ -1,8 +1,16 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
-
+/// <summary>
+/// 조준점 모양. 값은 저장(코어 SO)에 박히므로 재사용 금지, 뒤에만 추가.
+/// 51~55(무기별 GunAim_*)·150~152(Scrope_*)는 폐기 — 조준점은 코어가 정한다(2026-12-26). 코어 계열은 200부터.
+/// </summary>
 public enum PlayerAimPointStateType
 {
+    /// <summary>"지정 안 함" — 코어 SO의 기본값. <see cref="PlayerAimPoint"/>의 기본 모양을 쓴다. 그려지는 모양이 아니다.</summary>
+    Unset = -1,
+
+    /// <summary>기본(빈 손) 모양. 유효한 모양이라 "지정 안 함"으로 쓰지 않는다.</summary>
     None = 0,
     Check,
     Break,
@@ -10,17 +18,8 @@ public enum PlayerAimPointStateType
     Ping,
 
     MeleeAim = 50,
-    GunAim_Default = 51,
-    GunAim_Hg,
-    GunAim_Ar,
-    GunAim_Sr,
-    GunAim_Sg,
 
-    Scrope_Reddot = 150,
-    Scrope_Hologram,
-    Scrope_Optical1,
-
-
+    CoreStandard = 200,
 }
 
 /// <summary>
@@ -47,16 +46,8 @@ public class PlayerAimPoint : MonoBehaviour
 
         [Header("OnWeapon")]
         public AimPointVisual Melee;
-        [Header("OnWeapon_Gun_Default")]
-        public AimPointVisual GunDefault;
-        public AimPointVisual GunHg;
-        public AimPointVisual GunAr;
-        public AimPointVisual GunSr;
-        public AimPointVisual GunSg;
-        [Header("OnWeapon_Gun_ScopeAim")]
-        public AimPointVisual Scope_Reddot;
-        public AimPointVisual Scope_Hologram;
-        public AimPointVisual Scope_Optical1;
+        [Header("Core")]
+        [FormerlySerializedAs("GunDefault")] public AimPointVisual CoreStandard;
 
     }
     [System.Serializable]
@@ -210,11 +201,11 @@ public class PlayerAimPoint : MonoBehaviour
     /// 조준점은 <b>코어가 정한다.</b> 무기별로 두면 좌우 무장이 서로 다른 조준점을 주장하고,
     /// 둘 다 활성이라 어느 쪽을 띄울지 매 프레임 골라야 한다.
     ///
-    /// 코어에 지정이 없으면(None) 기본값을 쓴다.
+    /// 코어에 지정이 없으면(<see cref="PlayerAimPointStateType.Unset"/>) 기본값을 쓴다. None은 기본 모양이라는 유효한 값.
     /// </summary>
     private void ApplyCore(CoreDataSO core)
     {
-        PlayerAimPointStateType state = core != null && core.AimPoint != PlayerAimPointStateType.None
+        PlayerAimPointStateType state = core != null && core.AimPoint != PlayerAimPointStateType.Unset
             ? core.AimPoint
             : _defaultStateType;
 
@@ -235,6 +226,7 @@ public class PlayerAimPoint : MonoBehaviour
 
     public void SetAimPointState(PlayerAimPointStateType type)
     {
+        if (type == PlayerAimPointStateType.Unset) type = _defaultStateType;
         if (_currentState == type) return;
 
         _currentState = type;
@@ -261,29 +253,8 @@ public class PlayerAimPoint : MonoBehaviour
             case PlayerAimPointStateType.MeleeAim:
                 aimPointVisualData = _aimPointVisualData.Melee;
                 break;
-            case PlayerAimPointStateType.GunAim_Default:
-                aimPointVisualData = _aimPointVisualData.GunDefault;
-                break;
-            case PlayerAimPointStateType.GunAim_Hg:
-                aimPointVisualData = _aimPointVisualData.GunHg;
-                break;
-            case PlayerAimPointStateType.GunAim_Ar:
-                aimPointVisualData = _aimPointVisualData.GunAr;
-                break;
-            case PlayerAimPointStateType.GunAim_Sr:
-                aimPointVisualData = _aimPointVisualData.GunSr;
-                break;
-            case PlayerAimPointStateType.GunAim_Sg:
-                aimPointVisualData = _aimPointVisualData.GunSg;
-                break;
-            case PlayerAimPointStateType.Scrope_Reddot:
-                aimPointVisualData = _aimPointVisualData.Scope_Reddot;
-                break;
-            case PlayerAimPointStateType.Scrope_Hologram:
-                aimPointVisualData = _aimPointVisualData.Scope_Hologram;
-                break;
-            case PlayerAimPointStateType.Scrope_Optical1:
-                aimPointVisualData = _aimPointVisualData.Scope_Optical1;
+            case PlayerAimPointStateType.CoreStandard:
+                aimPointVisualData = _aimPointVisualData.CoreStandard;
                 break;
         }
 

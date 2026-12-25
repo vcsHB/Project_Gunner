@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
@@ -7,7 +8,7 @@ using UnityEngine;
 ///
 /// | 구역 | 내용 |
 /// |---|---|
-/// | 본문 | 코어 체력 · 파츠 내구도 · 수리 상태 |
+/// | 본문 | 코어 체력 · 파츠 내구도 · 탄종(맞는 탄이 둘 이상인 팔만, 누르면 다음 탄) · 수리 상태 |
 /// | 수리 비용 | 깎였으면 재료 칸(<see cref="CostStrip"/>, 지갑 기준) |
 /// | 버튼 | 출격(타고 필드로) · 탑승(시험 운전, B로 내린다) · 수리(가장 가까운 빈 수리 시설) |
 ///
@@ -30,6 +31,11 @@ public class MechaDetailView : MonoBehaviour
     private string _message;
     private float _nextRender;
     private UIButtonStyle _sortieStyle;
+    private readonly List<uint> _ammoBuffer = new();
+
+    // 본문 링크 id — 팔마다 하나.
+    private const string AmmoLinkLeft = "ammo.L";
+    private const string AmmoLinkRight = "ammo.R";
 
     public Player Mecha => _mecha;
 
@@ -53,6 +59,9 @@ public class MechaDetailView : MonoBehaviour
         if (_buttonSortie != null) _buttonSortie.onClick.AddListener(Sortie);
         if (_buttonBoard != null) _buttonBoard.onClick.AddListener(Board);
         if (_buttonRepair != null) _buttonRepair.onClick.AddListener(Repair);
+
+        TextLinkClick link = TextLinkClick.Ensure(_textBody);
+        if (link != null) link.OnLinkClickedEvent += HandleLink;
     }
 
     public void Bind(Player mecha)
@@ -91,6 +100,8 @@ public class MechaDetailView : MonoBehaviour
 
         _sb.Clear();
         AppendHealth(equipment);
+        AppendAmmo(EquipSlotType.ArmLeft, AmmoLinkLeft);
+        AppendAmmo(EquipSlotType.ArmRight, AmmoLinkRight);
         AppendRepair(underRepair, bay, quote);
 
         if (!string.IsNullOrEmpty(_message))
@@ -154,6 +165,58 @@ public class MechaDetailView : MonoBehaviour
             _sb.Append('\n').Append(data.DisplayName).Append("  ").Append(percent).Append('%');
         }
     }
+
+    #region 탄종 고르기
+
+    private WeaponAmmoController AmmoOf(EquipSlotType slot)
+    {
+        PlayerHandController hands = _mecha != null ? _mecha.GetCompo<PlayerHandController>() : null;
+        PlayerRangedWeapon weapon = hands != null ? hands.Get(slot) as PlayerRangedWeapon : null;
+        WeaponAmmoController ammo = weapon != null ? weapon.Ammo : null;
+        return ammo != null && ammo.UsesAmmo ? ammo : null;
+    }
+
+    /// <summary>적재함에 맞는 탄이 둘 이상일 때만 — 하나뿐이면 고를 게 없다. 고른 탄은 무기 개체(<see cref="WeaponItemInstance.LoadedAmmoId"/>)에 남아 출격에 따라간다.</summary>
+    private void AppendAmmo(EquipSlotType slot, string linkId)
+    {
+        WeaponAmmoController ammo = AmmoOf(slot);
+        if (ammo == null) return;
+
+        ammo.CollectAvailableAmmo(_ammoBuffer);
+        if (_ammoBuffer.Count < 2) return;
+
+        AmmoDataSO loaded = ammo.LoadedAmmo;
+        string name = loaded != null ? loaded.DisplayName : "-";
+
+        _sb.Append("\n<link=\"").Append(linkId).Append("\"><color=#").Append(UIPaletteSO.Hex(UIPaletteSO.Current.accent)).Append("><u>")
+           .Append(Localization.Format("ui.mecha.ammoPick", "{0} 탄 · {1} ×{2}  ▸", ItemText.SlotName(slot), name, ammo.Loaded))
+           .Append("</u></color></link>");
+    }
+
+    private void HandleLink(string id)
+    {
+        EquipSlotType slot = id == AmmoLinkLeft ? EquipSlotType.ArmLeft : id == AmmoLinkRight ? EquipSlotType.ArmRight : EquipSlotType.None;
+        if (slot == EquipSlotType.None || !IsShowable(_mecha)) return;
+
+        CycleAmmo(slot);
+        Render();
+    }
+
+    /// <summary>다음 탄으로. 칸 순서(<see cref="WeaponAmmoController.CollectAvailableAmmo"/>)를 따라 돈다.</summary>
+    public bool CycleAmmo(EquipSlotType slot)
+    {
+        WeaponAmmoController ammo = AmmoOf(slot);
+        if (ammo == null) return false;
+
+        ammo.CollectAvailableAmmo(_ammoBuffer);
+        if (_ammoBuffer.Count < 2) return false;
+
+        AmmoDataSO loaded = ammo.LoadedAmmo;
+        int index = loaded != null ? _ammoBuffer.IndexOf(loaded.Id) : -1;
+        return ammo.SelectAmmo(_ammoBuffer[(index + 1) % _ammoBuffer.Count]);
+    }
+
+    #endregion
 
     private void AppendRepair(bool underRepair, RepairBay bay, RepairQuote quote)
     {

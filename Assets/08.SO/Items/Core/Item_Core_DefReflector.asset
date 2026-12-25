@@ -50,7 +50,7 @@ MonoBehaviour:
     mode: 0
     value: 50
   _viewPrefab: {fileID: 3046632986548956840, guid: b366564413b7f7c4888b072cb3fb5c3e, type: 3}
-  _aimPoint: 51
+  _aimPoint: 200
   _aimRange: 15
   _shieldTraits:
     fireResistant: 0

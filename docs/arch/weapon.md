@@ -116,7 +116,7 @@ ModdingController  ← 살아있는 무기에 반영 (스탯 modifier, 모듈 �
 탄창이 없어졌으므로 `WeaponItemInstance`가 들고 가는 것은 **장전 탄종뿐**입니다. 잔탄이라는 별도 수치가 없고, 적재함에 남은 그 탄의 개수가 곧 잔탄입니다.
 
 ```
-WeaponItemInstance   ← LoadedAmmoId
+WeaponItemInstance   ← LoadedAmmoId   (주둔지: MechaDetailView 본문 링크로 순환 — CycleAmmo → SelectAmmo)
         │ 이벤트
         ├──▶ ModdingController     ← 탄종이 바뀌면 스탯 modifier 교체
         └──▶ WeaponAmmoController  ← 적재함에서 바로 당겨 쓴다

@@ -38,6 +38,7 @@ MonoBehaviour:
   _armor:
     armorClass: 0
     fireproof: 0
+    deflective: 0
   _moduleSlots: 07000000
   _deltas:
   - type: 1
@@ -50,7 +51,7 @@ MonoBehaviour:
     mode: 0
     value: 90
   _viewPrefab: {fileID: 3046632986548956840, guid: b366564413b7f7c4888b072cb3fb5c3e, type: 3}
-  _aimPoint: 51
+  _aimPoint: 200
   _aimRange: 15
   _shieldTraits:
     fireResistant: 0

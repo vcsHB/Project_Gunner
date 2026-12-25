@@ -11,8 +11,8 @@ using UnityEngine;
 public class CoreDataSO : PartDataSO
 {
     [Header("Aim")]
-    [Tooltip("이 코어를 달았을 때의 조준점 모양.")]
-    [SerializeField] private PlayerAimPointStateType _aimPoint = PlayerAimPointStateType.None;
+    [Tooltip("이 코어를 달았을 때의 조준점 모양(코어 계열). Unset = 조준점의 기본 모양.")]
+    [SerializeField] private PlayerAimPointStateType _aimPoint = PlayerAimPointStateType.Unset;
 
     [Tooltip("조준점을 기체에서 얼마나 멀리 둘 수 있는가. 탄이 날아가는 거리(Range)와는 별개다.")]
     [SerializeField, Min(1f)] private float _aimRange = 15f;
