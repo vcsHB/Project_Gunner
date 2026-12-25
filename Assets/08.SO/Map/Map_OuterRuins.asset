@@ -48,6 +48,11 @@ MonoBehaviour:
     count: 3
     squad: {fileID: 0}
     boss: 0
+  - cell: {x: 40, y: 30}
+    unit: {fileID: 11400000, guid: a5a810f43e46d95438769474815e0756, type: 2}
+    count: 1
+    squad: {fileID: 0}
+    boss: 0
   - cell: {x: 96, y: 36}
     unit: {fileID: 11400000, guid: 17142b6eca16fcf469a7db8c2743aff1, type: 2}
     count: 3
@@ -73,6 +78,11 @@ MonoBehaviour:
     count: 1
     squad: {fileID: 0}
     boss: 1
+  - cell: {x: 35, y: 59}
+    unit: {fileID: 11400000, guid: a16d73c37f576bf41a8cfd09d72042aa, type: 2}
+    count: 6
+    squad: {fileID: 0}
+    boss: 0
   - cell: {x: 80, y: 60}
     unit: {fileID: 11400000, guid: b7e6b766a20dd41458230634babffae7, type: 2}
     count: 1
@@ -106,6 +116,16 @@ MonoBehaviour:
   - cell: {x: 14, y: 80}
     unit: {fileID: 11400000, guid: d48b0359aa2fdff4ea6f81263b9557db, type: 2}
     count: 2
+    squad: {fileID: 0}
+    boss: 0
+  - cell: {x: 85, y: 84}
+    unit: {fileID: 11400000, guid: a16d73c37f576bf41a8cfd09d72042aa, type: 2}
+    count: 6
+    squad: {fileID: 0}
+    boss: 0
+  - cell: {x: 110, y: 90}
+    unit: {fileID: 11400000, guid: a5a810f43e46d95438769474815e0756, type: 2}
+    count: 1
     squad: {fileID: 0}
     boss: 0
   - cell: {x: 25, y: 92}
@@ -179,3 +199,5 @@ MonoBehaviour:
     ore: {fileID: 11400000, guid: a8b3f246de625484ca8643f4288e14b0, type: 2}
   _strongholds: []
   _interacts: []
+  _squadPatrolShape: 0
+  _squadPatrolRadius: 12

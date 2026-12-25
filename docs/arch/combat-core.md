@@ -107,7 +107,7 @@ final = max(damage - defense, floor) * (1 - clamp01(resistance))
 1. 실드 고르기   원형 실드(ShieldStatus) 남음 → 그것 / 아니면 맞은 파츠의 PartShield(올라 있으면)
 2. 나누기        실드 있으면: 실드 d·(1−p)·실드배수 (넘친 몫 버림) / 장갑 d·p
                  화염 + 발화 저항 실드 → 실드배수 ≤1 · 에너지 + 반사 실드 → p 0, 배수 0.5, reflected
-3. 도탄          실드 안 거친 장갑 직격 && incidence ≥ 60° → r × (경 0.5 / 중 1.5)로 굴림(GameRandom.Combat). 튕기면 장갑 몫 0
+3. 도탄          실드 안 거친 장갑 직격 && (incidence ≥ 60° || deflective && incidence ≥ 0) → r × (경 0.5 / 중 1.5)로 굴림(GameRandom.Combat). 튕기면 장갑 몫 0
 4. 장갑          장갑 몫 × 장갑배수(경/중) → 방어력·저항 → MechaPartHealth(hitPart) / 본체
 5. 작열          profile.ignites && 장갑 실제 피해 > 0 && !fireproof → Burn(Lv1, 3s)
 ```
@@ -115,7 +115,7 @@ final = max(damage - defense, floor) * (1 - clamp01(resistance))
 | 타입 | 파일 | 메모 |
 |---|---|---|
 | `DamageProfile` | `Combat/DamageProfile.cs` | element(Kinetic/Explosive/Fire/Energy), p, r, 경·중 장갑배수, 실드배수, ignites, `valid`. 프리셋 `Kinetic`·`Explosive`·`Internal`(p 1, 지속 피해)·`Legacy`(p 0 — 기본 struct가 이것으로 읽힘) |
-| `ArmorTraits`·`ShieldTraits`·`DamageRules` | `Combat/DefenseTraits.cs` | 장갑 등급(Light/Heavy)·내화 / 발화 저항·반사 / 고정값(60°, 0.5·1.5, 반사 0.5, 작열 3초) |
+| `ArmorTraits`·`ShieldTraits`·`DamageRules` | `Combat/DefenseTraits.cs` | 장갑 등급(Light/Heavy)·내화·갑각(`deflective` — 탄 직격이면 각도 문턱 없이 도탄) / 발화 저항·반사 / 고정값(60°, 0.5·1.5, 반사 0.5, 작열 3초) |
 | `PartShield` | `Combat/PartShield.cs` | 파츠 자체 실드. 런타임 AddComponent(`Enemy.ApplyPartShields`, `UnitDataSO.PartShields`). 코어 = 코어 파츠 루트, 팔·추진체 = **소켓**(팔은 손이 나중에 소켓 아래 단다). 판정 콜라이더 없음 — 파츠 히트박스가 곧 모양. 그림 = 스프라이트 ×1.12 반투명 복사(소켓 아래가 바뀌면 다시). 색 = 하늘색, `SetTint`로 바꿈(알파 0.35 유지 — 적은 `HostileLook`) |
 
 **값의 출처**

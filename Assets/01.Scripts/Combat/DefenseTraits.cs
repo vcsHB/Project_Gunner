@@ -19,6 +19,9 @@ public struct ArmorTraits
 
     [Tooltip("작열이 걸리지 않는다.")]
     public bool fireproof;
+
+    [Tooltip("둥근 갑각 — 탄 직격이면 입사각과 상관없이 도탄을 굴린다(폭발·근접은 그대로 없음).")]
+    public bool deflective;
 }
 
 /// <summary>실드 특성. 원형 실드는 코어(<see cref="CoreDataSO"/>)·유닛 데이터가, 파츠 자체 실드는 <see cref="PartShield"/>가 든다.</summary>

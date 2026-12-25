@@ -173,7 +173,9 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
 
         // 3. 도탄 — 실드를 지나온 몫은 튕기지 않는다(장갑 직격만).
         bool direct = damageData.shieldDamage <= 0f && !damageData.hitShield;
-        if (direct && armorShare > 0f && profile.ricochetChance > 0f && damageData.incidence >= DamageRules.RicochetAngle)
+        // 갑각(deflective)은 각도 문턱이 없다 — 입사각을 잰 탄(incidence ≥ 0)이면 굴린다.
+        bool steep = damageData.incidence >= DamageRules.RicochetAngle || armor.deflective && damageData.incidence >= 0f;
+        if (direct && armorShare > 0f && profile.ricochetChance > 0f && steep)
         {
             float chance = profile.ricochetChance * DamageRules.RicochetFactor(armor.armorClass);
             if (GameRandom.Combat.Value < chance)

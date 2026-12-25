@@ -134,6 +134,32 @@ MonoBehaviour:
     placeholder: {fileID: -8895792320430379061, guid: 2af2e54eca8f476459354deab18fd9d8, type: 3}
     placeholderNote: "\uB4DC\uB860 \uADF8\uB9BC(Unit_Drone_1\xB72) \uACF5\uC6A9"
     notes: 
+  - slot: Unit_Pillbug
+    category: 0
+    usedBy: "\uC950\uBA70\uB290\uB9AC \uC7A5\uAC11\uBCD1(\uD558\uC774\uBE0C, 9014)
+      \u2014 Enemy_Hive_Pillbug Head/Visual"
+    sizePx: {x: 48, y: 48}
+    frames: 0
+    directions: 0
+    linked: 1
+    placeholder: {fileID: 21300000, guid: 959d746acdd11784e9a0c970299f31fd, type: 3}
+    placeholderNote: "\uB4DC\uB860 \uADF8\uB9BC(Unit_Drone_1) \uAC08\uC0C9 \uD2F4\uD2B8
+      \xD70.85"
+    notes: "\uB465\uADFC \uAC11\uAC01 \u2014 \uD0C4\uC774 \uBBF8\uB044\uB7EC\uC9C8
+      \uAC83 \uAC19\uC740 \uD615\uD0DC. \uC704\uAC00 \uC55E"
+  - slot: Unit_Gnat
+    category: 0
+    usedBy: "\uAC01\uB2E4\uADC0 \uB3CC\uACA9 \uB4DC\uB860(\uD558\uC774\uBE0C, 9015)
+      \u2014 Enemy_Hive_Gnat Base, 5~7\uAE30 \uB5BC"
+    sizePx: {x: 16, y: 16}
+    frames: 0
+    directions: 0
+    linked: 1
+    placeholder: {fileID: 2529093334089074773, guid: ba8b0427153c0714ebfbf8077f0d3763, type: 3}
+    placeholderNote: "\uC6D0 \uADF8\uB9BC(UI_Sheet_2_0) \uC5F0\uB450 \uD2F4\uD2B8
+      \xD70.32"
+    notes: "\uC791\uACE0 \uBE60\uB984 \u2014 \uB5BC\uB85C \uBD10\uB3C4 \uC77D\uD788\uB294
+      \uC2E4\uB8E8\uC5E3"
   - slot: FX_Explosion
     category: 5
     usedBy: "\uAE30\uCCB4\xB7\uD30C\uCE20 \uD30C\uAD34, \uD3EC\uACA9 \uD3ED\uBC1C"

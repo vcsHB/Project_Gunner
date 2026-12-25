@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0eaf7e09a5b77104ba0e84004a62f37f, type: 3}
+  m_Name: Item_Unit_Pillbug
+  m_EditorClassIdentifier: Assembly-CSharp::UnitDataSO
+  _id: 9014
+  <ItemGrade>k__BackingField: 1
+  <ItemCategory>k__BackingField: 5
+  <IconSprite>k__BackingField: {fileID: 0}
+  _worldSprite: {fileID: 0}
+  _maxStackCount: 1
+  _editorName: Pillbug
+  _displayName: "\uC950\uBA70\uB290\uB9AC \uC7A5\uAC11\uBCD1"
+  _description: "\uB465\uADFC \uAC11\uAC01\uC744 \uB450\uB978 \uD558\uC774\uBE0C
+    \uBCF4\uBCD1. \uC77C\uBC18 \uD0C4\uC740 \uB300\uBD80\uBD84 \uD295\uACA8 \uB098\uAC04\uB2E4
+    \u2014 \uAD00\uD1B5\uD558\uB294 \uB808\uC77C\uC774\uB098 \uAC11\uAC01 \uC18D\uC744
+    \uD0DC\uC6B0\uB294 \uBD88\uAE38\uC774 \uD1B5\uD55C\uB2E4."
+  _localizationKey: item.unit.pillbug
+  _composition:
+  - item: {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
+    count: 1
+  _disassemblable: 0
+  _prefab: {fileID: 2494443894999911409, guid: 5e1ff07bab5eecd428c2c8e651a73441, type: 3}
+  _maxHealth: 420
+  _moveSpeed: 1.8
+  _damage: 6
+  _defense: 0
+  _loadoutTable: {fileID: 0}
+  _armor:
+    armorClass: 1
+    fireproof: 0
+    deflective: 1
+  _overridePartArmor: 0
+  _shieldTraits:
+    fireResistant: 0
+    reflective: 0
+  _partShields: []
+  _loot:
+  - item: {fileID: 11400000, guid: 4f5afc375243769488308d4cc06f99a0, type: 2}
+    chance: 0.6
+    minCount: 1
+    maxCount: 2
+  _guaranteedSalvageTier: 0
+  _exclusiveReward: {fileID: 0}
+  _groupSize: {x: 1, y: 1}

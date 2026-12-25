@@ -89,6 +89,22 @@ public class DamageTests
     }
 
     [Test]
+    public void Deflective_RollsAtAnyAngle_ButNotForBlasts()
+    {
+        DamageProfile always = DamageProfile.Create(DamageElement.Kinetic, 0f, 1f, 1f, 1f);
+        _health.SetDefense(new ArmorTraits { armorClass = ArmorClass.Heavy, deflective = true }, default);
+
+        _health.ApplyDamage(Hit(10f, always, 0f));
+        Assert.AreEqual(100f, _health.CurrentHealth, 0.001f, "정면 직격도 튕긴다");
+
+        _health.ApplyDamage(Hit(10f, always, -1f));
+        Assert.AreEqual(90f, _health.CurrentHealth, 0.001f, "입사각 없는 피해(폭발·근접)는 굴리지 않는다");
+
+        _health.ApplyDamage(Hit(10f, DamageProfile.Create(DamageElement.Fire, 0f, 0f, 1f, 1f), 0f));
+        Assert.AreEqual(80f, _health.CurrentHealth, 0.001f, "도탄 0인 탄은 그대로");
+    }
+
+    [Test]
     public void Ricochet_SameSeedSameResult()
     {
         DamageProfile half = DamageProfile.Create(DamageElement.Kinetic, 0f, 1f, 1f, 1f); // 경장갑 × 0.5

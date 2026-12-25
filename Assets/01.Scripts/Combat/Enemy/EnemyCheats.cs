@@ -40,7 +40,25 @@ internal static class EnemyCheats
         Debug.Log($"[Cheat] 방어 유형 적: {names}");
     }
 
-    [Cheat(Category, "적 전부 치우기", Order = 2)]
+    [Cheat(Category, "시험 상대 소환 (갑각·떼)", Order = 2, Tooltip = "쥐며느리 장갑병 1 + 각다귀 돌격 드론 6을 화면 위쪽에")]
+    private static void SpawnTestFoes(float distance = 10f)
+    {
+        EnemyManager manager = Object.FindFirstObjectByType<EnemyManager>();
+        if (manager == null) { Debug.LogWarning("[Cheat] 적 관리자가 없다(필드에서만)."); return; }
+        if (ItemDatabaseSO.Instance == null) return;
+
+        Camera cam = Camera.main;
+        Vector2 center = cam != null ? (Vector2)cam.transform.position : Vector2.zero;
+
+        foreach (ItemDataSO item in ItemDatabaseSO.Instance.All)
+        {
+            if (item is not UnitDataSO unit) continue;
+            if (unit.name == "Item_Unit_Pillbug") manager.SpawnAt(unit, center + new Vector2(-4f, distance));
+            else if (unit.name == "Item_Unit_Gnat") manager.SpawnGroup(unit, center + new Vector2(4f, distance), 6);
+        }
+    }
+
+    [Cheat(Category, "적 전부 치우기", Order = 3)]
     private static void ClearEnemies()
     {
         EnemyManager manager = Object.FindFirstObjectByType<EnemyManager>();

@@ -178,6 +178,18 @@ MechaPartController.ApplyEntries
 
 배치: `Map_OuterRuins` (-28,-12) 셀 `Tile_Squad_Scout`(옛 TestEnemy_x1 자리).
 
+### 시험 상대 (단계 11-4)
+
+| 유닛 | Id | 프리팹 (복제 원본) | 값 | 상대 |
+|---|---|---|---|---|
+| 쥐며느리 장갑병 `Item_Unit_Pillbug` | 9014 | `Enemy_Hive_Pillbug` (`Enemy_Escort`) | 체력 420·속도 1.8·Heavy + `deflective`. 몸 반경 0.88, 무기 `UnitWeapon_Burst_MachineGun`, `_attackMove` Stand, 회전 140. 갈색 틴트 | 일반 탄 ≈34%(도탄 52%·×0.7), 왜가리 ≈115%, 불개미 직격 50% + 작열(장갑 무시), 물수리 90%(폭발 −1 = 도탄 없음) |
+| 각다귀 돌격 드론 `Item_Unit_Gnat` | 9015 | `Enemy_Hive_Gnat` (`Enemy_Drone_Bomb`) | 체력 14·속도 9·무리 5~7, 가속 40, 탐지 22, 자폭 22/반경 1.1/퓨즈 0.35/발동 0.7. ×0.32 연두 | 물수리 락온(Active·Enemy 편), 불개미 원뿔 |
+
+- 드롭 = 복제 원본 표(장갑병 0.6·최대 2, 각다귀 0.15)
+- 타일 `Tile_Enemy_Pillbug_x1`·`Tile_Enemy_Gnat_x6`(팔레트 적 줄 끝). 배치 지역 셀 장갑병 (40,30)·(110,90), 각다귀 (35,59)·(85,84)
+- 치트 "전투 > 시험 상대 소환 (갑각·떼)" (`EnemyCheats.SpawnTestFoes`)
+- 아트 슬롯 `Unit_Pillbug`·`Unit_Gnat`(`ArtSlotSprite` 연결)
+
 ### 보스 — 다부위 (단계 7-2)
 
 `Combat/Enemy/Boss/`. 보스 = 보통 `Enemy` 프리팹 + `BossController`(IAgentComponent) + 자식 `BossPart`들. 몸 구성은 프리팹마다.

@@ -197,6 +197,26 @@ Tilemap:
       m_TileObjectToInstantiateIndex: 65535
       dummyAlignment: 0
       m_AllTileFlags: 1073741825
+  - first: {x: 11, y: -3, z: 0}
+    second:
+      serializedVersion: 2
+      m_TileIndex: 25
+      m_TileSpriteIndex: 7
+      m_TileMatrixIndex: 0
+      m_TileColorIndex: 19
+      m_TileObjectToInstantiateIndex: 65535
+      dummyAlignment: 0
+      m_AllTileFlags: 1073741825
+  - first: {x: 12, y: -3, z: 0}
+    second:
+      serializedVersion: 2
+      m_TileIndex: 26
+      m_TileSpriteIndex: 7
+      m_TileMatrixIndex: 0
+      m_TileColorIndex: 20
+      m_TileObjectToInstantiateIndex: 65535
+      dummyAlignment: 0
+      m_AllTileFlags: 1073741825
   - first: {x: 0, y: -2, z: 0}
     second:
       serializedVersion: 2
@@ -389,6 +409,10 @@ Tilemap:
     m_Data: {fileID: 11400000, guid: 37948107bf0293646a3c61d19e312dc0, type: 2}
   - m_RefCount: 1
     m_Data: {fileID: 11400000, guid: 1e07d88085150db42a7d8af0e1c7ab5e, type: 2}
+  - m_RefCount: 1
+    m_Data: {fileID: 11400000, guid: b4d776cc6f846c6469f738e1a4232a59, type: 2}
+  - m_RefCount: 1
+    m_Data: {fileID: 11400000, guid: fc36feafff0e37e488b571532a4994ae, type: 2}
   m_TileSpriteArray:
   - m_RefCount: 1
     m_Data: {fileID: 6004400124867985703, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
@@ -404,10 +428,10 @@ Tilemap:
     m_Data: {fileID: 4137418066218854125, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
   - m_RefCount: 6
     m_Data: {fileID: -2006849236531468847, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
-  - m_RefCount: 13
+  - m_RefCount: 15
     m_Data: {fileID: -7702732323660789620, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
   m_TileMatrixArray:
-  - m_RefCount: 25
+  - m_RefCount: 27
     m_Data:
       e00: 1
       e01: 0
@@ -464,11 +488,15 @@ Tilemap:
     m_Data: {r: 1, g: 0.75, b: 0.2, a: 1}
   - m_RefCount: 1
     m_Data: {r: 0.9, g: 0.15, b: 0.6, a: 1}
+  - m_RefCount: 1
+    m_Data: {r: 0.62, g: 0.5, b: 0.36, a: 1}
+  - m_RefCount: 1
+    m_Data: {r: 0.85, g: 0.95, b: 0.3, a: 1}
   m_TileObjectToInstantiateArray: []
   m_AnimationFrameRate: 1
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_Origin: {x: 0, y: -3, z: 0}
-  m_Size: {x: 11, y: 4, z: 1}
+  m_Size: {x: 13, y: 4, z: 1}
   m_TileAnchor: {x: 0.5, y: 0.5, z: 0}
   m_TileOrientation: 0
   m_TileOrientationMatrix:

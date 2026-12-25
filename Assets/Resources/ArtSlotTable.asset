@@ -35,6 +35,10 @@ MonoBehaviour:
     art: {fileID: 0}
   - slot: Unit_Escort
     art: {fileID: 0}
+  - slot: Unit_Pillbug
+    art: {fileID: 0}
+  - slot: Unit_Gnat
+    art: {fileID: 0}
   - slot: FX_Explosion
     art: {fileID: 0}
   - slot: FX_Smoke
