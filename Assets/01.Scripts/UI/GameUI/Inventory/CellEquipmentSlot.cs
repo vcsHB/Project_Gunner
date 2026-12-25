@@ -10,7 +10,7 @@ public class CellEquipmentSlot : CellInventorySlot
     [Header("Equipment")]
     [SerializeField] private EquipSlotType _slotType = EquipSlotType.None;
 
-    [Tooltip("표(ui.slot.{슬롯})에 줄이 없을 때의 원문. 비워두면 ItemText.SlotName의 기본 원문.")]
+    [Tooltip("특수 칸의 이름. 표에 이 글을 키로 한 줄이 있으면 번역, 없으면 그대로. 비워두면 슬롯 타입의 이름(ui.slot.{슬롯}).")]
     [SerializeField] private string _displayName;
 
     [SerializeField] private TextMeshProUGUI _textSlotName;
@@ -33,14 +33,15 @@ public class CellEquipmentSlot : CellInventorySlot
         Localization.OnChangedEvent += RefreshSlotName;
     }
 
-    // 키는 슬롯 타입에서(ui.slot.{슬롯}) — 프리팹에 키 필드를 두지 않는다.
+    // 비었으면 슬롯 타입의 키(ui.slot.{슬롯}). 특수 칸이 _displayName을 적었으면 그게 이긴다 —
+    // 표에 그 이름의 줄이 있으면 키로 번역하고, 없으면 적힌 글 그대로. (지금 프리팹·씬의 칸은 전부 비어 있다)
     private void RefreshSlotName()
     {
         if (_textSlotName == null) return;
 
         _textSlotName.text = string.IsNullOrEmpty(_displayName)
             ? ItemText.SlotName(_slotType)
-            : Localization.Get(ItemText.SlotKey(_slotType), _displayName);
+            : Localization.Get(_displayName, _displayName);
     }
 
     /// <summary>이 칸이 담당하는 장착 슬롯으로 컨테이너에 연결한다.</summary>

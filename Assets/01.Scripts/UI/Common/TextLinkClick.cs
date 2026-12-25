@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 
 /// <summary>
 /// TMP 글 안의 <c>&lt;link="id"&gt;</c>를 누르면 id를 알린다. 본문 한 줄을 버튼처럼 쓸 때 — 프리팹에 버튼을 더하지 않는다.
-/// 글의 raycastTarget을 켠다.
+/// <see cref="Ensure"/>는 raycastTarget을 켠다 — 링크가 없을 때 아래를 막으면 쓰는 쪽이 끈다(MechaDetailView: 탄종 줄이 있을 때만).
 /// </summary>
 [RequireComponent(typeof(TMP_Text))]
 public class TextLinkClick : MonoBehaviour, IPointerClickHandler

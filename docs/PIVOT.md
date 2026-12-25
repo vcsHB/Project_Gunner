@@ -7,7 +7,7 @@
 본문 전체는 아래에 걸릴 때만 읽습니다.
 
 - **남은 단계** — 8 모딩 일반화(`ModdableItemInstance`), 10 안전지대 잠금(필드 잠금은 `EquipmentController.IsLocked`로 들어감 2026-11-25 — 남은 건 안전지대에서 푸는 쪽, M5). 나머지는 완료. [작업 순서](#작업-순서)
-- **폐기 대상을 건드리면** [제거 목록](#제거-목록)을 보세요 — 핫바, 소모품 사용, `ThrowableHand`, 재장전·탄종순환, 정조준 입력, `GunAim_*`/`Scrope_*`, 허기·갈증, `LargeHeavyMagazine`.
+- **폐기 대상을 건드리면** [제거 목록](#제거-목록)을 보세요 — 핫바, 소모품 사용, `ThrowableHand`, 재장전·탄종순환, 정조준 입력, 허기·갈증, `LargeHeavyMagazine`.
 - **새로 생길 것을 만들면** [신설 목록](#신설-목록)을 보세요 — 특히 `ToolDataSO`/`PlayerToolBase`(도구는 무기와 판정 분리), `ModdableItemInstance`, `AgentStatDelta`.
 - **아직 결정되지 않은 것** — [아직 안 정한 것](#아직-안-정한-것). 여기 걸리는 작업은 진행 전에 사용자에게 물어볼 것.
 - 용어(파츠/모듈/개량)는 [용어](#용어).
@@ -228,7 +228,6 @@ Root(소켓)는 호스트 쪽, Pivot은 게스트 쪽이라 주인이 다릅니�
 | `ThrowableHand` | 한 버튼 구조와 충돌. 되살리려면 눌러-떼기로 재작성 |
 | `PopupReload`, 재장전·탄종순환 입력 | 과열이 대체 |
 | 정조준 입력 연결 | `SetAiming`은 남긴다 |
-| `PlayerAimPointStateType`의 `GunAim_*`, `Scrope_*` | 조준점은 코어가 정한다 |
 | `VitalType.Hunger` / `Thirst`, `StatusType.MaxHunger` / `MaxThirst` | 전력·연료로 대체 |
 | `LargeHeavyMagazine` 파츠 | `MagazineSize`를 건드려서 의미를 잃는다 |
 

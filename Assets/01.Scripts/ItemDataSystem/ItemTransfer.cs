@@ -115,7 +115,8 @@ public static class ItemTransfer
         if (TryAddAnywhere(from as Inventory, ref stack) || TryAddAnywhere(to as Inventory, ref stack))
             return;
 
-        Transform anchor = PlayerPilot.LocalMecha != null ? PlayerPilot.LocalMecha.transform
+        // 지휘 모드에서 세워 둔 기체를 들여다보는 중이면 그 기체 발밑(InventoryOwner). 탄 기체가 있으면 그것.
+        Transform anchor = InventoryOwner.Current != null ? InventoryOwner.Current.transform
             : PlayerPilot.Local != null ? PlayerPilot.Local.transform : null;
 
         if (anchor != null)

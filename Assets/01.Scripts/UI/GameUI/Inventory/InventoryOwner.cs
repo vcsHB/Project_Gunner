@@ -23,7 +23,8 @@ public static class InventoryOwner
     public static void Inspect(Player mecha)
     {
         if (mecha != null && PlayerPilot.LocalMecha != null) mecha = null;
-        if (s_inspected == mecha) return;
+        // ReferenceEquals — 들여다보던 기체가 파괴됐으면 Unity == 는 null과 같다고 해서 비우기·알림이 빠진다.
+        if (ReferenceEquals(s_inspected, mecha)) return;
 
         s_inspected = mecha;
         if (mecha != null) GarrisonZone.ApplyEquipmentRules(mecha); // 코어 잠금·수리 중 잠금 — 탈 때와 같은 규칙

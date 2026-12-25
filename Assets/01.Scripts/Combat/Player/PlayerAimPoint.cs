@@ -83,9 +83,15 @@ public class PlayerAimPoint : MonoBehaviour
 
         // _currentState는 인스펙터에 저장되어 있다. 같은 값이면 SetAimPointState가 빠져나가므로
         // 스프라이트가 한 번도 적용되지 않은 채로 시작할 수 있다. 여기서 강제로 그린다.
+        // 씬·SO에 폐기된 값(51~55·150~152)이나 Unset이 남아 있으면 기본 모양(None)으로.
+        if (!IsDrawable(_defaultStateType)) _defaultStateType = PlayerAimPointStateType.None;
         _currentState = _defaultStateType;
         ApplyVisual(_defaultStateType);
     }
+
+    /// <summary>그릴 수 있는 모양인가 — 정의된 값이고 Unset이 아님. 폐기된 값은 enum에서 지워져 false.</summary>
+    private static bool IsDrawable(PlayerAimPointStateType type)
+        => type != PlayerAimPointStateType.Unset && System.Enum.IsDefined(typeof(PlayerAimPointStateType), type);
 
     // 플레이어의 컴포넌트 초기화가 Awake에서 끝나므로 Start에서 붙는다. HUD와 같은 방식이다.
     private void Start()
@@ -226,7 +232,7 @@ public class PlayerAimPoint : MonoBehaviour
 
     public void SetAimPointState(PlayerAimPointStateType type)
     {
-        if (type == PlayerAimPointStateType.Unset) type = _defaultStateType;
+        if (!IsDrawable(type)) type = _defaultStateType; // Unset·폐기된 값 → 기본 모양
         if (_currentState == type) return;
 
         _currentState = type;

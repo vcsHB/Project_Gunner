@@ -32,6 +32,7 @@ public class MechaDetailView : MonoBehaviour
     private float _nextRender;
     private UIButtonStyle _sortieStyle;
     private UnityEngine.UI.Button _buttonEquip;
+    private bool _hasLink;
     private readonly List<uint> _ammoBuffer = new();
 
     // 본문 링크 id — 팔마다 하나.
@@ -88,7 +89,11 @@ public class MechaDetailView : MonoBehaviour
         SetButtons(has);
         if (!has)
         {
-            if (_textBody != null) _textBody.text = Localization.Get("ui.hangar.none", "고른 기체가 없습니다");
+            if (_textBody != null)
+            {
+                _textBody.text = Localization.Get("ui.hangar.none", "고른 기체가 없습니다");
+                _textBody.raycastTarget = false;
+            }
             if (_repairCost != null) _repairCost.gameObject.SetActive(false);
             return;
         }
@@ -101,6 +106,7 @@ public class MechaDetailView : MonoBehaviour
         CostWallet wallet = StorageRoute.LocalWallet;
 
         _sb.Clear();
+        _hasLink = false;
         AppendHealth(equipment);
         AppendAmmo(EquipSlotType.ArmLeft, AmmoLinkLeft);
         AppendAmmo(EquipSlotType.ArmRight, AmmoLinkRight);
@@ -109,7 +115,11 @@ public class MechaDetailView : MonoBehaviour
         if (!string.IsNullOrEmpty(_message))
             _sb.Append("\n<color=#").Append(UIPaletteSO.Hex(UIPaletteSO.Current.bad)).Append('>').Append(_message).Append("</color>");
 
-        if (_textBody != null) _textBody.text = _sb.ToString();
+        if (_textBody != null)
+        {
+            _textBody.text = _sb.ToString();
+            _textBody.raycastTarget = _hasLink; // 링크(탄종 줄)가 있을 때만 클릭을 받는다 — 없으면 아래를 막지 않게
+        }
 
         if (_repairCost != null)
         {
@@ -192,6 +202,7 @@ public class MechaDetailView : MonoBehaviour
         AmmoDataSO loaded = ammo.LoadedAmmo;
         string name = loaded != null ? loaded.DisplayName : "-";
 
+        _hasLink = true;
         _sb.Append("\n<link=\"").Append(linkId).Append("\"><color=#").Append(UIPaletteSO.Hex(UIPaletteSO.Current.accent)).Append("><u>")
            .Append(Localization.Format("ui.mecha.ammoPick", "{0} 탄 · {1} ×{2}  ▸", ItemText.SlotName(slot), name, ammo.Loaded))
            .Append("</u></color></link>");
@@ -309,8 +320,11 @@ public class MechaDetailView : MonoBehaviour
 
         _buttonEquip = Instantiate(_buttonBoard, _buttonBoard.transform.parent);
         _buttonEquip.name = "ButtonEquip";
-        _buttonEquip.onClick.RemoveAllListeners();
+        // 새 이벤트로 — RemoveAllListeners는 인스펙터(persistent) 연결을 못 지워, 있으면 복제가 탑승한다.
+        _buttonEquip.onClick = new UnityEngine.UI.Button.ButtonClickedEvent();
         _buttonEquip.onClick.AddListener(OpenEquipment);
+        // 탑승 글이 다시 켜지거나 언어가 바뀔 때 되살아나지 않게(PanelGamePause와 같은 방식). 글은 RefreshEquipLabel이.
+        foreach (LocalizedText localized in _buttonEquip.GetComponentsInChildren<LocalizedText>(true)) Destroy(localized);
 
         Transform icon = _buttonEquip.transform.Find("Icon");
         if (icon != null) icon.gameObject.SetActive(false); // 탑승 아이콘이 따라오면 헷갈린다
@@ -328,6 +342,10 @@ public class MechaDetailView : MonoBehaviour
     }
 
     /// <summary>타지 않고 장비·적재함을 연다. 이 창(호스트)은 닫는다 — 인벤토리 창과 겹치지 않게.</summary>
+    /// <remarks>
+    /// GetComponentInParent가 아니라 같은 오브젝트의 패널 전부 중 떠 있는 것 — 센터타워 창 루트에는 PopupMechaInfo(꺼짐)와
+    /// PopupCenterTower(떠 있음)가 같이 붙어 있어, InParent는 앞의 PopupMechaInfo를 돌려준다(런타임 확인 2026-12-26).
+    /// </remarks>
     private void OpenEquipment()
     {
         if (!IsShowable(_mecha) || !PanelInventory.OpenFor(_mecha)) return;
