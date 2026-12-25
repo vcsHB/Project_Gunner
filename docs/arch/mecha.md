@@ -81,7 +81,7 @@ MechaPartController  ← PartDataSO.Deltas 를 AgentStatus modifier 로
 
 **연료가 시간만으로 줄지 않는 이유** — 자동 감소를 두면 가만히 서 있어도 손해라 "아껴 쓴다"는 선택이 사라집니다. 반대로 전력이 안 차면 무장이 일회용이 됩니다. 그래서 하나는 차고 하나는 안 찹니다.
 
-최대 변경(추진체 교체·파괴) → `HandleMaxChanged`가 표시만 하고 `LateUpdate`에서 현재값 자르기 + 이벤트. 즉시 안 자르는 이유: 교체는 뗀다(−) → 단다(+) 순서라 같은 추진체 교체에서도 최대가 잠깐 내려감. 적재 칸(`InventoryController`)도 같은 이유로 **줄어드는 것만 프레임 끝**(늘어나는 건 즉시).
+최대 변경(추진체 교체·파괴) → `HandleMaxChanged`가 표시만 하고 `LateUpdate`에서 현재값 자르기 + 이벤트. 즉시 안 자르는 이유: 교체는 뗀다(−) → 단다(+) 순서라 같은 추진체 교체에서도 최대가 잠깐 내려감. 적재 칸(`InventoryController`)도 같은 이유로 **줄어드는 것만 프레임 끝**(늘어나는 건 즉시). 미루는 동안 `Inventory.FillLimit` = 새 칸 수 → `Add`·`AddStack`·`CanAdd`·`FindEmptySlot`·`CanAccept`가 잘릴 칸에 안 넣음(`ApplyCapacity`가 풂). `ItemTransfer.QuickMove`의 되돌리기 실패도 `Rescue`(빈 데 → 발밑)
 
 **무엇이 쓰는지는 `VitalStatus`가 정하지 않습니다.** `TryConsume(VitalType, amount)`를 부르는 쪽이 정합니다. 여기서 부스터를 알게 되면 발사·실드가 생길 때마다 이 파일을 고쳐야 합니다.
 

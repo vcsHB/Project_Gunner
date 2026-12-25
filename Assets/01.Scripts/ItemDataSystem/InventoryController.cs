@@ -123,7 +123,9 @@ public class InventoryController : MonoBehaviour, IAgentComponent
             return;
         }
 
+        // 자르기는 미루지만, 그 사이 들어오는 것(되돌리기·줍기·빠른 이동)은 남을 칸에만 — 잘릴 칸에 넣으면 프레임 끝에 쏟아진다.
         _shrinkPending = true;
+        Inventory.FillLimit = ClampCapacity(newCapacity);
     }
 
     private void LateUpdate()
@@ -137,6 +139,7 @@ public class InventoryController : MonoBehaviour, IAgentComponent
 
     private void ApplyCapacity(int newCapacity)
     {
+        Inventory.FillLimit = int.MaxValue;
         _overflowBuffer.Clear();
         Inventory.Resize(ClampCapacity(newCapacity), _overflowBuffer);
 

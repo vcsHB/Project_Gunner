@@ -23,6 +23,18 @@ public class Inventory : IItemSlotContainer
     public int Capacity => _slots.Length;
 
     /// <summary>
+    /// 코드가 채우는 경로(<see cref="Add"/>·<see cref="AddStack"/>·<see cref="CanAdd"/>·<see cref="FindEmptySlot"/>·<see cref="CanAccept"/>)가 쓰는 칸 수.
+    /// 줄어들 예정인 적재함(<see cref="InventoryController"/>가 프레임 끝까지 미룸)은 잘릴 칸에 새로 넣지 않는다. 기본 = 전부.
+    /// </summary>
+    public int FillLimit
+    {
+        get => Mathf.Min(_fillLimit, _slots.Length);
+        set => _fillLimit = Mathf.Max(1, value);
+    }
+
+    private int _fillLimit = int.MaxValue;
+
+    /// <summary>
     /// 보기만 하는 칸들. 드래그·놓기·꺼내기(<see cref="IItemSlotContainer"/> 경로)가 전부 막힌다 — 결과 화면의 "잃은 것"처럼
     /// 이미 내 것이 아닌 스택을 늘어놓을 때. 코드에서 채우는 <see cref="AddStack"/>·<see cref="SetAt"/>은 막지 않는다.
     /// </summary>
@@ -98,7 +110,8 @@ public class Inventory : IItemSlotContainer
         if (!stack.HasInstance)
             return Add(stack.itemId, stack.count) == 0;
 
-        for (int i = 0; i < _slots.Length; i++)
+        int limit = FillLimit;
+        for (int i = 0; i < limit; i++)
         {
             if (!_slots[i].IsEmpty) continue;
 
@@ -126,9 +139,10 @@ public class Inventory : IItemSlotContainer
         }
 
         int maxStack = GetMaxStack(itemId);
+        int limit = FillLimit;
 
         // 이미 있는 칸부터 채워야 칸이 헤프게 소모되지 않는다.
-        for (int i = 0; i < _slots.Length && count > 0; i++)
+        for (int i = 0; i < limit && count > 0; i++)
         {
             if (_slots[i].itemId != itemId || _slots[i].count >= maxStack) continue;
 
@@ -140,7 +154,7 @@ public class Inventory : IItemSlotContainer
             OnSlotChangedEvent?.Invoke(i);
         }
 
-        for (int i = 0; i < _slots.Length && count > 0; i++)
+        for (int i = 0; i < limit && count > 0; i++)
         {
             if (!_slots[i].IsEmpty) continue;
 
@@ -221,8 +235,9 @@ public class Inventory : IItemSlotContainer
 
         int maxStack = GetMaxStack(itemId);
         int space = 0;
+        int limit = FillLimit;
 
-        for (int i = 0; i < _slots.Length; i++)
+        for (int i = 0; i < limit; i++)
         {
             if (_slots[i].IsEmpty)
                 space += maxStack;
@@ -264,7 +279,8 @@ public class Inventory : IItemSlotContainer
     /// <summary>첫 빈 칸. 없으면 -1. 분할한 것을 내려놓을 자리를 찾는다.</summary>
     public int FindEmptySlot()
     {
-        for (int i = 0; i < _slots.Length; i++)
+        int limit = FillLimit;
+        for (int i = 0; i < limit; i++)
         {
             if (_slots[i].IsEmpty) return i;
         }
@@ -294,7 +310,7 @@ public class Inventory : IItemSlotContainer
             return false;
         }
 
-        if (!IsValidIndex(slotKey))
+        if (!IsValidIndex(slotKey) || slotKey >= FillLimit)
         {
             reason = "없는 칸입니다.";
             return false;

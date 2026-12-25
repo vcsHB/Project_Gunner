@@ -166,7 +166,7 @@ public static class ItemTransfer
         {
             if (to.AddStack(moving)) return true;
 
-            from.Place(fromKey, moving);
+            Rescue(from.Place(fromKey, moving), from, to);
             reason = Localization.Get("ui.inventory.full", "공간이 없습니다");
             return false;
         }
@@ -174,9 +174,7 @@ public static class ItemTransfer
         int left = to.Add(moving.itemId, moving.count);
         if (left <= 0) return true;
 
-        ItemStack returned = from.Place(fromKey, new ItemStack(moving.itemId, left));
-        if (!returned.IsEmpty)
-            Debug.LogError($"[ItemTransfer] 빠른 이동에서 남은 아이템을 되돌리지 못했습니다. (수량 {returned.count})");
+        Rescue(from.Place(fromKey, new ItemStack(moving.itemId, left)), from, to);
 
         if (left < moving.count) return true;
 

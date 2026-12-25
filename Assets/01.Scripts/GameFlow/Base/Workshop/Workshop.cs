@@ -7,13 +7,13 @@ using UnityEngine;
 ///
 /// | 하는 일 | |
 /// |---|---|
-/// | 모듈 끼우기·빼기 | 즉시. 모듈은 개인 창고에서 나오고 개인 창고로 돌아간다. 기체에 달린 무기도 된다 |
+/// | 모듈 끼우기·빼기 | 즉시. 모듈은 개인 창고에서 나오고 개인 창고로 돌아간다. 기체에 달린 무기·파츠도 된다 |
 /// | 개량 걸기(<see cref="StartUpgrade"/>) | 비용 = 지갑. 무기는 개인 창고에서 빠져 작업에 들어간다. 자리 = 레벨, 대기열 없음 |
 /// | 개량 취소(<see cref="Cancel"/>) | 비용을 돌려주고 무기는 출고함으로. 단계 그대로 |
 /// | 받기(<see cref="Collect"/>) | 출고함 → 창고 |
 ///
 /// 상태(개량·시각)는 기지 상태(<see cref="BaseState.GetWorkshop"/>) — 씬이 없어도 끝난다. 이건 창구다.
-/// 모딩 대상은 무기만(<see cref="WeaponItemInstance"/>). 코어·추진체 모듈은 모딩 일반화 때.
+/// 모듈 = 무기·코어·추진체(<see cref="ModdableItemInstance"/> — 파츠는 <see cref="PartItemInstance"/>). 개량은 무기만(<see cref="WeaponItemInstance"/>).
 /// </summary>
 [RequireComponent(typeof(Building))]
 public class Workshop : MonoBehaviour, IInteractable, IBeltSource
