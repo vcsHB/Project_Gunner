@@ -382,3 +382,8 @@ assets.Sort((a, b) => {
 
 - `TutorialMarker.BuildVisual` UI 갈래: `_visualTransform = _visual.transform` 뒤 `AddComponent<RectTransform>()` → 옛 Transform 파괴 → 매 프레임 MissingReferenceException, 주둔지 GC ~46KB/프레임
 - 결론: RectTransform을 붙인 뒤 다시 잡는다(`_visualTransform = rt`). 처음부터 `new GameObject(name, typeof(RectTransform))`도 됨
+
+## 하위 메뉴였던 경로를 메뉴 항목으로 바꾸면 한 번 더 리로드해야 뜬다 (2026-12-25)
+
+- `Tools/Art Slots/Sync Table`을 지우고 `[MenuItem("Tools/Art Slots")]`(창)을 만든 첫 컴파일 뒤 `ExecuteMenuItem("Tools/Art Slots")` 실패, `Unsupported.GetSubmenus("Tools")`에도 없음
+- 결론: `refresh_unity compile=request scope=scripts`로 한 번 더 리로드하면 뜬다. 같은 경로에 항목과 하위 메뉴를 같이 둘 수 없음

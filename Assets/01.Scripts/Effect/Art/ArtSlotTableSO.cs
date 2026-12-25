@@ -5,7 +5,8 @@ using UnityEngine;
 /// <summary>
 /// 아트 슬롯 표 — 슬롯 이름 → 그린 그림. <c>Resources/ArtSlotTable</c> 하나.
 /// 그림은 <c>Assets/02.Sprites/Art/&lt;슬롯 이름&gt;.png</c>로 넣으면 <c>ArtSlotImporter</c>가 <see cref="Entry.art"/>를 채운다(손으로 넣지 않는다).
-/// 비어 있으면 쓰는 곳은 지금 임시 그림을 그대로 쓴다(<see cref="ArtSlotSprite"/>). 목록·상태 = docs/ART.md.
+/// 비어 있으면 쓰는 곳은 지금 임시 그림을 그대로 쓴다(<see cref="ArtSlotSprite"/>).
+/// 슬롯 목록·메타(쓰는 곳·크기·분류)는 에디터 전용 <c>ArtSlotCatalogSO</c>가 원본 — 이 표의 줄은 Sync가 거기서 만든다(손으로 더하지 않는다). 창 = Tools/Art Slots.
 /// </summary>
 [CreateAssetMenu(menuName = "SO/Effect/Art Slot Table")]
 public class ArtSlotTableSO : ScriptableObject
@@ -22,10 +23,6 @@ public class ArtSlotTableSO : ScriptableObject
     public class Entry
     {
         public string slot;
-        [Tooltip("쓰는 곳(메모).")]
-        public string usedBy;
-        [Tooltip("지금 임시 그림(메모). 쓰는 곳에 이미 걸려 있다.")]
-        public Sprite placeholder;
         [Tooltip("그린 그림. ArtSlotImporter가 채운다.")]
         public Sprite art;
     }
