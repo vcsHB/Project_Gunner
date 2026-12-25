@@ -61,7 +61,7 @@
 
 - `Inventory.IsReadOnly` — `IItemSlotContainer` 경로(드래그·놓기·꺼내기·메뉴의 사용/분할/분해/버리기)만 막는다. 코드에서 채우는 `AddStack`/`SetAt`은 통한다
 - 왼쪽 글은 **칸에 없는 것만**(TopLeft 정렬) — 칸이 보여 주는 들고 나온 것·잃은 것을 글로 다시 적으면 "잃은 것" 제목이 두 번(2-7)
-- 배경 불투명(alpha 1) — 0.94면 밑의 건설 창이 비쳤다. 떠 있는 동안 `PanelRunResult.IsOpen` → `HudTutorialComms`(PopupGroup, 창보다 위)가 숨는다(닫기 안내를 가렸다)
+- 배경 불투명(alpha 1) — 0.94면 밑의 건설 창이 비쳤다. 떠 있는 동안 `PanelRunResult.IsOpen`(띄운 인스턴스 `s_open` — 그 인스턴스의 OnHide/OnDestroy만 지움) → `HudTutorialComms`(PopupGroup, 창보다 위)가 숨는다(닫기 안내를 가렸다)
 - 빈 곳 클릭·ESC로 닫으면 결과를 비운다
 - 잃은 개체는 주둔지에 오면서 레지스트리에서 지워진다 — 칸은 Id로 그리므로 보이지만, 개체 정보(개량)는 툴팁에 안 나온다
 
@@ -207,4 +207,4 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 - 갱신: `Ammo.OnAmmoChangedEvent`(발사) + 적재함 `Inventory.OnSlotChangedEvent`(줍기·잃기 — 발사 이벤트 안 남) → `Ammo.Invalidate`
 - 탄 0: 잔탄·탄종 `_emptyColor`, 탄종 자리 `ui.weapon.noAmmo`("탄 없음"). `OnDryFireEvent` → 잔탄 글자 0.25초 커졌다 돌아옴(unscaled)
 - 과열 게이지·OVERHEAT 표시도 여기
-- 탄 없는 무기(Heron·Osprey·Firefly·FireAnt): 잔탄 글자 "-" 대신 `AmmoBar`(120×12 가로, 잔탄 자리 y112, `_ammoBarRoot`/`_ammoBarFill`) — 차지 중 충전(`ChargeRatio01`, `_chargeColor`), 아니면 열(잠기면 남은 잠금). 탄종 자리 = "충전"/"열"(`ui.weapon.charge`/`ui.weapon.heat`). 충전은 이벤트가 없어 Update에서 읽음. 세로 열 게이지는 그대로
+- 탄 없는 무기(Heron·Osprey·Firefly·FireAnt) + 열 켬(`Heat.IsEnabled`) 또는 차지 사격(`CurrentFireMode == Charge`, `OnFireModeChangedEvent`로 다시 판정)일 때만: 잔탄 글자 "-" 대신 `AmmoBar`(120×12 가로, 잔탄 자리 y112, `_ammoBarRoot`/`_ammoBarFill`) — 차지 중 충전(`ChargeRatio01`, `_chargeColor`), 아니면 열(잠기면 남은 잠금). 탄종 자리 = "충전"/"열"(`ui.weapon.charge`/`ui.weapon.heat`). 충전은 이벤트가 없어 Update에서 읽음. 세로 열 게이지는 그대로

@@ -84,6 +84,7 @@ public class EnemyAttackState : EnemyState
         _spotLeft = SpotTimeout;
         _blindFor = 0f;
         _kiting = false;
+        _kiteRestLeft = 0f;
         _lastPhase = Ai.WeaponPhase;
 
         // 들어오자마자 때리지 않는다. 붙는 순간 피해를 입으면 접근을 피할 방법이 없다.
@@ -177,7 +178,9 @@ public class EnemyAttackState : EnemyState
         else if (_kiting && distance >= kite + KiteHysteresis) EndKite();
         if (!_kiting) return false;
 
+        // 물러나는 동안은 TickReposition이 안 돈다 — 쉬기 시작을 여기서 먹어 둔다(끝난 틱에 자리를 또 굴리지 않게).
         UnitWeaponPhase phase = Ai.WeaponPhase;
+        _lastPhase = phase;
         if (Ai.IsAimLocked || phase == UnitWeaponPhase.Charging || phase == UnitWeaponPhase.Locked || phase == UnitWeaponPhase.Firing)
         {
             // 서서 쏘는 동안은 막힘을 재지 않는다.
@@ -222,6 +225,7 @@ public class EnemyAttackState : EnemyState
     {
         _kiting = false;
         _kiteRestLeft = KiteRest;
+        _lastPhase = Ai.WeaponPhase; // 같은 틱의 TickReposition이 방금 예약한 자리를 다시 굴리지 않게
 
         Vector2 fromTarget = (Vector2)Ai.transform.position - Ai.TargetPosition;
         float bearing = Mathf.Atan2(fromTarget.y, fromTarget.x) * Mathf.Rad2Deg;

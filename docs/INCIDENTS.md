@@ -413,4 +413,4 @@ assets.Sort((a, b) => {
 
 ## 입력 콜백 안의 IsPointerOverGameObject 경고
 - 증상: `BuildPlacementController` 클릭·휠 콜백에서 `EventSystem.IsPointerOverGameObject()` → Input System 경고("Calling IsPointerOverGameObject() from within event processing ... previous frame")
-- 결론: `Update`에서 프레임마다 한 번 재 필드에 두고 콜백은 필드만 본다(`CachePointerOverUI`). 값은 어차피 지난 프레임 UI 레이캐스트라 동작 같음. Update 맨 위(IsActive 검사 전)에서 재야 켜진 첫 클릭도 맞다
+- 결론: `LateUpdate` 맨 위(IsActive 검사 전)에서 프레임마다 재 필드에 두고 콜백은 필드만 본다(`CachePointerOverUI`). LateUpdate = EventSystem.Update(레이캐스트) 뒤라 다음 프레임 콜백에 그 프레임 값. `OnDisable`에서 false

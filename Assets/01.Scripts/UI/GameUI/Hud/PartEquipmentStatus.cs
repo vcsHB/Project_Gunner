@@ -59,6 +59,7 @@ public class PartEquipmentStatus : WeaponPartBase
     {
         weapon.Ammo.OnAmmoChangedEvent += HandleAmmoChanged;
         weapon.OnDryFireEvent += HandleDryFire;
+        weapon.OnFireModeChangedEvent += HandleFireModeChanged;
         WatchCargo(weapon);
 
         if (weapon.Heat != null)
@@ -77,6 +78,7 @@ public class PartEquipmentStatus : WeaponPartBase
     {
         weapon.Ammo.OnAmmoChangedEvent -= HandleAmmoChanged;
         weapon.OnDryFireEvent -= HandleDryFire;
+        weapon.OnFireModeChangedEvent -= HandleFireModeChanged;
         WatchCargo(null);
 
         if (weapon.Heat != null)
@@ -99,6 +101,11 @@ public class PartEquipmentStatus : WeaponPartBase
     #region 무기·탄약
 
     private void HandleAmmoChanged(AmmoDataSO ammo, int count) => RefreshAmmoText();
+
+    private static bool HasBarSource(PlayerRangedWeapon weapon)
+        => weapon != null && ((weapon.Heat != null && weapon.Heat.IsEnabled) || weapon.CurrentFireMode == WeaponFireMode.Charge);
+
+    private void HandleFireModeChanged(WeaponFireMode mode) => RefreshAmmoText();
 
     private void WatchCargo(PlayerRangedWeapon weapon)
     {
@@ -128,8 +135,8 @@ public class PartEquipmentStatus : WeaponPartBase
         WeaponAmmoController ammo = Ammo;
         bool uses = ammo != null && ammo.UsesAmmo;
 
-        // 탄 없는 무기는 "-" 대신 막대(충전/열) — 막대가 없는 프리팹이면 옛 글자.
-        bool bar = !uses && ammo != null && _ammoBarRoot != null;
+        // 탄 없는 무기는 "-" 대신 막대(충전/열) — 열을 쓰거나 차지 사격일 때만. 둘 다 아니거나 막대가 없는 프리팹이면 옛 글자.
+        bool bar = !uses && ammo != null && _ammoBarRoot != null && HasBarSource(Weapon);
         if (_ammoBarRoot != null) _ammoBarRoot.SetActive(bar);
         if (_textCurrentAmmo != null) _textCurrentAmmo.gameObject.SetActive(!bar);
         _barCharging = null;

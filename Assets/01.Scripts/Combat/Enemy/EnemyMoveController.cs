@@ -115,8 +115,19 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     {
         if (MapGrid.Current != null && MapGrid.Current.OverlapsWall(point, _wallRadius)) return false;
         if (_locomotion != EnemyLocomotion.Walk) return true;
-        if (NoLandingZone.Contains(point)) return false;
+        if (NoLandingNear(point, _wallRadius + _edgeMargin)) return false;
         return !BuildingBody.Overlaps(point, _wallRadius);
+    }
+
+    // 몸 반지름 + 가장자리 여유만큼 부풀려 본다 — 가운데 점만 보면 몸 절반이 구렁 위인 자리도 "설 수 있다"가 되고,
+    // 실제 이동(ClampWalk, _edgeMargin)은 그 앞에서 멈춰 물러나기가 제자리걸음이 된다. 가운데 + 네 방향 점.
+    private static bool NoLandingNear(Vector2 point, float radius)
+    {
+        return NoLandingZone.Contains(point)
+            || NoLandingZone.Contains(point + new Vector2(radius, 0f))
+            || NoLandingZone.Contains(point - new Vector2(radius, 0f))
+            || NoLandingZone.Contains(point + new Vector2(0f, radius))
+            || NoLandingZone.Contains(point - new Vector2(0f, radius));
     }
 
     /// <summary>바라보기가 돌 수 있는가. 돌릴 오브젝트가 없으면 <see cref="FacingAngle"/>이 영영 0이다.</summary>

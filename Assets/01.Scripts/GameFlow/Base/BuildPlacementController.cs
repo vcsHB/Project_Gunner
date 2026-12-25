@@ -123,6 +123,7 @@ public class BuildPlacementController : MonoBehaviour
 
     private void OnDisable()
     {
+        _pointerOverUI = false;
         PlayerPilot.OnLocalMechaChangedEvent -= HandleMechaChanged;
         BaseState.OnBuildingRemovedEvent -= HandleRemoved;
         EscapeInterceptor.Unregister(_escapeHandler);
@@ -600,7 +601,6 @@ public class BuildPlacementController : MonoBehaviour
     // 카메라 옮기기 — 카메라(LateUpdate)보다 먼저. 멈춤과 무관하게(건설은 시간을 멈추지 않지만 메뉴 위에서도 어색하지 않게).
     private void Update()
     {
-        CachePointerOverUI();
         if (!IsActive || _input == null) return;
 
         UpdateDrag();
@@ -636,6 +636,7 @@ public class BuildPlacementController : MonoBehaviour
 
     private void LateUpdate()
     {
+        CachePointerOverUI();
         if (!IsActive || Selected == null || _builder == null || _builder.Grid == null) return;
 
         BuildGrid grid = _builder.Grid;
@@ -718,7 +719,8 @@ public class BuildPlacementController : MonoBehaviour
     }
 
     // 입력 콜백(클릭·휠) 안에서 IsPointerOverGameObject를 부르면 Input System이 "지난 프레임 값"이라고 경고한다 →
-    // Update에서 프레임마다 한 번 재 두고 콜백은 그 값을 본다. 콜백은 Update보다 먼저 오니 값은 같은 것(지난 프레임 UI 레이캐스트).
+    // LateUpdate에서 프레임마다 한 번 재 두고(EventSystem.Update가 이번 프레임 레이캐스트를 끝낸 뒤) 다음 프레임 콜백이 그 값을 본다.
+    // 콜백은 다음 프레임 Update보다 먼저 오니 경고가 말하는 "지난 프레임 값"과 같다. 꺼지면 false로.
     private bool _pointerOverUI;
 
     private void CachePointerOverUI() => _pointerOverUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();

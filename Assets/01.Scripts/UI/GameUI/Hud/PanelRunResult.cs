@@ -26,10 +26,13 @@ using UnityEngine;
 public class PanelRunResult : UIPanelBase
 {
     /// <summary>결과 화면이 떠 있나(로컬 화면 상태).</summary>
-    public static bool IsOpen { get; private set; }
+    public static bool IsOpen => s_open != null;
+
+    // 띄운 인스턴스 — 다른 인스턴스가 사라질 때 남의 상태를 지우지 않게.
+    private static PanelRunResult s_open;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => IsOpen = false;
+    private static void ResetStatics() => s_open = null;
 
     [SerializeField] private TextMeshProUGUI _textTitle;
     [SerializeField] private TextMeshProUGUI _textDetail;
@@ -71,15 +74,18 @@ public class PanelRunResult : UIPanelBase
 
     protected override void OnShow()
     {
-        IsOpen = true;
+        s_open = this;
         Render();
     }
 
-    private void OnDestroy() => IsOpen = false;
+    private void OnDestroy()
+    {
+        if (s_open == this) s_open = null;
+    }
 
     protected override void OnHide()
     {
-        IsOpen = false;
+        if (s_open == this) s_open = null;
 
         if (_grid != null) _grid.Unbind();
 

@@ -156,7 +156,8 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
             {
                 Vector2 dir = (Vector2)(Quaternion.Euler(0f, 0f, s_kiteAngles[i]) * away);
                 Vector2 step = me + dir * KiteProbe;
-                if (!Move.CanStandAt(step)) continue;
+                // 끝점만 보면 얇은 구렁·벽 띠를 건너뛴다 — 가운데도 본다.
+                if (!Move.CanStandAt(me + dir * (KiteProbe * 0.5f)) || !Move.CanStandAt(step)) continue;
                 if (MapGrid.IsSightBlocked(step, TargetPosition)) continue;
                 return dir;
             }
