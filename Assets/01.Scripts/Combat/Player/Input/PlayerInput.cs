@@ -76,6 +76,9 @@ public class PlayerInput : ScriptableObject, Controls.IPlayerActions
     public Vector2 PointerDelta
         => Mouse.current != null ? Mouse.current.delta.ReadValue() : Vector2.zero;
 
+    /// <summary>버리기 키 표시 글("X"). 바인딩을 바꾸면 메뉴 글도 따라간다. 입력이 아직 없으면 빈 글.</summary>
+    public string DropKeyLabel => _controls != null ? _controls.Player.Drop.GetBindingDisplayString() : string.Empty;
+
     #endregion
 
     private void OnEnable()

@@ -190,7 +190,7 @@
 | 우클릭 메뉴 | 🟡 | `PopupItemContext` — 커서 옆 작은 메뉴. 목록은 `ItemContextActions`: 사용(수리 키트 — 그 칸의 키트로 `MechaRepair.TryStartRepair(slot)`) · 분할 · 분해 · 장착 · 수리(주둔지, 끼우지 않은 깎인 장비 — `ItemRepair`) · 버리기. 못 하면 회색 + 이유. 메뉴 밖 클릭·ESC로 닫힘. **자세히 보기(도감) 없음** |
 | 분할 창 | ✅ | `PopupItemSplit` — 슬라이더 + 입력칸(서로 맞춤), 취소/확인. 같은 적재함의 첫 빈 칸으로. 처음 값은 반 |
 | 아이템 선택 | ✅ | `ItemSelectionController`, 어느 칸이든 클릭 |
-| 버리기 | ✅ | **패널 밖에 놓으면 버린다** — `ItemDragController._keepAreas`(각 Section 상자) 밖. 밖으로 나가면 고스트에 "버리기" + 패널 뒤 붉게(`DiscardHint`). 버리는 길은 `ItemDiscard` 하나(드래그·메뉴·`ItemDropArea`·**X 키** — 커서 밑, 없으면 고른 칸 통째로, `ItemContextActions.TryDiscard`, 들여다보는 기체면 그 발밑, B-5). 버린 사람은 줍기 반경을 한 번 벗어나야 다시 줍는다(`WorldItem.IgnorePickupBy`) |
+| 버리기 | ✅ | **패널 밖에 놓으면 버린다** — `ItemDragController._keepAreas`(각 Section 상자) 밖. 밖으로 나가면 고스트에 "버리기" + 패널 뒤 붉게(`DiscardHint`). 버리는 길은 `ItemDiscard` 하나(드래그·메뉴·`ItemDropArea`·**X 키** — 커서 밑, 없으면 고른 칸 통째로, `ItemContextActions.TryDiscard`, 들여다보는 기체면 그 발밑, B-5. 창 숨김·죽음·분할 창이면 ✗ — 창은 CanvasGroup 숨김이라 `PanelInventory.OnHide`가 선택·`CellInventorySlot.ClearHovered` 비움. 메뉴 글 키 = `PlayerInput.DropKeyLabel`). 버린 사람은 줍기 반경을 한 번 벗어나야 다시 줍는다(`WorldItem.IgnorePickupBy`) |
 | PartPlayerStatus | ✅ | 체력·실드(겹침, 실드 남으면 실드만 / 0이면 체력만) + 전력 / 연료 게이지 |
 | PartMechaSilhouette | 🟡 | 기체 실루엣. 조립된 코어·팔·추진체 스프라이트를 그대로 Image로 옮기고 단색 셰이더(`UI/SilhouetteSolid`, 안쪽 외곽선) + 부위 체력 색(부서지면 어둡게). `PartHud/MechaSilhouette`. **위치·크기(`_pixelsPerUnit`) 미조정** |
 | SimpleGauge 서브게이지 | ✅ | `_increaseMode`(Instant / SubFirst) · `_decreaseMode`(Instant / BlinkThenDrain). 체력·실드 = SubFirst + Blink, 연료 = SubFirst + Instant, 나머지(전력·과열) Instant. 처음 값·다시 켜질 때는 연출 없이 맞춘다 |

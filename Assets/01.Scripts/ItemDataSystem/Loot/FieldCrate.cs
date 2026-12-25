@@ -55,12 +55,11 @@ public class FieldCrate : MonoBehaviour
 
         for (int i = 0; i < _loot.Count; i++)
         {
+            // 줄마다 늘 두 번 뽑는다(확률·개수) — 결과·빈 줄과 무관하게 호출 수가 같아야 뒤 순번이 갈리지 않는다(시드 동기).
             LootEntry entry = _loot[i];
-            if (!entry.IsValid) continue;
-            if (GameRandom.World.Value >= entry.chance) continue;
-            if (!entry.item.IsRegistered) continue;
-
+            float roll = GameRandom.World.Value;
             int count = GameRandom.World.Range(entry.MinCount, entry.MaxCount + 1);
+            if (!entry.IsValid || roll >= entry.chance || !entry.item.IsRegistered) continue;
             if (count > 0) UnitDataSO.AddLoot(results, entry.item, count);
         }
     }

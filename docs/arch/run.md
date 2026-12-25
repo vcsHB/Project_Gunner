@@ -50,7 +50,7 @@ Health.OnWreckedEvent — 몸이 부서짐(땅에 닿음)
 
 - 같은 `LootContainer`(열기·탐색·창·Shift+클릭 그대로). 프리팹 `03.Prefabs/World/FieldCrate.prefab` = `LootContainer`(칸 8, `_vanishWhenEmpty` 끔, 제목 `ui.loot.crate` "상자", 프롬프트 `ui.interact.open` "열기") + `FieldCrate` + Body(SpriteRenderer `Block_Placeholder` 갈색, `ArtSlotSprite` 슬롯 `World_FieldCrate`)
 - 자리 = 맵 데이터 `MapDataSO.Crates`(`CrateSpot{cell, crate}`), 표시 층 `CrateTile`(`MarkerType.Crate` = 5, 에셋 `Tile_Crate_Field`, 팔레트 표시 줄 끝). `FieldMap.Lay` → `PlaceCrates`: 판마다 새로 놓고 `Roll(Threat)`. 새 판 = `ClearAll`이 옛 것 치움 → `Lay`가 새로
-- 내용(`GameRandom.World`, 호출 수 고정): 고철 1~3 · 특수 부품 50%(계열 무작위, 등급 `SalvageTier(1, 위협)`) · 표 `_loot`(지금 수리 키트 30%). 가공재 ✗
+- 내용(`GameRandom.World`, 호출 수 고정 — 표 줄마다 확률·개수 늘 2회, 빈 줄·실패여도): 고철 1~3 · 특수 부품 50%(계열 무작위, 등급 `SalvageTier(1, 위협)`) · 표 `_loot`(지금 수리 키트 30%). 가공재 ✗
 - 비어도 남음(더 안 열림). 저장 없음 — 필드를 떠나면 끝
 - OuterRuins에 4개: 칸 (48,36)·(80,66)·(110,41)·(96,96)
 

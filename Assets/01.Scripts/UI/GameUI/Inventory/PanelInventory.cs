@@ -77,8 +77,14 @@ public class PanelInventory : UIPanelBase
         if (ItemQuickMove.Resolver == ResolveQuickMoveTarget) ItemQuickMove.Resolver = null;
     }
 
-    // X — 커서 밑(없으면 고른) 칸을 버린다. 보이는 칸만 되므로 창이 닫혀 있으면 아무 일도 없다. 주인 = 탄 기체 또는 들여다보는 기체.
-    private void HandleDropKey() => ItemContextActions.TryDiscard(InventoryOwner.Current);
+    // X — 커서 밑(없으면 고른) 칸을 버린다. 주인 = 탄 기체 또는 들여다보는 기체.
+    // 패널은 CanvasGroup으로 숨어서 칸의 OnDisable이 안 돈다 — 닫힌 창·죽은 뒤엔 여기서 막는다(OnHide가 선택·커서 칸도 비운다).
+    private void HandleDropKey()
+    {
+        if (!IsShown) return;
+        if (_health != null && _health.IsDead) return;
+        ItemContextActions.TryDiscard(InventoryOwner.Current);
+    }
 
     #region 루팅
 
@@ -179,6 +185,8 @@ public class PanelInventory : UIPanelBase
         OnShownChangedEvent?.Invoke(false);
         PopupItemContext.HideIfOpen();
         PopupItemSplit.HideIfOpen();
+        if (ItemSelectionController.HasInstance) ItemSelectionController.Instance.Clear();
+        CellInventorySlot.ClearHovered();
 
         if (_lootingInventory != null) _lootingInventory.Close();
         if (_storage != null) _storage.Close();

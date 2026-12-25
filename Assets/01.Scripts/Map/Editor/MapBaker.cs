@@ -98,7 +98,14 @@ public static class MapBaker
                 Vector2Int cell = (Vector2Int)p - origin;
                 switch (source.Markers.GetTile(p))
                 {
-                    case CrateTile crate: crates.Add(new MapDataSO.CrateSpot { cell = cell, crate = crate.crate }); break;
+                    case CrateTile crate:
+                        if (crate.crate == null) Debug.LogWarning($"[MapBaker] {source.name} {p}: 상자 타일 '{crate.name}'에 상자 프리팹이 없다 — 빠진다", crate);
+                        crates.Add(new MapDataSO.CrateSpot { cell = cell, crate = crate.crate });
+                        break;
+                    // 그냥 MarkerTile에 Crate를 고르면 프리팹이 없어 아무것도 안 놓인다 — CrateTile을 써야 한다.
+                    case MarkerTile { marker: MarkerTile.MarkerType.Crate } plain:
+                        Debug.LogWarning($"[MapBaker] {source.name} {p}: '{plain.name}'은 상자 표시만 있고 CrateTile이 아니다 — 무시", plain);
+                        break;
                     case BossTile boss: enemies.Add(new MapDataSO.EnemySpot { cell = cell, unit = boss.boss, count = 1, boss = true }); break;
                     case MarkerTile { marker: MarkerTile.MarkerType.Spawn }: spawns.Add(cell); break;
                     case MarkerTile { marker: MarkerTile.MarkerType.Extraction }: extractions.Add(cell); break;

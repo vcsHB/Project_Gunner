@@ -91,6 +91,13 @@ public class CellInventorySlot : MonoBehaviour,
     /// <summary>커서 밑의 칸(버리기 키 X — <see cref="ItemContextActions.TryDiscard"/>). 없으면 null. 한 화면에 커서는 하나라 정적.</summary>
     public static CellInventorySlot Hovered { get; private set; }
 
+    /// <summary>창이 CanvasGroup으로 숨으면 Exit·OnDisable이 안 온다 — 숨는 쪽(<see cref="PanelInventory"/>)이 부른다.</summary>
+    public static void ClearHovered()
+    {
+        if (Hovered != null) Hovered._hovered = false;
+        Hovered = null;
+    }
+
     // 내구도 알림을 받기 위해 붙잡아 둔다. 스택이 바뀌면 반드시 떼야 한다.
     private ItemInstance _instance;
 

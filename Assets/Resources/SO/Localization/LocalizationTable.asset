@@ -1077,3 +1077,59 @@ MonoBehaviour:
     values:
     - "\uC0C1\uC790"
     - Crate
+  - key: ui.repair.leave
+    values:
+    - "\uB0B4\uB9AC\uAE30 \u2014 \uC218\uB9AC \uC911 {0}\uCD08"
+    - "Leave \u2014 repairing {0}s"
+  - key: ui.repair.start
+    values:
+    - "\uC218\uB9AC ({0}\uCD08)"
+    - Repair ({0}s)
+  - key: ui.repair.cost
+    values:
+    - "\uC7AC\uB8CC\uAC00 \uBAA8\uC790\uB78D\uB2C8\uB2E4"
+    - Not enough materials
+  - key: ui.repair.none
+    values:
+    - "\uC218\uB9AC \uC911\uC774 \uC544\uB2D9\uB2C8\uB2E4"
+    - Not repairing
+  - key: ui.repair.notOwner
+    values:
+    - "\uAC74 \uC0AC\uB78C\uB9CC \uC911\uB2E8\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4"
+    - Only the one who started it can cancel
+  - key: ui.repair.title
+    values:
+    - "\uC218\uB9AC \uC911"
+    - Repairing
+  - key: ui.build.left
+    values:
+    - "\uB0A8\uC74C"
+    - left
+  - key: ui.hangar.damaged
+    values:
+    - "\uC190\uC0C1"
+    - Damaged
+  - key: ui.hangar.none
+    values:
+    - "\uACE0\uB978 \uAE30\uCCB4\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - No mecha selected
+  - key: ui.hangar.ready
+    values:
+    - "\uB300\uAE30"
+    - Ready
+  - key: ui.mecha.core
+    values:
+    - "\uCF54\uC5B4"
+    - Core
+  - key: ui.mecha.intact
+    values:
+    - "\uACE0\uCE60 \uACF3 \uC5C6\uC74C"
+    - Nothing to repair
+  - key: ui.mecha.noBay
+    values:
+    - "\uBE48 \uC218\uB9AC \uC2DC\uC124\uC774 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - No free repair bay
+  - key: ui.mecha.repairing
+    values:
+    - "\uC218\uB9AC \uC911\uC778 \uAE30\uCCB4\uB294 \uCD9C\uACA9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - A mecha under repair cannot sortie

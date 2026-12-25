@@ -9,6 +9,7 @@ using System.Text;
 /// | 주둔지 | <see cref="SceneFlow.IsInGarrison"/> — 필드는 R + 키트(부위 체력)만 |
 /// | 시설 | 돌아가는 수리 시설(<see cref="RepairBay"/>)이 하나라도 있다. 비어 있을 필요는 없다(시설의 시간 작업과 따로) |
 /// | 칸 | 장착 칸(<see cref="EquipmentController"/>)이 아니다 — 끼운 파츠는 시설 수리(시간 작업)로 |
+/// | | 파츠 안 모듈 칸(<see cref="ModdableItemInstance"/>)도 아니다 — 모듈은 개체 번호가 없어 지금도 빠지지만, 생겨도 끼운 채로는 안 고친다 |
 ///
 /// 비용 = 시설 견적 식(<see cref="RepairQuote.AddCostOf"/>) × <see cref="InstantMultiplier"/> — 기다리지 않는 값. 정수. 지갑은 로컬(<see cref="StorageRoute.LocalWallet"/>).
 /// </summary>
@@ -21,7 +22,7 @@ public static class ItemRepair
     public static bool IsCandidate(IItemSlotContainer container, ItemStack stack, out ItemInstance instance)
     {
         instance = null;
-        if (container == null || container is EquipmentController || stack.IsEmpty || stack.instanceId == 0) return false;
+        if (container == null || container is EquipmentController || container is ModdableItemInstance || stack.IsEmpty || stack.instanceId == 0) return false;
         if (!ItemInstanceRegistry.TryGet(stack.instanceId, out instance) || !instance.HasDurability) return false;
         return instance.Durability < instance.MaxDurability;
     }

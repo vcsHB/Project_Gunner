@@ -100,11 +100,14 @@ public sealed class RepairQuote
     /// <summary>
     /// 개체 하나의 수리 비용을 <paramref name="into"/>에 더한다 — 재료마다 <c>올림(수량 × 잃은 내구도 × 배율 ÷ 10000)</c>. 정수만.
     /// 시설 수리(배율 1)와 낱개 즉시 수리(<see cref="ItemRepair"/>)가 같은 식을 쓴다.
+    /// 재료 목록이 없는 것(시제품 등)은 고철로 — <c>올림(<see cref="ScrapPerGrade"/> × 등급 × 잃은 내구도 × 배율 ÷ 10000)</c>, 최소 1.
+    /// 보급형 부품(<see cref="SupplyMecha.IsSupplyPart"/>)만 무료 — 보급 기체는 기체에 묶여 낱개 수리에 안 나온다.
     /// </summary>
     public static void AddCostOf(ItemDataSO data, int lost, int multiplier, List<ItemStack> into)
     {
         if (data == null || lost <= 0 || multiplier <= 0) return;
 
+        bool any = false;
         IReadOnlyList<ItemAmount> composition = data.Composition;
         for (int i = 0; i < composition.Count; i++)
         {
@@ -113,9 +116,23 @@ public sealed class RepairQuote
 
             long scaled = (long)entry.count * lost * multiplier;
             int count = (int)((scaled + ItemInstance.DurabilityMax - 1) / ItemInstance.DurabilityMax);
-            if (count > 0) AddCost(into, entry.item.Id, count);
+            if (count > 0) { AddCost(into, entry.item.Id, count); any = true; }
         }
+
+        // 보급형 부품은 구성을 일부러 비웠다 — 보급 기체 수리는 무료(10-2). 고철은 그 밖(시제품 등)만.
+        if (any || SupplyMecha.IsSupplyPart(data.Id)) return;
+
+        int grade = Math.Max(1, (int)data.ItemGrade);
+        long scrapScaled = (long)ScrapPerGrade * grade * lost * multiplier;
+        int scrap = Math.Max(1, (int)((scrapScaled + ItemInstance.DurabilityMax - 1) / ItemInstance.DurabilityMax));
+        AddCost(into, ScrapId, scrap);
     }
+
+    /// <summary>재료 목록 없는 장비의 수리 재료 — 고철(<c>Item_Material_Scrap</c>). 아이템 Id는 재사용하지 않으므로 고정.</summary>
+    public const uint ScrapId = 7003;
+
+    /// <summary>재료 없는 장비를 통째로(내구도 0→가득) 고치는 데 드는 고철, 등급 1당. 시설 배율 1 기준.</summary>
+    public const int ScrapPerGrade = 3;
 
     public bool CanPay(CostWallet payer)
     {

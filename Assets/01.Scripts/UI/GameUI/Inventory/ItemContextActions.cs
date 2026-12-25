@@ -123,11 +123,20 @@ public static class ItemContextActions
         // 버리기 — 통째로. 일부만 버리려면 분할하거나 Alt 드래그로 패널 밖에. X 키도 같은 길(TryDiscard).
         actions.Add(new ItemContextAction
         {
-            label = ItemText.Label("action.discard", "버리기") + " (X)",
+            label = DiscardLabel(),
             enabled = canTake && owner != null,
             reason = canTake ? null : takeReason,
             run = () => ItemDiscard.Discard(container, slotKey, stack.count, owner),
         });
+    }
+
+    /// <summary>"버리기 (X)" — 키 글은 바인딩에서(<see cref="PlayerInput.DropKeyLabel"/>).</summary>
+    private static string DiscardLabel()
+    {
+        string label = ItemText.Label("action.discard", "버리기");
+        PlayerPilot pilot = PlayerPilot.Local;
+        string key = pilot != null && pilot.Input != null ? pilot.Input.DropKeyLabel : null;
+        return string.IsNullOrEmpty(key) ? label : label + " (" + key + ")";
     }
 
     /// <summary>
@@ -139,6 +148,7 @@ public static class ItemContextActions
         if (owner == null) return false;
         if (ItemDragController.Instance != null && ItemDragController.Instance.IsDragging) return false;
         if (PopupItemContext.IsOpen) return false;
+        if (PopupItemSplit.Instance != null && PopupItemSplit.Instance.IsShown) return false;
 
         UnityEngine.GameObject focused = UnityEngine.EventSystems.EventSystem.current != null
             ? UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject : null;
