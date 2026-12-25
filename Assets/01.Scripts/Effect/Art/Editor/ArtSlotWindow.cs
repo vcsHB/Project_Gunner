@@ -1,11 +1,10 @@
 using System.Collections.Generic;
-using System.IO;
 using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// 아트 슬롯 창(<c>Tools/Art Slots</c>) — 그려야 할 그림 전부: 미리보기·상태·필요 크기·쓰는 곳, PNG 끌어 놓기(→ <c>Art/&lt;슬롯&gt;.png</c>).
-/// 목록 원본 = <see cref="ArtSlotCatalogSO"/>. 들여오기 설정·런타임 표는 <see cref="ArtSlotImporter"/>가 맞춘다.
+/// 아트 슬롯 창(<c>Tools/Art Slots</c>) — 그려야 할 그림 전부: 미리보기·상태·필요 크기·쓰는 곳, 스프라이트 칸(끌어 놓기·고르기 → <see cref="Link"/>, 참조만).
+/// 목록 원본 = <see cref="ArtSlotCatalogSO"/>. 표의 줄 구성·<c>Art/&lt;슬롯&gt;.png</c> 대체 채우기는 <see cref="ArtSlotImporter"/>.
 /// </summary>
 public class ArtSlotWindow : EditorWindow
 {
@@ -20,9 +19,6 @@ public class ArtSlotWindow : EditorWindow
     private int _statusFilter;        // 0 = 전부, 1.. = ArtSlotStatus + 1
     private string _search = "";
 
-    // 슬롯 → 미리보기 스프라이트(그린 그림 있으면 그것). 프로젝트가 바뀌면 비운다.
-    private readonly Dictionary<string, Sprite> _artCache = new();
-
     private GUIStyle _wrap;
     private GUIStyle _status;
 
@@ -32,24 +28,10 @@ public class ArtSlotWindow : EditorWindow
     private void OnEnable()
     {
         _catalog = ArtSlotCatalogSO.Load();
-        EditorApplication.projectChanged += OnProjectChanged;
+        EditorApplication.projectChanged += Repaint;
     }
 
-    private void OnDisable() => EditorApplication.projectChanged -= OnProjectChanged;
-
-    private void OnProjectChanged()
-    {
-        _artCache.Clear();
-        Repaint();
-    }
-
-    private Sprite ArtOf(string slot)
-    {
-        if (_artCache.TryGetValue(slot, out Sprite s)) return s;
-        s = AssetDatabase.LoadAssetAtPath<Sprite>(ArtSlotCatalogSO.ArtPath(slot));
-        _artCache[slot] = s;
-        return s;
-    }
+    private void OnDisable() => EditorApplication.projectChanged -= Repaint;
 
     private void OnGUI()
     {
@@ -86,10 +68,10 @@ public class ArtSlotWindow : EditorWindow
     private void DrawHeader()
     {
         EditorGUILayout.HelpBox(
-            $"PPU {ArtSlotTableSO.PixelsPerUnit} (1칸 = {ArtSlotTableSO.PixelsPerUnit}px) · 파일 = {ArtSlotTableSO.ArtFolder}/<슬롯>.png · PNG만\n" +
-            "들여오기 자동: Sprite Single · Point · 무압축 · 밉맵 끔 · Full Rect (손으로 바꿔도 돌아온다)\n" +
-            "연결됨 = 넣는 순간 게임에서 바뀜(임시 그림 크기에 맞춤) · 미연결 = 그림이 오면 쓰는 곳을 잇는다\n" +
-            "새 슬롯은 카탈로그(ArtSlotCatalog)에 더한다 — 줄 오른쪽 칸에 PNG를 끌어 놓으면 이름을 맞춰 넣는다",
+            $"PPU {ArtSlotTableSO.PixelsPerUnit} (1칸 = {ArtSlotTableSO.PixelsPerUnit}px) · 줄 오른쪽 칸에 스프라이트를 끌어 놓거나 고르면 잇는다(참조만 — 파일·들여오기 설정 그대로, 자른 시트 한 장도 됨)\n" +
+            $"대체: {ArtSlotTableSO.ArtFolder}/<슬롯>.png가 있고 칸이 비어 있으면 그것으로 채운다(그 폴더만 들여오기 자동 — PixelLab 출력용)\n" +
+            "연결됨 = 잇는 순간 게임에서 바뀜(임시 그림 크기에 맞춤) · 미연결 = 그림이 오면 쓰는 곳을 잇는다\n" +
+            "새 슬롯은 카탈로그(ArtSlotCatalog)에 더한다",
             MessageType.None);
     }
 
@@ -112,10 +94,7 @@ public class ArtSlotWindow : EditorWindow
             EditorGUIUtility.PingObject(_catalog);
         }
         if (GUILayout.Button("Sync", EditorStyles.toolbarButton, GUILayout.Width(44)))
-        {
             ArtSlotImporter.Sync();
-            _artCache.Clear();
-        }
         EditorGUILayout.EndHorizontal();
     }
 
@@ -132,7 +111,7 @@ public class ArtSlotWindow : EditorWindow
     private void DrawRow(ArtSlotCatalogSO.Entry e)
     {
         ArtSlotStatus st = ArtSlotCatalogSO.StatusOf(e);
-        Sprite art = ArtOf(e.slot);
+        Sprite art = ArtSlotTableSO.GetArt(e.slot);
         Sprite shown = art != null ? art : e.placeholder;
 
         Rect row = EditorGUILayout.GetControlRect(false, RowHeight);
@@ -161,17 +140,27 @@ public class ArtSlotWindow : EditorWindow
         string notes = !string.IsNullOrEmpty(e.notes) ? $"\n<color=#999999>{e.notes}</color>" : "";
         GUI.Label(text, $"<b>{e.slot}</b>   {ArtSlotCatalogSO.SizeLabel(e)}\n{e.usedBy}{temp}{notes}", _wrap);
 
-        // 끌어 놓기 + 파일
-        Rect drop = new(row.xMax - dropW - 4, row.y + 4, dropW, RowHeight - 28);
-        DrawDropZone(drop, e.slot);
-        Rect ping = new(drop.x, drop.yMax + 2, dropW, 18);
+        // 스프라이트 칸(끌어 놓기·고르기, 시트를 놓으면 첫 장) + 파일 보기
+        Rect field = new(row.xMax - dropW - 4, row.y + 4, dropW, 18);
+        EditorGUI.BeginChangeCheck();
+        Sprite picked = (Sprite)EditorGUI.ObjectField(field, art, typeof(Sprite), false);
+        if (EditorGUI.EndChangeCheck())
+        {
+            string slot = e.slot;
+            // OnGUI 도중 에셋 저장을 하면 레이아웃이 깨질 수 있다 — 다음 틱으로 미룬다.
+            EditorApplication.delayCall += () =>
+            {
+                Link(slot, picked);
+                if (this != null) Repaint();
+            };
+        }
+        Rect ping = new(field.x, field.yMax + 4, dropW, 18);
         using (new EditorGUI.DisabledScope(art == null))
         {
             if (GUI.Button(ping, "파일 보기"))
             {
-                Object file = AssetDatabase.LoadMainAssetAtPath(ArtSlotCatalogSO.ArtPath(e.slot));
-                Selection.activeObject = file;
-                EditorGUIUtility.PingObject(file);
+                Selection.activeObject = art;
+                EditorGUIUtility.PingObject(art);
             }
         }
 
@@ -193,127 +182,26 @@ public class ArtSlotWindow : EditorWindow
         GUI.color = prev;
     }
 
-    private void DrawDropZone(Rect r, string slot)
-    {
-        Event ev = Event.current;
-        bool over = r.Contains(ev.mousePosition);
-        GUI.Box(r, over && DragAndDrop.paths.Length > 0 ? "놓으면 넣기" : "PNG 끌어 놓기", EditorStyles.helpBox);
-        if (!over) return;
-
-        if (ev.type == EventType.DragUpdated)
-        {
-            DragAndDrop.visualMode = SinglePng(DragAndDrop.paths) != null ? DragAndDropVisualMode.Copy : DragAndDropVisualMode.Rejected;
-            ev.Use();
-        }
-        else if (ev.type == EventType.DragPerform)
-        {
-            string src = SinglePng(DragAndDrop.paths);
-            if (src == null) return;
-            DragAndDrop.AcceptDrag();
-            ev.Use();
-
-            // OnGUI 레이아웃 도중 대화창·임포트를 하면 레이아웃이 깨진다 — 다음 틱으로 미룬다.
-            EditorApplication.delayCall += () =>
-            {
-                ImportInto(slot, src, true);
-                if (this == null) return; // 그 사이 창이 닫혔다
-                _artCache.Clear();
-                Repaint();
-            };
-        }
-    }
-
-    private static string SinglePng(string[] paths)
-    {
-        if (paths == null || paths.Length != 1) return null;
-        return paths[0].EndsWith(".png", System.StringComparison.OrdinalIgnoreCase) ? paths[0] : null;
-    }
-
     /// <summary>
-    /// PNG를 슬롯 자리(<c>Art/&lt;슬롯&gt;.png</c>)로. 이미 있으면 내용만 덮어 GUID 유지. Art 폴더 안의 다른 이름이면 이름 바꾸기 —
-    /// 그 이름이 다른 슬롯이면 물어본다(기본 복사, 옮기면 그 슬롯이 빈다). 프로젝트의 다른 곳이면 복사(원본 둠), 프로젝트 밖이면 파일 복사.
-    /// 경로는 전체 경로로 바꿔 대소문자 무시로 비교 — 탐색기에서 온 절대 경로도 프로젝트 안이면 에셋으로 다룬다.
-    /// 들여오기 설정·표 채우기는 <see cref="ArtSlotImporter"/>.
+    /// 슬롯에 스프라이트를 잇는다 — 런타임 표(<see cref="ArtSlotTableSO.Entry.art"/>)에 참조만 넣는다. 파일 복사·이름 바꾸기·들여오기 설정 변경 없음
+    /// (사용자가 들여오기·자르기·PPU를 이미 맞춘 스프라이트, 자른 시트의 한 장도 됨). null = 연결 끊기(Art/&lt;슬롯&gt;.png가 있으면 Sync가 그것으로 채운다).
     /// </summary>
-    public static bool ImportInto(string slot, string sourcePath, bool confirmOverwrite)
+    public static bool Link(string slot, Sprite sprite)
     {
-        string target = ArtSlotCatalogSO.ArtPath(slot);
-        string srcFull = Path.GetFullPath(sourcePath).Replace('\\', '/');
-        string targetFull = Path.GetFullPath(target).Replace('\\', '/');
-        if (string.Equals(srcFull, targetFull, System.StringComparison.OrdinalIgnoreCase)) return true;
-
-        string src = ToAssetPath(srcFull);
-        bool inProject = src != null;
-
-        try
+        ArtSlotTableSO table = Resources.Load<ArtSlotTableSO>(ArtSlotTableSO.ResourcePath);
+        ArtSlotTableSO.Entry e = table != null ? table.FindEntry(slot) : null;
+        if (e == null)
         {
-            if (File.Exists(target))
-            {
-                if (confirmOverwrite && !EditorUtility.DisplayDialog("아트 슬롯", $"{slot}.png를 덮어쓸까?", "덮어쓰기", "그만"))
-                    return false;
-                File.Copy(srcFull, targetFull, true);
-                AssetDatabase.ImportAsset(target, ImportAssetOptions.ForceUpdate);
-            }
-            else if (inProject && src.StartsWith(ArtSlotTableSO.ArtFolder + "/", System.StringComparison.OrdinalIgnoreCase))
-            {
-                if (!MoveOrCopyFromArtFolder(slot, src, target)) return false;
-            }
-            else if (inProject)
-            {
-                if (!AssetDatabase.CopyAsset(src, target)) { Fail($"복사 실패: {src}"); return false; }
-            }
-            else
-            {
-                File.Copy(srcFull, targetFull, false);
-                AssetDatabase.ImportAsset(target, ImportAssetOptions.ForceUpdate);
-            }
-        }
-        catch (System.Exception e)
-        {
-            Fail($"{Path.GetFileName(srcFull)} → {slot}.png 실패: {e.Message}");
+            Debug.LogError($"[ArtSlot] 표에 슬롯 {slot}이 없다 — Sync 먼저.");
             return false;
         }
+        if (ReferenceEquals(e.art, sprite)) return true; // 빠진 참조(== null이지만 진짜 null 아님)는 비워 저장한다
 
-        Debug.Log($"[ArtSlot] {slot} ← {Path.GetFileName(srcFull)}");
+        Undo.RecordObject(table, "Link Art Slot");
+        e.art = sprite;
+        EditorUtility.SetDirty(table);
+        AssetDatabase.SaveAssetIfDirty(table);
+        Debug.Log($"[ArtSlot] {slot} ← {(sprite != null ? AssetDatabase.GetAssetPath(sprite) + " (" + sprite.name + ")" : "비움")}");
         return true;
-    }
-
-    /// <summary>Art 폴더 안 파일. 이름이 다른 카탈로그 슬롯이면 옮기기 전에 묻는다 — 말없이 옮기면 그 슬롯의 그림이 사라진다.</summary>
-    private static bool MoveOrCopyFromArtFolder(string slot, string src, string target)
-    {
-        string otherSlot = Path.GetFileNameWithoutExtension(src);
-        ArtSlotCatalogSO catalog = ArtSlotCatalogSO.Load();
-        bool isOtherSlot = catalog != null && catalog.FindEntry(otherSlot) != null;
-
-        if (isOtherSlot)
-        {
-            int choice = EditorUtility.DisplayDialogComplex("아트 슬롯",
-                $"{otherSlot}.png는 슬롯 {otherSlot}의 그림이다. 옮기면 그 슬롯이 빈다.", "복사", "그만", "옮기기");
-            if (choice == 1) return false;
-            if (choice == 0)
-            {
-                if (!AssetDatabase.CopyAsset(src, target)) { Fail($"복사 실패: {src}"); return false; }
-                return true;
-            }
-        }
-
-        string err = AssetDatabase.MoveAsset(src, target);
-        if (!string.IsNullOrEmpty(err)) { Fail($"이름 바꾸기 실패: {err}"); return false; }
-        return true;
-    }
-
-    /// <summary>전체 경로 → <c>Assets/...</c>. 프로젝트 밖이면 null.</summary>
-    private static string ToAssetPath(string fullPath)
-    {
-        string dataPath = Path.GetFullPath(Application.dataPath).Replace('\\', '/');
-        if (string.Equals(fullPath, dataPath, System.StringComparison.OrdinalIgnoreCase)) return "Assets";
-        if (!fullPath.StartsWith(dataPath + "/", System.StringComparison.OrdinalIgnoreCase)) return null;
-        return "Assets" + fullPath.Substring(dataPath.Length);
-    }
-
-    private static void Fail(string message)
-    {
-        Debug.LogError($"[ArtSlot] {message}");
-        EditorUtility.DisplayDialog("아트 슬롯", message, "확인");
     }
 }

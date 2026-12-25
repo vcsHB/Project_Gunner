@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// 아트 슬롯 표 — 슬롯 이름 → 그린 그림. <c>Resources/ArtSlotTable</c> 하나.
-/// 그림은 <c>Assets/02.Sprites/Art/&lt;슬롯 이름&gt;.png</c>로 넣으면 <c>ArtSlotImporter</c>가 <see cref="Entry.art"/>를 채운다(손으로 넣지 않는다).
+/// <see cref="Entry.art"/> = 창(Tools/Art Slots)에서 이은 스프라이트 참조(어느 폴더든, 파일 복사 없음). 비었으면 <c>ArtSlotImporter</c>가 <c>Assets/02.Sprites/Art/&lt;슬롯 이름&gt;.png</c>로 채운다(PixelLab 출력).
 /// 비어 있으면 쓰는 곳은 지금 임시 그림을 그대로 쓴다(<see cref="ArtSlotSprite"/>).
 /// 슬롯 목록·메타(쓰는 곳·크기·분류)는 에디터 전용 <c>ArtSlotCatalogSO</c>가 원본 — 이 표의 줄은 Sync가 거기서 만든다(손으로 더하지 않는다). 창 = Tools/Art Slots.
 /// </summary>
@@ -13,7 +13,7 @@ public class ArtSlotTableSO : ScriptableObject
 {
     public const string ResourcePath = "ArtSlotTable";
 
-    /// <summary>슬롯 그림 폴더. 이 아래 파일 이름(확장자 뺀) = 슬롯 이름.</summary>
+    /// <summary>대체 슬롯 그림 폴더(PixelLab 출력). 이 아래 파일 이름(확장자 뺀) = 슬롯 이름. 이은 그림은 이 폴더 밖이어도 된다.</summary>
     public const string ArtFolder = "Assets/02.Sprites/Art";
 
     /// <summary>슬롯 그림의 PPU. 지금 스프라이트·타일과 같은 16. 픽셀 기준은 아직 미정(BACKLOG).</summary>
@@ -23,7 +23,7 @@ public class ArtSlotTableSO : ScriptableObject
     public class Entry
     {
         public string slot;
-        [Tooltip("그린 그림. ArtSlotImporter가 채운다.")]
+        [Tooltip("그린 그림. Tools/Art Slots 창에서 잇는다(비었으면 Art/<슬롯>.png로 채움).")]
         public Sprite art;
     }
 

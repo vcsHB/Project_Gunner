@@ -4,9 +4,10 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// <see cref="ArtSlotTableSO.ArtFolder"/> 아래 그림의 들여오기 설정 고정 + 슬롯 표 채우기.
-/// 설정: Sprite Single, Point, 압축 없음, 밉맵 끔, Full Rect, PPU = <see cref="ArtSlotTableSO.PixelsPerUnit"/>. 들여올 때마다 덮어쓴다(손으로 바꿔도 돌아온다).
-/// 표: 줄 = <see cref="ArtSlotCatalogSO"/> 슬롯, 파일 이름(확장자 뺀) = 슬롯 이름 → <see cref="ArtSlotTableSO.Entry.art"/>. 지우면 비운다. 카탈로그에 없는 이름은 경고.
+/// 슬롯 표 맞추기 + <see cref="ArtSlotTableSO.ArtFolder"/>(PixelLab 출력 자리) 대체 경로.
+/// 표: 줄 = <see cref="ArtSlotCatalogSO"/> 슬롯. <see cref="ArtSlotTableSO.Entry.art"/>의 원본 = 창에서 이은 스프라이트(<see cref="ArtSlotWindow.Link"/>, 어느 폴더든 — 건드리지 않는다).
+/// 칸이 비었을 때만 <c>Art/&lt;슬롯&gt;.png</c>로 채운다. 지운 에셋을 가리키면 비운다. Art 폴더에 카탈로그에 없는 이름은 경고.
+/// 들여오기 설정(Art 폴더 안만): Sprite Single, Point, 압축 없음, 밉맵 끔, Full Rect, PPU = <see cref="ArtSlotTableSO.PixelsPerUnit"/>. 들여올 때마다 덮어쓴다.
 /// </summary>
 public class ArtSlotImporter : AssetPostprocessor
 {
@@ -55,7 +56,7 @@ public class ArtSlotImporter : AssetPostprocessor
     private static Sprite FindSlotSprite(string slot) => AssetDatabase.LoadAssetAtPath<Sprite>(ArtSlotTableSO.ArtFolder + "/" + slot + ".png");
 
     /// <summary>
-    /// 런타임 표를 카탈로그에 맞춘다 — 줄 = 카탈로그 슬롯(같은 순서), art = 폴더의 PNG. 창(<see cref="ArtSlotWindow"/>)의 Sync 버튼도 이것.
+    /// 런타임 표를 카탈로그에 맞춘다 — 줄 = 카탈로그 슬롯(같은 순서), art = 이은 것 유지, 비었으면 폴더의 PNG. 창(<see cref="ArtSlotWindow"/>)의 Sync 버튼도 이것.
     /// </summary>
     public static void Sync()
     {
@@ -80,17 +81,21 @@ public class ArtSlotImporter : AssetPostprocessor
         for (int i = 0; sameRows && i < names.Count; i++) sameRows = rows[i] != null && rows[i].slot == names[i];
         if (!sameRows)
         {
+            // 이은 스프라이트는 슬롯 이름으로 옮겨 담는다(줄 순서·구성이 바뀌어도 연결 유지).
+            Dictionary<string, Sprite> kept = new();
+            foreach (ArtSlotTableSO.Entry old in rows)
+                if (old != null && !string.IsNullOrEmpty(old.slot) && old.art != null) kept[old.slot] = old.art;
             rows.Clear();
-            foreach (string n in names) rows.Add(new ArtSlotTableSO.Entry { slot = n });
+            foreach (string n in names) rows.Add(new ArtSlotTableSO.Entry { slot = n, art = kept.TryGetValue(n, out Sprite a) ? a : null });
             dirty = true;
         }
 
         foreach (ArtSlotTableSO.Entry e in rows)
         {
+            if (e.art != null) continue; // 창에서 이은 것(어느 폴더든) 그대로
+            // 대체: 칸이 비었으면 Art/<슬롯>.png(PixelLab 출력). 지운 에셋을 가리키는 칸은 == null이지만 진짜 null이 아니다 — 그것도 비워 저장한다.
             Sprite found = FindSlotSprite(e.slot);
-            // 지운 파일을 가리키는 칸은 == null이지만 진짜 null이 아니다(빠진 참조) — 그것도 비워 저장한다.
-            bool same = found != null ? found == e.art : ReferenceEquals(e.art, null);
-            if (same) continue;
+            if (found == null && ReferenceEquals(e.art, null)) continue;
             e.art = found;
             dirty = true;
         }

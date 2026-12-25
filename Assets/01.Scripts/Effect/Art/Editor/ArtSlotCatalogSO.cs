@@ -17,7 +17,7 @@ public enum ArtSlotCategory
     MapTile = 8,
 }
 
-/// <summary>그림 상태 — <c>Art/&lt;슬롯&gt;.png</c>가 있으면 완료, 없고 임시 그림이 있으면 임시, 둘 다 없으면 빈칸.</summary>
+/// <summary>그림 상태 — 표(<see cref="ArtSlotTableSO"/>)에 이은 스프라이트가 있으면 완료(폴더 무관), 없고 임시 그림이 있으면 임시, 둘 다 없으면 빈칸.</summary>
 public enum ArtSlotStatus { Empty, Temp, Done }
 
 /// <summary>
@@ -31,7 +31,7 @@ public class ArtSlotCatalogSO : ScriptableObject
     [Serializable]
     public class Entry
     {
-        [Tooltip("슬롯 이름 = Art 폴더의 파일 이름(확장자 뺀). 바꾸면 런타임 표·ArtSlotSprite._slot도 같이.")]
+        [Tooltip("슬롯 이름. 바꾸면 런타임 표·ArtSlotSprite._slot도 같이. Art 폴더 대체 파일 이름 = <슬롯>.png.")]
         public string slot;
         public ArtSlotCategory category;
         [Tooltip("쓰는 곳.")]
@@ -69,7 +69,7 @@ public class ArtSlotCatalogSO : ScriptableObject
 
     public static ArtSlotStatus StatusOf(Entry e)
     {
-        if (System.IO.File.Exists(ArtPath(e.slot))) return ArtSlotStatus.Done;
+        if (ArtSlotTableSO.GetArt(e.slot) != null) return ArtSlotStatus.Done;
         if (e.placeholder != null || !string.IsNullOrEmpty(e.placeholderNote)) return ArtSlotStatus.Temp;
         return ArtSlotStatus.Empty;
     }
