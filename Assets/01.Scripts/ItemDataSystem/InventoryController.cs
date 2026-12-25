@@ -131,7 +131,30 @@ public class InventoryController : MonoBehaviour, IAgentComponent
     private void LateUpdate() => FlushPendingShrink();
 
     // 꺼지면 LateUpdate가 안 돈다 — 미룬 자르기를 지금 끝내 FillLimit이 Capacity 아래로 남지 않게.
-    private void OnDisable() => FlushPendingShrink();
+    // 씬 내림·앱 종료 중엔 자르지 않는다 — 넘친 것을 떨구면 사라지는 씬에 떨어져 잃는다. 넘친 칸은 인벤토리에 그대로 남는다.
+    private void OnDisable()
+    {
+        if (s_quitting || !gameObject.scene.isLoaded)
+        {
+            _shrinkPending = false;
+            if (Inventory != null) Inventory.FillLimit = int.MaxValue;
+            return;
+        }
+
+        FlushPendingShrink();
+    }
+
+    private static bool s_quitting;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetQuitting()
+    {
+        s_quitting = false;
+        Application.quitting -= MarkQuitting;
+        Application.quitting += MarkQuitting;
+    }
+
+    private static void MarkQuitting() => s_quitting = true;
 
     private void FlushPendingShrink()
     {

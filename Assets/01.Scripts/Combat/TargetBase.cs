@@ -164,6 +164,8 @@ public class TargetBase : MonoBehaviour, IAgentComponent
     /// </summary>
     public void SetTargetType(TargetType next)
     {
+        // 다른 컴포넌트의 AfterInitialize가 먼저 불러도 나중 초기화가 기본값으로 덮지 않게 — 순서 무관.
+        EnsureInitialized();
         if (CurrentTargetType == next) return;
 
         TargetType prev = CurrentTargetType;

@@ -200,6 +200,8 @@ MechaPartController.ApplyEntries
 | 개미귀신 `Item_Unit_Antlion` | 9016 | `Enemy_Hive_Antlion` + `UnitBurrow`(`_body` VisualGroup, `_mound` Mound) | 체력 300·속도 3.0·Heavy. 숨음 = TargetType None(미니맵·조준 안 잡힘)·몸 끔·흙더미. 기체 5 안 또는 Director 받으면 0.45s 솟음(사격 안 함) → Out, 다시 안 숨음. `UnitWeapon_Burst_Antlion`(6×6발 부채 40, 사거리 6.5, 지상만), Strafe, 회전 220. 모래 ×0.9 | 매복 — 좁은 길 조심, 산탄 맞대응 |
 
 - AI: `EnemyAIController`가 `UnitBurrow.Holds`(Hidden·Emerging)면 사격 취소·정지·return (Director보다 먼저)
+- 순서: `TargetBase.SetTargetType`이 먼저 `EnsureInitialized` → 다른 컴포넌트 AfterInitialize가 먼저 None을 걸어도 기본값으로 안 덮임. 콜라이더는 `Base` 하나(VisualGroup 아래 HitBox) → 숨으면 꺼짐(런타임 확인)
+- `MapBlocks.CanPlace`는 숨은 개미귀신도 막는다(일부러 그대로) — 무시하면 블록 안에서 솟아 끼임. 대신 숨은 자리에 블록이 안 놓여 위치가 드러난다
 - 드롭·구성 = Pillbug 복제
 - 소대 `Squad_ShieldLine`(대장 Bombardier, 호위 Shieldbug ×2, screen 3.5, 대장 잃으면 Scatter, 드론 = Bombardier ×1 offset −4) · `Squad_Nurse`(대장 Aphid, 호위 Pillbug ×2, screen 2.5, Berserk, 드론 Gnat ×4). 순찰 10. 위협 2부터 드론 줄
 - 타일 `Tile_Enemy_{Shieldbug,Bombardier,Aphid,Antlion}_x1`·`Tile_Squad_{ShieldLine,Nurse}` — 팔레트 y=−4 줄
