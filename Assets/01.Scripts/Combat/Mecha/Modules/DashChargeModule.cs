@@ -28,6 +28,7 @@ public class DashChargeModule : MechaModuleBehaviour
 
     private PlayerMoveController _move;
     private HandController _hands;
+    private Health _health;
     private float _timeLeft;
     private float _rearmLeft;
 
@@ -45,6 +46,9 @@ public class DashChargeModule : MechaModuleBehaviour
 
         if (_move != null) _move.OnDashEvent += HandleDash;
         if (_hands != null) _hands.OnHandChangedEvent += HandleHandChanged;
+
+        _health = owner != null ? owner.AgentHealth : null;
+        if (_health != null) _health.OnRevivedEvent += HandleRevived;
     }
 
     public override void OnDetached() => Shutdown();
@@ -55,8 +59,10 @@ public class DashChargeModule : MechaModuleBehaviour
     {
         if (_move != null) _move.OnDashEvent -= HandleDash;
         if (_hands != null) _hands.OnHandChangedEvent -= HandleHandChanged;
+        if (_health != null) _health.OnRevivedEvent -= HandleRevived;
         _move = null;
         _hands = null;
+        _health = null;
         _rearmLeft = 0f;
 
         ClearCharges();
@@ -95,8 +101,18 @@ public class DashChargeModule : MechaModuleBehaviour
             _charges.Add(charge);
         }
 
+        // 건 팔이 없으면(무기 없음) 재충전도 안 돈다 — 다음 대시에 바로 걸리게.
+        if (_charges.Count == 0) return;
+
         _timeLeft = _window;
         _rearmLeft = _rearmTime;
+    }
+
+    // 되살아나면 지난 목숨의 재충전·충전을 걷는다. 새 판은 장비를 다시 입혀 이 오브젝트가 새로 생기므로 따로 할 일 없음.
+    private void HandleRevived()
+    {
+        _rearmLeft = 0f;
+        ClearCharges();
     }
 
     private void Release(Charge charge)

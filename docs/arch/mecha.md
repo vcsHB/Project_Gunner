@@ -35,7 +35,7 @@ MechaPartController  ← PartDataSO.Deltas 를 AgentStatus modifier 로
 | 동작 | `ModuleDataSO._mechaBehaviourPrefab`(`MechaModuleBehaviour`: `OnAttached(Agent, ModuleDataSO)`/`OnDetached`) — Reapply가 기체 밑에 생성·제거. `BehavioursAt(slot)` |
 | 2004 Bulwark 벌워크 증장갑 | 7 · Health +200 · MoveSpeed −8% |
 | 2005 Aegis 이지스 축전기 | 7 · MaxShield +200 · MaxPower −150 |
-| 2006 DashCharge 런지 점화기 | 8 · `DashChargeModule`: `PlayerMoveController.OnDashEvent` → 손마다 `PlayerRangedWeapon` Damage +40% Percent(origin = 모듈) 1.5초, 첫 `OnFiredEvent`·시간·손 바뀜·떼기에 걷음. 겹치지 않음. **재충전 `_rearmTime` 3s**(2-2) — 건 뒤 3초 동안 대시는 무시(걸린 것 유지) → 상시 +40% 막음 |
+| 2006 DashCharge 런지 점화기 | 8 · `DashChargeModule`: `PlayerMoveController.OnDashEvent` → 손마다 `PlayerRangedWeapon` Damage +40% Percent(origin = 모듈) 1.5초, 첫 `OnFiredEvent`·시간·손 바뀜·떼기에 걷음. 겹치지 않음. **재충전 `_rearmTime` 3s**(2-2) — 건 뒤 3초 동안 대시는 무시(걸린 것 유지) → 상시 +40% 막음. 건 팔이 0이면 재충전 안 돎. `Health.OnRevivedEvent` → 재충전·충전 걷음. 새 판은 장비 재장착으로 모듈 오브젝트가 새로 생겨 자동 리셋 |
 | 2007 ReserveTank 예비 연료통 | 8 · MaxFuel +200 · MoveSpeed −6% |
 
 - 확인(코드): 넷 다 끼고 빼면 기준값 그대로 · 추진체에 Bulwark 거부 · 추진체를 Swift로 바꾸면 점화기 동작 0 · 옛 개체 모듈 바꿔도 기체 영향 없음
