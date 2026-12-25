@@ -222,6 +222,11 @@ public class PlayerPilot : MonoBehaviour
                     for (int i = 0; i < result.Items.Count; i++)
                         Highlight.Clear(HighlightType.NewItem, HighlightKey.ForItem(result.Items[i]));
                 }
+                else
+                {
+                    for (int i = 0; i < result.LostParts.Count; i++)
+                        Highlight.Clear(HighlightType.NewItem, HighlightKey.ForItem(result.LostParts[i]));
+                }
             }
         }
 

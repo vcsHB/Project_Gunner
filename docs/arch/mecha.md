@@ -153,7 +153,7 @@ Health.ApplyDamage
 | 추진체 | **파츠가 사라진다.** 추진체가 없으면 내려앉고(빠르면 미끄러진다), 활공·부스터 불가, 이동속도 -40%(`PlayerMoveController._brokenBoosterSpeed`). 이동은 장착 변화(`OnEquipChangedEvent`)를 듣는다 — 처음부터 추진체가 없어도 같다 |
 | 코어 | 사망 (`Health.OnDeadEvent`) |
 
-**부서지면 잃는다** (2026-12-06). `MechaPartHealth.TryAbsorb`가 0에 닿으면 `OnPartDestroyedEvent`를 쏘고(이때는 **아직 슬롯에 있다** — 연출·잔해가 파츠를 읽는다) 곧바로 `Unequip` + `ItemInstanceRegistry.Release`. 수리로 되살아나지 않는다. 그 자리에는 **잔해**가 남는다 — `PartWreckLoot`(유닛 루트, `PlayerMecha`·`Enemy_Test`)가 떨어진 조각에 `LootContainer`를 얹고 파츠 재료(`Composition`)의 25~50%를 넣는다. 비울 때까지 남는다. 재료가 없는 파츠면 조각은 흐려져 사라진다.
+**부서지면 잃는다** (2026-12-06). `MechaPartHealth.TryAbsorb`가 0에 닿으면 `OnPartDestroyedEvent`를 쏘고(이때는 **아직 슬롯에 있다** — 연출·잔해가 파츠를 읽는다) 곧바로 `LostParts`에 적고(스택 + 재료 가치, 결과 화면이 읽음 — [run](run.md#판의-끝--탈출--파괴--결과--주둔지-2026-11-27)) `Unequip` + `ItemInstanceRegistry.Release`. 수리로 되살아나지 않는다. 그 자리에는 **잔해**가 남는다 — `PartWreckLoot`(유닛 루트, `PlayerMecha`·`Enemy_Test`)가 떨어진 조각에 `LootContainer`를 얹고 파츠 재료(`Composition`)의 25~50%를 넣는다. 비울 때까지 남는다. 재료가 없는 파츠면 조각은 흐려져 사라진다.
 
 다 닳은(내구도 0) 파츠를 끼우는 경우는 정상 흐름에 없다 — 생기면 부서진 채(히트박스 끔·무기 막음)로 붙어 있기만 한다. 장착 이벤트 안에서 다시 빼면 장착이 겹쳐서.
 

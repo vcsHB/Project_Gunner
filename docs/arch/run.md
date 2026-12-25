@@ -146,9 +146,10 @@ UI는 적재함을 직접 부르지 않고 적재함도 UI를 부르지 않습�
 
 | | 어떻게 | 기체 | 결과 화면 목록 |
 |---|---|---|---|
-| **탈출** | `ExtractionZone` 안에서 버틴다 — 반경 3, 8초. **맞아도 끊기지 않는다.** 나가면 멈추고 돌아오면 이어서. 떠 있어도 찬다 | 들고 온다(손상·적재함 그대로) | 들고 나온 적재함 |
+| **탈출** | `ExtractionZone` 안에서 버틴다 — 반경 3, 8초. **맞아도 끊기지 않는다.** 나가면 멈추고 돌아오면 이어서. 떠 있어도 찬다 | 들고 온다(손상·적재함 그대로) | 들고 나온 적재함 (+ 도중에 부서진 파츠가 있으면 잃은 가치·잃은 것) |
 | **파괴** | `RunController` — 부서지고 3초(사망 연출) 뒤 | 잃는다. **안전 슬롯은 창고로** | 잃은 가치(`RunResult.LostValue`, 재료 환산 합 + 재료별) + 잃은 것(파츠·적재함) + 창고로 옮긴 것 |
 
+- 도중에 부서진 파츠 = 탈출해도 잃은 것. `MechaPartHealth.LosePart` → `LostParts`(`LostPart{Stack, Value}`, 가치는 `Release` 전에 `ItemValue.Add` — 모듈이 개체에 있음). 기체마다(협동 각자), `ResetAll`(새 판·풀 재사용)이 비움. `RunResult.Capture` → `CollectLostParts`: `LostParts`에 적고 파괴면 `Items`에도, 가치는 `ItemValue.AddAmount`로 `LostValue`에. 지금 장착·적재함·안전 슬롯에 같은 instanceId면 빼고 셈(되찾음 — 지금은 플레이어 부위 잔해가 비어 있고 개체가 지워져 생길 일 없음, 방어). 표시: `PanelRunResult` 탈출 + `LostParts` 있으면 잃은 가치 줄 + "잃은 것" 목록. `PlayerPilot` 탈출 때 `LostParts` 새것 점 지움 (다듬기 2-1)
 - 결과는 떠나는 순간 `PlayerPilot.LeaveScene(carry, recordResult)`가 `Profile.LastResult`(`RunResult`)에 적는다 — 필드 → 주둔지 이동일 때만(`SceneFlow`가 판단). 스택을 복사한 표시용이다
 - 주둔지에 들어오면 `GarrisonUILoader`가 결과가 있을 때만 `PanelRunResult`를 만들어 띄운다([ui](ui.md#주둔지-창은-처음-쓸-때-만든다--garrisonuiloader-2026-12-06)). 클릭·ESC로 닫으면 결과를 비우고 창도 없앤다. 게임플레이 입력을 막는다
 - HUD `PartExtractionStatus`(필드 GameCanvas 위쪽) — 안이면 "탈출 중 N% — M초", 나갔으면 "탈출 중단 N%"

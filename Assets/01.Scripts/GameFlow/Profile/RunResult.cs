@@ -6,7 +6,10 @@ using System.Collections.Generic;
 /// | | <see cref="Items"/> | <see cref="Kept"/> |
 /// |---|---|---|
 /// | 탈출 | 들고 나온 적재함 (<see cref="Gained"/> = 그중 이번 판에 얻은 것) | — |
-/// | 파괴 | 잃은 것 — 장착 파츠 + 적재함 | 안전 슬롯(창고로 옮겨진다) |
+/// | 파괴 | 잃은 것 — 장착 파츠 + 도중에 부서진 파츠 + 적재함 | 안전 슬롯(창고로 옮겨진다) |
+///
+/// 도중에 부서져 떨어진 파츠(<see cref="MechaPartHealth.LostParts"/>)는 탈출해도 잃은 것이다 — <see cref="LostParts"/>에 따로 적고, 파괴면 <see cref="Items"/>에도 넣는다.
+/// 그 가치는 잃는 순간 잰 값(개체가 이미 지워져 모듈을 다시 못 읽는다). 지금 장착·적재함에 같은 개체가 있으면(되찾음) 빼고 센다.
 ///
 /// 스택을 복사해 둔 것뿐이다 — 표시용. 아이템의 주인은 바뀌지 않는다.
 /// 파괴면 잃은 것의 재료 가치(<see cref="LostValue"/>, <see cref="ItemValue"/>)도 적는다. 저장하지 않는다(한 번 보고 버림).
@@ -22,7 +25,10 @@ public class RunResult
 
     public List<ItemStack> Kept { get; } = new();
 
-    /// <summary>파괴했을 때 잃은 것(<see cref="Items"/>)의 재료 가치 — 재료별 합(<see cref="ItemValue"/>). 보급형 부품은 0.</summary>
+    /// <summary>도중에 부서져 잃은 파츠(탈출·파괴 모두). 파괴면 <see cref="Items"/>에도 들어 있다.</summary>
+    public List<ItemStack> LostParts { get; } = new();
+
+    /// <summary>잃은 것의 재료 가치 — 재료별 합(<see cref="ItemValue"/>). 파괴 = <see cref="Items"/> 전부, 탈출 = <see cref="LostParts"/>만. 보급형 부품은 0.</summary>
     public List<ItemStack> LostValue { get; } = new();
 
     public int LostValueTotal => ItemValue.Total(LostValue);
@@ -50,10 +56,10 @@ public class RunResult
         if (mecha == null) return result;
 
         InventoryController inventory = mecha.GetCompo<InventoryController>();
+        EquipmentController equipment = mecha.GetCompo<EquipmentController>();
 
         if (!extracted)
         {
-            EquipmentController equipment = mecha.GetCompo<EquipmentController>();
             if (equipment != null)
             {
                 for (int i = 0; i < MechaRecord.Slots.Length; i++)
@@ -73,7 +79,52 @@ public class RunResult
         else
             for (int i = 0; i < result.Items.Count; i++) ItemValue.Add(result.Items[i], result.LostValue);
 
+        CollectLostParts(mecha, equipment, inventory, result);
+
         return result;
+    }
+
+    // 도중에 부서진 파츠. 가치는 잃는 순간 잰 것을 더한다. 되찾은 개체(지금 장착·적재함·안전 슬롯에 있음)는 잃은 게 아니다.
+    private static void CollectLostParts(Agent mecha, EquipmentController equipment, InventoryController inventory, RunResult result)
+    {
+        MechaPartHealth parts = mecha.GetCompo<MechaPartHealth>();
+        if (parts == null) return;
+
+        IReadOnlyList<MechaPartHealth.LostPart> lost = parts.LostParts;
+        for (int i = 0; i < lost.Count; i++)
+        {
+            ItemStack stack = lost[i].Stack;
+            if (stack.IsEmpty || IsHeld(stack.instanceId, equipment, inventory)) continue;
+
+            result.LostParts.Add(stack);
+            if (!result.Extracted) result.Items.Add(stack);
+
+            List<ItemStack> value = lost[i].Value;
+            for (int v = 0; v < value.Count; v++) ItemValue.AddAmount(value[v], result.LostValue);
+        }
+    }
+
+    private static bool IsHeld(uint instanceId, EquipmentController equipment, InventoryController inventory)
+    {
+        if (instanceId == 0) return false; // 개체 없는 스택은 가릴 수 없다 — 잃은 것으로 센다
+
+        if (equipment != null)
+        {
+            for (int i = 0; i < MechaRecord.Slots.Length; i++)
+                if (equipment.GetStack(MechaRecord.Slots[i]).instanceId == instanceId) return true;
+        }
+
+        return inventory != null && (Contains(inventory.Inventory, instanceId) || Contains(inventory.SafeSlot, instanceId));
+    }
+
+    private static bool Contains(Inventory inventory, uint instanceId)
+    {
+        if (inventory == null) return false;
+
+        for (int i = 0; i < inventory.Capacity; i++)
+            if (inventory[i].instanceId == instanceId) return true;
+
+        return false;
     }
 
     private static void CollectGained(List<ItemStack> now, IReadOnlyList<ItemStack> departure, List<ItemStack> into)

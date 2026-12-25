@@ -32,6 +32,13 @@ public static class ItemValue
         }
     }
 
+    /// <summary>이미 잰 가치 한 칸(재료, 개수)을 <paramref name="into"/>에 더한다.</summary>
+    public static void AddAmount(ItemStack amount, List<ItemStack> into)
+    {
+        if (amount.IsEmpty || into == null) return;
+        AddTo(into, amount.itemId, amount.count);
+    }
+
     /// <summary>재료 개수의 합.</summary>
     public static int Total(List<ItemStack> value)
     {

@@ -62,6 +62,19 @@ public class MechaPartHealth : MonoBehaviour, IAgentComponent
     private readonly ItemInstance[] _instances = new ItemInstance[Parts.Length];
     private ItemInstance _coreInstance;
 
+    /// <summary>부서져 잃은 파츠 하나 — 스택 복사와 그 재료 가치(<see cref="ItemValue"/>, 모듈 포함). 개체는 지워지니 가치는 잃는 순간 잰다.</summary>
+    public class LostPart
+    {
+        public ItemStack Stack;
+        public readonly List<ItemStack> Value = new();
+    }
+
+    // 이번 판에 부서져 잃은 파츠. 결과(RunResult.Capture)가 읽는다. ResetAll(새 판·풀 재사용)이 비운다. 기체마다 — 협동이면 각자.
+    private readonly List<LostPart> _lostParts = new();
+
+    /// <summary>이번 판에 부서져 슬롯에서 빠진 파츠. <see cref="ResetAll"/>이 비운다.</summary>
+    public IReadOnlyList<LostPart> LostParts => _lostParts;
+
     private Agent _owner;
     private Health _health;
     private EquipmentController _equipment;
@@ -199,6 +212,10 @@ public class MechaPartHealth : MonoBehaviour, IAgentComponent
         ItemStack stack = _equipment.GetStack(slot);
         if (stack.IsEmpty) return;
 
+        LostPart lost = new() { Stack = stack };
+        ItemValue.Add(stack, lost.Value); // 개체를 지우기 전에 — 모듈이 개체에 있다
+        _lostParts.Add(lost);
+
         _instances[index] = null; // 다 닳은 기록(0)을 빈 슬롯 리셋이 덮어쓰지 않게 먼저 끊는다
         _equipment.Unequip(slot);
 
@@ -234,9 +251,11 @@ public class MechaPartHealth : MonoBehaviour, IAgentComponent
             _health.RestoreRatio(_coreInstance.DurabilityNormalized);
     }
 
-    /// <summary>새 판·리스폰. 붙어 있는 파츠를 전부 가득 채운다 — 기록도 가득으로.</summary>
+    /// <summary>새 판·리스폰. 붙어 있는 파츠를 전부 가득 채운다 — 기록도 가득으로. 잃은 파츠 기록도 비운다.</summary>
     public void ResetAll()
     {
+        _lostParts.Clear();
+
         for (int i = 0; i < Parts.Length; i++)
             ResetPart(i, _equipment != null ? _equipment.GetStack(Parts[i]) : default, keepWear: false);
     }

@@ -20,6 +20,7 @@ using UnityEngine;
 ///
 /// 왼쪽에는 글 요약(작전 시간·목록)이 남는다. 빈 곳 클릭이나 ESC로 닫는다. 닫으면 결과를 비운다 — 다시 뜨지 않게.
 /// 같은 아이템은 묶어서 센다. 파괴면 목록 위에 "잃은 가치"(재료 환산 합 + 재료별, <see cref="RunResult.LostValue"/>) 한 줄.
+/// 탈출이어도 도중에 부서진 파츠(<see cref="RunResult.LostParts"/>)가 있으면 "잃은 가치"와 그 목록을 붙인다.
 /// </summary>
 public class PanelRunResult : UIPanelBase
 {
@@ -109,7 +110,8 @@ public class PanelRunResult : UIPanelBase
         AppendBossKills(result.BossKills, result.Extracted);
         AppendContracts(result.Contracts);
 
-        if (!result.Extracted) AppendLostValue(result);
+        bool lostParts = result.Extracted && result.LostParts.Count > 0;
+        if (!result.Extracted || lostParts) AppendLostValue(result);
 
         AppendList(result.Extracted ? _broughtHeader : _lostHeader, result.Items);
 
@@ -117,6 +119,11 @@ public class PanelRunResult : UIPanelBase
         {
             _builder.Append('\n');
             AppendList(_keptHeader, result.Kept);
+        }
+        else if (lostParts)
+        {
+            _builder.Append('\n');
+            AppendList(_lostHeader, result.LostParts);
         }
 
         if (_textDetail != null) _textDetail.text = _builder.ToString();
