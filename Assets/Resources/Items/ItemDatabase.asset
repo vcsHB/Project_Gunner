@@ -27,7 +27,7 @@ MonoBehaviour:
     label: "\uBB34\uAE30 \uBAA8\uB4C8"
     start: 2000
     end: 2999
-    nextId: 2009
+    nextId: 2010
   - typeName: AmmoDataSO
     label: "\uD0C4\uC57D"
     start: 3000
@@ -52,7 +52,7 @@ MonoBehaviour:
     label: "\uC7AC\uB8CC"
     start: 7000
     end: 7999
-    nextId: 7014
+    nextId: 7015
   - typeName: 
     label: "\uBE14\uB7ED"
     start: 8000
@@ -62,7 +62,7 @@ MonoBehaviour:
     label: "\uC720\uB2DB"
     start: 9000
     end: 9999
-    nextId: 9021
+    nextId: 9022
   - typeName: RepairKitDataSO
     label: "\uC218\uB9AC \uD0A4\uD2B8"
     start: 10000
@@ -168,3 +168,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ddb4ee56e4c851449be15062da9a8dc7, type: 2}
   - {fileID: 11400000, guid: 069f5d58b38193c44a30776d86844dd7, type: 2}
   - {fileID: 11400000, guid: 40de1213fa5456c48a1fb20c453e61bb, type: 2}
+  - {fileID: 11400000, guid: 036aa0a21aeb8624593747479a2d56a3, type: 2}
+  - {fileID: 11400000, guid: 1e4830db00f1d674fa85428bc7d24989, type: 2}
+  - {fileID: 11400000, guid: 26ebd5514cd139b4d85a5eeb5bfdecaa, type: 2}

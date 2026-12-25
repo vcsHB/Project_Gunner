@@ -59,6 +59,16 @@ public class BossController : MonoBehaviour, IAgentComponent
     [SerializeField] private Transform _bodyVisual;
     [SerializeField, Range(0.5f, 1f)] private float _collapseSquash = 0.8f;
 
+    [Tooltip("떠 있는 보스가 주저앉으면 고도를 이 배율로 내린다(EnemyMoveController.HoverTarget). 1이면 그대로.")]
+    [SerializeField, Range(0f, 1f)] private float _collapseHover = 1f;
+
+    [Tooltip("주저앉음 문구 키·기본 문구. 비우면 HUD 기본(주저앉음).")]
+    [SerializeField] private string _collapseStatusKey;
+    [SerializeField] private string _collapseStatusText;
+
+    [Tooltip("켜면 주무기(첫 UnitWeapon)는 부위가 다 부서진 뒤에만 쏜다 — 포대를 잃고 꺼내는 대체 공격(선회자).")]
+    [SerializeField] private bool _primaryAfterAllParts;
+
     [Header("페이즈")]
     [Tooltip("몸통 체력 비율 문턱(내림차순). 0.667·0.333이면 페이즈 셋.")]
     [SerializeField] private float[] _phaseThresholds = { 0.667f, 0.333f };
@@ -119,6 +129,7 @@ public class BossController : MonoBehaviour, IAgentComponent
     private UnitWeapon _primary;
     private BossArena _arena;
     private BossBarrage _barrage;
+    private EnemyMoveController _move;
     private EnemyManager _enemies;
 
     private readonly List<UnitWeapon> _owned = new();
@@ -143,6 +154,16 @@ public class BossController : MonoBehaviour, IAgentComponent
 
     /// <summary>주저앉으면 켜지는 약점이 있는가(HUD 문구).</summary>
     public bool HasCollapseWeakPoints => _weakPoints != null && _weakPoints.Length > 0;
+
+    /// <summary>프리팹이 정한 주저앉음 문구(키, 기본). 키가 비면 null — HUD 기본을 쓴다.</summary>
+    public string CollapseStatusKey => string.IsNullOrEmpty(_collapseStatusKey) ? null : _collapseStatusKey;
+    public string CollapseStatusText => _collapseStatusText;
+
+    /// <summary>부위가 다 부서졌다(부위가 없으면 거짓).</summary>
+    public bool AllPartsBroken => _parts != null && _parts.Length > 0 && _brokenCount >= _parts.Length;
+
+    /// <summary>주무기가 지금 쏠 수 있는가(확인용).</summary>
+    public bool PrimaryOpen => CanFirePrimary();
 
     /// <summary>페이즈 증원으로 부른 수(누적, 확인용).</summary>
     public int PhaseCalledCount { get; private set; }
@@ -176,7 +197,8 @@ public class BossController : MonoBehaviour, IAgentComponent
                 _owned.Add(w);
             }
 
-        if (_primary != null) _primary.FireGate = CanFire;
+        if (_primary != null) _primary.FireGate = CanFirePrimary;
+        _move = _owner.GetCompo<EnemyMoveController>();
 
         if (_parts != null)
             for (int i = 0; i < _parts.Length; i++)
@@ -225,6 +247,8 @@ public class BossController : MonoBehaviour, IAgentComponent
     }
 
     private bool CanFire() => !IsCollapsed;
+
+    private bool CanFirePrimary() => !IsCollapsed && (!_primaryAfterAllParts || AllPartsBroken);
 
     private void Update()
     {
@@ -384,6 +408,7 @@ public class BossController : MonoBehaviour, IAgentComponent
 
         SetWeakPoints(true);
         if (_bodyVisual != null) _bodyVisual.localScale = new Vector3(_bodyScale.x, _bodyScale.y * _collapseSquash, _bodyScale.z);
+        if (_move != null) _move.HoverTarget = _collapseHover;
         OnCollapseChangedEvent?.Invoke(true);
     }
 
@@ -392,6 +417,7 @@ public class BossController : MonoBehaviour, IAgentComponent
         _collapseEndsAt = -1f;
         SetWeakPoints(false);
         if (_bodyVisual != null) _bodyVisual.localScale = _bodyScale;
+        if (_move != null) _move.HoverTarget = 1f;
         OnCollapseChangedEvent?.Invoke(false);
     }
 

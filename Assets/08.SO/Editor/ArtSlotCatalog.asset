@@ -783,3 +783,84 @@ MonoBehaviour:
     placeholder: {fileID: 0}
     placeholderNote: "\uB2C8\uB4E4 \uCD08\uD06C \uC544\uC774\uCF58 \uC7AC\uC0AC\uC6A9"
     notes: 
+  - slot: Boss_Circler_Body
+    category: 1
+    usedBy: "\uC120\uD68C\uC790 \uBAB8\uD1B5(\uACF5\uC911 \uBCF4\uC2A4, \uD558\uC774\uBE0C\uAC00
+      \uC0BC\uD0A8 \uCEE8\uC18C\uC2DC\uC5C4 \uD3EC\uACA9\uAE30) \u2014 Enemy_Boss_Circler
+      Head/Visual/Body"
+    sizePx: {x: 90, y: 79}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 3517575044196207526, guid: b380babbf2659a342921947e5200044e, type: 3}
+    placeholderNote: "\uC0AC\uC6A9\uC790 \uADF8\uB9BC(Unit_AirBoss_Sky.png) \u2014
+      \uC644\uC131\uBCF8, \uD504\uB9AC\uD339\uC5D0 \uC9C1\uC811 \uC500"
+    notes: "\uD0D1\uBDF0 \uD55C \uBC29\uD5A5, \uC704(+Y)\uAC00 \uC55E. \uB0A0\uAC1C
+      \uB137\xB7\uD3EC\uB300 \uB458\uC740 \uB530\uB85C"
+  - slot: Boss_Circler_Wing
+    category: 1
+    usedBy: "\uC120\uD68C\uC790 \uB0A0\uAC1C \uC55E\xB7\uB4A4(\uC88C\uC6B0 \uB4A4\uC9D1\uC5B4
+      \uC500) \u2014 Head/Visual/Wing_*"
+    sizePx: {x: 38, y: 30}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 112713781764824362, guid: b380babbf2659a342921947e5200044e, type: 3}
+    placeholderNote: "\uC0AC\uC6A9\uC790 \uADF8\uB9BC(Unit_AirBoss_Sky.png) \u2014
+      \uC644\uC131\uBCF8, \uD504\uB9AC\uD339\uC5D0 \uC9C1\uC811 \uC500"
+    notes: "Unit_AirBoss_Sky_0(\uC55E)\xB7_1(\uB4A4)"
+  - slot: Boss_Circler_Turret
+    category: 1
+    usedBy: "\uC120\uD68C\uC790 \uC88C\uC6B0 \uD3EC\uB300(BossPart, \uBBF8\uC0AC\uC77C)
+      \u2014 Head/Visual/WeaponGroup/Left\xB7Right"
+    sizePx: {x: 22, y: 23}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 3428348534076270798, guid: b380babbf2659a342921947e5200044e, type: 3}
+    placeholderNote: "\uC0AC\uC6A9\uC790 \uADF8\uB9BC(Unit_AirBoss_Sky.png) \u2014
+      \uC644\uC131\uBCF8, \uD504\uB9AC\uD339\uC5D0 \uC9C1\uC811 \uC500"
+    notes: "\uBD80\uC11C\uC9C0\uBA74 BossPart\uAC00 \uC5B4\uB461\uAC8C \uCE60\uD55C\uB2E4"
+  - slot: Boss_Circler_WeakPoint
+    category: 1
+    usedBy: "\uC120\uD68C\uC790 \uB4A4 \uCD94\uC9C4\uAE30 \uC57D\uC810(\uCC29\uB959
+      \uC911\uC5D0\uB9CC, \xD72.5) \u2014 Head/Visual/Booster/WeakPoint"
+    sizePx: {x: 16, y: 16}
+    frames: 0
+    directions: 0
+    linked: 1
+    placeholder: {fileID: 21300000, guid: 470e8b6f156b34046a34e4241b08abc5, type: 3}
+    placeholderNote: "\uC8FC\uD669 \uC6D0 \uB0A9\uC791"
+    notes: "\uCD94\uC9C4\uAE30 \uBD88\uAF43 FX \uC55E\uC5D0 \uACB9\uCE5C\uB2E4"
+  - slot: Boss_Circler_Missile
+    category: 1
+    usedBy: "\uC120\uD68C\uC790 \uBBF8\uC0AC\uC77C(\uD3EC\uB300 \u2192 \uCC29\uD0C4
+      \uC6D0 \uACE1\uC120) \u2014 BossBarrage._missileSprite"
+    sizePx: {x: 12, y: 6}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: -4007758457087264168, guid: 3c73867512bbd9b4bae3d10231f762ac, type: 3}
+    placeholderNote: "\uD0C4 \uADF8\uB9BC \uC7AC\uC0AC\uC6A9"
+    notes: "+X\uAC00 \uC55E. \uC790\uB9AC 0.9\xD70.45\uCE78"
+  - slot: Icon_Material_CirclerGuidanceChip
+    category: 3
+    usedBy: "\uC120\uD68C\uC790 \uC720\uB3C4\uCE69 \uC544\uC774\uCF58(\uC7AC\uB8CC
+      7014)"
+    sizePx: {x: 16, y: 16}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: "\uACF5\uC131\uC790 \uD0C4\uB3C4\uACC4 \uC544\uC774\uCF58 \uC7AC\uC0AC\uC6A9"
+    notes: 
+  - slot: Icon_Module_SalvoRack
+    category: 3
+    usedBy: "\uB2E4\uC5F0\uC7A5 \uB799 \uC544\uC774\uCF58(\uBAA8\uB4C8 2009)"
+    sizePx: {x: 16, y: 16}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: "\uD0C4\uCC29 \uBCF4\uC815\uAE30 \uC544\uC774\uCF58 \uC7AC\uC0AC\uC6A9"
+    notes: 

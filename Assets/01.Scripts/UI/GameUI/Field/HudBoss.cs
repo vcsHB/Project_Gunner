@@ -89,9 +89,11 @@ public class HudBoss : MonoBehaviour
             _status.gameObject.SetActive(collapsed);
             if (collapsed)
             {
-                _status.text = boss.HasCollapseWeakPoints
-                    ? Localization.Get("ui.boss.collapsed", "주저앉음 — 약점 노출")
-                    : Localization.Get("ui.boss.collapsedPlain", "주저앉음");
+                _status.text = boss.CollapseStatusKey != null
+                    ? Localization.Get(boss.CollapseStatusKey, boss.CollapseStatusText)
+                    : boss.HasCollapseWeakPoints
+                        ? Localization.Get("ui.boss.collapsed", "주저앉음 — 약점 노출")
+                        : Localization.Get("ui.boss.collapsedPlain", "주저앉음");
                 Color c = palette.accent;
                 c.a = 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 8f);
                 _status.color = c;

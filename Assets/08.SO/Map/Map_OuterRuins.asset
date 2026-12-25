@@ -193,6 +193,11 @@ MonoBehaviour:
     count: 1
     squad: {fileID: 0}
     boss: 0
+  - cell: {x: 114, y: 110}
+    unit: {fileID: 11400000, guid: 26ebd5514cd139b4d85a5eeb5bfdecaa, type: 2}
+    count: 1
+    squad: {fileID: 0}
+    boss: 1
   - cell: {x: 20, y: 111}
     unit: {fileID: 11400000, guid: ec16a7e448f950f469cd594151001452, type: 2}
     count: 1

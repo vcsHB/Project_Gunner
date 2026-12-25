@@ -85,7 +85,11 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
 
     private bool _crashing;
     private float _altitude01 = 1f;
+    private float _hover01 = 1f;
     private Action _onCrashImpact;
+
+    // 내려앉기·떠오르기 속도(배율/초). 1이면 1초에 평소 고도만큼.
+    private const float HoverChangeRate = 1.2f;
 
     /// <summary>지금 향하고 있는 논리 각도(도). 0° = +X.</summary>
     public float FacingAngle { get; private set; }
@@ -110,7 +114,10 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     public Vector2 Velocity => _rigidbody.linearVelocity;
 
     /// <summary>지금 고도(월드 유닛). 추락하면 0으로 내려간다. 연출(<see cref="UnitHoverFeedback"/>)이 읽는다.</summary>
-    public float Altitude => _altitude * _altitude01;
+    public float Altitude => _altitude * _altitude01 * _hover01;
+
+    /// <summary>고도 배율 목표(0~1). 보스가 내려앉을 때 낮춘다 — 판정 분류(공중)는 그대로. 천천히 따라간다.</summary>
+    public float HoverTarget { get; set; } = 1f;
 
     public bool IsCrashing => _crashing;
 
@@ -188,6 +195,7 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
 
     private void Update()
     {
+        if (_hover01 != HoverTarget) _hover01 = Mathf.MoveTowards(_hover01, Mathf.Clamp01(HoverTarget), Time.deltaTime * HoverChangeRate);
         if (!_crashing) return;
 
         _altitude01 = Mathf.MoveTowards(_altitude01, 0f, Time.deltaTime / _crashFallDuration);
