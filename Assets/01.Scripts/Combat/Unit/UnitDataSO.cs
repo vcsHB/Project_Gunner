@@ -49,6 +49,9 @@ public class UnitDataSO : ItemDataSO
 
     [SerializeField, Min(0f)] private float _defense;
 
+    [Tooltip("전투 역할 — 표시 전용(역할 테두리 색, EnemyRoleLookSO). 판정에 쓰지 않는다.")]
+    [SerializeField] private EnemyRole _role;
+
     [Header("기체 구성")]
     [Tooltip("메카 유닛이면 여기서 구성을 굴린다. 비우면 조립하지 않는다 — " +
              "짐승·드론처럼 파츠로 만들어지지 않는 적이 그렇다.")]
@@ -86,6 +89,7 @@ public class UnitDataSO : ItemDataSO
     public float MoveSpeed => _moveSpeed;
     public float Damage => _damage;
     public float Defense => _defense;
+    public EnemyRole Role => _role;
 
     public MechaLoadoutTableSO LoadoutTable => _loadoutTable;
 

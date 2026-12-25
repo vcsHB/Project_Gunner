@@ -53,6 +53,8 @@ AI가 Rigidbody를 직접 만지면 둔화·기절·넉백이 걸릴 때마다 A
 `Instantiate`/`Destroy`로 가고, `Agent.OnDestroy`가 컴포넌트 `Dispose()`를 부르므로 상태가 새지 않는다.
 스폰이 잦아지는 시점에 다시 본다. ([MILESTONE.md](../MILESTONE.md))
 
+**역할 `EnemyRole`**(`UnitDataSO._role`, 표시 전용 — 판정에 쓰지 않음): None 0·Rusher 1·Ranged 2·Support 3·Drone 4·Elite 5, 뒤에만 추가. 테두리 색 → `HostileLook`/`EnemyRoleLookSO`([feedback](feedback.md))
+
 ### 적도 메카다
 
 기본 적은 플레이어와 **같은 조립 경로**를 쓴다 — `EquipmentController` + `MechaPartController` +
@@ -186,7 +188,7 @@ MechaPartController.ApplyEntries
 | 유닛 | Id | 프리팹 (복제 원본) | 값 | 상대 |
 |---|---|---|---|---|
 | 셸백 `Item_Unit_Pillbug` | 9014 | `Enemy_Hive_Pillbug` (`Enemy_Escort`) | 체력 420·속도 1.8·Heavy + `deflective`. 몸 반경 0.88, 무기 `UnitWeapon_Burst_MachineGun`, `_attackMove` Stand, 회전 140. 갈색 틴트 | 일반 탄 ≈34%(도탄 52%·×0.7), 랜스 ≈115%, 토치 직격 50% + 작열(장갑 무시), 시커 90%(폭발 −1 = 도탄 없음) |
-| 버즈 `Item_Unit_Gnat` | 9015 | `Enemy_Hive_Gnat` (`Enemy_Drone_Bomb`) | 체력 14·속도 9·무리 5~7, 가속 40, 탐지 22, 자폭 22/반경 1.1/퓨즈 0.35/발동 0.7. ×0.32 연두 | 시커 락온(Active·Enemy 편), 토치 원뿔 |
+| 버즈 `Item_Unit_Gnat` | 9015 | `Enemy_Hive_Gnat` (`Enemy_Drone_Bomb`) | 체력 14·속도 9·무리 5~7, 가속 40, 탐지 22, 자폭 22/반경 1.1/퓨즈 0.35/발동 0.7. VisualGroup ×0.45 연두 + Head 밑 `Wing_L/R`(임시 날개, 탄처럼 안 보이게) · Base 콜라이더 반경 0.355(월드 0.16 유지) | 시커 락온(Active·Enemy 편), 토치 원뿔 |
 
 - 드롭 = 복제 원본 표(장갑병 0.6·최대 2, 버즈 0.15)
 - 타일 `Tile_Enemy_Pillbug_x1`·`Tile_Enemy_Gnat_x6`(팔레트 적 줄 끝). 배치 지역 셀 장갑병 (40,30)·(110,90), 버즈 (35,59)·(85,84)

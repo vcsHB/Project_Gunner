@@ -35,10 +35,12 @@ MonoBehaviour:
   _moveSpeed: 0
   _damage: 6
   _defense: 0
+  _role: 2
   _loadoutTable: {fileID: 0}
   _armor:
     armorClass: 1
     fireproof: 0
+    deflective: 0
   _overridePartArmor: 0
   _shieldTraits:
     fireResistant: 0
@@ -53,4 +55,6 @@ MonoBehaviour:
     chance: 0.15
     minCount: 1
     maxCount: 1
+  _guaranteedSalvageTier: 0
+  _exclusiveReward: {fileID: 0}
   _groupSize: {x: 1, y: 1}

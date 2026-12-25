@@ -50,6 +50,7 @@
 | 편대 (`EnemySquad`) | ✅ | 무리 스폰 때 프리팹이 편대를 쓰면(`_formationSpacing` > 0) 묶는다. 대장(살아 있는 첫 멤버) 순찰, 나머지 V자 대열. 하나가 보면 경보 공유. 산개 각도는 자리 번호로. 소대도 같은 클래스(편성 있으면) |
 | 미사일 | ✅ | `Missile_0`(풀) — 유도(초당 110°), 체력 6, 맞히면 폭발 1.1. 총으로 떨어뜨리면 그 자리에서 **모든 편**을 맞히며 터진다. 폭발 연출 `ProjectileExplodeFeedback` + `FX_Explosion_Small`(FX_DefaultHit 복제 확대, 임시) |
 | 부표(기뢰) | 🟡 | `Enemy_Buoy` — AI 없음, 제자리 떠 있음. 플레이어·적이 닿거나 맞으면 폭발(반경 2, 80, **모든 편**). 0.12초 뒤 이어 터져 연쇄. 중립 편. **배치는 맵 작업**(스폰 목록에 없음) |
+| 적 역할 표시 | 🟡 | `EnemyRole`(`UnitDataSO._role`, 표시 전용) → `HostileLook` 테두리 색·굵기를 `EnemyRoleLookSO`(Resources `EnemyRoleLookTable`)에서. 소대 대장 = Elite. **임시** — 그림 오면 끄거나 고침 ([arch/feedback](arch/feedback.md)) |
 | 폭발 (`UnitDetonator`) | ✅ | 자식 폭발 캐스터를 떼어(`DelayedCast`) 고정 위력으로 터뜨림. 불붙는 조건(반경·편·퓨즈·멈춤)과 죽을 때 터짐. 스스로 터질 땐 `Health.Kill(allowCrash: false)` |
 | 새 적 넷 (11-5) | 🟡 | 버클러(`UnitFrontGuard` 정면 탄 직격 0) · 롱샷(정밀 포격 조준선) · 멘더(`UnitRepairAura` 주변 수리) · 트랩도어(`UnitBurrow` 매복). 값 확인 ✅, 손 확인 전. 치트 "새 적 소환" — arch/enemy.md 적 넓히기 |
 | 무리 스폰 | ✅ | `UnitDataSO._groupSize` — 한 자리 근처(`_groupSpread`)에 여럿. 소대 편성은 `SquadDataSO` |

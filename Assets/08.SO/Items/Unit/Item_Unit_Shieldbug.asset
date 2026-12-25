@@ -34,6 +34,7 @@ MonoBehaviour:
   _moveSpeed: 1.5
   _damage: 6
   _defense: 0
+  _role: 1
   _loadoutTable: {fileID: 0}
   _armor:
     armorClass: 1

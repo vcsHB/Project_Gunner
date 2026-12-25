@@ -62,6 +62,7 @@ public class EnemySquad
         if (_data == null || _members.Count == 0) return;
 
         _fixedLeader = _members[0];
+        if (_fixedLeader.TryGetComponent(out HostileLook look)) look.SetRole(EnemyRole.Elite);
         Health health = _fixedLeader.Owner != null ? _fixedLeader.Owner.AgentHealth : null;
         if (health != null) health.OnDeadEvent += Disband;
     }
