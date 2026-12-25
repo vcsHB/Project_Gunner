@@ -19,7 +19,7 @@ MonoBehaviour:
   _worldSprite: {fileID: 0}
   _maxStackCount: 1
   _editorName: Bombardier
-  _displayName: "\uD3ED\uD0C4\uBA3C\uC9C0\uBC8C\uB808"
+  _displayName: "\uB871\uC0F7"
   _description: "\uBA40\uB9AC\uC11C \uC870\uC900\uC120\uC744 \uAE0B\uACE0 \uD55C
     \uBC1C\uC744 \uC3D8\uB294 \uD558\uC774\uBE0C \uD3EC\uBCD1. \uC120\uC774 \uBC88\uCA4D\uC774\uBA74
     \uBE44\uCF1C\uB77C. \uC3D8\uACE0 \uB098\uBA74 \uC790\uB9AC\uB97C \uC62E\uAE34\uB2E4."

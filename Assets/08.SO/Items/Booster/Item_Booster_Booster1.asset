@@ -19,7 +19,7 @@ MonoBehaviour:
   _worldSprite: {fileID: 0}
   _maxStackCount: 1
   _editorName: Booster1
-  _displayName: "\uC81C\uBE44 \uCD94\uC9C4\uCCB4"
+  _displayName: "\uC2A4\uD2B8\uB77C\uC774\uB354 \uCD94\uC9C4\uCCB4"
   _description: "\uAE30\uBCF8 \uCD94\uC9C4\uCCB4. \uBD80\uC2A4\uD130\uC640 \uD65C\uACF5\uC744
     \uB0B8\uB2E4."
   _localizationKey: item.booster.booster1
@@ -34,6 +34,7 @@ MonoBehaviour:
   _armor:
     armorClass: 0
     fireproof: 0
+    deflective: 0
   _moduleSlots: 08000000
   _deltas:
   - type: 13

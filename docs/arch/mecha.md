@@ -33,7 +33,7 @@ MechaPartController  ← PartDataSO.Deltas 를 AgentStatus modifier 로
 | 개체 | `PartDataSO.CreateRuntimeInstance` → `PartItemInstance : ModdableItemInstance`. 저장 = `InstanceSnapshot.modules`(형식 그대로) |
 | 수치 | `ModuleDataSO._agentDeltas` → `MechaPartController.Reapply`가 파츠 Deltas와 **같은 SlotOrigin**으로. 개체 `OnModuleChangedEvent` 구독(`Hook`/`Unhook`) → 다시 걸기 |
 | 동작 | `ModuleDataSO._mechaBehaviourPrefab`(`MechaModuleBehaviour`: `OnAttached(Agent, ModuleDataSO)`/`OnDetached`) — Reapply가 기체 밑에 생성·제거. `BehavioursAt(slot)` |
-| 2004 Bulwark 불워크 증장갑 | 7 · Health +200 · MoveSpeed −8% |
+| 2004 Bulwark 벌워크 증장갑 | 7 · Health +200 · MoveSpeed −8% |
 | 2005 Aegis 이지스 축전기 | 7 · MaxShield +200 · MaxPower −150 |
 | 2006 DashCharge 런지 점화기 | 8 · `DashChargeModule`: `PlayerMoveController.OnDashEvent` → 손마다 `PlayerRangedWeapon` Damage +40% Percent(origin = 모듈) 1.5초, 첫 `OnFiredEvent`·시간·손 바뀜·떼기에 걷음. 겹치지 않음. **재충전 `_rearmTime` 3s**(2-2) — 건 뒤 3초 동안 대시는 무시(걸린 것 유지) → 상시 +40% 막음 |
 | 2007 ReserveTank 예비 연료통 | 8 · MaxFuel +200 · MoveSpeed −6% |
@@ -173,8 +173,8 @@ Health.ApplyDamage
 |---|---|---|---|
 | 6001 | Booster1 | 1.4·15 · 3.5/12/1.5 · 120 | 회전 +30 |
 | 6008 | SupplyBooster | 1.35·15 · 3.5/12/1.5 · 80 | 보급형. 체력 100 → 80(2-2, Swift 90보다 낮게) |
-| 6011 | Swift 칼새 돌진(컨소시엄, 11-2) | 1.35·15 · **5/5/0.9** · 90 | 회전 +40. `PartView_Booster_Swift`(틴트 하늘색) |
-| 6010 | Beetle 풍뎅이 중장(프론티어, 11-2) | 1.3·18 · 2.5/16/2.2 · **240** | 회전 +10, 이동 -20%(Percent), 적재 +8, 최대 연료 +200. `PartView_Booster_Beetle`(틴트 갈색, ×1.15) |
+| 6011 | Swift 블링크 돌진(컨소시엄, 11-2) | 1.35·15 · **5/5/0.9** · 90 | 회전 +40. `PartView_Booster_Swift`(틴트 하늘색) |
+| 6010 | Beetle 벌크 중장(프론티어, 11-2) | 1.3·18 · 2.5/16/2.2 · **240** | 회전 +10, 이동 -20%(Percent), 적재 +8, 최대 연료 +200. `PartView_Booster_Beetle`(틴트 갈색, ×1.15) |
 
 ### HUD 실루엣
 

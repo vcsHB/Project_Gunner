@@ -19,8 +19,8 @@ MonoBehaviour:
   _worldSprite: {fileID: -1341253846095002585, guid: 6b20b914aa1e8cc4589280e68ee7e8a1, type: 3}
   _maxStackCount: 1
   _editorName: Hunter
-  _displayName: "\uB9E4 \uC810\uC0AC\uCD1D"
-  _description: "\uB9D0\uBC8C\uACFC \uAC19\uC740 \uD2C0\uC5D0 \uAE34 \uCD1D\uC5F4\uC744
+  _displayName: "\uB9AC\uBCB3 \uC810\uC0AC\uCD1D"
+  _description: "\uBCFC\uD2B8\uC640 \uAC19\uC740 \uD2C0\uC5D0 \uAE34 \uCD1D\uC5F4\uC744
     \uC5B9\uC5C8\uB2E4. \uB354 \uBA40\uB9AC \uB2FF\uB294\uB2E4."
   _localizationKey: item.weapon.hunter
   _composition:
@@ -34,6 +34,7 @@ MonoBehaviour:
   _armor:
     armorClass: 0
     fireproof: 0
+    deflective: 0
   playerWeaponPrefab: {fileID: 1014361397215951198, guid: 835e3b106ccc51643881cb33d0c8da5d, type: 3}
   _category: 2
   _moduleSlots: 040000000100000003000000
@@ -78,3 +79,4 @@ MonoBehaviour:
     shieldMultiplier: 1
     ignites: 0
     valid: 1
+  _lockOnRadius: 0

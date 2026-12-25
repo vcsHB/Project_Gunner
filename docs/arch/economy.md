@@ -134,8 +134,8 @@ L1 S10 C4 60s · L2 S20 C10 WpnT1×2 120s · L3 S30 C20 P10 WpnT2×2 240s. FireP
 |---|---|---|
 | TestCore | S12 C6 F4 P4 + CoreT1 0 → **20** | 30s |
 | Booster1 | S8 F4 PropT1 3 → **10** | 30s |
-| Swift 칼새 돌진 (11-2) | S8 C6 F4 PropT1 10 — t1 ≈2.5출격 | 35s |
-| Beetle 풍뎅이 중장 (11-2) | S16 Ti8 F4 PropT2 5 — 섞어 ≈3.1 · t1만 ≈6출격 | 60s |
+| Swift 블링크 돌진 (11-2) | S8 C6 F4 PropT1 10 — t1 ≈2.5출격 | 35s |
+| Beetle 벌크 중장 (11-2) | S16 Ti8 F4 PropT2 5 — 섞어 ≈3.1 · t1만 ≈6출격 | 60s |
 | Hunter / Scatter | S10 Ti4 + WpnT1 0 → **12** / S8 Cu8 + WpnT1 0 → **8** | 30s / 22s |
 | Burster | S12 C4 WpnT1 3 → **14** | 45s |
 | IronSpear | S12 C8 WpnT2 2 → **4** | 60s |

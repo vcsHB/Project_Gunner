@@ -40,7 +40,7 @@ internal static class EnemyCheats
         Debug.Log($"[Cheat] 방어 유형 적: {names}");
     }
 
-    [Cheat(Category, "시험 상대 소환 (갑각·떼)", Order = 2, Tooltip = "쥐며느리 장갑병 1 + 각다귀 돌격 드론 6을 화면 위쪽에")]
+    [Cheat(Category, "시험 상대 소환 (갑각·떼)", Order = 2, Tooltip = "셸백 1 + 버즈 6을 화면 위쪽에")]
     private static void SpawnTestFoes(float distance = 10f)
     {
         EnemyManager manager = Object.FindFirstObjectByType<EnemyManager>();
@@ -58,7 +58,7 @@ internal static class EnemyCheats
         }
     }
 
-    [Cheat(Category, "새 적 소환 (방패·포병·수선·매복)", Order = 3, Tooltip = "방패벌레·폭탄먼지벌레·진딧물 수선충·개미귀신(숨은 채)을 화면 위쪽에 한 줄로")]
+    [Cheat(Category, "새 적 소환 (방패·포병·수선·매복)", Order = 3, Tooltip = "버클러·롱샷·멘더·트랩도어(숨은 채)를 화면 위쪽에 한 줄로")]
     private static void SpawnRoleFoes(float distance = 10f)
     {
         EnemyManager manager = Object.FindFirstObjectByType<EnemyManager>();

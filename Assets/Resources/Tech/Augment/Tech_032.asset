@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TechNodeSO
   _id: 32
   _displayName: "\uC911\uC7A5 \uCD94\uC9C4"
-  _description: "\uD48D\uB385\uC774 \uC911\uC7A5 \uCD94\uC9C4\uCCB4 \uC81C\uC791\uBC95."
+  _description: "\uBC8C\uD06C \uC911\uC7A5 \uCD94\uC9C4\uCCB4 \uC81C\uC791\uBC95."
   _page: 2
   _tier: 2
   _position: {x: 440, y: 280}

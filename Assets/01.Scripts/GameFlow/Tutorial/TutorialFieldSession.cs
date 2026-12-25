@@ -15,7 +15,7 @@ public sealed class TutorialFieldSession : MonoBehaviour
     public const int StepKillEscort = 14;
     public const int StepLoot = 15; // 훈련(9~15)의 마지막 — 여기까지 탄 보충·주변 맵 적 잠재움
 
-    // 아이템 Id(UnitDataSO 대역) — 드론 사수 / 정찰 대장기(팔이 떨어지는 기체).
+    // 아이템 Id(UnitDataSO 대역) — 드론 사수 / 포먼(팔이 떨어지는 기체).
     private const uint DroneUnitId = 9004;
     private const uint EscortUnitId = 9011;
     private const int DroneCount = 2;

@@ -20,7 +20,7 @@ MonoBehaviour:
   _maxStackCount: 1
   _editorName: SupplyHunter
   _displayName: "\uBCF4\uAE09\uD615 \uC810\uC0AC\uCD1D"
-  _description: "\uB9E4 \uC810\uC0AC\uCD1D\uC744 \uAC12\uC2F8\uAC8C \uCC0D\uC5B4
+  _description: "\uB9AC\uBCB3 \uC810\uC0AC\uCD1D\uC744 \uAC12\uC2F8\uAC8C \uCC0D\uC5B4
     \uB0B8 \uBCF4\uAE09\uD488. \uBAA8\uB4C8\uC744 \uAF42\uC744 \uC790\uB9AC\uAC00
     \uC5C6\uB2E4."
   _localizationKey: item.weapon.supplyhunter
@@ -31,6 +31,7 @@ MonoBehaviour:
   _armor:
     armorClass: 0
     fireproof: 0
+    deflective: 0
   playerWeaponPrefab: {fileID: 1014361397215951198, guid: 835e3b106ccc51643881cb33d0c8da5d, type: 3}
   _category: 2
   _moduleSlots: 
@@ -72,3 +73,4 @@ MonoBehaviour:
     shieldMultiplier: 1
     ignites: 0
     valid: 1
+  _lockOnRadius: 0

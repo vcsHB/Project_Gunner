@@ -19,7 +19,7 @@ MonoBehaviour:
   _worldSprite: {fileID: 0}
   _maxStackCount: 1
   _editorName: BulwarkPlating
-  _displayName: "\uBD88\uC6CC\uD06C \uC99D\uC7A5\uAC11"
+  _displayName: "\uBC8C\uC6CC\uD06C \uC99D\uC7A5\uAC11"
   _description: "\uD504\uB860\uD2F0\uC5B4 \uC99D\uC124 \uC7A5\uAC11\uD310. \uCF54\uC5B4\uC5D0
     \uB2E8\uB2E4. \uCCB4\uB825 +200, \uC774\uB3D9 \uC18D\uB3C4 -8%."
   _localizationKey: item.module.bulwarkplating

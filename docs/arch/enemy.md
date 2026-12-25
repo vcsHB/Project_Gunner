@@ -182,11 +182,11 @@ MechaPartController.ApplyEntries
 
 | 유닛 | Id | 프리팹 (복제 원본) | 값 | 상대 |
 |---|---|---|---|---|
-| 쥐며느리 장갑병 `Item_Unit_Pillbug` | 9014 | `Enemy_Hive_Pillbug` (`Enemy_Escort`) | 체력 420·속도 1.8·Heavy + `deflective`. 몸 반경 0.88, 무기 `UnitWeapon_Burst_MachineGun`, `_attackMove` Stand, 회전 140. 갈색 틴트 | 일반 탄 ≈34%(도탄 52%·×0.7), 왜가리 ≈115%, 불개미 직격 50% + 작열(장갑 무시), 물수리 90%(폭발 −1 = 도탄 없음) |
-| 각다귀 돌격 드론 `Item_Unit_Gnat` | 9015 | `Enemy_Hive_Gnat` (`Enemy_Drone_Bomb`) | 체력 14·속도 9·무리 5~7, 가속 40, 탐지 22, 자폭 22/반경 1.1/퓨즈 0.35/발동 0.7. ×0.32 연두 | 물수리 락온(Active·Enemy 편), 불개미 원뿔 |
+| 셸백 `Item_Unit_Pillbug` | 9014 | `Enemy_Hive_Pillbug` (`Enemy_Escort`) | 체력 420·속도 1.8·Heavy + `deflective`. 몸 반경 0.88, 무기 `UnitWeapon_Burst_MachineGun`, `_attackMove` Stand, 회전 140. 갈색 틴트 | 일반 탄 ≈34%(도탄 52%·×0.7), 랜스 ≈115%, 토치 직격 50% + 작열(장갑 무시), 시커 90%(폭발 −1 = 도탄 없음) |
+| 버즈 `Item_Unit_Gnat` | 9015 | `Enemy_Hive_Gnat` (`Enemy_Drone_Bomb`) | 체력 14·속도 9·무리 5~7, 가속 40, 탐지 22, 자폭 22/반경 1.1/퓨즈 0.35/발동 0.7. ×0.32 연두 | 시커 락온(Active·Enemy 편), 토치 원뿔 |
 
-- 드롭 = 복제 원본 표(장갑병 0.6·최대 2, 각다귀 0.15)
-- 타일 `Tile_Enemy_Pillbug_x1`·`Tile_Enemy_Gnat_x6`(팔레트 적 줄 끝). 배치 지역 셀 장갑병 (40,30)·(110,90), 각다귀 (35,59)·(85,84)
+- 드롭 = 복제 원본 표(장갑병 0.6·최대 2, 버즈 0.15)
+- 타일 `Tile_Enemy_Pillbug_x1`·`Tile_Enemy_Gnat_x6`(팔레트 적 줄 끝). 배치 지역 셀 장갑병 (40,30)·(110,90), 버즈 (35,59)·(85,84)
 - 치트 "전투 > 시험 상대 소환 (갑각·떼)" (`EnemyCheats.SpawnTestFoes`)
 - 아트 슬롯 `Unit_Pillbug`·`Unit_Gnat`(`ArtSlotSprite` 연결)
 
@@ -194,19 +194,19 @@ MechaPartController.ApplyEntries
 
 | 유닛 | Id | 프리팹 (복제 원본 Pillbug) | 값 | 상대 |
 |---|---|---|---|---|
-| 방패벌레 `Item_Unit_Shieldbug` | 9019 | `Enemy_Hive_Shieldbug` + `UnitFrontGuard`(반각 60) + Head/Plate 판 | 체력 380·속도 1.5·Heavy(갑각 아님), 기관총, Stand, 회전 80, 탐지 14. 청회색 ×1.0 | 정면 탄 직격 0, 옆·뒤 정상. 폭발(−1)·작열은 막지 않음 → 물수리·불개미, 돌아 들어가기 |
-| 폭탄먼지벌레 `Item_Unit_Bombardier` | 9018 | `Enemy_Hive_Bombardier` | 체력 200·속도 1.9·Light. `UnitWeapon_Precision_Bombardier`(저격 복제: 45, 사거리 16, 차지 1.4 + 잠금 0.5 조준선, 쿨 3.2, 탄속 26), Reposition, 탐지 18. 주황 ×0.8 | 조준선 보고 피하기, 빠른 접근 |
-| 진딧물 수선충 `Item_Unit_Aphid` | 9017 | `Enemy_Hive_Aphid` + `UnitRepairAura` + `UnitRepairAuraFeedback`(Root/AuraRing LR) | 체력 220·속도 2.1·Light. 반경 6·1초마다 14·가까운 4기(자기 제외), 약한 기관총 `UnitWeapon_Burst_Aphid`(4×3), Reposition. 연두 ×0.65 | 먼저 잡기. 고리 = 펄스 이벤트 구독 |
-| 개미귀신 `Item_Unit_Antlion` | 9016 | `Enemy_Hive_Antlion` + `UnitBurrow`(`_body` VisualGroup, `_mound` Mound) | 체력 300·속도 3.0·Heavy. 숨음 = TargetType None(미니맵·조준 안 잡힘)·몸 끔·흙더미. 기체 5 안 또는 Director 받으면 0.45s 솟음(사격 안 함) → Out, 다시 안 숨음. `UnitWeapon_Burst_Antlion`(6×6발 부채 40, 사거리 6.5, 지상만), Strafe, 회전 220. 모래 ×0.9 | 매복 — 좁은 길 조심, 산탄 맞대응 |
+| 버클러 `Item_Unit_Shieldbug` | 9019 | `Enemy_Hive_Shieldbug` + `UnitFrontGuard`(반각 60) + Head/Plate 판 | 체력 380·속도 1.5·Heavy(갑각 아님), 기관총, Stand, 회전 80, 탐지 14. 청회색 ×1.0 | 정면 탄 직격 0, 옆·뒤 정상. 폭발(−1)·작열은 막지 않음 → 시커·토치, 돌아 들어가기 |
+| 롱샷 `Item_Unit_Bombardier` | 9018 | `Enemy_Hive_Bombardier` | 체력 200·속도 1.9·Light. `UnitWeapon_Precision_Bombardier`(저격 복제: 45, 사거리 16, 차지 1.4 + 잠금 0.5 조준선, 쿨 3.2, 탄속 26), Reposition, 탐지 18. 주황 ×0.8 | 조준선 보고 피하기, 빠른 접근 |
+| 멘더 `Item_Unit_Aphid` | 9017 | `Enemy_Hive_Aphid` + `UnitRepairAura` + `UnitRepairAuraFeedback`(Root/AuraRing LR) | 체력 220·속도 2.1·Light. 반경 6·1초마다 14·가까운 4기(자기 제외), 약한 기관총 `UnitWeapon_Burst_Aphid`(4×3), Reposition. 연두 ×0.65 | 먼저 잡기. 고리 = 펄스 이벤트 구독 |
+| 트랩도어 `Item_Unit_Antlion` | 9016 | `Enemy_Hive_Antlion` + `UnitBurrow`(`_body` VisualGroup, `_mound` Mound) | 체력 300·속도 3.0·Heavy. 숨음 = TargetType None(미니맵·조준 안 잡힘)·몸 끔·흙더미. 기체 5 안 또는 Director 받으면 0.45s 솟음(사격 안 함) → Out, 다시 안 숨음. `UnitWeapon_Burst_Antlion`(6×6발 부채 40, 사거리 6.5, 지상만), Strafe, 회전 220. 모래 ×0.9 | 매복 — 좁은 길 조심, 산탄 맞대응 |
 
 - AI: `EnemyAIController`가 `UnitBurrow.Holds`(Hidden·Emerging)면 사격 취소·정지·return (Director보다 먼저)
 - 순서: `TargetBase.SetTargetType`이 먼저 `EnsureInitialized` → 다른 컴포넌트 AfterInitialize가 먼저 None을 걸어도 기본값으로 안 덮임. 콜라이더는 `Base` 하나(VisualGroup 아래 HitBox) → 숨으면 꺼짐(런타임 확인)
-- `MapBlocks.CanPlace`는 숨은 개미귀신도 막는다(일부러 그대로) — 무시하면 블록 안에서 솟아 끼임. 대신 숨은 자리에 블록이 안 놓여 위치가 드러난다
+- `MapBlocks.CanPlace`는 숨은 트랩도어도 막는다(일부러 그대로) — 무시하면 블록 안에서 솟아 끼임. 대신 숨은 자리에 블록이 안 놓여 위치가 드러난다
 - 드롭·구성 = Pillbug 복제
 - 소대 `Squad_ShieldLine`(대장 Bombardier, 호위 Shieldbug ×2, screen 3.5, 대장 잃으면 Scatter, 드론 = Bombardier ×1 offset −4) · `Squad_Nurse`(대장 Aphid, 호위 Pillbug ×2, screen 2.5, Berserk, 드론 Gnat ×4). 순찰 10. 위협 2부터 드론 줄
 - 타일 `Tile_Enemy_{Shieldbug,Bombardier,Aphid,Antlion}_x1`·`Tile_Squad_{ShieldLine,Nurse}` — 팔레트 y=−4 줄
-- 배치 지역 셀: 방패 (30,22) · 포병 (60,38) · 개미귀신 (50,70)·(103,50) · 수선충 (113,90)(장갑병 옆) · Nurse (130,30) · ShieldLine (128,88). 적 자리 34
-- 하이브 경계 증원 `_units`(IngameScene)에 방패·포병·개미귀신 더함(수선충·소대 아님)
+- 배치 지역 셀: 방패 (30,22) · 포병 (60,38) · 트랩도어 (50,70)·(103,50) · 멘더 (113,90)(장갑병 옆) · Nurse (130,30) · ShieldLine (128,88). 적 자리 34
+- 하이브 경계 증원 `_units`(IngameScene)에 방패·포병·트랩도어 더함(멘더·소대 아님)
 - 치트 "전투 > 새 적 소환 (방패·포병·수선·매복)" (`EnemyCheats.SpawnRoleFoes`)
 - 아트 슬롯 `Unit_Shieldbug`·`Unit_Shieldbug_Plate`·`Unit_Bombardier`·`Unit_Aphid`·`Unit_Antlion`·`Unit_Antlion_Mound`
 - 테스트 `DamageTests.FrontGuard_BlocksFrontShotOnly`
@@ -239,7 +239,7 @@ MechaPartController.ApplyEntries
 - 약점 = `Head/Radiator`(등 뒤 (0,-1.75), HitBox ×2.5, **늘 켜짐** — 뒤로 돌아가면 보상). 몸 앞 ×0.35 → 뒤 ×2.5 (값 확인 100 → 35 / 250)
 - `HasCollapseWeakPoints`(=`_weakPoints` 있나) → `HudBoss` 주저앉음 문구 `ui.boss.collapsedPlain`
 - 포격 `BossBarrage`(IAgentComponent, `BossController.TickBarrage` → `Tick(target, phase, canFire)`): `_interval` 5초마다 `_shellsByPhase` {3,5,7}발 — 대상 주변 `_spread` 4.5 안(셸당 `GameRandom.World` 2회), 발마다 `_stagger` 0.12. 표시(바깥·안 원 마커, 풀) → `_telegraph` 1.5초 → `_blastPrefab`(`Boss_Barrage_Blast` CircleCaster r 1.8 + DamageCastEffector, 보스 **밖**에 생성 — 안에 두면 `EnemyAIController`가 근접 캐스터로 집는다) 피해 70 Explosive. 발 수 = 포신 남은 비율 올림, 다 부서지면 0. 마지막 페이즈 `RestScale` 0.75. 이벤트 `OnShellMarkedEvent`·`OnShellImpactEvent`. 죽음 `Clear`
-- 증원 `PhaseCall[] _phaseCalls`(phase, unit, count) — 페이즈 오를 때 `_calledUpTo+1..phase` 한 번씩 `SpawnCalled`(보스 위협), 자리 = `ScatterAround(보스, 4×0.6, 4)`(벽·낭떠러지·막힘 검사, 실패 = 보스 자리). 공성자 = 1: 각다귀 6, 2: 방패벌레 2 + 각다귀 4. `PhaseCalledCount`
+- 증원 `PhaseCall[] _phaseCalls`(phase, unit, count) — 페이즈 오를 때 `_calledUpTo+1..phase` 한 번씩 `SpawnCalled`(보스 위협), 자리 = `ScatterAround(보스, 4×0.6, 4)`(벽·낭떠러지·막힘 검사, 실패 = 보스 자리). 공성자 = 1: 버즈 6, 2: 버클러 2 + 버즈 4. `PhaseCalledCount`
 - 보상 `_exclusiveReward` = 공성자 탄도계 7013(거미와 같은 규칙). 배치 셀 (20,111) 북서 안뜰 `Tile_Boss_Siege`
 
 ### 미사일 — 맞는 탄 (2026-11-26)

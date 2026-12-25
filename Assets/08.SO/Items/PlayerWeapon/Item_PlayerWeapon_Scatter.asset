@@ -19,7 +19,7 @@ MonoBehaviour:
   _worldSprite: {fileID: 21300000, guid: bc423ff2823a2254998e6eb3347e6b09, type: 3}
   _maxStackCount: 1
   _editorName: Scatter
-  _displayName: "\uAE4C\uB9C8\uADC0 \uB3CC\uACA9\uCD1D"
+  _displayName: "\uADF8\uB77C\uC778\uB354 \uB3CC\uACA9\uCD1D"
   _description: "\uC18C\uAD6C\uACBD \uD0C4\uC744 \uBE60\uB974\uAC8C \uC3DF\uC544\uBD93\uB294
     \uC790\uB3D9\uCD1D. \uC624\uB798 \uC3E0\uC218\uB85D \uD769\uC5B4\uC9C4\uB2E4."
   _localizationKey: item.weapon.scatter
@@ -34,6 +34,7 @@ MonoBehaviour:
   _armor:
     armorClass: 0
     fireproof: 0
+    deflective: 0
   playerWeaponPrefab: {fileID: 2678460667007415043, guid: be7a14945f27a2442b4dd4bb5a118bc0, type: 3}
   _category: 3
   _moduleSlots: 040000000100000003000000
@@ -78,3 +79,4 @@ MonoBehaviour:
     shieldMultiplier: 1
     ignites: 0
     valid: 1
+  _lockOnRadius: 0

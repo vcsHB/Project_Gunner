@@ -19,7 +19,7 @@ MonoBehaviour:
   _worldSprite: {fileID: 0}
   _maxStackCount: 1
   _editorName: Beetle
-  _displayName: "\uD48D\uB385\uC774 \uC911\uC7A5 \uCD94\uC9C4\uCCB4"
+  _displayName: "\uBC8C\uD06C \uC911\uC7A5 \uCD94\uC9C4\uCCB4"
   _description: "\uD504\uB860\uD2F0\uC5B4 \uD654\uBB3C \uAE30\uCCB4\uC758 \uB450\uAEBC\uC6B4
     \uCD94\uC9C4\uCCB4. \uB290\uB9AC\uACE0 \uAD7C\uB728\uC9C0\uB9CC \uC798 \uBC84\uD2F0\uACE0,
     \uC5F0\uB8CC\uD1B5\uACFC \uC801\uC7AC\uD568\uC774 \uD06C\uB2E4."
@@ -37,6 +37,7 @@ MonoBehaviour:
   _armor:
     armorClass: 0
     fireproof: 0
+    deflective: 0
   _moduleSlots: 08000000
   _deltas:
   - type: 13

@@ -19,7 +19,7 @@ MonoBehaviour:
   _worldSprite: {fileID: -7846986129049372994, guid: 6b20b914aa1e8cc4589280e68ee7e8a1, type: 3}
   _maxStackCount: 1
   _editorName: Firefly
-  _displayName: "\uBC18\uB527\uBD88 \uAD11\uC120\uD3EC"
+  _displayName: "\uD504\uB9AC\uC998 \uAD11\uC120\uD3EC"
   _description: "\uB04A\uAE40 \uC5C6\uC774 \uC3D8\uB294 \uAD11\uC120\uD3EC. \uD295\uAE30\uC9C0
     \uC54A\uACE0 \uD30C\uCE20 \uC2E4\uB4DC\uB97C \uC798 \uAE4E\uC9C0\uB9CC \uAE08\uBC29
     \uACFC\uC5F4\uB41C\uB2E4. \uAD11\uC120\uC740 \uBCBD\uC5D0\uC11C \uBA48\uCD98\uB2E4."
@@ -35,6 +35,7 @@ MonoBehaviour:
   _armor:
     armorClass: 0
     fireproof: 0
+    deflective: 0
   playerWeaponPrefab: {fileID: 1014361397215951198, guid: 27d6f3163ca63ba4abcb335663c594da, type: 3}
   _category: 9
   _moduleSlots: 0400000001000000

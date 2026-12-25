@@ -502,9 +502,9 @@ MonoBehaviour:
     - 
   - key: tut.s13.l1
     values:
-    - "\uD638\uC704\uAE30 \uD558\uB098 \uC628\uB2E4. \uD314\uC744 \uB178\uB824 \u2014
-      \uBD80\uC704\uB294 \uB530\uB85C \uBD80\uC11C\uC9C4\uB2E4."
-    - "An escort's coming. Aim for the arms \u2014 parts break on their own."
+    - "\uD3EC\uBA3C \uD558\uB098 \uC628\uB2E4. \uD314\uC744 \uB178\uB824 \u2014 \uBD80\uC704\uB294
+      \uB530\uB85C \uBD80\uC11C\uC9C4\uB2E4."
+    - "A Foreman's coming. Aim for the arms \u2014 parts break on their own."
     - 
   - key: tut.s13.l2
     values:
@@ -514,8 +514,8 @@ MonoBehaviour:
     - 
   - key: tut.s13.obj
     values:
-    - "\uD638\uC704\uAE30 \uBD80\uC704 \uB5BC\uC5B4 \uB0B4\uAE30"
-    - Break a part off the escort
+    - "\uD3EC\uBA3C \uBD80\uC704 \uB5BC\uC5B4 \uB0B4\uAE30"
+    - Break a part off the Foreman
     - 
   - key: tut.s14.l1
     values:
@@ -525,8 +525,8 @@ MonoBehaviour:
     - 
   - key: tut.s14.obj
     values:
-    - "\uD638\uC704\uAE30 \uCC98\uCE58"
-    - Destroy the escort
+    - "\uD3EC\uBA3C \uCC98\uCE58"
+    - Destroy the Foreman
     - 
   - key: tut.s15.l1
     values:
@@ -676,7 +676,7 @@ MonoBehaviour:
   - key: item.weapon.supplyhunter.name
     values:
     - "\uBCF4\uAE09\uD615 \uC810\uC0AC\uCD1D"
-    - Supply Hunter
+    - Supply Burst Rifle
   - key: item.booster.supplybooster.name
     values:
     - "\uBCF4\uAE09\uD615 \uCD94\uC9C4\uCCB4"
@@ -713,8 +713,8 @@ MonoBehaviour:
     - The booster that comes with a supply mecha. Its boost is slightly weaker.
   - key: item.weapon.supplyhunter.desc
     values:
-    - "\uB9E4 \uC810\uC0AC\uCD1D\uC744 \uAC12\uC2F8\uAC8C \uCC0D\uC5B4 \uB0B8 \uBCF4\uAE09\uD488.
-      \uBAA8\uB4C8\uC744 \uAF42\uC744 \uC790\uB9AC\uAC00 \uC5C6\uB2E4."
+    - "\uB9AC\uBCB3 \uC810\uC0AC\uCD1D\uC744 \uAC12\uC2F8\uAC8C \uCC0D\uC5B4 \uB0B8
+      \uBCF4\uAE09\uD488. \uBAA8\uB4C8\uC744 \uAF42\uC744 \uC790\uB9AC\uAC00 \uC5C6\uB2E4."
     - A cheaply stamped copy of the burst rifle. It has no module sockets.
   - key: ui.outpost.destroyedNoLoot
     values:
@@ -748,8 +748,8 @@ MonoBehaviour:
     - Supply parts can't be removed from the supply mecha
   - key: item.weapon.fireant.name
     values:
-    - "\uBD88\uAC1C\uBBF8 \uD654\uC5FC\uBC29\uC0AC\uAE30"
-    - Fire Ant Flamer
+    - "\uD1A0\uCE58 \uD654\uC5FC\uBC29\uC0AC\uAE30"
+    - Torch Flamethrower
   - key: item.weapon.fireant.desc
     values:
     - "\uAC00\uAE4C\uC774 \uBD88\uC744 \uBFDC\uB294 \uD504\uB860\uD2F0\uC5B4 \uAC1C\uCC99\uC6A9
@@ -760,8 +760,8 @@ MonoBehaviour:
       through several targets and set them burning. It heats up fast.
   - key: item.weapon.osprey.name
     values:
-    - "\uBB3C\uC218\uB9AC \uC720\uB3C4\uD3EC"
-    - Osprey Seeker
+    - "\uC2DC\uCEE4 \uC720\uB3C4\uD3EC"
+    - Seeker Launcher
   - key: item.weapon.osprey.desc
     values:
     - "\uC870\uC900\uC810 \uAC00\uAE4C\uC6B4 \uC801\uC744 \uC7A1\uC544 \uBBF8\uC0AC\uC77C\uC744
@@ -772,8 +772,8 @@ MonoBehaviour:
       a missile after it. Fast drones can't shake it, but shields blunt it.
   - key: item.weapon.heron.name
     values:
-    - "\uC65C\uAC00\uB9AC \uB808\uC77C\uAC74"
-    - Heron Railgun
+    - "\uB79C\uC2A4 \uB808\uC77C\uAC74"
+    - Lance Railgun
   - key: item.weapon.heron.desc
     values:
     - "\uC624\uB798 \uBAA8\uC544 \uC3D8\uB294 \uCEE8\uC18C\uC2DC\uC5C4\uC81C \uB808\uC77C\uAC74.
@@ -785,8 +785,8 @@ MonoBehaviour:
       stop it.
   - key: item.weapon.firefly.name
     values:
-    - "\uBC18\uB527\uBD88 \uAD11\uC120\uD3EC"
-    - Firefly Beam
+    - "\uD504\uB9AC\uC998 \uAD11\uC120\uD3EC"
+    - Prism Beam Cannon
   - key: item.weapon.firefly.desc
     values:
     - "\uB04A\uAE40 \uC5C6\uC774 \uC3D8\uB294 \uAD11\uC120\uD3EC. \uD295\uAE30\uC9C0
@@ -796,8 +796,8 @@ MonoBehaviour:
       well, but overheats quickly. Walls stop the beam.
   - key: item.booster.swift.name
     values:
-    - "\uCE7C\uC0C8 \uB3CC\uC9C4 \uCD94\uC9C4\uCCB4"
-    - Swift Dash Thruster
+    - "\uBE14\uB9C1\uD06C \uB3CC\uC9C4 \uCD94\uC9C4\uCCB4"
+    - Blink Dash Thruster
   - key: item.booster.swift.desc
     values:
     - "\uCEE8\uC18C\uC2DC\uC5C4 \uC815\uCC30\uAE30\uC6A9 \uBD84\uC0AC\uAE30. \uC9E7\uAC8C
@@ -808,8 +808,8 @@ MonoBehaviour:
       burns little fuel. It breaks easily.
   - key: item.booster.beetle.name
     values:
-    - "\uD48D\uB385\uC774 \uC911\uC7A5 \uCD94\uC9C4\uCCB4"
-    - Beetle Heavy Thruster
+    - "\uBC8C\uD06C \uC911\uC7A5 \uCD94\uC9C4\uCCB4"
+    - Bulk Heavy Thruster
   - key: item.booster.beetle.desc
     values:
     - "\uD504\uB860\uD2F0\uC5B4 \uD654\uBB3C \uAE30\uCCB4\uC758 \uB450\uAEBC\uC6B4
@@ -840,7 +840,7 @@ MonoBehaviour:
     - Consortium precision muzzle. Spread -40%, range +15%. Heat per shot +20%.
   - key: item.module.bulwarkplating.name
     values:
-    - "\uBD88\uC6CC\uD06C \uC99D\uC7A5\uAC11"
+    - "\uBC8C\uC6CC\uD06C \uC99D\uC7A5\uAC11"
     - Bulwark Plating
   - key: item.module.bulwarkplating.desc
     values:
@@ -879,8 +879,8 @@ MonoBehaviour:
     - Frontier external tank for the booster. Max fuel +200, move speed -6%.
   - key: item.unit.pillbug.name
     values:
-    - "\uC950\uBA70\uB290\uB9AC \uC7A5\uAC11\uBCD1"
-    - Pillbug Carapace
+    - "\uC178\uBC31"
+    - Shellback
   - key: item.unit.pillbug.desc
     values:
     - "\uB465\uADFC \uAC11\uAC01\uC744 \uB450\uB978 \uD558\uC774\uBE0C \uBCF4\uBCD1.
@@ -891,8 +891,8 @@ MonoBehaviour:
       rail or fire that cooks it inside works.
   - key: item.unit.gnat.name
     values:
-    - "\uAC01\uB2E4\uADC0 \uB3CC\uACA9 \uB4DC\uB860"
-    - Gnat Assault Drone
+    - "\uBC84\uC988"
+    - Buzz
   - key: item.unit.gnat.desc
     values:
     - "\uC791\uACE0 \uBE60\uB978 \uD558\uC774\uBE0C \uC790\uD3ED \uB4DC\uB860. \uB5BC\uB85C
@@ -903,8 +903,8 @@ MonoBehaviour:
       with seeking missiles or a wide spray of fire.
   - key: item.unit.shieldbug.name
     values:
-    - "\uBC29\uD328\uBC8C\uB808"
-    - Shieldbug
+    - "\uBC84\uD074\uB7EC"
+    - Buckler
   - key: item.unit.shieldbug.desc
     values:
     - "\uC55E\uC744 \uB113\uC740 \uAC11\uD310\uC73C\uB85C \uB9C9\uB294 \uD558\uC774\uBE0C
@@ -914,8 +914,8 @@ MonoBehaviour:
       or use blasts and fire.
   - key: item.unit.bombardier.name
     values:
-    - "\uD3ED\uD0C4\uBA3C\uC9C0\uBC8C\uB808"
-    - Bombardier
+    - "\uB871\uC0F7"
+    - Longshot
   - key: item.unit.bombardier.desc
     values:
     - "\uBA40\uB9AC\uC11C \uC870\uC900\uC120\uC744 \uAE0B\uACE0 \uD55C \uBC1C\uC744
@@ -925,8 +925,8 @@ MonoBehaviour:
       when the line flashes. It relocates after firing.
   - key: item.unit.aphid.name
     values:
-    - "\uC9C4\uB527\uBB3C \uC218\uC120\uCDA9"
-    - Aphid Mender
+    - "\uBA58\uB354"
+    - Mender
   - key: item.unit.aphid.desc
     values:
     - "\uACC1\uC758 \uD558\uC774\uBE0C \uAE30\uCCB4\uB97C \uACE0\uCE58\uB294 \uC57D\uD55C
@@ -936,8 +936,8 @@ MonoBehaviour:
       allies heal - kill it first.
   - key: item.unit.antlion.name
     values:
-    - "\uAC1C\uBBF8\uADC0\uC2E0"
-    - Antlion
+    - "\uD2B8\uB7A9\uB3C4\uC5B4"
+    - Trapdoor
   - key: item.unit.antlion.desc
     values:
     - "\uD759\uB354\uBBF8 \uC544\uB798 \uC228\uC5C8\uB2E4\uAC00 \uAC00\uAE4C\uC774

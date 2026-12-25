@@ -19,7 +19,7 @@ MonoBehaviour:
   _worldSprite: {fileID: 0}
   _maxStackCount: 1
   _editorName: Aphid
-  _displayName: "\uC9C4\uB527\uBB3C \uC218\uC120\uCDA9"
+  _displayName: "\uBA58\uB354"
   _description: "\uACC1\uC758 \uD558\uC774\uBE0C \uAE30\uCCB4\uB97C \uACE0\uCE58\uB294
     \uC57D\uD55C \uBC8C\uB808. \uCD08\uB85D \uACE0\uB9AC\uAC00 \uD37C\uC9C0\uBA74
     \uC8FC\uBCC0 \uC801\uC774 \uCC28\uC624\uB978\uB2E4 \u2014 \uBA3C\uC800 \uC7A1\uB294\uB2E4."
