@@ -230,6 +230,14 @@ MechaPartController.ApplyEntries
 
 거미 `Enemy_Boss_Spider`(`Item_Unit_Boss_Spider` 9013, 표시 이름 "직조자", 체력 1500, 속도 2.2) = `Enemy_Escort` 복제. 몸 `Base` HitBox ×0.35(반경 1.6), 다리 `Legs/Leg_0~5`(BoxCollider2D + HitBox + BossPart 160), 약점 `WeakPoint` HitBox ×2(꺼져 있음). 주무기 기관총(`GunSocket`), 포(`CannonSocket`, 앞다리 Leg_0 달림), 미사일(`MissileSocket`, 페이즈 1부터). 소환 = 사격 드론. 배치 `Map_OuterRuins` 지역 셀 (120,48) `Tile_Boss_Spider`.
 
+공성자 `Enemy_Boss_Siege`(11-6, `Item_Unit_Boss_Siege` 9020 "공성자", 체력 1800, 속도 0.8, `_turnSpeed` 40, AI `_detectRange` 26 `_fireRange` 12 `_attackMove` Stand) = 거미 프리팹 복제 후 수정. 거의 안 움직이는 포격 기체.
+- 몸 `Head/Visual` ×2.4. 부위 = 포신 `Head/Barrel_L·R`(BossPart 260, 자식 `Muzzle`). `_weapons`·`_summon`·`_partDrop`·`_weakPoints` 비움. `_collapseEvery` 2(둘 다 부서지면 주저앉음 4초)
+- 약점 = `Head/Radiator`(등 뒤 (0,-1.75), HitBox ×2.5, **늘 켜짐** — 뒤로 돌아가면 보상). 몸 앞 ×0.35 → 뒤 ×2.5 (값 확인 100 → 35 / 250)
+- `HasCollapseWeakPoints`(=`_weakPoints` 있나) → `HudBoss` 주저앉음 문구 `ui.boss.collapsed_plain`
+- 포격 `BossBarrage`(IAgentComponent, `BossController.TickBarrage` → `Tick(target, phase, canFire)`): `_interval` 5초마다 `_shellsByPhase` {3,5,7}발 — 대상 주변 `_spread` 4.5 안(셸당 `GameRandom.World` 2회), 발마다 `_stagger` 0.12. 표시(바깥·안 원 마커, 풀) → `_telegraph` 1.5초 → `_blastPrefab`(`Boss_Barrage_Blast` CircleCaster r 1.8 + DamageCastEffector, 보스 **밖**에 생성 — 안에 두면 `EnemyAIController`가 근접 캐스터로 집는다) 피해 70 Explosive. 발 수 = 포신 남은 비율 올림, 다 부서지면 0. 마지막 페이즈 `RestScale` 0.75. 이벤트 `OnShellMarkedEvent`·`OnShellImpactEvent`. 죽음 `Clear`
+- 증원 `PhaseCall[] _phaseCalls`(phase, unit, count) — 페이즈 오를 때 `_calledUpTo+1..phase` 한 번씩 `Enemy.Create`(보스 위협), `CallSpot` = `_phaseCallDistance` 4, 각도 6번 `MapGrid.IsBlocked`. 공성자 = 1: 각다귀 6, 2: 방패벌레 2 + 각다귀 4. `PhaseCalledCount`
+- 보상 `_exclusiveReward` = 공성자 탄도계 7013(거미와 같은 규칙). 배치 셀 (20,111) 북서 안뜰 `Tile_Boss_Siege`
+
 ### 미사일 — 맞는 탄 (2026-11-26)
 
 `Missile_0`은 `Projectile` 그대로다. 두 가지가 붙었다 — 판정은 [combat-core](combat-core.md#agent-없이-맞는-것)에.

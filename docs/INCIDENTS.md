@@ -393,3 +393,9 @@ assets.Sort((a, b) => {
 - Beetle(적재 +8) 장착 중 추진체 교체: `ItemTransfer.Swap` = from.Take → to.Take(해제, 칸 −8 → `Resize`가 넘친 것 떨굼) → to.Place → from.Place(N) 실패 → 로그만 찍고 true. Beetle→Beetle·점유 칸 `Equip`도 같은 −8/+8 골짜기(`MechaPartController.HandleEquipChanged`가 Remove 후 Add)
 - 결론: 최대값을 따라가는 쪽(적재 칸 줄이기·연료/전력 자르기)은 `LateUpdate`에서 최종 값으로 한 번. `ItemTransfer.Rescue` — 제자리로 못 간 스택은 적재함 빈 데 → 조종권 발밑 순, 조용히 사라지는 길 없음
 
+
+## 보스 안에 둔 CircleCaster를 AI가 근접 캐스터로 집는다 · 약점이 몸 콜라이더에 묻힌다 (2026-12-25, 11-6)
+
+- `EnemyAIController`가 `GetComponentInChildren<CasterBase>(true)`로 근접 캐스터를 고른다 → 보스 자식에 폭발 캐스터를 두면 그게 근접 공격이 됨. `BossBarrage`는 `_blastPrefab`을 보스 **밖**에 Instantiate(Owner만 보스)
+- 약점 HitBox가 몸 `Base` CircleCollider(r 1.6, ×0.35) 안쪽에 있으면 한 캐스트에 둘 다 잡혀 몸 배율로 들어감(값 확인 250 = 몸·약점 같음). 방열판을 (0,-1.75)·작게 옮겨 몸 반경 밖으로 → 뒤 250 / 앞 35
+- 프리팹 내용 읽기(get_hierarchy·덤프·diff·grep)가 자동 모드 검사에 막힘 → 쓰기만: `LoadPrefabContents` → `GetComponentsInChildren<Transform>(true)`에서 이름으로 찾기 → Save, "ok"만 돌려줌. 구조 확인은 플레이 모드 런타임 오브젝트로

@@ -133,3 +133,17 @@ MonoBehaviour:
     art: {fileID: 0}
   - slot: Icon_Module_ReserveTank
     art: {fileID: 0}
+  - slot: Boss_Siege_Body
+    art: {fileID: 0}
+  - slot: Boss_Siege_Barrel
+    art: {fileID: 0}
+  - slot: Boss_Siege_Radiator
+    art: {fileID: 0}
+  - slot: Boss_Siege_Down
+    art: {fileID: 0}
+  - slot: FX_Siege_Impact
+    art: {fileID: 0}
+  - slot: Icon_Material_SiegeBallistics
+    art: {fileID: 0}
+  - slot: Icon_Module_ImpactCorrector
+    art: {fileID: 0}

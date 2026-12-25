@@ -11,6 +11,10 @@ using UnityEngine;
 ///
 /// <b>주저앉음</b> — 부위가 <see cref="_collapseEvery"/>개 부서질 때마다 <see cref="_collapseDuration"/>초 기절. 그동안 못 쏘고
 /// 약점 히트박스(<see cref="_weakPoints"/>)가 켜진다. 평소 몸통 히트박스는 프리팹에서 피해 배율을 낮게 둔다(장갑).
+/// 늘 드러난 약점(포격형 등 뒤 방열판)은 목록에 넣지 않고 프리팹에 켜 둔다.
+///
+/// <b>포격</b> — 같은 몸에 <see cref="BossBarrage"/>가 있으면 대상이 사거리 안일 때 페이즈 값으로 쏜다(AI 상태와 상관없음 — 곡사).
+/// <b>증원</b> — <see cref="_phaseCalls"/>는 그 페이즈에 들어서는 순간 한 번 부른다. <see cref="_summon"/>(주기 소환)과 따로.
 /// </summary>
 public class BossController : MonoBehaviour, IAgentComponent
 {
@@ -24,6 +28,16 @@ public class BossController : MonoBehaviour, IAgentComponent
 
         [Tooltip("달린 부위. 부서지면 이 무기는 멈춘다. 비우면 몸통.")]
         public BossPart mount;
+    }
+
+    [Serializable]
+    public struct PhaseCall
+    {
+        [Tooltip("이 페이즈(0부터)에 들어설 때 한 번.")]
+        [Min(1)] public int phase;
+
+        public UnitDataSO unit;
+        [Min(1)] public int count;
     }
 
     [Header("부위")]
@@ -60,6 +74,12 @@ public class BossController : MonoBehaviour, IAgentComponent
     [SerializeField, Min(0.5f)] private float _summonInterval = 9f;
     [SerializeField, Min(1)] private int _summonCount = 2;
     [SerializeField, Min(1)] private int _summonMaxAlive = 4;
+
+    [Header("증원 (페이즈 바뀔 때 한 번)")]
+    [SerializeField] private PhaseCall[] _phaseCalls;
+
+    [Tooltip("증원이 나오는 거리(유닛). 몸에서 벽 너머면 다른 각을 고른다.")]
+    [SerializeField, Min(1f)] private float _phaseCallDistance = 4f;
 
     [Header("보상")]
     [Tooltip("이미 잡은 보스의 확정 칸(전용 보상) 확률. 처음 잡으면 늘 준다(BaseState.BossKills).")]
@@ -98,6 +118,7 @@ public class BossController : MonoBehaviour, IAgentComponent
     private AgentConditionEffector _conditions;
     private UnitWeapon _primary;
     private BossArena _arena;
+    private BossBarrage _barrage;
 
     private readonly List<UnitWeapon> _owned = new();
     private readonly List<Enemy> _summoned = new();
@@ -105,6 +126,7 @@ public class BossController : MonoBehaviour, IAgentComponent
     private int _phase;
     private int _brokenCount;
     private int _brokenAtLastCollapse;
+    private int _calledUpTo;
     private float _collapseEndsAt = -1f;
     private float _nextSummonAt;
     private Vector3 _bodyScale = Vector3.one;
@@ -117,6 +139,12 @@ public class BossController : MonoBehaviour, IAgentComponent
     public string DisplayName => _owner is Enemy e && e.Data != null ? e.Data.DisplayName : name;
     public IReadOnlyList<float> PhaseThresholds => _phaseThresholds;
     public int BrokenCount => _brokenCount;
+
+    /// <summary>주저앉으면 켜지는 약점이 있는가(HUD 문구).</summary>
+    public bool HasCollapseWeakPoints => _weakPoints != null && _weakPoints.Length > 0;
+
+    /// <summary>페이즈 증원으로 부른 수(누적, 확인용).</summary>
+    public int PhaseCalledCount { get; private set; }
 
     /// <summary>싸우는 중 — 싸움터가 닫혔거나(있으면) AI가 대상을 잡았다. 체력 바가 이때만 뜬다.</summary>
     public bool IsEngaged => _owner != null && !_owner.IsDead
@@ -132,6 +160,7 @@ public class BossController : MonoBehaviour, IAgentComponent
         _ai = _owner.GetCompo<EnemyAIController>();
         _conditions = _owner.GetCompo<AgentConditionEffector>();
         _primary = _owner.GetCompo<UnitWeapon>();
+        _barrage = _owner.GetCompo<BossBarrage>();
         if (_bodyVisual != null) _bodyScale = _bodyVisual.localScale;
 
         if (_weapons != null)
@@ -203,6 +232,7 @@ public class BossController : MonoBehaviour, IAgentComponent
         if (IsCollapsed && Time.time >= _collapseEndsAt) EndCollapse();
 
         TickWeapons(dt);
+        TickBarrage();
         TickSummon();
     }
 
@@ -228,6 +258,13 @@ public class BossController : MonoBehaviour, IAgentComponent
             bool aimed = engaged && slot.weapon.CanHit(target) && target.DistanceFrom(slot.weapon.Muzzle.position) <= slot.weapon.Range;
             slot.weapon.Tick(aimed, dt);
         }
+    }
+
+    private void TickBarrage()
+    {
+        if (_barrage == null) return;
+        TargetBase target = _ai != null ? _ai.AimTarget : null;
+        _barrage.Tick(target, _phase, target != null && !IsCollapsed);
     }
 
     private void TickSummon()
@@ -269,10 +306,48 @@ public class BossController : MonoBehaviour, IAgentComponent
         {
             if (_primary != null) _primary.RestScale = _lastPhaseRestScale;
             for (int i = 0; i < _owned.Count; i++) _owned[i].RestScale = _lastPhaseRestScale;
+            if (_barrage != null) _barrage.RestScale = _lastPhaseRestScale;
         }
+
+        CallReinforcements(_phase);
 
         _nextSummonAt = Mathf.Min(_nextSummonAt, Time.time + 1.5f);
         OnPhaseChangedEvent?.Invoke(_phase);
+    }
+
+    // 페이즈 증원 — 문턱 둘을 한 번에 넘으면 사이 페이즈 것도 부른다.
+    private void CallReinforcements(int phase)
+    {
+        if (_phaseCalls == null) return;
+        int threat = _owner is Enemy e ? e.Threat : RegionThreat.Min;
+        Vector2 center = transform.position;
+
+        for (int p = _calledUpTo + 1; p <= phase; p++)
+            for (int i = 0; i < _phaseCalls.Length; i++)
+            {
+                PhaseCall call = _phaseCalls[i];
+                if (call.phase != p || call.unit == null) continue;
+
+                for (int k = 0; k < call.count; k++)
+                {
+                    Enemy unit = Enemy.Create(call.unit, CallSpot(center), threat);
+                    if (unit != null) PhaseCalledCount++;
+                }
+            }
+
+        _calledUpTo = Mathf.Max(_calledUpTo, phase);
+    }
+
+    // 몸 둘레 자리 — 벽 너머면 다른 각(월드 시드, 최대 6번). 다 막히면 몸 옆.
+    private Vector2 CallSpot(Vector2 center)
+    {
+        for (int g = 0; g < 6; g++)
+        {
+            float angle = GameRandom.World.Range(0f, Mathf.PI * 2f);
+            Vector2 at = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * _phaseCallDistance;
+            if (!MapGrid.IsBlocked(center, at)) return at;
+        }
+        return center + Vector2.right * 2f;
     }
 
     private void HandlePartBroken(BossPart part)
@@ -358,6 +433,7 @@ public class BossController : MonoBehaviour, IAgentComponent
 
         if (IsCollapsed) EndCollapse();
         for (int i = 0; i < _owned.Count; i++) _owned[i].Stop(true);
+        if (_barrage != null) _barrage.Clear();
         if (_arena != null) _arena.Release();
         if (Current == this) Current = null;
     }

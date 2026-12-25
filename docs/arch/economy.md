@@ -9,7 +9,7 @@
 | 원광 | 7005 Copper · 7006 Gold · 7007 Lead · 7008 Tin · 7009 Titanium · 7010 Uranium | Cu Au Pb Sn Ti U | 50 | 기지 채굴 + 필드 광석 |
 | 가공재 | 7004 Steel · 7000 Circuit · 7002 Polymer · 7001 FuelCell | S C P F | 50 | 가공소 + 고철 분해(S·P) |
 | 고철 | 7003 Scrap | | 50 | 분해 → S2 P1 |
-| 보스 재료 | 7011 WeaverGyro · 7012 WeaverNeuralCore | Gyro · Neural | 50 | 거미 보스만 |
+| 보스 재료 | 7011 WeaverGyro · 7012 WeaverNeuralCore · 7013 SiegeBallistics | Gyro · Neural · Ball | 50 | 거미(Gyro·Neural) · 공성자(Ball) |
 | 특수 부품 | 11000–11002 Core T1–3 · 11003–11005 Prop T1–3 · 11006–11008 Wpn T1–3 | CoreTn PropTn WpnTn | 50 | 필드만(+전초기지) |
 | 탄 | 3001 NormalSmall · 3005 Incendiary · 3006 Piercing · 3004 EnergyCell · 3007 TurretGrenade · 3003 Rusty | | 240 | 1발 1개. Rusty는 제작법 없음(테스트) |
 | 기타 | 10000 RepairKit | | 10 | |
@@ -26,6 +26,7 @@
 | 포탑 (Cannon·Missile) | WpnT1 0.8×1–2 · WpnT2 0.15 | WpnT1 1.2 WpnT2 0.15 |
 | 부표 Buoy | 없음 | — |
 | 거미 보스 | Neural 첫 처치 1, 다시 잡으면 0.25 · gSalvT=2(등급=위협) · WpnT1 0.3 · 부위(`BossPart` 6개) 부술 때마다 Gyro 0.35 | Neural 1 / 0.25, Gyro 2.1, 부품 2 |
+| 공성자 보스 (11-6) | Ball 첫 처치 1, 다시 0.25 · gSalvT=2 · WpnT1 0.3 · 포신 부위 드롭 없음 | Ball 1 / 0.25, 부품 2 |
 | 잔해 `WreckLoot` (모든 적 프리팹) | Scrap 0–2 | Scrap 1 |
 | 부위 잔해 `PartWreckLoot` (Enemy_Test 프리팹 = 보병만) | 부서진 파츠마다 0.5, 갈래 = 슬롯(코어/추진/팔→무기), **등급 = 위협** | 0.5 × 부서진 파츠 수 |
 
@@ -113,7 +114,7 @@
 |---|---|---|
 | CoreT1 | 15 | Process L1·L2(2+4), 2·3(2+2), 4(5) |
 | CoreT2 | 13 | Process L3 2, 5(3), 6(3+5) |
-| WpnT1 | 27 | 7 L1·L2(2+4), 8(2), 9(2), 10(5), 21(3), 27(3), 28(3), 33(3) |
+| WpnT1 | 31 | 7 L1·L2(2+4), 8(2), 9(2), 10(5), 21(3), 27(3), 28(3), 33(3), 35(4, 공성자 해석 ←29, S20 C10, 연구소 2 → 제작 30) |
 | WpnT2 | 13 | 7 L3(2), 11(3), 12(3), 29(2), 30(3) |
 | PropT1 | 25 | 13(2), 14·15 L1·L2(2+4 ×2), 16(5), 31(3), 34(3) |
 | PropT2 | 10 | 14·15 L3(2+2), 17(3), 32(3) |
@@ -139,6 +140,7 @@ L1 S10 C4 60s · L2 S20 C10 WpnT1×2 120s · L3 S30 C20 P10 WpnT2×2 240s. FireP
 | Burster | S12 C4 WpnT1 3 → **14** | 45s |
 | IronSpear | S12 C8 WpnT2 2 → **4** | 60s |
 | WeaverClaw | Neural1 Gyro2 S16 C10 F6 | 90s |
+| ImpactCorrector 탄착 보정기 (11-6, 조준경, 폭발 반경 +35%·사거리 +20%·쿨 +10%) | Ball1 WpnT2 1 WpnT1 4 S12 C10 — 연구 35 필요. 29(WpnT2 2) 포함 ≈3–4출격 | 90s |
 | FireAnt / Firefly (11-1) | S10 P6 WpnT1 18 / S8 C6 WpnT1 20 — t1 ≈2.3 / 2.5출격 | 45s / 50s |
 | Osprey / Heron (11-1) | S12 C8 WpnT2 4 / S14 C8 Ti6 WpnT2 5 — 섞어 ≈3출격 | 60s / 75s |
 | Drill / Placer | Cu12 Pb8 / Cu40 S10 | 15s / — |
