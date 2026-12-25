@@ -128,13 +128,19 @@ public class InventoryController : MonoBehaviour, IAgentComponent
         Inventory.FillLimit = ClampCapacity(newCapacity);
     }
 
-    private void LateUpdate()
+    private void LateUpdate() => FlushPendingShrink();
+
+    // 꺼지면 LateUpdate가 안 돈다 — 미룬 자르기를 지금 끝내 FillLimit이 Capacity 아래로 남지 않게.
+    private void OnDisable() => FlushPendingShrink();
+
+    private void FlushPendingShrink()
     {
         if (!_shrinkPending) return;
 
         _shrinkPending = false;
-        if (_status != null)
-            ApplyCapacity(_status.InventorySize.TotalValue);
+        if (Inventory == null) return;
+        if (_status != null) ApplyCapacity(_status.InventorySize.TotalValue);
+        else Inventory.FillLimit = int.MaxValue;
     }
 
     private void ApplyCapacity(int newCapacity)
