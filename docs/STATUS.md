@@ -144,12 +144,12 @@
 | WeaponStatus | ✅ | 20종 스탯, 인스턴스별. origin 기반 modifier로 모듈·개량·탄약·열이 전부 얹힌다 |
 | 개량 (`UpgradeSO`) | ✅ | 단계별, 누적 아닌 교체. Id·단계 비용·시간(2026-12-17), 4종(화력·냉각·연사·정밀) `Resources/Upgrades` |
 | 모듈 (`ModuleDataSO`) | ✅ | 스탯만 바꾸면 프리팹 불필요 |
-| 모듈 +6 (11-3) | 🟡 | 무기 KillVent 2002(동작, 처치 → 열 35%)·NeedleChoke 2003 · 코어 Bulwark 2004·Aegis 2005 · 추진체 DashCharge 2006(동작, 대시 → 첫 발 +40%)·ReserveTank 2007. **파츠 모듈 칸**(CoreSystem 7·BoosterNozzle 8, `ModdableItemInstance`·`PartItemInstance`·`MechaModuleBehaviour`). 제작 32~37 · 연구 33·34. 아이콘 임시(기존 둘). 값 확인 ✅ · `ModuleTests`. **손 확인 전** ([mecha](arch/mecha.md#파츠-모듈-11-3), [weapon](arch/weapon.md#모듈-6종-11-3)) |
+| 모듈 +6 (11-3) | 🟡 | 무기 KillVent 2002(동작, 처치 → 열 35%)·NeedleChoke 2003 · 코어 Bulwark 2004·Aegis 2005 · 추진체 DashCharge 2006(동작, 대시 → 첫 발 +40%, 재충전 3s)·ReserveTank 2007. **파츠 모듈 칸**(CoreSystem 7·BoosterNozzle 8, `ModdableItemInstance`·`PartItemInstance`·`MechaModuleBehaviour`). 제작 32~37 · 연구 33·34. 아이콘 임시(기존 둘). 값 확인 ✅ · `ModuleTests`. **손 확인 전** ([mecha](arch/mecha.md#파츠-모듈-11-3), [weapon](arch/weapon.md#모듈-6종-11-3)) |
 | 발사 모드 | ✅ | Single / Burst / Auto / Charge 전부 동작 |
 | 실제 발사 로직 | ✅ | `PlayerRangedWeapon`. 쿨타임, 산탄, 반동 이벤트 |
 | 탄약 급탄 | ✅ | `WeaponAmmoController`. 적재함에서 바로 당겨 쓴다 |
 | 과열 | ✅ | `WeaponHeatController`. 소프트(쿨타임 +15%까지) + 하드(락). 게이지 UI는 미착수 |
-| 추진체 2종 (11-2) | 🟡 | Swift 6011 돌진(대시 5 · 연료 5 · 쿨 0.6, 체력 90) · Beetle 6010 중장(이동 -20%, 체력 240, 적재 +8, 연료 +200, 대시 2.5/16/2.2). 부스트·대시 값이 추진체 SO로(`BoosterDataSO`). 제작 30·31 · 연구 31·32. 그림 임시(틴트). 값 확인 ✅. **손 확인 전** ([mecha](arch/mecha.md)) |
+| 추진체 2종 (11-2) | 🟡 | Swift 6011 돌진(대시 5 · 연료 5 · 쿨 0.9, 체력 90) · Beetle 6010 중장(이동 -20%, 체력 240, 적재 +8, 연료 +200, 대시 2.5/16/2.2). 부스트·대시 값이 추진체 SO로(`BoosterDataSO`). 제작 30·31 · 연구 31·32. 그림 임시(틴트). 값 확인 ✅. **손 확인 전** ([mecha](arch/mecha.md)) |
 | 새 계열 4종 (11-1) | 🟡 | FireAnt 1006 화염(Flamer, 원뿔 연사·Fire·발화) · Firefly 1007 광선(Beam, 초고속 탄 = 광선, 도탄 0) · Heron 1008 레일(Charge, 관통 4·설치 블록 통과) · Osprey 1009 유도(Rocket, 조준점 4 안 잠금 → Missile_1). **탄 없음**(`_calibers` 빈칸, 과열만). 제작 26~29 · 연구 27~30. 그림 임시(틴트). 값 확인 ✅(피해식·작열·과열 락·블록 통과·벽 멈춤·유도 명중). **손 확인 전** ([weapon](arch/weapon.md#새-계열-4종-2026-12-25-11-1)) |
 | 근접 무기 | ⬜ | `PlayerWeaponBase`를 상속해 캐스터를 직접 Cast하면 됩니다 |
 | 도구 (블럭 파괴) | ⬜ | 팔 슬롯을 무기와 공유하되 **판정은 분리** |

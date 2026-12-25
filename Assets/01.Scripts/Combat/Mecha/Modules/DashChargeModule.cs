@@ -21,14 +21,19 @@ public class DashChargeModule : MechaModuleBehaviour
     [Tooltip("대시 뒤 이 시간 안에 쏴야 실린다(초).")]
     [SerializeField, Min(0.1f)] private float _window = 1.5f;
 
+    [Tooltip("한 번 건 뒤 이 시간 동안은 대시해도 다시 걸지 않는다(초). 대시 쿨보다 길어야 상시 버프가 안 된다.")]
+    [SerializeField, Min(0f)] private float _rearmTime = 3f;
+
     private readonly List<Charge> _charges = new();
 
     private PlayerMoveController _move;
     private HandController _hands;
     private float _timeLeft;
+    private float _rearmLeft;
 
     public float DamageBonus => _damageBonus;
     public float Window => _window;
+    public float RearmTime => _rearmTime;
     public int ChargedCount => _charges.Count;
 
     public override void OnAttached(Agent owner, ModuleDataSO data)
@@ -52,12 +57,15 @@ public class DashChargeModule : MechaModuleBehaviour
         if (_hands != null) _hands.OnHandChangedEvent -= HandleHandChanged;
         _move = null;
         _hands = null;
+        _rearmLeft = 0f;
 
         ClearCharges();
     }
 
     private void Update()
     {
+        if (_rearmLeft > 0f) _rearmLeft -= Time.deltaTime;
+
         if (_charges.Count == 0) return;
 
         _timeLeft -= Time.deltaTime;
@@ -68,6 +76,9 @@ public class DashChargeModule : MechaModuleBehaviour
 
     private void HandleDash(Vector2 direction)
     {
+        // 재충전 중이면 아무것도 안 한다 — 걸린 것도 그대로 둔다(대시마다 상시 +40% 방지, 다듬기 2-2).
+        if (_rearmLeft > 0f) return;
+
         // 다시 대시하면 새로 건다(겹치지 않는다).
         ClearCharges();
         if (_hands == null) return;
@@ -85,6 +96,7 @@ public class DashChargeModule : MechaModuleBehaviour
         }
 
         _timeLeft = _window;
+        _rearmLeft = _rearmTime;
     }
 
     private void Release(Charge charge)

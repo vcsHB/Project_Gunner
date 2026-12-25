@@ -26,10 +26,12 @@ MonoBehaviour:
   _composition: []
   _disassemblable: 0
   _allowedSlots: 0c000000
-  _partHealth: 100
+  _partHealth: 80
   _armor:
     armorClass: 0
     fireproof: 0
+    deflective: 0
+  _moduleSlots: 
   _deltas:
   - type: 13
     mode: 0

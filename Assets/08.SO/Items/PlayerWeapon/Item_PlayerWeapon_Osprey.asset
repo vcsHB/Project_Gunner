@@ -36,6 +36,7 @@ MonoBehaviour:
   _armor:
     armorClass: 0
     fireproof: 0
+    deflective: 0
   playerWeaponPrefab: {fileID: 1014361397215951198, guid: 81fb6efd60b9a3d42a29199ade8a2aad, type: 3}
   _category: 6
   _moduleSlots: 0400000001000000
@@ -53,7 +54,7 @@ MonoBehaviour:
     aimRange: 20
     maxTargetCount: 1
     criticalRate: 0
-    heatPerShot: 22
+    heatPerShot: 32
     heatCapacity: 100
     heatCooling: 24
     overheatLockTime: 2.5
