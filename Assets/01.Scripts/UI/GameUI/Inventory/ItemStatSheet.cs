@@ -156,6 +156,9 @@ public static class ItemStatSheet
         {
             Add("booster.multiplier", ItemText.Label("boostMultiplier", "부스트 배율"), booster.BoostMultiplier, ItemStatFormat.Multiplier, true, lines);
             Add("booster.fuel", ItemText.Label("boostFuel", "부스트 연료/초"), booster.FuelPerSecond, ItemStatFormat.Number, false, lines);
+            Add("booster.dashDistance", ItemText.Label("dashDistance", "대시 거리"), booster.DashDistance, ItemStatFormat.Number, true, lines);
+            Add("booster.dashFuel", ItemText.Label("dashFuel", "대시 연료"), booster.DashFuel, ItemStatFormat.Number, false, lines);
+            Add("booster.dashCooldown", ItemText.Label("dashCooldown", "대시 쿨다운"), booster.DashCooldown, ItemStatFormat.Seconds, false, lines);
         }
     }
 

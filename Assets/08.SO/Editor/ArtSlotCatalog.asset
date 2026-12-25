@@ -485,3 +485,51 @@ MonoBehaviour:
     placeholder: {fileID: -4007758457087264168, guid: 3c73867512bbd9b4bae3d10231f762ac, type: 3}
     placeholderNote: "Missile_0 \uC5F0\uB450 \uD2F4\uD2B8"
     notes: 
+  - slot: Booster_Swift
+    category: 0
+    usedBy: "\uCE7C\uC0C8 \uB3CC\uC9C4 \uCD94\uC9C4\uCCB4 \uD30C\uCE20 \uADF8\uB9BC(PartView_Booster_Swift,
+      6011)"
+    sizePx: {x: 16, y: 5}
+    frames: 0
+    directions: 0
+    linked: 1
+    placeholder: {fileID: -2546996724597251944, guid: d1ccf41d5d6ec754a9d209535dd8ec7e, type: 3}
+    placeholderNote: "Booster_1 \uADF8\uB9BC \uD558\uB298\uC0C9 \uD2F4\uD2B8"
+    notes: "\uCEE8\uC18C\uC2DC\uC5C4 \uC815\uCC30\uAE30 \u2014 \uAC00\uB298\uACE0
+      \uB0A0\uB835\uD55C \uBD84\uC0AC\uAD6C \uB458, \uC815\uBC00\xB7\uC5D0\uB108\uC9C0
+      \uACB0 \xB7 \uADF8\uB9BC\uC744 \uB123\uC73C\uBA74 Visual \uD2F4\uD2B8 \uC0C9\uC744
+      \uD770\uC0C9\uC73C\uB85C"
+  - slot: Icon_Booster_Swift
+    category: 3
+    usedBy: "\uCE7C\uC0C8 \uB3CC\uC9C4 \uCD94\uC9C4\uCCB4 \uC544\uC774\uCF58(6011)"
+    sizePx: {x: 16, y: 16}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: "Booster1 \uC544\uC774\uCF58 \uADF8\uB300\uB85C"
+    notes: "\uC778\uBCA4\uD1A0\uB9AC\xB7\uC81C\uC791 \uC544\uC774\uCF58"
+  - slot: Booster_Beetle
+    category: 0
+    usedBy: "\uD48D\uB385\uC774 \uC911\uC7A5 \uCD94\uC9C4\uCCB4 \uD30C\uCE20 \uADF8\uB9BC(PartView_Booster_Beetle,
+      6010)"
+    sizePx: {x: 16, y: 5}
+    frames: 0
+    directions: 0
+    linked: 1
+    placeholder: {fileID: -2546996724597251944, guid: d1ccf41d5d6ec754a9d209535dd8ec7e, type: 3}
+    placeholderNote: "Booster_1 \uADF8\uB9BC \uD669\uAC08\uC0C9 \xD71.15 \uD2F4\uD2B8"
+    notes: "\uD504\uB860\uD2F0\uC5B4 \uD654\uBB3C \u2014 \uB450\uAEBC\uC6B4 \uC7A5\uAC11\uD310\xB7\uD070
+      \uC5F0\uB8CC\uD1B5, \uC911\uC7A5\uAC11 \uACB0. \uD55C \uCE78 \uD06C\uAC8C(\uD06C\uAE30
+      \xD71.15) \xB7 \uADF8\uB9BC\uC744 \uB123\uC73C\uBA74 Visual \uD2F4\uD2B8 \uC0C9\uC744
+      \uD770\uC0C9\uC73C\uB85C"
+  - slot: Icon_Booster_Beetle
+    category: 3
+    usedBy: "\uD48D\uB385\uC774 \uC911\uC7A5 \uCD94\uC9C4\uCCB4 \uC544\uC774\uCF58(6010)"
+    sizePx: {x: 16, y: 16}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: "Booster1 \uC544\uC774\uCF58 \uADF8\uB300\uB85C"
+    notes: "\uC778\uBCA4\uD1A0\uB9AC\xB7\uC81C\uC791 \uC544\uC774\uCF58"

@@ -47,7 +47,7 @@ MonoBehaviour:
     label: "\uAE30\uCCB4 \uD30C\uCE20"
     start: 6000
     end: 6999
-    nextId: 6010
+    nextId: 6012
   - typeName: MaterialDataSO
     label: "\uC7AC\uB8CC"
     start: 7000
@@ -110,6 +110,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ddd526e332c7f4b438b60069ecea34fc, type: 2}
   - {fileID: 11400000, guid: 4a29b297b19c0804184bed0756c5f30d, type: 2}
   - {fileID: 11400000, guid: fc0346cdf80abe640ab356e08e1e6bf8, type: 2}
+  - {fileID: 11400000, guid: 692f6dfce00f10d4facc85231a6a7a47, type: 2}
+  - {fileID: 11400000, guid: 12e8e422ca0e99b409ffb331ec89b8a0, type: 2}
   - {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
   - {fileID: 11400000, guid: 7dd504073820644428834d6a5572c492, type: 2}
   - {fileID: 11400000, guid: e33b253691234ca4db3188b78704e6ab, type: 2}

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f93c1c5bf757d548bdf6a0ceeb535d8, type: 3}
+  m_Name: Recipe_Beetle
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeSO
+  _id: 31
+  _inputs:
+  - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+    count: 16
+  - item: {fileID: 11400000, guid: ec2ab48fc9c0f9640a03ed765b2b0e9d, type: 2}
+    count: 8
+  - item: {fileID: 11400000, guid: 7dd504073820644428834d6a5572c492, type: 2}
+    count: 4
+  - item: {fileID: 11400000, guid: 511c4013c47f5da4fb61b5f879f23390, type: 2}
+    count: 5
+  _output: {fileID: 11400000, guid: 692f6dfce00f10d4facc85231a6a7a47, type: 2}
+  _outputCount: 1
+  _seconds: 60
+  _requiredLevel: 1

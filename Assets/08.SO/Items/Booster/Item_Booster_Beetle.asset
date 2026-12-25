@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc75ccdfe7e0ee438210294c0453598, type: 3}
+  m_Name: Item_Booster_Beetle
+  m_EditorClassIdentifier: Assembly-CSharp::BoosterDataSO
+  _id: 6010
+  <ItemGrade>k__BackingField: 4
+  <ItemCategory>k__BackingField: 6
+  <IconSprite>k__BackingField: {fileID: -2546996724597251944, guid: d1ccf41d5d6ec754a9d209535dd8ec7e, type: 3}
+  _worldSprite: {fileID: 0}
+  _maxStackCount: 1
+  _editorName: Beetle
+  _displayName: "\uD48D\uB385\uC774 \uC911\uC7A5 \uCD94\uC9C4\uCCB4"
+  _description: "\uD504\uB860\uD2F0\uC5B4 \uD654\uBB3C \uAE30\uCCB4\uC758 \uB450\uAEBC\uC6B4
+    \uCD94\uC9C4\uCCB4. \uB290\uB9AC\uACE0 \uAD7C\uB728\uC9C0\uB9CC \uC798 \uBC84\uD2F0\uACE0,
+    \uC5F0\uB8CC\uD1B5\uACFC \uC801\uC7AC\uD568\uC774 \uD06C\uB2E4."
+  _localizationKey: item.booster.beetle
+  _composition:
+  - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+    count: 8
+  - item: {fileID: 11400000, guid: ec2ab48fc9c0f9640a03ed765b2b0e9d, type: 2}
+    count: 4
+  - item: {fileID: 11400000, guid: 7dd504073820644428834d6a5572c492, type: 2}
+    count: 2
+  _disassemblable: 0
+  _allowedSlots: 0c000000
+  _partHealth: 240
+  _armor:
+    armorClass: 0
+    fireproof: 0
+  _deltas:
+  - type: 13
+    mode: 0
+    value: 10
+  - type: 6
+    mode: 1
+    value: -0.2
+  - type: 7
+    mode: 0
+    value: 8
+  - type: 9
+    mode: 0
+    value: 200
+  _viewPrefab: {fileID: 4219316179201598320, guid: a56d854d5429b434b81fcafb3be431b1, type: 3}
+  _boostMultiplier: 1.3
+  _fuelPerSecond: 18
+  _dashDistance: 2.5
+  _dashFuel: 16
+  _dashCooldown: 2.2

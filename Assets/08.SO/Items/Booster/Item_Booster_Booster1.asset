@@ -39,5 +39,8 @@ MonoBehaviour:
     mode: 0
     value: 30
   _viewPrefab: {fileID: 4219316179201598320, guid: 82fa8a326885c9e4d8eb3e744819def9, type: 3}
-  _boostMultiplier: 1.6
-  _fuelPerSecond: 5
+  _boostMultiplier: 1.4
+  _fuelPerSecond: 15
+  _dashDistance: 3.5
+  _dashFuel: 12
+  _dashCooldown: 1.5

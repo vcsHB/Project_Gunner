@@ -205,9 +205,11 @@ PlayerInput ──▶ PlayerHandController ──┬─▶ ArmLeft  (좌클릭)
 | 속도 | `MoveSpeed` | `+_glideBonus` (Percent modifier, origin `_glideOrigin`) |
 | 연료 | 부스터만 | 떠 있는 것만으로 `_glideFuelPerSecond`. 바닥나면 **강제 착륙** |
 
+**추진체별 값**(11-2) — 부스트 배율·초당 연료, 대시 거리·연료·쿨은 장착 추진체 `BoosterDataSO`(`BoostMultiplier`·`FuelPerSecond`·`DashDistance`·`DashFuel`·`DashCooldown`)가 유일한 출처. `RefreshBoosterState`가 `_booster` 캐시 + 부스트 끔. 대시 시작 때 `_dashDistanceUsed`·`_dashCooldownUsed`로 고정(대시 중 교체해도 안 흔들림). 컨트롤러에 남은 건 `_dashTapTime`·`_dashDuration`만.
+
 Shift 부스터는 두 모드 모두에서 따로 얹힙니다. modifier origin이 부스터(`this`)와 활공(`_glideOrigin`)으로 갈려 있어서 하나만 걷어낼 수 있습니다.
 
-**대시 (Shift 짧게)** — 눌렀다 `_dashTapTime`(0.1, 다듬기 1) 안에 떼면 `TryDash`, 그보다 오래 누르면 부스터(그만큼 늦게 켜짐). 방향 = 이동 입력 → 없으면 지금 속도 방향 → 없으면 안 함. `_dashDistance` 3.5 / `_dashDuration` 0.15 / 연료 `_dashFuel` 12 한 번에 / 쿨 `_dashCooldown` 1.5(시작 시각부터) / 무적 없음. 막힘 조건 = 부스터와 같음(추진체 파괴·붙잡힘·건설 모드·미끄러짐·추락). `TickDash`가 FixedUpdate를 대신하고 `SetVelocity`(벽)·`ClampWalk`(착륙 중)를 그대로 탄다. 끝 프레임에 평소 최고 속도로 내려 놓는다(감속 꼬리·착륙 미끄러짐 방지). 활공 중 대시 후 바로 착륙하면 미끄러질 수 있음(의도). `OnDashEvent(dir)` → `DashAfterimage`(잔상 3장, 재사용 고스트, 그림자 제외, `CopyShape`). `OnDashFailedEvent(DashFailReason Cooldown/Fuel)` — 쿨 중·연료 부족(대시 중 재입력은 X). `DashCooldownRatio` + 실패 → HUD `PartDashStatus`(MainCanvas SubStatus, 활공 칸 옆). 문구 = `ui.hud.dash.*`·`ui.hud.glide.*`(LocalizationTable 행 + 코드 fallback)
+**대시 (Shift 짧게)** — 눌렀다 `_dashTapTime`(0.1, 다듬기 1) 안에 떼면 `TryDash`, 그보다 오래 누르면 부스터(그만큼 늦게 켜짐). 방향 = 이동 입력 → 없으면 지금 속도 방향 → 없으면 안 함. 거리·연료·쿨 = 추진체 값(Booster1 3.5 / 12 / 1.5, 쿨은 시작 시각부터) / `_dashDuration` 0.15 / 무적 없음. 막힘 조건 = 부스터와 같음(추진체 파괴·붙잡힘·건설 모드·미끄러짐·추락). `TickDash`가 FixedUpdate를 대신하고 `SetVelocity`(벽)·`ClampWalk`(착륙 중)를 그대로 탄다. 끝 프레임에 평소 최고 속도로 내려 놓는다(감속 꼬리·착륙 미끄러짐 방지). 활공 중 대시 후 바로 착륙하면 미끄러질 수 있음(의도). `OnDashEvent(dir)` → `DashAfterimage`(잔상 3장, 재사용 고스트, 그림자 제외, `CopyShape`). `OnDashFailedEvent(DashFailReason Cooldown/Fuel)` — 쿨 중·연료 부족(대시 중 재입력은 X). `DashCooldownRatio` + 실패 → HUD `PartDashStatus`(MainCanvas SubStatus, 활공 칸 옆). 문구 = `ui.hud.dash.*`·`ui.hud.glide.*`(LocalizationTable 행 + 코드 fallback)
 
 **미끄러짐** — 착륙 순간 속도가 착륙 상태 최고 속도(활공 배율을 걷어낸 뒤, 부스터는 포함)의 `_skidSpeedRatio`배를 넘으면 미끄러집니다. 진행 방향으로 `_skidDeceleration`만큼 감속하고, 입력은 방향을 `_skidTurnRate`(도/초)만큼만 꺾습니다. 속도가 최고 속도의 `_skidEndRatio`까지 떨어지면 정상 조작으로 돌아옵니다. 기준이 전부 **비율**인 이유 — 절대값이면 추진체마다 미끄러지는 길이가 달라집니다.
 

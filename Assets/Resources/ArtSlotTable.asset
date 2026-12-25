@@ -97,3 +97,11 @@ MonoBehaviour:
     art: {fileID: 0}
   - slot: FX_SeekerMissile
     art: {fileID: 0}
+  - slot: Booster_Swift
+    art: {fileID: 0}
+  - slot: Icon_Booster_Swift
+    art: {fileID: 0}
+  - slot: Booster_Beetle
+    art: {fileID: 0}
+  - slot: Icon_Booster_Beetle
+    art: {fileID: 0}

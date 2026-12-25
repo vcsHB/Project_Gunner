@@ -50,28 +50,14 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         Fuel = 1,
     }
 
-    [Header("부스터 (Shift)")]
-    [Tooltip("부스터 가동 시 이동속도 배율. 0.4면 +40%.")]
-    [SerializeField] private float _sprintBonus = 0.4f;
-
-    [Tooltip("부스터가 초당 소모하는 연료.")]
-    [SerializeField] private float _boostFuelPerSecond = 15f;
+    // 부스터 배율·연료, 대시 거리·연료·쿨은 장착한 추진체(BoosterDataSO)가 준다(11-2). 추진체가 없으면 둘 다 못 쓴다.
 
     [Header("대시 (Shift 짧게)")]
     [Tooltip("Shift를 이 시간(초)보다 짧게 눌렀다 떼면 대시, 길게 누르면 부스터. 부스터가 이만큼 늦게 켜진다.")]
     [SerializeField, Min(0.01f)] private float _dashTapTime = 0.1f;
 
-    [Tooltip("대시 거리(월드 유닛). 벽에 막히면 짧아진다.")]
-    [SerializeField, Min(0f)] private float _dashDistance = 3.5f;
-
-    [Tooltip("대시에 걸리는 시간(초).")]
+    [Tooltip("대시에 걸리는 시간(초). 거리는 추진체가 준다.")]
     [SerializeField, Min(0.01f)] private float _dashDuration = 0.15f;
-
-    [Tooltip("대시 한 번에 드는 연료.")]
-    [SerializeField, Min(0f)] private float _dashFuel = 12f;
-
-    [Tooltip("대시 쿨다운(초). 대시가 시작된 때부터 잰다. 무적은 없다.")]
-    [SerializeField, Min(0f)] private float _dashCooldown = 1.5f;
 
     [Tooltip("입력이 바뀔 때 속도가 따라붙는 속도. 클수록 즉각적이다.")]
     [SerializeField] private float _acceleration = 40f;
@@ -155,6 +141,11 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     private float _dashTimer;
     private Vector2 _dashDirection;
     private float _dashReadyAt;
+    private float _dashCooldownUsed;   // 마지막 대시의 쿨 — HUD 비율용(추진체를 바꿔도 진행 중인 쿨은 그대로)
+    private float _dashDistanceUsed;   // 진행 중인 대시의 거리
+
+    // 장착한 추진체. RefreshBoosterState가 갱신한다.
+    private BoosterDataSO _booster;
 
     // modifier origin은 참조 동일성으로 비교된다. 부스터(this)와 활공을 따로 걷어내야 해서 분리한다.
     private readonly object _glideOrigin = new();
@@ -174,7 +165,10 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     public bool IsDashing => _dashTimer > 0f;
 
     /// <summary>대시 쿨다운 남은 비율(1 = 막 썼다, 0 = 준비). HUD용.</summary>
-    public float DashCooldownRatio => _dashCooldown <= 0f ? 0f : Mathf.Clamp01((_dashReadyAt - Time.time) / _dashCooldown);
+    public float DashCooldownRatio => _dashCooldownUsed <= 0f ? 0f : Mathf.Clamp01((_dashReadyAt - Time.time) / _dashCooldownUsed);
+
+    /// <summary>장착한 추진체. 없으면 null(부스터·대시·활공 불가).</summary>
+    public BoosterDataSO Booster => _booster;
     public MechaMoveMode Mode => _mode;
     public bool IsGliding => _mode == MechaMoveMode.Gliding;
     public bool IsSkidding => _skidding;
@@ -214,10 +208,11 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
 
     /// <summary>
     /// 추진체가 없다(부서지면 슬롯에서 빠진다). 활공·부스터가 막히고 느려진다.
-    /// 부서지는 그 순간(아직 슬롯에 있을 때)도 포함한다.
+    /// 부서지는 그 순간(아직 슬롯에 있을 때)도 포함한다. 수치를 줄 추진체 데이터가 없어도 같다.
     /// </summary>
     public bool IsBoosterBroken
-        => (_equipment != null && !_equipment.IsEquipped(EquipSlotType.Booster))
+        => _booster == null
+           || (_equipment != null && !_equipment.IsEquipped(EquipSlotType.Booster))
            || (_parts != null && _parts.IsDestroyed(EquipSlotType.Booster));
 
     public Vector2 Velocity => _rigidbody.linearVelocity;
@@ -309,6 +304,10 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     {
         if (_status == null) return;
 
+        _booster = _equipment != null ? _equipment.Get<BoosterDataSO>(EquipSlotType.Booster) : null;
+
+        // 배율이 추진체마다 다르다 — 걸린 부스터 modifier는 내려 두고 다음 FixedUpdate가 새 값으로 다시 건다.
+        SetSprintActive(false);
         _status.MoveSpeed.RemoveModifier(_brokenBoosterOrigin);
 
         if (!IsBoosterBroken) return;
@@ -476,7 +475,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         bool wanted = _sprintHeld && Time.time - _sprintPressedAt >= _dashTapTime && !IsDashing && CanMove && !_skidding && !IsBoosterBroken && MoveWorld.sqrMagnitude > 0.01f;
 
         if (wanted && _vitals != null)
-            wanted = _vitals.TryConsume(VitalType.Fuel, _boostFuelPerSecond * deltaTime);
+            wanted = _vitals.TryConsume(VitalType.Fuel, _booster.FuelPerSecond * deltaTime);
 
         SetSprintActive(wanted);
     }
@@ -491,7 +490,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
 
         // 부스터는 다른 버프와 곱해지지 않고 더해지도록 비율 modifier로 건다.
         if (value)
-            _status.MoveSpeed.AddModifier(this, _sprintBonus, ModifierMode.Percent);
+            _status.MoveSpeed.AddModifier(this, _booster.BoostMultiplier - 1f, ModifierMode.Percent);
         else
             _status.MoveSpeed.RemoveModifier(this);
     }
@@ -518,7 +517,7 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         if (direction.sqrMagnitude < 0.01f) direction = _rigidbody.linearVelocity;
         if (direction.sqrMagnitude < 0.01f) return;
 
-        if (_vitals != null && !_vitals.TryConsume(VitalType.Fuel, _dashFuel))
+        if (_vitals != null && !_vitals.TryConsume(VitalType.Fuel, _booster.DashFuel))
         {
             OnDashFailedEvent?.Invoke(DashFailReason.Fuel);
             return;
@@ -526,7 +525,9 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
 
         _dashDirection = direction.normalized;
         _dashTimer = _dashDuration;
-        _dashReadyAt = Time.time + _dashCooldown;
+        _dashCooldownUsed = _booster.DashCooldown;
+        _dashDistanceUsed = _booster.DashDistance;
+        _dashReadyAt = Time.time + _dashCooldownUsed;
         SetSprintActive(false);
 
         OnDashEvent?.Invoke(_dashDirection);
@@ -538,8 +539,8 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
 
         // 끝나는 프레임에는 평소 최고 속도로 내려 놓는다 — 대시 속도에서 천천히 감속하면 거리가 늘고, 착륙하면 미끄러진다.
         Vector2 velocity = _dashTimer > 0f
-            ? _dashDirection * (_dashDistance / _dashDuration)
-            : _dashDirection * Mathf.Min(CurrentSpeed, (_dashDistance / _dashDuration));
+            ? _dashDirection * (_dashDistanceUsed / _dashDuration)
+            : _dashDirection * Mathf.Min(CurrentSpeed, (_dashDistanceUsed / _dashDuration));
 
         if (!IsGliding)
             velocity = NoLandingZone.ClampWalk(_rigidbody.position, velocity, deltaTime, _edgeMargin);

@@ -794,3 +794,26 @@ MonoBehaviour:
       \uACFC\uC5F4\uB41C\uB2E4. \uAD11\uC120\uC740 \uBCBD\uC5D0\uC11C \uBA48\uCD98\uB2E4."
     - A beam that fires without pause. It never ricochets and strips part shields
       well, but overheats quickly. Walls stop the beam.
+  - key: item.booster.swift.name
+    values:
+    - "\uCE7C\uC0C8 \uB3CC\uC9C4 \uCD94\uC9C4\uCCB4"
+    - Swift Dash Thruster
+  - key: item.booster.swift.desc
+    values:
+    - "\uCEE8\uC18C\uC2DC\uC5C4 \uC815\uCC30\uAE30\uC6A9 \uBD84\uC0AC\uAE30. \uC9E7\uAC8C
+      \uD280\uB294 \uB300\uC2DC\uAC00 \uBA40\uB9AC, \uC790\uC8FC \uB098\uAC00\uACE0
+      \uC5F0\uB8CC\uB97C \uC801\uAC8C \uBA39\uB294\uB2E4. \uB300\uC2E0 \uC27D\uAC8C
+      \uBD80\uC11C\uC9C4\uB2E4."
+    - A Consortium scout thruster. Its dash reaches farther, comes back sooner and
+      burns little fuel. It breaks easily.
+  - key: item.booster.beetle.name
+    values:
+    - "\uD48D\uB385\uC774 \uC911\uC7A5 \uCD94\uC9C4\uCCB4"
+    - Beetle Heavy Thruster
+  - key: item.booster.beetle.desc
+    values:
+    - "\uD504\uB860\uD2F0\uC5B4 \uD654\uBB3C \uAE30\uCCB4\uC758 \uB450\uAEBC\uC6B4
+      \uCD94\uC9C4\uCCB4. \uB290\uB9AC\uACE0 \uAD7C\uB728\uC9C0\uB9CC \uC798 \uBC84\uD2F0\uACE0,
+      \uC5F0\uB8CC\uD1B5\uACFC \uC801\uC7AC\uD568\uC774 \uD06C\uB2E4."
+    - A thick Frontier hauler thruster. Slow and sluggish, but it takes a beating
+      and carries a bigger fuel tank and hold.
