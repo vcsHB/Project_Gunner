@@ -56,12 +56,19 @@ public class DefenseTurret : MonoBehaviour, IAgentComponent, IAimDirectionProvid
     {
         _weapon = GetComponentInChildren<UnitWeapon>(true);
         if (_weapon != null) _weapon.FireGate = TakeAmmo;
-        if (_emptyMark != null) _emptyMark.text = Localization.Get("ui.turret.noAmmo", "탄 없음");
+        RefreshEmptyMark();
+        Localization.OnChangedEvent += RefreshEmptyMark;
     }
 
     public void Dispose()
     {
         if (_weapon != null) _weapon.FireGate = null;
+        Localization.OnChangedEvent -= RefreshEmptyMark;
+    }
+
+    private void RefreshEmptyMark()
+    {
+        if (_emptyMark != null) _emptyMark.text = Localization.Get("ui.turret.noAmmo", "탄 없음");
     }
 
     // Remove는 못 뺀 개수를 돌려준다.

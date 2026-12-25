@@ -93,6 +93,8 @@ LocalizationTableSO (Resources)      ← 지금
 
 **언어가 바뀌면 코드가 조립한 문구는 아무도 다시 그려주지 않습니다.** `UIPanelBase`가 `Localization.OnChangedEvent`를 구독해 `RefreshLocalization()`을 부르므로, 문자열을 만드는 패널만 그걸 오버라이드하면 됩니다.
 
+패널 밖 한 번 쓰고 끝나는 글은 각자 `OnChangedEvent` 구독: `Building` 이름표(OnEnable/OnDisable) · `DefenseTurret` 탄 없음(AfterInitialize/Dispose) · `PopupItemInformation`(떠 있으면 `ShowFor(_current, _currentSource)`) · `SectionInventoryGrid` 사용 칸 · `SectionLootingInventory`·`SectionStorageInventory` 제목 · `CellEquipmentSlot` 칸 이름. 매 프레임 그리는 HUD는 구독 안 함. 상태이상 이름 키 `ui.condition.{ConditionType}`, 장비 칸 `ui.slot.{EquipSlotType}`(`ItemText.SlotKey`). 언어 = PlayerPrefs `language`.
+
 `LocalizedText`는 **원문을 함께 들고 있습니다.** 표에 키가 없을 때 화면에 키 문자열 대신 원문이 뜨고, 에디터의 "원문을 표에 등록"이 그 값을 한국어 칸에 그대로 넣습니다. 그래서 텍스트를 적어두는 것만으로 표가 채워집니다.
 
 키는 **버튼을 누른 그 순간에만** 계층 경로에서 계산합니다(`ui.maincanvas.parthud.popupreload.texttitle`). 매번 경로에서 계산하면 오브젝트를 옮기거나 이름을 바꾸는 순간 시트 행이 조용히 고아가 됩니다. 아이템 키와 같은 판단입니다.

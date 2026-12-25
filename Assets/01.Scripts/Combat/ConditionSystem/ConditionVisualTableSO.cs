@@ -46,10 +46,17 @@ public class ConditionVisualTableSO : ScriptableObject
 
     public Sprite GetIcon(ConditionType type) => Map.TryGetValue(type, out Entry entry) ? entry.icon : null;
 
+    /// <summary>표 키 <c>ui.condition.{type}</c>. SO의 displayName은 표에 없을 때의 원문.</summary>
     public string GetDisplayName(ConditionType type)
-        => Map.TryGetValue(type, out Entry entry) && !string.IsNullOrEmpty(entry.displayName)
+    {
+        string fallback = Map.TryGetValue(type, out Entry entry) && !string.IsNullOrEmpty(entry.displayName)
             ? entry.displayName
             : type.ToString();
+
+        return Localization.Get(LocalizationKey(type), fallback);
+    }
+
+    public static string LocalizationKey(ConditionType type) => "ui.condition." + type;
 
     public Color GetTint(ConditionType type)
         => Map.TryGetValue(type, out Entry entry) && entry.tint.a > 0f ? entry.tint : Color.white;

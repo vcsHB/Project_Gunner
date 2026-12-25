@@ -1001,3 +1001,47 @@ MonoBehaviour:
     values:
     - "\uC5F4"
     - Heat
+  - key: ui.slot.ArmLeft
+    values:
+    - "\uC88C\uBB34\uAE30"
+    - Left arm
+  - key: ui.slot.ArmRight
+    values:
+    - "\uC6B0\uBB34\uAE30"
+    - Right arm
+  - key: ui.slot.Core
+    values:
+    - "\uCF54\uC5B4"
+    - Core
+  - key: ui.slot.Booster
+    values:
+    - "\uCD94\uC9C4\uCCB4"
+    - Booster
+  - key: ui.slot.Prototype
+    values:
+    - "\uD504\uB85C\uD1A0\uD0C0\uC785"
+    - Prototype
+  - key: ui.condition.Burn
+    values:
+    - "\uD654\uC0C1"
+    - Burn
+  - key: ui.condition.Poison
+    values:
+    - "\uC911\uB3C5"
+    - Poison
+  - key: ui.condition.Weakness
+    values:
+    - "\uBB34\uAE30\uB825"
+    - Weakness
+  - key: ui.condition.Stun
+    values:
+    - "\uAE30\uC808"
+    - Stun
+  - key: ui.turret.noAmmo
+    values:
+    - "\uD0C4 \uC5C6\uC74C"
+    - No ammo
+  - key: ui.loot.wreck
+    values:
+    - "\uC794\uD574"
+    - Wreck

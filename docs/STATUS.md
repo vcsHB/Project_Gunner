@@ -106,7 +106,7 @@
 | Id 충돌 해결 | ✅ | Ctrl+D 복제 감지(임포트 시 경고) + 인스펙터 원클릭 정리 |
 | UI 아이콘 / 월드 스프라이트 | ✅ | `IconSprite` / `WorldSprite`(비면 아이콘으로 폴백) |
 | 이름 3겹 | ✅ | 에디터 식별자 / 기본 표시명 / 로컬라이즈 키 |
-| 로컬라이제이션 | ✅ | `Localization.Get` 창구 + `LocalizationTableSO` + 언어 전환 |
+| 로컬라이제이션 | ✅ | `Localization.Get` 창구 + `LocalizationTableSO` + 언어 전환(PlayerPrefs 저장, 패널 밖 글도 다시 그림). 건물·대부분 아이템은 en 줄 없음 |
 | LocalizedText | ✅ | TMP ⋮ 메뉴 `Localize`. 키 자동 생성, 원문 표 등록, 일괄 처리 |
 | 표 편집기 | ✅ | `Tools > Localization > 표 편집기`. 격자 편집, 빠진 칸 필터, TSV 복사/붙여넣기 |
 | 동적 문구 | ✅ | `Localization.Format` + `UIPanelBase.RefreshLocalization` |

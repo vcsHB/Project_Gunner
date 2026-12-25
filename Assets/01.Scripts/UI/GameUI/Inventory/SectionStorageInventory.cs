@@ -35,7 +35,10 @@ public class SectionStorageInventory : MonoBehaviour
     private void Awake()
     {
         if (_switchButton != null) _switchButton.onClick.AddListener(Switch);
+        Localization.OnChangedEvent += RefreshTitle;
     }
+
+    private void OnDestroy() => Localization.OnChangedEvent -= RefreshTitle;
 
     public void Open(Inventory shared, Inventory personal)
     {
@@ -65,7 +68,15 @@ public class SectionStorageInventory : MonoBehaviour
         Inventory = storage;
         if (_shared != null && _personal != null) s_lastShared = storage == _shared;
 
-        if (_textTitle != null)
+        RefreshTitle();
+
+        if (_grid != null) _grid.Bind(storage);
+    }
+
+    private void RefreshTitle()
+    {
+        Inventory storage = Inventory;
+        if (_textTitle != null && storage != null)
         {
             string name = storage == _shared
                 ? Localization.Get("ui.storage.shared", "기지 창고")
@@ -75,8 +86,6 @@ public class SectionStorageInventory : MonoBehaviour
                 : string.Empty;
             _textTitle.text = name + other;
         }
-
-        if (_grid != null) _grid.Bind(storage);
     }
 
     public void Close()

@@ -44,6 +44,7 @@ public class PopupItemInformation : Singleton<PopupItemInformation>
     [SerializeField] private Vector2 _offset = new(16f, -16f);
 
     private ItemStack _current;
+    private IItemSlotContainer _currentSource;
     private EquipmentController _equipment;
 
     private readonly List<ItemStatLine> _lines = new();
@@ -64,6 +65,21 @@ public class PopupItemInformation : Singleton<PopupItemInformation>
 
         MakeClickThrough();
         Hide();
+
+        Localization.OnChangedEvent += HandleLanguageChanged;
+    }
+
+    protected override void OnDestroy()
+    {
+        Localization.OnChangedEvent -= HandleLanguageChanged;
+
+        base.OnDestroy();
+    }
+
+    // 떠 있는 동안 언어가 바뀌면 같은 칸으로 다시 그린다.
+    private void HandleLanguageChanged()
+    {
+        if (!_current.IsEmpty) ShowFor(_current, _currentSource);
     }
 
     // 비교 기준이 되는 장비. 갈아탈 수 있으므로 매번 지금 탄 기체의 것을 본다.
@@ -104,6 +120,7 @@ public class PopupItemInformation : Singleton<PopupItemInformation>
         }
 
         _current = stack;
+        _currentSource = source;
 
         if (_textItemName != null)
             _textItemName.text = data.DisplayName;
@@ -134,6 +151,7 @@ public class PopupItemInformation : Singleton<PopupItemInformation>
     public void Hide()
     {
         _current = ItemStack.Empty;
+        _currentSource = null;
         SetVisible(false);
     }
 

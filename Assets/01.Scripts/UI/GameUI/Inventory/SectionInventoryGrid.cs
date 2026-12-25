@@ -53,6 +53,7 @@ public class SectionInventoryGrid : MonoBehaviour
             _cellRoot = transform as RectTransform;
 
         _builder = new CellSlotBuilder(_cellPrefab, _cellRoot, _presetSlots);
+        Localization.OnChangedEvent += RefreshUsage;
     }
 
     // Awake가 아니라 Start에서 붙인다. Agent의 컴포넌트 초기화가 Awake에서 끝나기 때문이다.
@@ -98,6 +99,7 @@ public class SectionInventoryGrid : MonoBehaviour
     private void OnDestroy()
     {
         PlayerPilot.OnLocalMechaChangedEvent -= BindPlayer;
+        Localization.OnChangedEvent -= RefreshUsage;
         Unbind();
     }
 

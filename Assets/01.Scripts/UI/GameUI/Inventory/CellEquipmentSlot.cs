@@ -10,7 +10,7 @@ public class CellEquipmentSlot : CellInventorySlot
     [Header("Equipment")]
     [SerializeField] private EquipSlotType _slotType = EquipSlotType.None;
 
-    [Tooltip("비워두면 슬롯 표시명(ItemText.SlotName). 특별한 칸만 따로 적는다.")]
+    [Tooltip("표(ui.slot.{슬롯})에 줄이 없을 때의 원문. 비워두면 ItemText.SlotName의 기본 원문.")]
     [SerializeField] private string _displayName;
 
     [SerializeField] private TextMeshProUGUI _textSlotName;
@@ -29,8 +29,18 @@ public class CellEquipmentSlot : CellInventorySlot
     {
         base.Awake();
 
-        if (_textSlotName != null)
-            _textSlotName.text = string.IsNullOrEmpty(_displayName) ? ItemText.SlotName(_slotType) : _displayName;
+        RefreshSlotName();
+        Localization.OnChangedEvent += RefreshSlotName;
+    }
+
+    // 키는 슬롯 타입에서(ui.slot.{슬롯}) — 프리팹에 키 필드를 두지 않는다.
+    private void RefreshSlotName()
+    {
+        if (_textSlotName == null) return;
+
+        _textSlotName.text = string.IsNullOrEmpty(_displayName)
+            ? ItemText.SlotName(_slotType)
+            : Localization.Get(ItemText.SlotKey(_slotType), _displayName);
     }
 
     /// <summary>이 칸이 담당하는 장착 슬롯으로 컨테이너에 연결한다.</summary>
@@ -55,6 +65,7 @@ public class CellEquipmentSlot : CellInventorySlot
     protected override void OnDestroy()
     {
         if (_equipment != null) _equipment.OnLockChangedEvent -= HandleLockChanged;
+        Localization.OnChangedEvent -= RefreshSlotName;
 
         base.OnDestroy();
     }

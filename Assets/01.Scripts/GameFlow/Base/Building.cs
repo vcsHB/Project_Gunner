@@ -68,6 +68,15 @@ public class Building : MonoBehaviour
         _label.text = Data.DisplayName;
     }
 
+    // 이름표는 월드 글이라 UIPanelBase가 다시 그려 주지 않는다.
+    private void OnEnable() => Localization.OnChangedEvent += RefreshLabel;
+    private void OnDisable() => Localization.OnChangedEvent -= RefreshLabel;
+
+    private void RefreshLabel()
+    {
+        if (_label != null && Data != null) _label.text = Data.DisplayName;
+    }
+
     internal void Refresh()
     {
         if (_constructionVisual != null) _constructionVisual.SetActive(!IsBuilt);

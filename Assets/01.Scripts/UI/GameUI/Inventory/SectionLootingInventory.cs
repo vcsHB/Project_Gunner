@@ -38,14 +38,22 @@ public class SectionLootingInventory : MonoBehaviour
 
         gameObject.SetActive(true);
 
-        if (_textTitle != null)
-            _textTitle.text = Localization.Get("ui.loot.wreck", "잔해");
+        RefreshTitle();
 
         if (_grid != null)
         {
             _grid.Bind(_container.Inventory);
             ApplySearch();
         }
+    }
+
+    private void Awake() => Localization.OnChangedEvent += RefreshTitle;
+    private void OnDestroy() => Localization.OnChangedEvent -= RefreshTitle;
+
+    private void RefreshTitle()
+    {
+        if (_textTitle != null)
+            _textTitle.text = Localization.Get("ui.loot.wreck", "잔해");
     }
 
     public void Close()

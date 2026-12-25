@@ -21,8 +21,10 @@ public static class ItemText
             default: fallback = slot.ToString(); break;
         }
 
-        return Localization.Get("ui.slot." + slot, fallback);
+        return Localization.Get(SlotKey(slot), fallback);
     }
+
+    public static string SlotKey(EquipSlotType slot) => "ui.slot." + slot;
 
     public static string ModuleSlotName(ModuleSlotType slot)
     {
