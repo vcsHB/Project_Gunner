@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ArtSlotTableSO
   _entries:
   - slot: Boss_Spider_Body
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: 09619faad3068dd418f53e1d1ac98625, type: 3}
   - slot: Boss_Spider_Leg
     art: {fileID: 0}
   - slot: Boss_Spider_Leg_Broken
@@ -146,4 +146,18 @@ MonoBehaviour:
   - slot: Icon_Material_SiegeBallistics
     art: {fileID: 0}
   - slot: Icon_Module_ImpactCorrector
+    art: {fileID: 0}
+  - slot: Boss_Circler_Body
+    art: {fileID: 0}
+  - slot: Boss_Circler_Wing
+    art: {fileID: 0}
+  - slot: Boss_Circler_Turret
+    art: {fileID: 0}
+  - slot: Boss_Circler_WeakPoint
+    art: {fileID: 0}
+  - slot: Boss_Circler_Missile
+    art: {fileID: 0}
+  - slot: Icon_Material_CirclerGuidanceChip
+    art: {fileID: 0}
+  - slot: Icon_Module_SalvoRack
     art: {fileID: 0}

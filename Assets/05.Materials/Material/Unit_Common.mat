@@ -72,7 +72,7 @@ Material:
     - _SideShadeBottom: 0.45
     - _SideShadeTop: 0.75
     - _Steps: 6
-    - _Thickness: 0.12
+    - _Thickness: 0.15
     - _ZWrite: 0
     m_Colors:
     - White: {r: 1, g: 1, b: 1, a: 1}

@@ -116,7 +116,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -50013139
   m_SortingLayer: 4
-  m_SortingOrder: 1
+  m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 6045565411328353423, guid: 79e05c305de2bc04dbcd906bcb2e22eb, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -1030,7 +1030,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -50013139
   m_SortingLayer: 4
-  m_SortingOrder: 1
+  m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 6045565411328353423, guid: 79e05c305de2bc04dbcd906bcb2e22eb, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -1750,7 +1750,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -50013139
   m_SortingLayer: 4
-  m_SortingOrder: 1
+  m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 6045565411328353423, guid: 79e05c305de2bc04dbcd906bcb2e22eb, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -2270,7 +2270,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -50013139
   m_SortingLayer: 4
-  m_SortingOrder: 1
+  m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 6045565411328353423, guid: 79e05c305de2bc04dbcd906bcb2e22eb, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -3129,6 +3129,7 @@ MonoBehaviour:
   _strafeFlipInterval: {x: 2.5, y: 5}
   _repositionTurn: {x: 35, y: 80}
   _spotSpacing: 2.2
+  _kiteDistance: 0
   _formationSpacing: 0
   _scatterStep: 45
   _patrolRadius: 0
@@ -3269,6 +3270,10 @@ MonoBehaviour:
   - {fileID: 5183211415892009731}
   _bodyVisual: {fileID: 8438736794558958651}
   _collapseSquash: 0.8
+  _collapseHover: 1
+  _collapseStatusKey: 
+  _collapseStatusText: 
+  _primaryAfterAllParts: 0
   _phaseThresholds:
   - 0.667
   - 0.333
@@ -3595,7 +3600,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -50013139
   m_SortingLayer: 4
-  m_SortingOrder: 1
+  m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 6045565411328353423, guid: 79e05c305de2bc04dbcd906bcb2e22eb, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -3686,7 +3691,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -50013139
   m_SortingLayer: 4
-  m_SortingOrder: 1
+  m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 6045565411328353423, guid: 79e05c305de2bc04dbcd906bcb2e22eb, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}

@@ -470,6 +470,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Health
   _currentHealth: 0
   _maxHealth: 6
+  _bodyArmor:
+    armorClass: 0
+    fireproof: 0
+    deflective: 0
+  _bodyShield:
+    fireResistant: 0
+    reflective: 0
 --- !u!114 &2821316876220990043
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -502,10 +509,11 @@ MonoBehaviour:
   _caster: {fileID: 8220428573501608732}
   _explosionCaster: {fileID: 1947427290978908061}
   _maxLifeTime: 6
+  _throughBlocks: 0
   _turnRate: 110
   _homingDelay: 0.2
   _body: {fileID: 5152594755752591534}
-  _shotDownFactions: 7
+  _shotDownFactions: -1
 --- !u!114 &363792561320509061
 MonoBehaviour:
   m_ObjectHideFlags: 0

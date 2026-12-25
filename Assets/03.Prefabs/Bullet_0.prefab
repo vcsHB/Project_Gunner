@@ -204,10 +204,11 @@ MonoBehaviour:
   _caster: {fileID: 4747327655173915263}
   _explosionCaster: {fileID: 0}
   _maxLifeTime: 10
+  _throughBlocks: 0
   _turnRate: 0
   _homingDelay: 0.15
   _body: {fileID: 0}
-  _shotDownFactions: 7
+  _shotDownFactions: -1
 --- !u!114 &8919195367437755527
 MonoBehaviour:
   m_ObjectHideFlags: 0
