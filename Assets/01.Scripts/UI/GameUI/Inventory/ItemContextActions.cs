@@ -19,7 +19,7 @@ public struct ItemContextAction
 /// | 분할 | 겹친 것(2개 이상), 적재함 칸 |
 /// | 장착 | 무기·파츠, 장착 칸이 아닌 곳, 주인에게 EquipmentController(맞는 칸이 없거나 막히면 회색) |
 /// | 수리 | 주둔지, 장착 칸이 아닌 깎인 장비(<see cref="ItemRepair"/> — 시설 없음·재료 모자람이면 회색) |
-/// | 버리기 | 언제나(못 빼는 칸이면 회색, 훈련 중 탄도 회색) |
+/// | 버리기 | 언제나(못 빼는 칸이면 회색, 훈련 중 탄도 회색). 키 X = <see cref="TryDiscard"/> |
 ///
 /// | 분해 | 재료가 적혀 있고 분해를 켠 아이템(<see cref="ItemDataSO.CanDisassemble"/>), 적재함 칸 |
 ///
@@ -120,14 +120,36 @@ public static class ItemContextActions
             });
         }
 
-        // 버리기 — 통째로. 일부만 버리려면 분할하거나 Alt 드래그로 패널 밖에.
+        // 버리기 — 통째로. 일부만 버리려면 분할하거나 Alt 드래그로 패널 밖에. X 키도 같은 길(TryDiscard).
         actions.Add(new ItemContextAction
         {
-            label = ItemText.Label("action.discard", "버리기"),
+            label = ItemText.Label("action.discard", "버리기") + " (X)",
             enabled = canTake && owner != null,
             reason = canTake ? null : takeReason,
             run = () => ItemDiscard.Discard(container, slotKey, stack.count, owner),
         });
+    }
+
+    /// <summary>
+    /// 버리기 키(X). 커서 밑 칸, 없으면 고른 칸을 통째로 <paramref name="owner"/> 발밑에(메뉴의 "버리기"와 같은 <see cref="ItemDiscard.Discard"/>).
+    /// 보이지 않는 칸·가려진 칸·드래그 중·글 입력 중이면 하지 않는다. 지휘 모드에서 들여다보는 기체면 그 기체 발밑.
+    /// </summary>
+    public static bool TryDiscard(Agent owner)
+    {
+        if (owner == null) return false;
+        if (ItemDragController.Instance != null && ItemDragController.Instance.IsDragging) return false;
+        if (PopupItemContext.IsOpen) return false;
+
+        UnityEngine.GameObject focused = UnityEngine.EventSystems.EventSystem.current != null
+            ? UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject : null;
+        if (focused != null && focused.GetComponent<TMPro.TMP_InputField>() != null) return false;
+
+        CellInventorySlot cell = CellInventorySlot.Hovered;
+        if (cell == null || !cell.isActiveAndEnabled)
+            cell = ItemSelectionController.Instance != null ? ItemSelectionController.Instance.SelectedCell : null;
+        if (cell == null || !cell.isActiveAndEnabled || cell.IsEmpty || cell.IsConcealed || cell.Container == null) return false;
+
+        return ItemDiscard.Discard(cell.Container, cell.SlotKey, cell.Stack.count, owner);
     }
 
     /// <summary>장착할 칸 키. 맞는 빈 칸 → 맞는 칸(바꾸기) 순. 없으면 -1과 첫 거절 이유.</summary>

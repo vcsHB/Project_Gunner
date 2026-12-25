@@ -1069,3 +1069,11 @@ MonoBehaviour:
     values:
     - "{0} \uC218\uB9AC \uC644\uB8CC"
     - '{0} repaired'
+  - key: ui.interact.open
+    values:
+    - "\uC5F4\uAE30"
+    - Open
+  - key: ui.loot.crate
+    values:
+    - "\uC0C1\uC790"
+    - Crate

@@ -47,6 +47,9 @@ public class PlayerInput : ScriptableObject, Controls.IPlayerActions
     /// </summary>
     public event Action OnPauseEvent;
 
+    /// <summary>X. 커서 밑(없으면 고른) 칸의 아이템을 통째로 버린다(<see cref="ItemContextActions.TryDiscard"/>). 누른 순간 한 번. 인벤토리가 열려 있을 때만 듣는 쪽이 있다.</summary>
+    public event Action OnDropEvent;
+
     /// <summary>장비 슬롯 넘기기. -1 = 이전, +1 = 다음</summary>
     public event Action<int> OnSlotCycleEvent;
 
@@ -179,6 +182,12 @@ public class PlayerInput : ScriptableObject, Controls.IPlayerActions
     {
         if (context.performed)
             OnCenterViewEvent?.Invoke();
+    }
+
+    public void OnDrop(InputAction.CallbackContext context)
+    {
+        if (context.performed)
+            OnDropEvent?.Invoke();
     }
 
     public void OnPause(InputAction.CallbackContext context)

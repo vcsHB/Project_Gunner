@@ -14,6 +14,9 @@ public class ItemSelectionController : Singleton<ItemSelectionController>
 
     private CellInventorySlot _selectedCell;
 
+    /// <summary>고른 칸. 없으면 null.</summary>
+    public CellInventorySlot SelectedCell => _selectedCell;
+
     public IItemSlotContainer Container => _selectedCell != null ? _selectedCell.Container : null;
     public int SlotKey => _selectedCell != null ? _selectedCell.SlotKey : -1;
 

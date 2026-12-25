@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 월드에 놓인 적재함. 지금은 <b>부서진 적의 잔해</b>가 이걸 들고 있다(<see cref="WreckLoot"/>). 상자도 같은 것을 쓰면 된다.
+/// 월드에 놓인 적재함. <b>부서진 적의 잔해</b>(<see cref="WreckLoot"/>)와 <b>필드 상자</b>(<see cref="FieldCrate"/>)가 이걸 들고 있다.
 ///
 /// <b>비지 않은 동안은 남는다.</b> 다 비면 더는 열 수 없고(<see cref="CanInteract"/>), <b>보던 사람이 창을 닫은 뒤</b>
 /// 잠깐(<see cref="_emptyLinger"/>) 있다가 잔해째 흐려져 사라진다. 마지막 것을 꺼내는 순간 창이 닫히면 무슨 일이 났는지 헷갈린다.
@@ -41,8 +41,15 @@ public class LootContainer : MonoBehaviour, IInteractable
     [Tooltip("사라질 때 흐려지는 시간(초).")]
     [SerializeField, Min(0f)] private float _fadeDuration = 0.8f;
 
+    [Tooltip("끄면 비어도 남는다(상자 — 맵에 놓인 것). 더는 열리지 않을 뿐.")]
+    [SerializeField] private bool _vanishWhenEmpty = true;
+
     [SerializeField] private string _labelKey = "ui.interact.search";
     [SerializeField] private string _labelFallback = "탐색";
+
+    [Tooltip("열었을 때 창 제목.")]
+    [SerializeField] private string _titleKey = "ui.loot.wreck";
+    [SerializeField] private string _titleFallback = "잔해";
 
     private readonly Dictionary<Agent, SearchState> _search = new();
     private readonly HashSet<Agent> _viewers = new();
@@ -64,6 +71,9 @@ public class LootContainer : MonoBehaviour, IInteractable
 
     public Vector2 InteractPosition => transform.position;
     public string InteractLabel => Localization.Get(_labelKey, _labelFallback);
+
+    /// <summary>창 제목(잔해 / 상자).</summary>
+    public string Title => Localization.Get(_titleKey, _titleFallback);
 
     private void Awake()
     {
@@ -209,7 +219,7 @@ public class LootContainer : MonoBehaviour, IInteractable
     // 비었고 아무도 보고 있지 않을 때만 시간이 간다. 보는 중에 다시 넣으면(RefreshEmpty) 처음부터.
     private void Update()
     {
-        if (!_empty || _vanishing) return;
+        if (!_empty || _vanishing || !_vanishWhenEmpty) return;
 
         _viewers.RemoveWhere(v => v == null);
         if (_viewers.Count > 0)
@@ -233,7 +243,7 @@ public class LootContainer : MonoBehaviour, IInteractable
         else Destroy(gameObject);
     }
 
-    /// <summary>새 판. 남은 적재함(잔해)을 전부 치운다.</summary>
+    /// <summary>새 판. 남은 적재함(잔해·상자)을 전부 치운다. 상자는 맵이 다시 깔며 새로 놓는다(<see cref="FieldMap"/>).</summary>
     public static void ClearAll()
     {
         for (int i = s_all.Count - 1; i >= 0; i--)

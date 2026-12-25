@@ -864,3 +864,16 @@ MonoBehaviour:
     placeholder: {fileID: 0}
     placeholderNote: "\uD0C4\uCC29 \uBCF4\uC815\uAE30 \uC544\uC774\uCF58 \uC7AC\uC0AC\uC6A9"
     notes: 
+  - slot: World_FieldCrate
+    category: 8
+    usedBy: "\uD544\uB4DC \uC0C1\uC790 FieldCrate.prefab (Body, ArtSlotSprite). \uB9F5
+      \uD45C\uC2DC \uD0C0\uC77C Tile_Crate_Field"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 1
+    placeholder: {fileID: 21300000, guid: e16144d2e1b76e241ac50d6d7f6b1f95, type: 3}
+    placeholderNote: 
+    notes: "\uD0D1\uBDF0 \uBCF4\uAE09 \uC0C1\uC790(\uD3D0\uD5C8\uC5D0 \uBC84\uB824\uC9C4
+      \uAD70\uC6A9 \uCEE8\uD14C\uC774\uB108). \uD55C \uCE78 \uD06C\uAE30. \uC5F4\uB9B0
+      \uB4A4 \uBAA8\uC591\uC740 \uC5C6\uC74C(\uAC19\uC740 \uADF8\uB9BC)"

@@ -76,12 +76,6 @@
 ### 상세 분할 UI
 지금은 우클릭 드래그로 **반개**만 됩니다. `ItemTransfer.Move`가 `count`를 받으므로 개수를 정하는 창만 붙이면 됩니다.
 
-### 컨테이너(상자) 인벤토리
-`SectionLootingInventory`가 비어 있습니다. `Inventory`를 가진 `ItemContainer` 컴포넌트를 만들고 `SectionInventoryGrid.Bind`를 부르면 됩니다. **`SectionInventoryGrid`는 이미 재사용 가능한 상태입니다** (`_bindPlayerInventory`를 끄고 직접 Bind).
-
-### 아이템 버리기 입력
-`ItemDropArea`(드래그해서 버리기)는 있는데, "선택 후 키를 눌러 버리기"는 없습니다. 버리기 액션이 필요합니다.
-
 ---
 
 ## 무기 / 전투

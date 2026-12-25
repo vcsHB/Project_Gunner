@@ -190,7 +190,7 @@
 | 우클릭 메뉴 | 🟡 | `PopupItemContext` — 커서 옆 작은 메뉴. 목록은 `ItemContextActions`: 사용(수리 키트 — 그 칸의 키트로 `MechaRepair.TryStartRepair(slot)`) · 분할 · 분해 · 장착 · 수리(주둔지, 끼우지 않은 깎인 장비 — `ItemRepair`) · 버리기. 못 하면 회색 + 이유. 메뉴 밖 클릭·ESC로 닫힘. **자세히 보기(도감) 없음** |
 | 분할 창 | ✅ | `PopupItemSplit` — 슬라이더 + 입력칸(서로 맞춤), 취소/확인. 같은 적재함의 첫 빈 칸으로. 처음 값은 반 |
 | 아이템 선택 | ✅ | `ItemSelectionController`, 어느 칸이든 클릭 |
-| 버리기 | ✅ | **패널 밖에 놓으면 버린다** — `ItemDragController._keepAreas`(각 Section 상자) 밖. 밖으로 나가면 고스트에 "버리기" + 패널 뒤 붉게(`DiscardHint`). 버리는 길은 `ItemDiscard` 하나(드래그·메뉴·`ItemDropArea`). 버린 사람은 줍기 반경을 한 번 벗어나야 다시 줍는다(`WorldItem.IgnorePickupBy`) |
+| 버리기 | ✅ | **패널 밖에 놓으면 버린다** — `ItemDragController._keepAreas`(각 Section 상자) 밖. 밖으로 나가면 고스트에 "버리기" + 패널 뒤 붉게(`DiscardHint`). 버리는 길은 `ItemDiscard` 하나(드래그·메뉴·`ItemDropArea`·**X 키** — 커서 밑, 없으면 고른 칸 통째로, `ItemContextActions.TryDiscard`, 들여다보는 기체면 그 발밑, B-5). 버린 사람은 줍기 반경을 한 번 벗어나야 다시 줍는다(`WorldItem.IgnorePickupBy`) |
 | PartPlayerStatus | ✅ | 체력·실드(겹침, 실드 남으면 실드만 / 0이면 체력만) + 전력 / 연료 게이지 |
 | PartMechaSilhouette | 🟡 | 기체 실루엣. 조립된 코어·팔·추진체 스프라이트를 그대로 Image로 옮기고 단색 셰이더(`UI/SilhouetteSolid`, 안쪽 외곽선) + 부위 체력 색(부서지면 어둡게). `PartHud/MechaSilhouette`. **위치·크기(`_pixelsPerUnit`) 미조정** |
 | SimpleGauge 서브게이지 | ✅ | `_increaseMode`(Instant / SubFirst) · `_decreaseMode`(Instant / BlinkThenDrain). 체력·실드 = SubFirst + Blink, 연료 = SubFirst + Instant, 나머지(전력·과열) Instant. 처음 값·다시 켜질 때는 연출 없이 맞춘다 |
@@ -257,6 +257,7 @@ TextMeshPro와 UI 스프라이트 시트가 들어와 있습니다.
 |---|---|
 | 활공 중 사망 = 추락 | ✅ (2026-11-25) 조종을 잃고 연기를 끌며 그때 속도로 날아가다 고도 0에서 폭발 → 잔해. `IDeathCrash`(`PlayerMoveController`), 죽음 2단계 `OnDeadEvent` / `OnWreckedEvent`. 연기·폭발은 **임시 코드 파티클**(`DeathCrashFeedback`, 적도 붙음). 나는 적은 드론 때 |
 | 잔해 루팅 | ✅ (2026-11-25) `WreckLoot`(적 프리팹 4종 + 드론 2종) → 잔해에 `LootContainer`. 전리품 표(특수 부품) + 고철 0~2 — 가공재는 안 나온다(2026-12-16). 비지 않으면 남음. **비면 더 열 수 없고, 창을 닫은 뒤 2초 있다 흐려지며 사라짐**(다 꺼내도 창이 안 닫힌다). E 탐색(`PlayerInteractor`, `PartInteractPrompt`) → 루팅 구역. 하나씩 드러남(보는 사람마다), Shift+클릭 빠른 이동, 꽉 차면 깜빡임 ([arch/run](arch/run.md)) |
+| 필드 상자 | 🟡 (B-5) `FieldCrate` + `LootContainer`(비어도 남음). 맵 표시 `CrateTile` → `MapDataSO.Crates` → `FieldMap.PlaceCrates`(판마다 굴림). 고철 1~3 · 특수 부품 50% · 수리 키트 30%. OuterRuins 4개. 값 확인 ✅(리플렉션: 굴림·열기·제목·비움·새 판 재배치). **그림 임시**(슬롯 `World_FieldCrate`) ([arch/run](arch/run.md#필드-상자--fieldcrate-b-5-2026-12-26)) |
 | 죽음 / 새 판 | ✅ `RunController`(Managers). 코어 0 = 비상탈출 → (추락) → 부서진 뒤 3초 뒤 새 판. 남은 잔해 적재함도 치움. 기체·적재물 잃음, 안전 슬롯만 남음. 사망 연출(잔해·흔들림·줌아웃·조준점 끔·`PanelDeathScreen` — 제목·잃은 것·"N초 뒤 주둔지로" 세 줄) ([arch/run](arch/run.md)) |
 | 안전 슬롯 | 🟡 `InventoryController.SafeSlot`(1칸). UI `CellSafeSlot` — 기체 구역 오른쪽. **드래그는 눈으로 확인 전** |
 | 착지 불가 지역 | 🟡 `NoLandingZone`(콜라이더 모양 판정). 위에서 Space 착륙 막힘, 강제 착륙 = 추락 즉사. 지상: 걸어서는 가장자리에서 멈춤(적도), 미끄러져 들어가면 연료 있으면 자동 활공·없으면 추락. 테스트 영역 하나. 배치는 맵 작업 |

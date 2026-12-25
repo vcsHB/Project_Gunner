@@ -88,6 +88,9 @@ public class CellInventorySlot : MonoBehaviour,
     // 커서가 올라와 있는가. 올라온 채로 내용이 바뀌면(Shift+클릭으로 보냄, 남이 꺼냄) 툴팁을 따라 고친다.
     private bool _hovered;
 
+    /// <summary>커서 밑의 칸(버리기 키 X — <see cref="ItemContextActions.TryDiscard"/>). 없으면 null. 한 화면에 커서는 하나라 정적.</summary>
+    public static CellInventorySlot Hovered { get; private set; }
+
     // 내구도 알림을 받기 위해 붙잡아 둔다. 스택이 바뀌면 반드시 떼야 한다.
     private ItemInstance _instance;
 
@@ -357,6 +360,7 @@ public class CellInventorySlot : MonoBehaviour,
     public void OnPointerEnter(PointerEventData eventData)
     {
         _hovered = true;
+        Hovered = this;
 
         // 봤다 — "새것" 점이 꺼진다. 가려진 칸은 아직 본 게 아니다.
         if (_highlighter != null && !IsConcealed) _highlighter.Acknowledge();
@@ -373,6 +377,7 @@ public class CellInventorySlot : MonoBehaviour,
     public void OnPointerExit(PointerEventData eventData)
     {
         _hovered = false;
+        if (Hovered == this) Hovered = null;
 
         PopupItemInformation popup = PopupItemInformation.Instance;
         if (popup != null)
@@ -381,7 +386,18 @@ public class CellInventorySlot : MonoBehaviour,
 
     #endregion
 
-    protected virtual void OnDestroy() => UnsubscribeInstance();
+    protected virtual void OnDestroy()
+    {
+        UnsubscribeInstance();
+        if (Hovered == this) Hovered = null;
+    }
+
+    // 패널이 닫히면 Exit을 못 받는다 — 닫힌 칸이 커서 밑으로 남지 않게.
+    protected virtual void OnDisable()
+    {
+        _hovered = false;
+        if (Hovered == this) Hovered = null;
+    }
 
 #if UNITY_EDITOR
     /// <summary>

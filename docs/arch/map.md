@@ -7,12 +7,12 @@
 ```
 03.Prefabs/Map/<맵>.prefab (MapAuthoring, Tilemap 층 셋: 지형·자원·표시)
   └─ 굽기(인스펙터 버튼 / Tools/Map/Bake → MapBaker, MapValidator 검사·오류면 안 구움)
-       → 08.SO/Map/Map_<이름>.asset (MapDataSO: 크기·Origin·byte[] terrain·출격·탈출·EnemySpot·OreSpot)
-FieldMap.Load(map) → Lay(): MapGrid 새로 + MapBlocks 새로 + MapChunkView.Bind + OnLoadedEvent
+       → 08.SO/Map/Map_<이름>.asset (MapDataSO: 크기·Origin·byte[] terrain·출격·탈출·EnemySpot·OreSpot·CrateSpot)
+FieldMap.Load(map) → Lay(): MapGrid 새로 + MapBlocks 새로 + MapChunkView.Bind + 탈출 지점 + 상자(FieldCrate, 굴림) + OnLoadedEvent
   구독: FieldEnemySpawner(적 자리), ResourceFieldGenerator.PlaceFromMap(광석), HudFieldMinimap(안개)
 ```
 
-- 타일: `08.SO/Map/Tiles/Tile_Terrain_*`·`Tile_Marker_*`·`Tile_Ore_*`·`Tile_Enemy_<유닛>_x<수>` (`TerrainTile`·`MarkerTile`·`ResourceTile`·`EnemyTile`). 팔레트 `08.SO/Map/Palette/MapPalette.prefab`(줄: 지형/표시/광석/적)
+- 타일: `08.SO/Map/Tiles/Tile_Terrain_*`·`Tile_Marker_*`·`Tile_Crate_*`(`CrateTile`, 상자 프리팹을 든다)·`Tile_Ore_*`·`Tile_Enemy_<유닛>_x<수>` (`TerrainTile`·`MarkerTile`·`ResourceTile`·`EnemyTile`). 팔레트 `08.SO/Map/Palette/MapPalette.prefab`(줄: 지형/표시/광석/적)
 - 그림: `MapTileSetSO`(`TileSet_Temp`) — 지형별 스프라이트 묶음·mapColor(미니맵)
 - 시험 맵 `Map_OuterRuins`(외곽 폐허, 160×120). 실제 맵은 사용자가 그림
 

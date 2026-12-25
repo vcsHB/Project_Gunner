@@ -31,7 +31,10 @@ public class PanelInventory : UIPanelBase
         _input = PlayerPilot.Local != null ? PlayerPilot.Local.Input : null; // 입력은 조종권의 것 — 갈아타도 그대로다
 
         if (_input != null)
+        {
             _input.OnInventoryToggleEvent += HandleToggle;
+            _input.OnDropEvent += HandleDropKey;
+        }
 
         InventoryOwner.OnChangedEvent += BindMecha; // 탄 기체, 또는 지휘 모드에서 들여다보는 기체
         BindMecha(InventoryOwner.Current);
@@ -59,7 +62,10 @@ public class PanelInventory : UIPanelBase
     private void OnDestroy()
     {
         if (_input != null)
+        {
             _input.OnInventoryToggleEvent -= HandleToggle;
+            _input.OnDropEvent -= HandleDropKey;
+        }
 
         InventoryOwner.OnChangedEvent -= BindMecha;
 
@@ -70,6 +76,9 @@ public class PanelInventory : UIPanelBase
         ItemQuickMove.OnFailedEvent -= HandleQuickMoveFailed;
         if (ItemQuickMove.Resolver == ResolveQuickMoveTarget) ItemQuickMove.Resolver = null;
     }
+
+    // X — 커서 밑(없으면 고른) 칸을 버린다. 보이는 칸만 되므로 창이 닫혀 있으면 아무 일도 없다. 주인 = 탄 기체 또는 들여다보는 기체.
+    private void HandleDropKey() => ItemContextActions.TryDiscard(InventoryOwner.Current);
 
     #region 루팅
 

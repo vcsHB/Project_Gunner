@@ -166,7 +166,7 @@ public class UnitDataSO : ItemDataSO
     /// <summary>
     /// 개체 상태를 갖는 아이템(내구도 있는 무기 등)은 겹칠 수 없으므로 하나씩 따로 만든다.
     /// </summary>
-    private static void AddLoot(List<ItemStack> results, ItemDataSO item, int count)
+    public static void AddLoot(List<ItemStack> results, ItemDataSO item, int count)
     {
         if (!item.RequiresInstance)
         {

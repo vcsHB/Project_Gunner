@@ -60,7 +60,7 @@ public static class MapBaker
             EditorUtility.SetDirty(source.Output);
             AssetDatabase.SaveAssetIfDirty(source.Output);
 
-            Debug.Log($"[Map] {source.name}: {baked.Width}×{baked.Height}, 출격 {baked.Spawns.Count}, 탈출 {baked.Extractions.Count}, 적 자리 {baked.Enemies.Count}, 광석 {baked.Ores.Count}", source.Output);
+            Debug.Log($"[Map] {source.name}: {baked.Width}×{baked.Height}, 출격 {baked.Spawns.Count}, 탈출 {baked.Extractions.Count}, 적 자리 {baked.Enemies.Count}, 광석 {baked.Ores.Count}, 상자 {baked.Crates.Count}", source.Output);
             return true;
         }
         finally
@@ -85,6 +85,7 @@ public static class MapBaker
         List<Vector2Int> spawns = new(), extractions = new(), strongholds = new(), interacts = new();
         List<MapDataSO.EnemySpot> enemies = new();
         List<MapDataSO.OreSpot> ores = new();
+        List<MapDataSO.CrateSpot> crates = new();
 
         if (source.Resources != null)
             foreach (Vector3Int p in source.Resources.cellBounds.allPositionsWithin)
@@ -97,6 +98,7 @@ public static class MapBaker
                 Vector2Int cell = (Vector2Int)p - origin;
                 switch (source.Markers.GetTile(p))
                 {
+                    case CrateTile crate: crates.Add(new MapDataSO.CrateSpot { cell = cell, crate = crate.crate }); break;
                     case BossTile boss: enemies.Add(new MapDataSO.EnemySpot { cell = cell, unit = boss.boss, count = 1, boss = true }); break;
                     case MarkerTile { marker: MarkerTile.MarkerType.Spawn }: spawns.Add(cell); break;
                     case MarkerTile { marker: MarkerTile.MarkerType.Extraction }: extractions.Add(cell); break;
@@ -107,7 +109,7 @@ public static class MapBaker
                 }
             }
 
-        target.Write(source.DisplayName, w, h, origin, cells, spawns, extractions, enemies, ores, strongholds, interacts);
+        target.Write(source.DisplayName, w, h, origin, cells, spawns, extractions, enemies, ores, strongholds, interacts, crates);
     }
 }
 

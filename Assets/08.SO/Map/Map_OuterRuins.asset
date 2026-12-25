@@ -244,5 +244,14 @@ MonoBehaviour:
     ore: {fileID: 11400000, guid: a8b3f246de625484ca8643f4288e14b0, type: 2}
   _strongholds: []
   _interacts: []
+  _crates:
+  - cell: {x: 48, y: 36}
+    crate: {fileID: 1608468768271088599, guid: 935ecca65784f7b48863dbad99374cfa, type: 3}
+  - cell: {x: 110, y: 41}
+    crate: {fileID: 1608468768271088599, guid: 935ecca65784f7b48863dbad99374cfa, type: 3}
+  - cell: {x: 80, y: 66}
+    crate: {fileID: 1608468768271088599, guid: 935ecca65784f7b48863dbad99374cfa, type: 3}
+  - cell: {x: 96, y: 96}
+    crate: {fileID: 1608468768271088599, guid: 935ecca65784f7b48863dbad99374cfa, type: 3}
   _squadPatrolShape: 0
   _squadPatrolRadius: 12

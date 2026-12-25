@@ -27,6 +27,14 @@ public class MapDataSO : ScriptableObject
         public int CountAt(int threat) => boss ? (unit != null ? 1 : 0) : squad != null ? squad.CountAt(threat) : unit != null ? RegionThreat.EnemyCount(count, threat) : 0;
     }
 
+    /// <summary>필드 상자 자리. 굴림은 판마다(<see cref="FieldCrate.Roll"/>) — 여기는 자리와 어떤 상자인지만.</summary>
+    [Serializable]
+    public struct CrateSpot
+    {
+        public Vector2Int cell;
+        public FieldCrate crate;
+    }
+
     [Serializable]
     public struct OreSpot
     {
@@ -48,6 +56,9 @@ public class MapDataSO : ScriptableObject
     [SerializeField] private List<Vector2Int> _strongholds = new();
     [SerializeField] private List<Vector2Int> _interacts = new();
 
+    [Tooltip("필드 상자(CrateTile이 굽는다).")]
+    [SerializeField] private List<CrateSpot> _crates = new();
+
     [Header("소대 순찰")]
     [Tooltip("소대 자리 둘레에 자동으로 만드는 순찰 고리 모양. 굽기가 덮어쓰지 않는다.")]
     [SerializeField] private PatrolShapeType _squadPatrolShape = PatrolShapeType.Ring;
@@ -66,6 +77,7 @@ public class MapDataSO : ScriptableObject
     public IReadOnlyList<OreSpot> Ores => _ores;
     public IReadOnlyList<Vector2Int> Strongholds => _strongholds;
     public IReadOnlyList<Vector2Int> Interacts => _interacts;
+    public IReadOnlyList<CrateSpot> Crates => _crates;
     public PatrolShapeType SquadPatrolShape => _squadPatrolShape;
     public int SquadPatrolRadius => _squadPatrolRadius;
 
@@ -74,7 +86,7 @@ public class MapDataSO : ScriptableObject
     /// <summary>굽기·랜덤 시험 맵이 채운다.</summary>
     public void Write(string displayName, int width, int height, Vector2Int origin, byte[] terrain,
         List<Vector2Int> spawns, List<Vector2Int> extractions, List<EnemySpot> enemies, List<OreSpot> ores,
-        List<Vector2Int> strongholds = null, List<Vector2Int> interacts = null)
+        List<Vector2Int> strongholds = null, List<Vector2Int> interacts = null, List<CrateSpot> crates = null)
     {
         _displayName = displayName;
         _width = width;
@@ -87,5 +99,6 @@ public class MapDataSO : ScriptableObject
         _ores = ores;
         _strongholds = strongholds ?? new List<Vector2Int>();
         _interacts = interacts ?? new List<Vector2Int>();
+        _crates = crates ?? new List<CrateSpot>();
     }
 }

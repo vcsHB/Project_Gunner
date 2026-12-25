@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// 필드의 땅. 맵 데이터로 격자(<see cref="MapGrid.Current"/>)를 깔고 그림·탈출 지점을 놓고, 기체를 출격 자리에 세운다. 필드 씬에 하나.
+/// 필드의 땅. 맵 데이터로 격자(<see cref="MapGrid.Current"/>)를 깔고 그림·탈출 지점·상자(<see cref="FieldCrate"/>)를 놓고, 기체를 출격 자리에 세운다. 필드 씬에 하나.
 /// 다른 것들(적 자리·광석·미니맵)은 <see cref="OnLoadedEvent"/>를 듣는다 — 판이 다시 시작되면 처음 상태로 다시 부른다.
 /// 실행 순서가 앞이다 — 기체와 <see cref="RunController"/>가 자리를 읽기 전에 옮겨 둔다.
 /// </summary>
@@ -38,6 +38,7 @@ public class FieldMap : MonoBehaviour
         : (Vector2)transform.position;
 
     private Transform _zones;
+    private Transform _crates;
     private MapBlockView _blockView;
 
     private void Awake()
@@ -122,6 +123,25 @@ public class FieldMap : MonoBehaviour
         _blockView.Bind(Blocks);
 
         PlaceExtractions();
+        PlaceCrates();
+    }
+
+    // 판마다 새로 놓고 새로 굴린다 — 지난 판의 상자는 LootContainer.ClearAll이 이미 치웠다(맵 교체면 여기서).
+    private void PlaceCrates()
+    {
+        if (_crates != null) Destroy(_crates.gameObject);
+        _crates = new GameObject("Crates").transform;
+        _crates.SetParent(transform, false);
+
+        for (int i = 0; i < _map.Crates.Count; i++)
+        {
+            MapDataSO.CrateSpot spot = _map.Crates[i];
+            if (spot.crate == null) continue;
+
+            FieldCrate crate = Instantiate(spot.crate, Grid.CellCenter(spot.cell), Quaternion.identity, _crates);
+            crate.name = $"Crate_{i}";
+            crate.Roll(Threat);
+        }
     }
 
     private void PlaceExtractions()
