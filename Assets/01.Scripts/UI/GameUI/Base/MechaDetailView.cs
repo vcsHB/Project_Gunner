@@ -107,13 +107,13 @@ public class MechaDetailView : MonoBehaviour
 
         if (_buttonSortie != null) _buttonSortie.interactable = !underRepair && !SceneFlow.IsLoading;
         SetSortieReady(!underRepair && !SceneFlow.IsLoading && SceneFlow.CanSortie(out _)
-            && SceneFlow.CheckLoadout(_mecha, out _) == SceneFlow.LoadoutIssue.None);
+            && SupplyMecha.CanSortie(_mecha) && SceneFlow.CheckLoadout(_mecha, out _) == SceneFlow.LoadoutIssue.None);
         if (_buttonBoard != null) _buttonBoard.interactable = !SceneFlow.IsLoading;
         if (_buttonRepair != null) _buttonRepair.interactable = quote != null && quote.IsNeeded && quote.CanPay(wallet);
     }
 
     /// <summary>
-    /// 출격 버튼의 주 강조(주황)는 지금 막힘·경고 없이 나갈 때만 — 장비 점검(<see cref="SceneFlow.CheckLoadout"/>, 도구만·탄 없음 경고 포함)이 None이고 습격·타워·수리·로딩에 안 막힘.
+    /// 출격 버튼의 주 강조(주황)는 지금 막힘·경고 없이 나갈 때만 — 코어 + 팔 무기(<see cref="SupplyMecha.CanSortie(Player)"/>, 장비 없음 = 안 됨)이고 장비 점검(<see cref="SceneFlow.CheckLoadout"/>, 도구만·탄 없음 경고 포함)이 None이고 습격·타워·수리·로딩에 안 막힘.
     /// 아니면 보조 색. 꺼진 틴트만으로는 주황이 남아 고른 기체가 없는데도 강조돼 보였다. 누르면 까닭이 뜨는 건 그대로(interactable은 따로).
     /// </summary>
     private void SetSortieReady(bool ready)

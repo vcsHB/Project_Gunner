@@ -109,25 +109,19 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     public float WallRadius => _wallRadius;
 
     /// <summary>
-    /// 걸어서 그 자리에 설 수 있는가 — 벽, 걷는 몸이면 구렁·착지 불가 지역·건물까지. 갈 쪽을 고를 때 쓴다(실제 막기는 FixedUpdate).
+    /// <paramref name="from"/>에서 걸어 <paramref name="to"/>에 설 수 있는가 — 벽, 걷는 몸이면 구렁·착지 불가 지역·건물까지. 갈 쪽을 고를 때 쓴다(실제 막기는 FixedUpdate).
+    /// 구렁은 가는 쪽으로 <see cref="_edgeMargin"/> 더 앞까지 본다 — 실제 이동(<see cref="NoLandingZone.ClampWalk"/>)이 그만큼 앞에서 멈추므로.
+    /// 옆·뒤는 보지 않는다(가장자리에 붙어 선 적도 가장자리에서 멀어지는 쪽은 고를 수 있게).
     /// </summary>
-    public bool CanStandAt(Vector2 point)
+    public bool CanStepTo(Vector2 from, Vector2 to)
     {
-        if (MapGrid.Current != null && MapGrid.Current.OverlapsWall(point, _wallRadius)) return false;
+        if (MapGrid.Current != null && MapGrid.Current.OverlapsWall(to, _wallRadius)) return false;
         if (_locomotion != EnemyLocomotion.Walk) return true;
-        if (NoLandingNear(point, _wallRadius + _edgeMargin)) return false;
-        return !BuildingBody.Overlaps(point, _wallRadius);
-    }
 
-    // 몸 반지름 + 가장자리 여유만큼 부풀려 본다 — 가운데 점만 보면 몸 절반이 구렁 위인 자리도 "설 수 있다"가 되고,
-    // 실제 이동(ClampWalk, _edgeMargin)은 그 앞에서 멈춰 물러나기가 제자리걸음이 된다. 가운데 + 네 방향 점.
-    private static bool NoLandingNear(Vector2 point, float radius)
-    {
-        return NoLandingZone.Contains(point)
-            || NoLandingZone.Contains(point + new Vector2(radius, 0f))
-            || NoLandingZone.Contains(point - new Vector2(radius, 0f))
-            || NoLandingZone.Contains(point + new Vector2(0f, radius))
-            || NoLandingZone.Contains(point - new Vector2(0f, radius));
+        Vector2 dir = to - from;
+        Vector2 ahead = dir.sqrMagnitude > 0.0001f ? to + dir.normalized * _edgeMargin : to;
+        if (NoLandingZone.Contains(to) || NoLandingZone.Contains(ahead)) return false;
+        return !BuildingBody.Overlaps(to, _wallRadius);
     }
 
     /// <summary>바라보기가 돌 수 있는가. 돌릴 오브젝트가 없으면 <see cref="FacingAngle"/>이 영영 0이다.</summary>

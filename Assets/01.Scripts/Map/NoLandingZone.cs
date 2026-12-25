@@ -87,7 +87,12 @@ public class NoLandingZone : MonoBehaviour
     {
         for (int i = 0; i < _areas.Length; i++)
         {
-            if (_areas[i] != null && _areas[i].enabled && _areas[i].OverlapPoint(point)) return true;
+            Collider2D area = _areas[i];
+            if (area == null || !area.enabled) continue;
+            // 상자 밖이면 모양 검사 생략 — 물러나기 탐색이 적마다 틱마다 여러 점을 묻는다.
+            Bounds b = area.bounds;
+            if (point.x < b.min.x || point.x > b.max.x || point.y < b.min.y || point.y > b.max.y) continue;
+            if (area.OverlapPoint(point)) return true;
         }
 
         return false;

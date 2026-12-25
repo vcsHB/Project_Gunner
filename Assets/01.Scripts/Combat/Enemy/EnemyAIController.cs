@@ -140,7 +140,7 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
     private const float KiteProbe = 1.2f;
 
     /// <summary>
-    /// 대상에게서 멀어지는 방향. 한 걸음 앞에 설 수 없거나(벽, 걷는 몸이면 구렁·착지 불가·건물 — <see cref="EnemyMoveController.CanStandAt"/>)
+    /// 대상에게서 멀어지는 방향. 한 걸음 앞에 설 수 없거나(벽, 걷는 몸이면 구렁·착지 불가·건물 — <see cref="EnemyMoveController.CanStepTo"/>)
     /// 거기서 대상이 안 보이면 비스듬히·옆으로. 다 막히면 zero(구석 — 선 채 싸운다).
     /// 시야를 잃는 쪽으로 물러나면 쫓기로 돌아가 다시 다가온다 — 그 왕복을 막는다.
     /// </summary>
@@ -157,7 +157,7 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
                 Vector2 dir = (Vector2)(Quaternion.Euler(0f, 0f, s_kiteAngles[i]) * away);
                 Vector2 step = me + dir * KiteProbe;
                 // 끝점만 보면 얇은 구렁·벽 띠를 건너뛴다 — 가운데도 본다.
-                if (!Move.CanStandAt(me + dir * (KiteProbe * 0.5f)) || !Move.CanStandAt(step)) continue;
+                if (!Move.CanStepTo(me, me + dir * (KiteProbe * 0.5f)) || !Move.CanStepTo(me, step)) continue;
                 if (MapGrid.IsSightBlocked(step, TargetPosition)) continue;
                 return dir;
             }
