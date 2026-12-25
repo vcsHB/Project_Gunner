@@ -33,8 +33,8 @@ public class PanelInventory : UIPanelBase
         if (_input != null)
             _input.OnInventoryToggleEvent += HandleToggle;
 
-        PlayerPilot.OnLocalMechaChangedEvent += BindMecha;
-        BindMecha(PlayerPilot.LocalMecha);
+        InventoryOwner.OnChangedEvent += BindMecha; // 탄 기체, 또는 지휘 모드에서 들여다보는 기체
+        BindMecha(InventoryOwner.Current);
 
         LootContainer.OnOpenRequestedEvent += HandleLootRequested;
         ItemQuickMove.Resolver = ResolveQuickMoveTarget;
@@ -61,7 +61,7 @@ public class PanelInventory : UIPanelBase
         if (_input != null)
             _input.OnInventoryToggleEvent -= HandleToggle;
 
-        PlayerPilot.OnLocalMechaChangedEvent -= BindMecha;
+        InventoryOwner.OnChangedEvent -= BindMecha;
 
         if (_health != null)
             _health.OnDeadEvent -= HandleDead;
@@ -124,6 +124,27 @@ public class PanelInventory : UIPanelBase
 
     #endregion
 
+    /// <summary>
+    /// 지휘 모드에서 세워 둔 기체를 타지 않고 연다 — 장비 칸·적재함이 그 기체, 오른쪽은 창고(기체 창의 '장비', <see cref="MechaDetailView"/>).
+    /// 끄거나 그 기체가 사라지면(<see cref="MechaDetailView.IsShowable"/>) 들여다보기도 끝난다.
+    /// </summary>
+    public static bool OpenFor(Player mecha)
+    {
+        if (mecha == null || PlayerPilot.LocalMecha != null || PanelGamePause.IsOpen) return false;
+
+        PanelInventory panel = FindAnyObjectByType<PanelInventory>(FindObjectsInactive.Include);
+        if (panel == null) return false;
+
+        InventoryOwner.Inspect(mecha);
+        if (!panel.IsShown) panel.Show();
+        return true;
+    }
+
+    private void Update()
+    {
+        if (InventoryOwner.IsInspecting && IsShown && !MechaDetailView.IsShowable(InventoryOwner.Current)) Hide();
+    }
+
     private void HandleToggle()
     {
         if (_health != null && _health.IsDead && !IsShown) return;
@@ -152,6 +173,8 @@ public class PanelInventory : UIPanelBase
 
         if (_lootingInventory != null) _lootingInventory.Close();
         if (_storage != null) _storage.Close();
+
+        InventoryOwner.Inspect(null);
     }
 
     private void HandleDead()

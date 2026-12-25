@@ -18,9 +18,9 @@ public class SectionPlayerInventory : MonoBehaviour
     // UIInventory는 스스로 붙으므로 여기서는 장착 칸만 챙긴다.
     private void Start()
     {
-        // 갈아타면 새 기체의 장비·안전 슬롯으로. 내렸으면 빈 칸.
-        PlayerPilot.OnLocalMechaChangedEvent += BindMecha;
-        BindMecha(PlayerPilot.LocalMecha);
+        // 갈아타면 새 기체의 장비·안전 슬롯으로. 내렸으면 빈 칸. 지휘 모드에서 들여다보면 그 기체(InventoryOwner).
+        InventoryOwner.OnChangedEvent += BindMecha;
+        BindMecha(InventoryOwner.Current);
     }
 
     private void BindMecha(Player player)
@@ -82,7 +82,7 @@ public class SectionPlayerInventory : MonoBehaviour
 
     private void OnDestroy()
     {
-        PlayerPilot.OnLocalMechaChangedEvent -= BindMecha;
+        InventoryOwner.OnChangedEvent -= BindMecha;
         Unbind();
         BindSafeSlot(null);
     }

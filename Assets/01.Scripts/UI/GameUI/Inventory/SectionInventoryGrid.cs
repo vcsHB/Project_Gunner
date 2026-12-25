@@ -62,8 +62,8 @@ public class SectionInventoryGrid : MonoBehaviour
         if (!_bindPlayerInventory) return;
 
         // 갈아타면 새 기체의 적재함으로. 내렸으면(기체 없음) 빈 격자.
-        PlayerPilot.OnLocalMechaChangedEvent += BindPlayer;
-        if (_inventory == null) BindPlayer(PlayerPilot.LocalMecha);
+        InventoryOwner.OnChangedEvent += BindPlayer;
+        if (_inventory == null) BindPlayer(InventoryOwner.Current);
     }
 
     private void BindPlayer(Player player)
@@ -98,7 +98,7 @@ public class SectionInventoryGrid : MonoBehaviour
 
     private void OnDestroy()
     {
-        PlayerPilot.OnLocalMechaChangedEvent -= BindPlayer;
+        InventoryOwner.OnChangedEvent -= BindPlayer;
         Localization.OnChangedEvent -= RefreshUsage;
         Unbind();
     }

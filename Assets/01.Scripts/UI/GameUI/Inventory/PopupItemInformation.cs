@@ -87,7 +87,7 @@ public class PopupItemInformation : Singleton<PopupItemInformation>
     {
         get
         {
-            Player player = PlayerPilot.LocalMecha;
+            Player player = InventoryOwner.Current;
             return player != null ? player.GetCompo<EquipmentController>() : null;
         }
     }

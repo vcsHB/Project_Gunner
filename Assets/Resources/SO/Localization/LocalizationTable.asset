@@ -1049,3 +1049,7 @@ MonoBehaviour:
     values:
     - "{0} \uD0C4 \xB7 {1} \xD7{2}  \u25B8"
     - "{0} ammo \xB7 {1} \xD7{2}  \u25B8"
+  - key: ui.mecha.equip
+    values:
+    - "\uC7A5\uBE44"
+    - Gear

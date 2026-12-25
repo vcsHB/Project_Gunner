@@ -141,7 +141,7 @@
 |---|---|---|
 | 건물 | `PopupBuildingInfo` | 업그레이드·철거·계획 취소·수리 중단 + **열기**(제작소·가공소 → `PanelFabricator`, 조립기 → `PanelAssembly`) · **출고함 받기**(`OutputBin.TakeInto`) |
 | 센터타워 | `PopupCenterTower`(2026-12-16) | 격납고 목록 → 고른 기체의 출격·탑승·수리 + 센터타워 출고함 받기. [ui](ui.md#커맨더-코어-창--popupcommandercore-2026-12-16) |
-| 세워 둔 기체(반경 `_mechaPickRadius`, 건물보다 먼저) | `PopupMechaInfo`(`Resources/UI/Base`, 처음 고를 때 `GarrisonUILoader`가 만든다) | 본문·버튼은 `MechaDetailView`(센터타워 창과 같은 부품): **출격**(탄 뒤 `SceneFlow.Sortie`, 수리 중이면 막힘) · **탑승**(시험 운전) · **수리**(가장 가까운 빈 `RepairBay.NearestFree`에 건다 — 주인은 누른 사람 `TryStart(…, ownerId)`) · **탄종**(본문 줄 링크, 팔마다 맞는 탄 ≥2일 때만 — `TextLinkClick` → `CycleAmmo`, 칸 순서로 순환, 무기 개체 `LoadedAmmoId`에 남아 출격에 따라감) |
+| 세워 둔 기체(반경 `_mechaPickRadius`, 건물보다 먼저) | `PopupMechaInfo`(`Resources/UI/Base`, 처음 고를 때 `GarrisonUILoader`가 만든다) | 본문·버튼은 `MechaDetailView`(센터타워 창과 같은 부품): **출격**(탄 뒤 `SceneFlow.Sortie`, 수리 중이면 막힘) · **탑승**(시험 운전) · **수리**(가장 가까운 빈 `RepairBay.NearestFree`에 건다 — 주인은 누른 사람 `TryStart(…, ownerId)`) · **장비**(탑승 버튼을 실행 중 복제 — 타지 않고 `PanelInventory.OpenFor` → `InventoryOwner.Inspect`, 이 창은 닫음) · **탄종**(본문 줄 링크, 팔마다 맞는 탄 ≥2일 때만 — `TextLinkClick` → `CycleAmmo`, 칸 순서로 순환, 무기 개체 `LoadedAmmoId`에 남아 출격에 따라감) |
 
 - **가장자리 스크롤**(2026-12-16) — 기체를 안 탔을 때 커서가 화면 가장자리 `_edgeScrollPixels`(12px) 안이면 그쪽으로(WASD와 같은 속도, 합쳐서 정규화). 창 포커스가 없거나 끌기·영역 헐기 중이거나 커서가 화면 밖이면 끈다. 에디터: `EditorWindow.mouseOverWindow`가 GameView일 때만(다른 창 위에서도 포커스가 남고 커서 자리가 가장자리에 남아 끝없이 흐르던 것 — 다듬기 1)
 - **시점 범위** — `CameraFollowEffector.SetBuildBounds`(격자 + `_panMarginCells` 6칸). `PanBuildView`·`CenterBuildView` 둘 다 자른다. 지휘 시점 켤 때 `BuildPlacementController.SetActive`가 넣는다

@@ -29,8 +29,8 @@ public class PopupItemContext : UIPanelBase, IPointerClickHandler
 
     private readonly List<ItemContextAction> _actions = new();
     private readonly List<UnityEngine.UI.Button> _rows = new();
-    // 갈아탈 수 있으므로 매번 본다.
-    private static Agent Owner => PlayerPilot.LocalMecha;
+    // 갈아탈 수 있으므로 매번 본다. 지휘 모드에서 들여다보는 기체도(InventoryOwner).
+    private static Agent Owner => InventoryOwner.Current;
     private Color _textColor = Color.white;
 
     protected override void Awake()

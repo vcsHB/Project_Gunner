@@ -10,7 +10,7 @@ using UnityEngine;
 /// |---|---|
 /// | 본문 | 코어 체력 · 파츠 내구도 · 탄종(맞는 탄이 둘 이상인 팔만, 누르면 다음 탄) · 수리 상태 |
 /// | 수리 비용 | 깎였으면 재료 칸(<see cref="CostStrip"/>, 지갑 기준) |
-/// | 버튼 | 출격(타고 필드로) · 탑승(시험 운전, B로 내린다) · 수리(가장 가까운 빈 수리 시설) |
+/// | 버튼 | 출격(타고 필드로) · 탑승(시험 운전, B로 내린다) · 수리(가장 가까운 빈 수리 시설) · 장비(타지 않고 인벤토리 창 — 장비 칸·적재함·창고, <see cref="PanelInventory.OpenFor"/>) |
 ///
 /// 수리 중인 기체는 출격할 수 없다. 창(호스트)이 <see cref="Bind"/>로 기체를 넘기고, 떠 있는 동안 <see cref="Tick"/>을 부른다.
 /// </summary>
@@ -31,6 +31,7 @@ public class MechaDetailView : MonoBehaviour
     private string _message;
     private float _nextRender;
     private UIButtonStyle _sortieStyle;
+    private UnityEngine.UI.Button _buttonEquip;
     private readonly List<uint> _ammoBuffer = new();
 
     // 본문 링크 id — 팔마다 하나.
@@ -59,6 +60,7 @@ public class MechaDetailView : MonoBehaviour
         if (_buttonSortie != null) _buttonSortie.onClick.AddListener(Sortie);
         if (_buttonBoard != null) _buttonBoard.onClick.AddListener(Board);
         if (_buttonRepair != null) _buttonRepair.onClick.AddListener(Repair);
+        CreateEquipButton();
 
         TextLinkClick link = TextLinkClick.Ensure(_textBody);
         if (link != null) link.OnLinkClickedEvent += HandleLink;
@@ -120,6 +122,7 @@ public class MechaDetailView : MonoBehaviour
         SetSortieReady(!underRepair && !SceneFlow.IsLoading && SceneFlow.CanSortie(out _)
             && SupplyMecha.CanSortie(_mecha) && SceneFlow.CheckLoadout(_mecha, out _) == SceneFlow.LoadoutIssue.None);
         if (_buttonBoard != null) _buttonBoard.interactable = !SceneFlow.IsLoading;
+        if (_buttonEquip != null) _buttonEquip.interactable = !SceneFlow.IsLoading;
         if (_buttonRepair != null) _buttonRepair.interactable = quote != null && quote.IsNeeded && quote.CanPay(wallet);
     }
 
@@ -141,6 +144,7 @@ public class MechaDetailView : MonoBehaviour
         SetSortieReady(false);
         if (_buttonSortie != null) _buttonSortie.interactable = false;
         if (_buttonBoard != null) _buttonBoard.interactable = false;
+        if (_buttonEquip != null) _buttonEquip.interactable = false;
         if (_buttonRepair != null) _buttonRepair.interactable = false;
     }
 
@@ -296,6 +300,41 @@ public class MechaDetailView : MonoBehaviour
         if (_mecha == null || pilot == null) return;
 
         pilot.Board(_mecha); // 탑승하면 지휘 모드가 꺼지며 창도 닫힌다
+    }
+
+    // 탑승 버튼을 복제해 버튼 줄 끝에 둔다 — 프리팹을 고치지 않는다. 기체 창은 3열 격자의 둘째 줄, 센터타워 창은 가로 줄에 하나 더.
+    private void CreateEquipButton()
+    {
+        if (_buttonBoard == null) return;
+
+        _buttonEquip = Instantiate(_buttonBoard, _buttonBoard.transform.parent);
+        _buttonEquip.name = "ButtonEquip";
+        _buttonEquip.onClick.RemoveAllListeners();
+        _buttonEquip.onClick.AddListener(OpenEquipment);
+
+        Transform icon = _buttonEquip.transform.Find("Icon");
+        if (icon != null) icon.gameObject.SetActive(false); // 탑승 아이콘이 따라오면 헷갈린다
+
+        RefreshEquipLabel();
+        Localization.OnChangedEvent += RefreshEquipLabel;
+    }
+
+    private void OnDestroy() => Localization.OnChangedEvent -= RefreshEquipLabel;
+
+    private void RefreshEquipLabel()
+    {
+        TextMeshProUGUI text = _buttonEquip != null ? _buttonEquip.GetComponentInChildren<TextMeshProUGUI>(true) : null;
+        if (text != null) text.text = Localization.Get("ui.mecha.equip", "장비");
+    }
+
+    /// <summary>타지 않고 장비·적재함을 연다. 이 창(호스트)은 닫는다 — 인벤토리 창과 겹치지 않게.</summary>
+    private void OpenEquipment()
+    {
+        if (!IsShowable(_mecha) || !PanelInventory.OpenFor(_mecha)) return;
+
+        UIPanelBase[] hosts = GetComponents<UIPanelBase>();
+        for (int i = 0; i < hosts.Length; i++)
+            if (hosts[i].IsShown) hosts[i].Hide();
     }
 
     private void Repair()
