@@ -48,9 +48,10 @@ public class ContractTracker : MonoBehaviour
         if (_map != null) _map.OnLoadedEvent -= Setup;
     }
 
-    // 처치율은 맵 적 기준 — 하이브 경계 증원은 안 센다(분모 TotalEnemies에도 없다).
+    // 처치율은 맵 적 기준 — 하이브 경계 증원·보스가 부른 적은 안 센다(분모 TotalEnemies에도 없다).
     private void HandleEnemyDead(Enemy enemy)
     {
+        if (enemy != null && !enemy.CountsForContracts) return;
         if (HiveAlert.Current != null && HiveAlert.Current.IsReinforcement(enemy)) return;
         _kills++;
     }

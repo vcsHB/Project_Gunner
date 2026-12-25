@@ -40,6 +40,9 @@ public class Enemy : Agent
     /// <summary>부위 잔해에서 특수 부품이 나오나(<see cref="PartWreckLoot"/>). 하이브 경계 증원은 false — 기본 전리품 표만(오래 버티기가 농사가 되지 않게).</summary>
     public bool DropsPartSalvage { get; set; } = true;
 
+    /// <summary>의뢰 처치율에 세나(<see cref="ContractTracker"/>). 보스가 부른 적은 false — 맵 적 수(분모)에 없다.</summary>
+    public bool CountsForContracts { get; set; } = true;
+
     private Vector2 DropPosition => _dropPoint != null ? (Vector2)_dropPoint.position : (Vector2)transform.position;
 
     /// <summary>적 하나를 세운다. 필드 스포너(<see cref="EnemyManager"/>)·습격·전초기지가 같이 쓴다. 실패하면 null.</summary>

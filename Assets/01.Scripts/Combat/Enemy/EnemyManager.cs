@@ -175,7 +175,10 @@ public class EnemyManager : MonoBehaviour
         }
     }
 
-    private Vector2 ScatterAround(Vector2 center)
+    private Vector2 ScatterAround(Vector2 center) => ScatterAround(center, 0f, _groupSpread);
+
+    /// <summary>둘레 고리(<paramref name="minRadius"/>~<paramref name="maxRadius"/>)에서 벽·구렁이 아니고 <paramref name="center"/>에서 막히지 않은 자리. 8번 다 실패하면 <paramref name="center"/>(부르는 쪽이 서 있는 바닥).</summary>
+    public Vector2 ScatterAround(Vector2 center, float minRadius, float maxRadius)
     {
         const int Tries = 8;
         MapGrid grid = MapGrid.Current;
@@ -183,7 +186,7 @@ public class EnemyManager : MonoBehaviour
         for (int i = 0; i < Tries; i++)
         {
             float angle = GameRandom.World.Range(0f, Mathf.PI * 2f);
-            float radius = Mathf.Sqrt(GameRandom.World.Value) * _groupSpread;
+            float radius = Mathf.Lerp(minRadius, maxRadius, Mathf.Sqrt(GameRandom.World.Value));
             Vector2 at = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
 
             if (grid == null || (!grid.OverlapsWall(at, 0.9f) && grid.At(at) != TerrainType.Chasm && !MapGrid.IsBlocked(center, at)))

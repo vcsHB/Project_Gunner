@@ -119,6 +119,7 @@ public class BossController : MonoBehaviour, IAgentComponent
     private UnitWeapon _primary;
     private BossArena _arena;
     private BossBarrage _barrage;
+    private EnemyManager _enemies;
 
     private readonly List<UnitWeapon> _owned = new();
     private readonly List<Enemy> _summoned = new();
@@ -161,6 +162,7 @@ public class BossController : MonoBehaviour, IAgentComponent
         _conditions = _owner.GetCompo<AgentConditionEffector>();
         _primary = _owner.GetCompo<UnitWeapon>();
         _barrage = _owner.GetCompo<BossBarrage>();
+        _enemies = FindFirstObjectByType<EnemyManager>(); // 필드에 하나. 없으면(시험 씬) 직접 세움
         if (_bodyVisual != null) _bodyScale = _bodyVisual.localScale;
 
         if (_weapons != null)
@@ -281,10 +283,9 @@ public class BossController : MonoBehaviour, IAgentComponent
         int threat = _owner is Enemy e ? e.Threat : RegionThreat.Min;
         for (int i = 0; i < room; i++)
         {
-            // 연출용 퍼짐이 아니라 자리라서 월드 시드. 몸 양옆에서 나온다.
-            float angle = GameRandom.World.Range(0f, Mathf.PI * 2f);
-            Vector2 at = (Vector2)transform.position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 3f;
-            Enemy drone = Enemy.Create(_summon, at, threat);
+            // 자리라서 월드 시드(ScatterAround). 몸 둘레 3, 벽·구렁 피함.
+            Vector2 at = _enemies != null ? _enemies.ScatterAround(transform.position, 3f, 3f) : (Vector2)transform.position;
+            Enemy drone = SpawnCalled(_summon, at, threat);
             if (drone != null) _summoned.Add(drone);
         }
     }
@@ -292,6 +293,9 @@ public class BossController : MonoBehaviour, IAgentComponent
     private void HandleHealthChanged(float current, float max)
     {
         if (max <= 0f || _phaseThresholds == null) return;
+        // 죽는 한 방(SetHealth가 Die보다 먼저 알림) — 페이즈를 올리지 않는다. 안 그러면 죽으면서 남은 증원을 다 부른다.
+        // OnPhaseChangedEvent 구독자 없음, HUD는 Phase를 읽기만 하고 죽으면 닫힌다.
+        if (current <= 0f) return;
 
         float ratio = current / max;
         int phase = 0;
@@ -330,7 +334,8 @@ public class BossController : MonoBehaviour, IAgentComponent
 
                 for (int k = 0; k < call.count; k++)
                 {
-                    Enemy unit = Enemy.Create(call.unit, CallSpot(center), threat);
+                    Vector2 at = _enemies != null ? _enemies.ScatterAround(center, _phaseCallDistance * 0.6f, _phaseCallDistance) : center;
+                    Enemy unit = SpawnCalled(call.unit, at, threat);
                     if (unit != null) PhaseCalledCount++;
                 }
             }
@@ -338,16 +343,16 @@ public class BossController : MonoBehaviour, IAgentComponent
         _calledUpTo = Mathf.Max(_calledUpTo, phase);
     }
 
-    // 몸 둘레 자리 — 벽 너머면 다른 각(월드 시드, 최대 6번). 다 막히면 몸 옆.
-    private Vector2 CallSpot(Vector2 center)
+    // 보스가 부른 적(소환·페이즈 증원) — EnemyManager로 세워 ClearAll(죽음·새 판)이 치운다. 증원 표시: 부위 잔해 부품·확정 칸 없음, 의뢰 처치 안 셈.
+    private Enemy SpawnCalled(UnitDataSO unit, Vector2 at, int threat)
     {
-        for (int g = 0; g < 6; g++)
-        {
-            float angle = GameRandom.World.Range(0f, Mathf.PI * 2f);
-            Vector2 at = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * _phaseCallDistance;
-            if (!MapGrid.IsBlocked(center, at)) return at;
-        }
-        return center + Vector2.right * 2f;
+        Enemy enemy = _enemies != null ? _enemies.SpawnAt(unit, at, threat) : Enemy.Create(unit, at, threat);
+        if (enemy == null) return null;
+
+        enemy.GrantsExclusiveReward = false;
+        enemy.DropsPartSalvage = false;
+        enemy.CountsForContracts = false;
+        return enemy;
     }
 
     private void HandlePartBroken(BossPart part)

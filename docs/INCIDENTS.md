@@ -399,3 +399,8 @@ assets.Sort((a, b) => {
 - `EnemyAIController`가 `GetComponentInChildren<CasterBase>(true)`로 근접 캐스터를 고른다 → 보스 자식에 폭발 캐스터를 두면 그게 근접 공격이 됨. `BossBarrage`는 `_blastPrefab`을 보스 **밖**에 Instantiate(Owner만 보스)
 - 약점 HitBox가 몸 `Base` CircleCollider(r 1.6, ×0.35) 안쪽에 있으면 한 캐스트에 둘 다 잡혀 몸 배율로 들어감(값 확인 250 = 몸·약점 같음). 방열판을 (0,-1.75)·작게 옮겨 몸 반경 밖으로 → 뒤 250 / 앞 35
 - 프리팹 내용 읽기(get_hierarchy·덤프·diff·grep)가 자동 모드 검사에 막힘 → 쓰기만: `LoadPrefabContents` → `GetComponentsInChildren<Transform>(true)`에서 이름으로 찾기 → Save, "ok"만 돌려줌. 구조 확인은 플레이 모드 런타임 오브젝트로
+
+## 복제한 SO가 원본 Id를 달고 왔다 (2026-12-25, 11-6)
+
+- `Recipe_ImpactCorrector` = Recipe_Swift 복제 → `_id` 30 그대로. 연구는 GUID로 이어져 안 보였고 리뷰에서 발견 → 38
+- 결론: `IdTests`(제작법·연구·아이템 Id 겹침, AssetDatabase 전수)로 막음. SO 복제 뒤 Id 먼저 바꾼다

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8f93c1c5bf757d548bdf6a0ceeb535d8, type: 3}
   m_Name: Recipe_ImpactCorrector
   m_EditorClassIdentifier: Assembly-CSharp::RecipeSO
-  _id: 30
+  _id: 38
   _inputs:
   - item: {fileID: 11400000, guid: 2f156838eaeee174fba0d1efc910672f, type: 2}
     count: 1

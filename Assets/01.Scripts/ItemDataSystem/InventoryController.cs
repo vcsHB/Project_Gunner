@@ -128,13 +128,18 @@ public class InventoryController : MonoBehaviour, IAgentComponent
         Inventory.FillLimit = ClampCapacity(newCapacity);
     }
 
-    private void LateUpdate() => FlushPendingShrink();
+    private void LateUpdate()
+    {
+        if (IsTearingDown) return; // 씬을 떠나는 프레임 — 떨구지 않고 OnDisable에서 정리
+        FlushPendingShrink();
+    }
 
     // 꺼지면 LateUpdate가 안 돈다 — 미룬 자르기를 지금 끝내 FillLimit이 Capacity 아래로 남지 않게.
     // 씬 내림·앱 종료 중엔 자르지 않는다 — 넘친 것을 떨구면 사라지는 씬에 떨어져 잃는다. 넘친 칸은 인벤토리에 그대로 남는다.
+    // 내림 판정 = SceneFlow.IsLoading(LoadScene 부른 뒤 ~ sceneLoaded, 옛 씬 오브젝트가 꺼지는 동안 true) · 앱 종료 · scene.isLoaded(그 밖의 내림).
     private void OnDisable()
     {
-        if (s_quitting || !gameObject.scene.isLoaded)
+        if (IsTearingDown)
         {
             _shrinkPending = false;
             if (Inventory != null) Inventory.FillLimit = int.MaxValue;
@@ -145,6 +150,8 @@ public class InventoryController : MonoBehaviour, IAgentComponent
     }
 
     private static bool s_quitting;
+
+    private bool IsTearingDown => s_quitting || SceneFlow.IsLoading || !gameObject.scene.isLoaded;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetQuitting()

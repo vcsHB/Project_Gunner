@@ -221,7 +221,9 @@ MechaPartController.ApplyEntries
 - 부위 파괴 → 이동속도 Percent modifier(origin = 부위, `_slowPerBrokenPart` -0.12) + `FX_Explosion_Small` + `PartBreakFeedback.RaiseBroken`(멈칫). `_collapseEvery`(2)개마다 주저앉음: Stun(`_collapseDuration` 3) + 무기 `FireGate` 닫힘·`Stop` + `_weakPoints` 켜짐 + 몸 `_bodyVisual` y × `_collapseSquash`
 - 페이즈: 체력 비율 `_phaseThresholds`(0.667/0.333) 이하 → 오르기만. 마지막 페이즈 = 모든 무기 `RestScale` × `_lastPhaseRestScale`(0.75). `OnPhaseChangedEvent`
 - 무기: 첫 `UnitWeapon`(Agent TryAdd) = 주무기, AI가 쏨. `_weapons[]`의 나머지는 컨트롤러가 `Initialize`·`Tick` — AI Attack + 대상 + 안 주저앉음 + `fromPhase` + `mount` 부위 안 부서짐 + 사거리
-- 소환: `_summonFromPhase`(2)부터 `_summonInterval`(9)마다 `_summonCount`(2), 살아 있는 것 `_summonMaxAlive`(4)까지. 자리 = `GameRandom.World` 각, 3칸
+- 소환: `_summonFromPhase`(2)부터 `_summonInterval`(9)마다 `_summonCount`(2), 살아 있는 것 `_summonMaxAlive`(4)까지. 자리 = `EnemyManager.ScatterAround(보스, 3, 3)`
+- 부른 적(소환·증원) = `SpawnCalled` → `EnemyManager.SpawnAt`(`_alive` → `ClearAll`이 지움) + `GrantsExclusiveReward`·`DropsPartSalvage`·`CountsForContracts` false(`ContractTracker`가 처치 수에서 뺌). 매니저 없으면 `Enemy.Create`
+- 끝내기 일격: `HandleHealthChanged`는 `current <= 0`이면 무시(`SetHealth`가 `Die`보다 먼저 이벤트) — 죽는 타격에 페이즈·증원 없음
 - 싸움터 `BossArena`(`_closeEntrance`, `_arenaRadius` 14): 로컬 메카가 반경-2.5 안, 또는 `IsTargeting(mecha)`(AI 대상 Owner = 로컬 메카)면 반경-1 안 → 닫힘(빨간 LineRenderer 고리). 보스 죽음 = `Release`(영구 열림), 메카 없음/죽음 = 열림. 벽 타일 아님 — `PlayerMoveController.SetVelocity` → `BossArena.ClampVelocity`(가장자리 바깥 성분 제거, 반경+1 밖 몸은 무시). 적·탄은 안 막음
 - `BossController.Current`(static, SubsystemRegistration 리셋) — `HudBoss`용(`IsEngaged` = 싸움터 닫힘 또는 AI 대상). 협동 때는 보스마다 다시
 - `BossPart` 부서짐: `_brokenTint` 0.16 + 불씨 깜빡임(`_emberColor`, 1.2초, Update) + `_smokeEffect`(None, ART FX_Smoke)
@@ -235,9 +237,9 @@ MechaPartController.ApplyEntries
 공성자 `Enemy_Boss_Siege`(11-6, `Item_Unit_Boss_Siege` 9020 "공성자", 체력 1800, 속도 0.8, `_turnSpeed` 40, AI `_detectRange` 26 `_fireRange` 12 `_attackMove` Stand) = 거미 프리팹 복제 후 수정. 거의 안 움직이는 포격 기체.
 - 몸 `Head/Visual` ×2.4. 부위 = 포신 `Head/Barrel_L·R`(BossPart 260, 자식 `Muzzle`). `_weapons`·`_summon`·`_partDrop`·`_weakPoints` 비움. `_collapseEvery` 2(둘 다 부서지면 주저앉음 4초)
 - 약점 = `Head/Radiator`(등 뒤 (0,-1.75), HitBox ×2.5, **늘 켜짐** — 뒤로 돌아가면 보상). 몸 앞 ×0.35 → 뒤 ×2.5 (값 확인 100 → 35 / 250)
-- `HasCollapseWeakPoints`(=`_weakPoints` 있나) → `HudBoss` 주저앉음 문구 `ui.boss.collapsed_plain`
+- `HasCollapseWeakPoints`(=`_weakPoints` 있나) → `HudBoss` 주저앉음 문구 `ui.boss.collapsedPlain`
 - 포격 `BossBarrage`(IAgentComponent, `BossController.TickBarrage` → `Tick(target, phase, canFire)`): `_interval` 5초마다 `_shellsByPhase` {3,5,7}발 — 대상 주변 `_spread` 4.5 안(셸당 `GameRandom.World` 2회), 발마다 `_stagger` 0.12. 표시(바깥·안 원 마커, 풀) → `_telegraph` 1.5초 → `_blastPrefab`(`Boss_Barrage_Blast` CircleCaster r 1.8 + DamageCastEffector, 보스 **밖**에 생성 — 안에 두면 `EnemyAIController`가 근접 캐스터로 집는다) 피해 70 Explosive. 발 수 = 포신 남은 비율 올림, 다 부서지면 0. 마지막 페이즈 `RestScale` 0.75. 이벤트 `OnShellMarkedEvent`·`OnShellImpactEvent`. 죽음 `Clear`
-- 증원 `PhaseCall[] _phaseCalls`(phase, unit, count) — 페이즈 오를 때 `_calledUpTo+1..phase` 한 번씩 `Enemy.Create`(보스 위협), `CallSpot` = `_phaseCallDistance` 4, 각도 6번 `MapGrid.IsBlocked`. 공성자 = 1: 각다귀 6, 2: 방패벌레 2 + 각다귀 4. `PhaseCalledCount`
+- 증원 `PhaseCall[] _phaseCalls`(phase, unit, count) — 페이즈 오를 때 `_calledUpTo+1..phase` 한 번씩 `SpawnCalled`(보스 위협), 자리 = `ScatterAround(보스, 4×0.6, 4)`(벽·낭떠러지·막힘 검사, 실패 = 보스 자리). 공성자 = 1: 각다귀 6, 2: 방패벌레 2 + 각다귀 4. `PhaseCalledCount`
 - 보상 `_exclusiveReward` = 공성자 탄도계 7013(거미와 같은 규칙). 배치 셀 (20,111) 북서 안뜰 `Tile_Boss_Siege`
 
 ### 미사일 — 맞는 탄 (2026-11-26)
