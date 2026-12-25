@@ -414,3 +414,8 @@ assets.Sort((a, b) => {
 ## 입력 콜백 안의 IsPointerOverGameObject 경고
 - 증상: `BuildPlacementController` 클릭·휠 콜백에서 `EventSystem.IsPointerOverGameObject()` → Input System 경고("Calling IsPointerOverGameObject() from within event processing ... previous frame")
 - 결론: `LateUpdate` 맨 위(IsActive 검사 전)에서 프레임마다 재 필드에 두고 콜백은 필드만 본다(`CachePointerOverUI`). LateUpdate = EventSystem.Update(레이캐스트) 뒤라 다음 프레임 콜백에 그 프레임 값. `OnDisable`에서 false
+
+## GC 수치를 에디터 카운터로 재면 에디터·MCP 할당이 섞인다 (2026-12-26, 다듬기 2-10)
+- QA "결과 창 열고 ≈65KB/프레임" → `GC Allocated In Frame` 카운터(에디터 전체). 같은 때 PlayerLoop 계층 합 1.3KB
+- 재는 법: `ProfilerDriver.enabled = true` → 몇 프레임 → `ProfilerDriver.GetHierarchyFrameDataView(f, 0, MergeSamplesWithTheSameName, columnGcMemory, false)`로 항목별 자기 몫(자기 − 자식 합) 모으기. `GetComponentNullErrorMessage`는 에디터 전용
+- 찾은 것: `RaidDirector.Side`가 부를 때마다 `new SeededRandomSource`(System.Random ≈0.3KB) — HUD·지도가 매 프레임. 시드별 캐시로

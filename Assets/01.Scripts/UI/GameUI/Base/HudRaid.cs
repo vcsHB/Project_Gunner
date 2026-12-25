@@ -20,6 +20,11 @@ public class HudRaid : MonoBehaviour
     private Color _backgroundColor;
     private Image _arrowImage;
 
+    // 글은 보이는 값이 바뀔 때만 다시 만든다 — 매 프레임 문자열을 만들면 프레임마다 GC.
+    private RaidPhase _shownPhase;
+    private long _shownKey = long.MinValue;
+    private LanguageType _shownLanguage;
+
     private void Awake()
     {
         if (_background != null) _backgroundColor = _background.color;
@@ -39,13 +44,17 @@ public class HudRaid : MonoBehaviour
         bool alert = raid.ShowsSide;
 
         _text.color = raid.Phase == RaidPhase.None ? palette.textDim : palette.text;
-        _text.text = raid.Phase switch
+
+        long key = raid.Phase == RaidPhase.Active
+            ? ((long)raid.Wave << 40) | ((long)raid.WaveCount << 20) | (uint)raid.EnemiesLeft
+            : raid.Phase == RaidPhase.None ? 0 : ((raid.RemainingMs + 999) / 1000 << 8) | (uint)((raid.Side.x + 1) * 3 + raid.Side.y + 1);
+        if (raid.Phase != _shownPhase || key != _shownKey || Localization.Language != _shownLanguage)
         {
-            RaidPhase.Active => Localization.Format("ui.raid.wave", "파도 {0}/{1} · 남은 적 {2}", raid.Wave, raid.WaveCount, raid.EnemiesLeft),
-            RaidPhase.Warning => $"{Localization.Get("ui.raid.incoming", "습격 임박")} {Clock(raid.RemainingMs)} · {RaidDirector.SideName(raid.Side)}",
-            RaidPhase.Counting => $"{Localization.Get("ui.raid.next", "다음 습격")} {Clock(raid.RemainingMs)}",
-            _ => Localization.Get("ui.raid.none", "습격 없음"),
-        };
+            _shownPhase = raid.Phase;
+            _shownKey = key;
+            _shownLanguage = Localization.Language;
+            _text.text = BuildText(raid);
+        }
 
         if (_background != null)
         {
@@ -54,6 +63,17 @@ public class HudRaid : MonoBehaviour
         }
 
         DrawArrow(alert, raid.Side, palette.bad);
+    }
+
+    private static string BuildText(RaidDirector raid)
+    {
+        return raid.Phase switch
+        {
+            RaidPhase.Active => Localization.Format("ui.raid.wave", "파도 {0}/{1} · 남은 적 {2}", raid.Wave, raid.WaveCount, raid.EnemiesLeft),
+            RaidPhase.Warning => $"{Localization.Get("ui.raid.incoming", "습격 임박")} {Clock(raid.RemainingMs)} · {RaidDirector.SideName(raid.Side)}",
+            RaidPhase.Counting => $"{Localization.Get("ui.raid.next", "다음 습격")} {Clock(raid.RemainingMs)}",
+            _ => Localization.Get("ui.raid.none", "습격 없음"),
+        };
     }
 
     private void DrawArrow(bool show, Vector2Int side, Color color)

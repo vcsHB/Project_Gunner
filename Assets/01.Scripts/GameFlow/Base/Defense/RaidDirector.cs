@@ -231,7 +231,21 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
 
     private static readonly Vector2Int[] Sides = { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
 
-    private static Vector2Int SideOf(int count) => Sides[new SeededRandomSource(SeedOf(count)).Range(0, Sides.Length)];
+    // HUD·지도가 매 프레임 묻는다 — 시드마다 System.Random을 새로 만들지 않게 마지막 값만 기억(시드가 키라 판이 바뀌어도 맞다).
+    private static int s_sideSeed;
+    private static Vector2Int s_side;
+    private static bool s_sideCached;
+
+    private static Vector2Int SideOf(int count)
+    {
+        int seed = SeedOf(count);
+        if (s_sideCached && seed == s_sideSeed) return s_side;
+
+        s_sideSeed = seed;
+        s_side = Sides[new SeededRandomSource(seed).Range(0, Sides.Length)];
+        s_sideCached = true;
+        return s_side;
+    }
 
     private static int SeedOf(int count) => unchecked(State.Seed * 486187739 + count * 16777619);
 

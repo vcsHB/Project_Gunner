@@ -38,6 +38,7 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
     private Color32[] _pixels;
     private bool _dirty = true;
     private MapOverlay _overlay;
+    private System.Func<Vector2, Vector2> _toLocal; // 매 프레임 람다를 새로 만들지 않게(GC)
 
     private void Awake()
     {
@@ -81,7 +82,8 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
         }
 
         _overlay ??= new MapOverlay(_overlayRoot != null ? _overlayRoot : (RectTransform)transform);
-        _overlay.Draw(grid, cell => cell * _pixelsPerCell, _pixelsPerCell);
+        _toLocal ??= cell => cell * _pixelsPerCell;
+        _overlay.Draw(grid, _toLocal, _pixelsPerCell);
     }
 
     private static void Keyboard()
