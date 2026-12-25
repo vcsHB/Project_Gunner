@@ -37,6 +37,18 @@ MonoBehaviour:
     art: {fileID: 0}
   - slot: Unit_Pillbug
     art: {fileID: 0}
+  - slot: Unit_Shieldbug
+    art: {fileID: 0}
+  - slot: Unit_Shieldbug_Plate
+    art: {fileID: 0}
+  - slot: Unit_Bombardier
+    art: {fileID: 0}
+  - slot: Unit_Aphid
+    art: {fileID: 0}
+  - slot: Unit_Antlion
+    art: {fileID: 0}
+  - slot: Unit_Antlion_Mound
+    art: {fileID: 0}
   - slot: Unit_Gnat
     art: {fileID: 0}
   - slot: FX_Explosion

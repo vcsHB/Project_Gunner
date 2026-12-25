@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0eaf7e09a5b77104ba0e84004a62f37f, type: 3}
+  m_Name: Item_Unit_Shieldbug
+  m_EditorClassIdentifier: Assembly-CSharp::UnitDataSO
+  _id: 9019
+  <ItemGrade>k__BackingField: 1
+  <ItemCategory>k__BackingField: 5
+  <IconSprite>k__BackingField: {fileID: 0}
+  _worldSprite: {fileID: 0}
+  _maxStackCount: 1
+  _editorName: Shieldbug
+  _displayName: "\uBC29\uD328\uBC8C\uB808"
+  _description: "\uC55E\uC744 \uB113\uC740 \uAC11\uD310\uC73C\uB85C \uB9C9\uB294
+    \uD558\uC774\uBE0C \uBCF4\uBCD1. \uC815\uBA74 \uD0C4\uC740 \uB2E4 \uD295\uAE34\uB2E4
+    \u2014 \uC606\xB7\uB4A4\uB85C \uB3CC\uAC70\uB098 \uD3ED\uBC1C\xB7\uBD88\uAE38\uB85C
+    \uC0C1\uB300\uD55C\uB2E4."
+  _localizationKey: item.unit.shieldbug
+  _composition:
+  - item: {fileID: 11400000, guid: bcd2b395d7e37be41b9ef90ed672c033, type: 2}
+    count: 1
+  _disassemblable: 0
+  _prefab: {fileID: 2494443894999911409, guid: 4585bd8dd8b0c5a4db0600d4e30c4ce5, type: 3}
+  _maxHealth: 380
+  _moveSpeed: 1.5
+  _damage: 6
+  _defense: 0
+  _loadoutTable: {fileID: 0}
+  _armor:
+    armorClass: 1
+    fireproof: 0
+    deflective: 0
+  _overridePartArmor: 0
+  _shieldTraits:
+    fireResistant: 0
+    reflective: 0
+  _partShields: []
+  _loot:
+  - item: {fileID: 11400000, guid: 4f5afc375243769488308d4cc06f99a0, type: 2}
+    chance: 0.6
+    minCount: 1
+    maxCount: 2
+  _guaranteedSalvageTier: 0
+  _exclusiveReward: {fileID: 0}
+  _groupSize: {x: 1, y: 1}

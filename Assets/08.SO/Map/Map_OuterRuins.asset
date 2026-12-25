@@ -43,6 +43,11 @@ MonoBehaviour:
     count: 1
     squad: {fileID: 0}
     boss: 0
+  - cell: {x: 30, y: 22}
+    unit: {fileID: 11400000, guid: ffc5bb82206d40f4b820784a6019707a, type: 2}
+    count: 1
+    squad: {fileID: 0}
+    boss: 0
   - cell: {x: 50, y: 24}
     unit: {fileID: 11400000, guid: 17142b6eca16fcf469a7db8c2743aff1, type: 2}
     count: 3
@@ -53,9 +58,19 @@ MonoBehaviour:
     count: 1
     squad: {fileID: 0}
     boss: 0
+  - cell: {x: 130, y: 30}
+    unit: {fileID: 0}
+    count: 1
+    squad: {fileID: 11400000, guid: 1a42c26a2341b6942972e2b9ede9d6a5, type: 2}
+    boss: 0
   - cell: {x: 96, y: 36}
     unit: {fileID: 11400000, guid: 17142b6eca16fcf469a7db8c2743aff1, type: 2}
     count: 3
+    squad: {fileID: 0}
+    boss: 0
+  - cell: {x: 60, y: 38}
+    unit: {fileID: 11400000, guid: 6467d1fc5b2604e4594251fa31859899, type: 2}
+    count: 1
     squad: {fileID: 0}
     boss: 0
   - cell: {x: 26, y: 46}
@@ -78,6 +93,11 @@ MonoBehaviour:
     count: 1
     squad: {fileID: 0}
     boss: 1
+  - cell: {x: 103, y: 50}
+    unit: {fileID: 11400000, guid: 463aedf75b4464c4bafb34c051258d13, type: 2}
+    count: 1
+    squad: {fileID: 0}
+    boss: 0
   - cell: {x: 35, y: 59}
     unit: {fileID: 11400000, guid: a16d73c37f576bf41a8cfd09d72042aa, type: 2}
     count: 6
@@ -95,6 +115,11 @@ MonoBehaviour:
     boss: 0
   - cell: {x: 150, y: 60}
     unit: {fileID: 11400000, guid: 9f23eb8ffc8c6ac4c9007c8154f74a66, type: 2}
+    count: 1
+    squad: {fileID: 0}
+    boss: 0
+  - cell: {x: 50, y: 70}
+    unit: {fileID: 11400000, guid: 463aedf75b4464c4bafb34c051258d13, type: 2}
     count: 1
     squad: {fileID: 0}
     boss: 0
@@ -123,8 +148,18 @@ MonoBehaviour:
     count: 6
     squad: {fileID: 0}
     boss: 0
+  - cell: {x: 128, y: 88}
+    unit: {fileID: 0}
+    count: 1
+    squad: {fileID: 11400000, guid: e1118db1a1865e449ab3a26515abdb12, type: 2}
+    boss: 0
   - cell: {x: 110, y: 90}
     unit: {fileID: 11400000, guid: a5a810f43e46d95438769474815e0756, type: 2}
+    count: 1
+    squad: {fileID: 0}
+    boss: 0
+  - cell: {x: 113, y: 90}
+    unit: {fileID: 11400000, guid: 250879ba781c82e48b61d7f002f6caa0, type: 2}
     count: 1
     squad: {fileID: 0}
     boss: 0

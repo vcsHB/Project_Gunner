@@ -51,8 +51,9 @@
 | 미사일 | ✅ | `Missile_0`(풀) — 유도(초당 110°), 체력 6, 맞히면 폭발 1.1. 총으로 떨어뜨리면 그 자리에서 **모든 편**을 맞히며 터진다. 폭발 연출 `ProjectileExplodeFeedback` + `FX_Explosion_Small`(FX_DefaultHit 복제 확대, 임시) |
 | 부표(기뢰) | 🟡 | `Enemy_Buoy` — AI 없음, 제자리 떠 있음. 플레이어·적이 닿거나 맞으면 폭발(반경 2, 80, **모든 편**). 0.12초 뒤 이어 터져 연쇄. 중립 편. **배치는 맵 작업**(스폰 목록에 없음) |
 | 폭발 (`UnitDetonator`) | ✅ | 자식 폭발 캐스터를 떼어(`DelayedCast`) 고정 위력으로 터뜨림. 불붙는 조건(반경·편·퓨즈·멈춤)과 죽을 때 터짐. 스스로 터질 땐 `Health.Kill(allowCrash: false)` |
+| 새 적 넷 (11-5) | 🟡 | 방패벌레(`UnitFrontGuard` 정면 탄 직격 0) · 폭탄먼지벌레(정밀 포격 조준선) · 진딧물 수선충(`UnitRepairAura` 주변 수리) · 개미귀신(`UnitBurrow` 매복). 값 확인 ✅, 손 확인 전. 치트 "새 적 소환" — arch/enemy.md 적 넓히기 |
 | 무리 스폰 | ✅ | `UnitDataSO._groupSize` — 한 자리 근처(`_groupSpread`)에 여럿. 소대 편성은 `SquadDataSO` |
-| 소대 (`SquadDataSO`) | 🟡 | 엘리트 9011 + 호위 9012(지상, 임시 그림) + 위협 2부터 드론 편대. 호위가 대장 앞을 막고, 대장이 죽으면 풀려 각자/광폭. 엘리트 특수 부품 확정 드롭. 맵 `Tile_Squad_Scout`. 순찰 = 맵마다 자동 고리(`SquadPatrolRoute`). 손 확인 남음 — arch/enemy.md 소대 |
+| 소대 (`SquadDataSO`) | 🟡 | 3개 — Scout(엘리트 9011 + 호위 9012) · ShieldLine(폭탄먼지벌레 + 방패벌레 ×2) · Nurse(수선충 + 장갑병 ×2, 11-5). 위협 2부터 드론 편대. 호위가 대장 앞을 막고, 대장이 죽으면 풀려 각자/광폭. 엘리트 특수 부품 확정 드롭. 맵 `Tile_Squad_Scout`. 순찰 = 맵마다 자동 고리(`SquadPatrolRoute`). 손 확인 남음 — arch/enemy.md 소대 |
 | 보스 (`BossController`) | 🟡 | 거미 9013 — 다리 6(부위 체력), 둘 부수면 3초 주저앉아 약점, 페이즈 3(미사일·드론 소환·빠른 쏘기), 싸움터 닫힘(고리+속도 제한). 맵 `BossTile`(MarkerType 4). 체력 바 `HudBoss`. 첫 처치 기록(탈출 때 확정, 파괴면 버림) + 확정 칸 신경핵 7012(처음 확정·이후 25%) · 다리 35% 자이로 7011 → 연구 26 → 집게포 1004(제작소). 그림·손 확인 남음 — arch/enemy.md 보스 |
 | 테스트 터렛 | 🟡 | `Enemy_Turret_Test`(기관포, 지상) / `_Sniper_Test`(정밀, 둘 다) / `_Flak_Test`(산탄, 공중만). 무기 `08.SO/UnitWeapon/`. 아트·이펙트·소리 임시, 셋 다 `Item_Unit_TurretTest`(9001) 데이터 공유 |
 | 대포·미사일 포탑 | 🟡 | (2026-11-26, 아트 있음) `Enemy_Turret_Cannon`(정밀 한 발 40, 사거리 11, 둘 다, 9005) / `Enemy_Turret_Missile`(좌우 발사관 번갈아 4연발 → 쉼 3.5초, 유도 미사일, 사거리 15, 둘 다, 9006). 씬에 놓임(더미 `TestTurret_1/2` 자리). 소리 없음 |

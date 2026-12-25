@@ -704,6 +704,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6c280c30f4eda484a82ccc099534a2ac, type: 2}
   - {fileID: 11400000, guid: 17142b6eca16fcf469a7db8c2743aff1, type: 2}
   - {fileID: 11400000, guid: 7099667eb10ef5a4ebe9a1d153ec88d1, type: 2}
+  - {fileID: 11400000, guid: ffc5bb82206d40f4b820784a6019707a, type: 2}
+  - {fileID: 11400000, guid: 6467d1fc5b2604e4594251fa31859899, type: 2}
+  - {fileID: 11400000, guid: 463aedf75b4464c4bafb34c051258d13, type: 2}
   _spawnDistance: {x: 38, y: 52}
   _spawnSpread: 2
 --- !u!1 &418679103

@@ -107,6 +107,7 @@ final = max(damage - defense, floor) * (1 - clamp01(resistance))
 1. 실드 고르기   원형 실드(ShieldStatus) 남음 → 그것 / 아니면 맞은 파츠의 PartShield(올라 있으면)
 2. 나누기        실드 있으면: 실드 d·(1−p)·실드배수 (넘친 몫 버림) / 장갑 d·p
                  화염 + 발화 저항 실드 → 실드배수 ≤1 · 에너지 + 반사 실드 → p 0, 배수 0.5, reflected
+3a. 정면 방패    장갑 직격 && Health.GuardFacing != null && incidence ≥ 0 && IsFromFront(facing, dir, GuardHalfAngle) → 장갑 몫 0(ricocheted + guarded). ignites면 작열은 건다(불은 방패를 돈다). UnitFrontGuard가 연결(11-5)
 3. 도탄          실드 안 거친 장갑 직격 && (incidence ≥ 60° || deflective && incidence ≥ 0) → r × (경 0.5 / 중 1.5)로 굴림(GameRandom.Combat). 튕기면 장갑 몫 0
 4. 장갑          장갑 몫 × 장갑배수(경/중) → 방어력·저항 → MechaPartHealth(hitPart) / 본체
 5. 작열          profile.ignites && 장갑 실제 피해 > 0 && !fireproof → Burn(Lv1, 3s)
@@ -136,7 +137,7 @@ final = max(damage - defense, floor) * (1 - clamp01(resistance))
 - 투사체만 입사각: `ProjectileCaster.TryGetSurfaceNormal`(이번 프레임 CircleCast 결과의 normal) → `incidence`·`surfaceNormal`. 폭발·근접은 −1(도탄 없음)
 - 한 대상에 실드 원과 파츠가 같이 걸리면 **실드가 이긴다**(`CasterBase.ResolveHits`)
 
-**결과 필드**(Health가 이벤트 전에): `shieldDamage`, `armorDamage`, `blockedByShield`(실드만 받음), `ricocheted`, `reflected`. `HitFeedback`이 실드·장갑 둘 다 / 튕김은 반사 방향 불꽃.
+**결과 필드**(Health가 이벤트 전에): `shieldDamage`, `armorDamage`, `blockedByShield`(실드만 받음), `ricocheted`, `guarded`(정면 방패, ricocheted도 켬), `reflected`. `HitFeedback`이 실드·장갑 둘 다 / 튕김은 반사 방향 불꽃.
 
 **탄 표 (임시)** — 실드 관통 / 도탄 / 장갑배수 경·중 / 실드배수
 

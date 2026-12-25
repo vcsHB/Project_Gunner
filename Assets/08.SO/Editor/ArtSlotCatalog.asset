@@ -147,6 +147,80 @@ MonoBehaviour:
       \xD70.85"
     notes: "\uB465\uADFC \uAC11\uAC01 \u2014 \uD0C4\uC774 \uBBF8\uB044\uB7EC\uC9C8
       \uAC83 \uAC19\uC740 \uD615\uD0DC. \uC704\uAC00 \uC55E"
+  - slot: Unit_Shieldbug
+    category: 0
+    usedBy: "\uBC29\uD328\uBC8C\uB808(\uD558\uC774\uBE0C, 9019) \u2014 Enemy_Hive_Shieldbug
+      Head/Visual"
+    sizePx: {x: 48, y: 48}
+    frames: 0
+    directions: 0
+    linked: 1
+    placeholder: {fileID: 2529093334089074773, guid: ba8b0427153c0714ebfbf8077f0d3763, type: 3}
+    placeholderNote: "\uB4DC\uB860 \uADF8\uB9BC(Unit_Drone_1) \uCCAD\uD68C\uC0C9
+      \xD71.0"
+    notes: "\uB113\uC740 \uC55E\uD310\uC744 \uB4E0 \uBC8C\uB808. \uC704\uAC00 \uC55E.
+      \uD310\uC740 \uB530\uB85C \uADF8\uB9B0\uB2E4(Plate)"
+  - slot: Unit_Shieldbug_Plate
+    category: 0
+    usedBy: "\uBC29\uD328\uBC8C\uB808 \uC55E \uBC29\uD328\uD310 \u2014 Enemy_Hive_Shieldbug
+      Head/Plate"
+    sizePx: {x: 48, y: 12}
+    frames: 0
+    directions: 0
+    linked: 1
+    placeholder: {fileID: 2529093334089074773, guid: ba8b0427153c0714ebfbf8077f0d3763, type: 3}
+    placeholderNote: "\uB4DC\uB860 \uADF8\uB9BC \uB0A9\uC791\uD558\uAC8C(1.25\xD70.28)
+      \uBC1D\uC740 \uCCAD\uC0C9"
+    notes: "\uC704(\uC55E)\uB97C \uB9C9\uB294 \uAC00\uB85C \uD310. \uBAB8\uD1B5 \uC55E\uC5D0
+      \uACB9\uCE5C\uB2E4"
+  - slot: Unit_Bombardier
+    category: 0
+    usedBy: "\uD3ED\uD0C4\uBA3C\uC9C0\uBC8C\uB808(\uD558\uC774\uBE0C \uD3EC\uBCD1,
+      9018) \u2014 Enemy_Hive_Bombardier Head/Visual"
+    sizePx: {x: 40, y: 40}
+    frames: 0
+    directions: 0
+    linked: 1
+    placeholder: {fileID: 2529093334089074773, guid: ba8b0427153c0714ebfbf8077f0d3763, type: 3}
+    placeholderNote: "\uB4DC\uB860 \uADF8\uB9BC \uC8FC\uD669 \xD70.8"
+    notes: "\uAF41\uBB34\uB2C8 \uD3EC\uB97C \uC55E\uC73C\uB85C \uACA8\uB208 \uB531\uC815\uBC8C\uB808.
+      \uC704\uAC00 \uC55E"
+  - slot: Unit_Aphid
+    category: 0
+    usedBy: "\uC9C4\uB527\uBB3C \uC218\uC120\uCDA9(\uD558\uC774\uBE0C \uC218\uB9AC,
+      9017) \u2014 Enemy_Hive_Aphid Head/Visual"
+    sizePx: {x: 32, y: 32}
+    frames: 0
+    directions: 0
+    linked: 1
+    placeholder: {fileID: 2529093334089074773, guid: ba8b0427153c0714ebfbf8077f0d3763, type: 3}
+    placeholderNote: "\uB4DC\uB860 \uADF8\uB9BC \uC5F0\uB450 \xD70.65"
+    notes: "\uC791\uACE0 \uD1B5\uD1B5\uD55C \uC9C4\uB527\uBB3C, \uCD08\uB85D \uC218\uC120
+      \uAE30\uAD00. \uC704\uAC00 \uC55E"
+  - slot: Unit_Antlion
+    category: 0
+    usedBy: "\uAC1C\uBBF8\uADC0\uC2E0(\uD558\uC774\uBE0C \uB9E4\uBCF5, 9016) \u2014
+      Enemy_Hive_Antlion Head/Visual"
+    sizePx: {x: 48, y: 48}
+    frames: 0
+    directions: 0
+    linked: 1
+    placeholder: {fileID: 2529093334089074773, guid: ba8b0427153c0714ebfbf8077f0d3763, type: 3}
+    placeholderNote: "\uB4DC\uB860 \uADF8\uB9BC \uBAA8\uB798\uC0C9 \xD70.9"
+    notes: "\uD070 \uD131\uC758 \uAC1C\uBBF8\uADC0\uC2E0 \uC720\uCDA9. \uC704\uAC00
+      \uC55E"
+  - slot: Unit_Antlion_Mound
+    category: 0
+    usedBy: "\uAC1C\uBBF8\uADC0\uC2E0 \uC228\uC740 \uD759\uB354\uBBF8 \u2014 Enemy_Hive_Antlion
+      Root/Mound"
+    sizePx: {x: 48, y: 32}
+    frames: 0
+    directions: 0
+    linked: 1
+    placeholder: {fileID: 2529093334089074773, guid: ba8b0427153c0714ebfbf8077f0d3763, type: 3}
+    placeholderNote: "\uB4DC\uB860 \uADF8\uB9BC \uC554\uAC08\uC0C9 \uB0A9\uC791(0.9\xD70.6)"
+    notes: "\uBAA8\uB798 \uB354\uBBF8 \u2014 \uC228\uC740 \uB3D9\uC548\uB9CC \uBCF4\uC778\uB2E4.
+      \uBC29\uD5A5 \uC5C6\uC74C"
   - slot: Unit_Gnat
     category: 0
     usedBy: "\uAC01\uB2E4\uADC0 \uB3CC\uACA9 \uB4DC\uB860(\uD558\uC774\uBE0C, 9015)

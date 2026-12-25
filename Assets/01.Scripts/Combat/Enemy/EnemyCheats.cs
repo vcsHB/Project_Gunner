@@ -58,7 +58,26 @@ internal static class EnemyCheats
         }
     }
 
-    [Cheat(Category, "적 전부 치우기", Order = 3)]
+    [Cheat(Category, "새 적 소환 (방패·포병·수선·매복)", Order = 3, Tooltip = "방패벌레·폭탄먼지벌레·진딧물 수선충·개미귀신(숨은 채)을 화면 위쪽에 한 줄로")]
+    private static void SpawnRoleFoes(float distance = 10f)
+    {
+        EnemyManager manager = Object.FindFirstObjectByType<EnemyManager>();
+        if (manager == null) { Debug.LogWarning("[Cheat] 적 관리자가 없다(필드에서만)."); return; }
+        if (ItemDatabaseSO.Instance == null) return;
+
+        Camera cam = Camera.main;
+        Vector2 center = cam != null ? (Vector2)cam.transform.position : Vector2.zero;
+        string[] order = { "Item_Unit_Shieldbug", "Item_Unit_Bombardier", "Item_Unit_Aphid", "Item_Unit_Antlion" };
+
+        foreach (ItemDataSO item in ItemDatabaseSO.Instance.All)
+        {
+            if (item is not UnitDataSO unit) continue;
+            int index = System.Array.IndexOf(order, unit.name);
+            if (index >= 0) manager.SpawnAt(unit, center + new Vector2((index - 1.5f) * 4f, distance));
+        }
+    }
+
+    [Cheat(Category, "적 전부 치우기", Order = 4)]
     private static void ClearEnemies()
     {
         EnemyManager manager = Object.FindFirstObjectByType<EnemyManager>();

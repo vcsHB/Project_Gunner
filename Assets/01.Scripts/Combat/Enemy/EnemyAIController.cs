@@ -301,6 +301,7 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
 
         _hands = _owner.GetCompo<EnemyHandController>();
         _weapon = _owner.GetCompo<UnitWeapon>();
+        _burrow = _owner.GetCompo<UnitBurrow>();
 
         if (_attackCaster == null)
             _attackCaster = GetComponentInChildren<CasterBase>(true);
@@ -341,6 +342,14 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
             // 연사 무기는 트리거를 들고 있는 동안 스스로 발사를 이어간다.
             // 놓아주지 않으면 파괴되기까지의 한두 프레임 동안 계속 쏜다.
             CancelFiring();
+            return;
+        }
+
+        // 매복(UnitBurrow) 중엔 아무것도 하지 않는다.
+        if (_burrow != null && _burrow.Holds)
+        {
+            CancelFiring();
+            Move.Stop();
             return;
         }
 
@@ -387,6 +396,7 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
     }
 
     private const float RetargetInterval = 0.3f;
+    private UnitBurrow _burrow;
     private float _retargetLeft;
 
     /// <summary>대상과 갈 길을 정해 주는 쪽(습격·전초기지). 있으면 플레이어만 쫓는 기본 규칙 대신 이것을 따른다.</summary>

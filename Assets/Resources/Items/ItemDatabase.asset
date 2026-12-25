@@ -62,7 +62,7 @@ MonoBehaviour:
     label: "\uC720\uB2DB"
     start: 9000
     end: 9999
-    nextId: 9016
+    nextId: 9020
   - typeName: RepairKitDataSO
     label: "\uC218\uB9AC \uD0A4\uD2B8"
     start: 10000
@@ -147,6 +147,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: c7d2b583953f3ea45b7a66fe06246fb5, type: 2}
   - {fileID: 11400000, guid: a5a810f43e46d95438769474815e0756, type: 2}
   - {fileID: 11400000, guid: a16d73c37f576bf41a8cfd09d72042aa, type: 2}
+  - {fileID: 11400000, guid: 463aedf75b4464c4bafb34c051258d13, type: 2}
+  - {fileID: 11400000, guid: 250879ba781c82e48b61d7f002f6caa0, type: 2}
+  - {fileID: 11400000, guid: 6467d1fc5b2604e4594251fa31859899, type: 2}
+  - {fileID: 11400000, guid: ffc5bb82206d40f4b820784a6019707a, type: 2}
   - {fileID: 11400000, guid: 5f3fd1cba306bab4894b76dd51292614, type: 2}
   - {fileID: 11400000, guid: 74a71e338131faa4da7577ce52b7310f, type: 2}
   - {fileID: 11400000, guid: 6fc0e61d371dd8643adeb3a156b5cf91, type: 2}

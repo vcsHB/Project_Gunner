@@ -59,6 +59,9 @@ public struct DamageData
     /// <summary>장갑에서 튕겼다 — 장갑 몫 0, 연출만.</summary>
     public bool ricocheted;
 
+    /// <summary>앞 방패가 정면 탄을 막았다(<see cref="Health.GuardFacing"/>). <see cref="ricocheted"/>도 켜진다 — 튕김 연출.</summary>
+    public bool guarded;
+
     /// <summary>반사 실드가 에너지 탄을 튕겼다 — 연출만.</summary>
     public bool reflected;
 

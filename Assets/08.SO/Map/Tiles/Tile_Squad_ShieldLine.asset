@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99eb0e2fa5651c640b6046339af17c2d, type: 3}
+  m_Name: Tile_Squad_ShieldLine
+  m_EditorClassIdentifier: Assembly-CSharp::SquadTile
+  m_Sprite: {fileID: -7702732323660789620, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
+  m_Color: {r: 1, g: 0.55, b: 0.2, a: 1}
+  m_Transform:
+    e00: 1
+    e01: 0
+    e02: 0
+    e03: 0
+    e10: 0
+    e11: 1
+    e12: 0
+    e13: 0
+    e20: 0
+    e21: 0
+    e22: 1
+    e23: 0
+    e30: 0
+    e31: 0
+    e32: 0
+    e33: 1
+  m_InstancedGameObject: {fileID: 0}
+  m_Flags: 1
+  m_ColliderType: 1
+  squad: {fileID: 11400000, guid: e1118db1a1865e449ab3a26515abdb12, type: 2}

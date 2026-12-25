@@ -55,6 +55,22 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
     /// <summary>죽기 직전에 묻는다. true면 죽지 않고 체력 1로 남는다(주둔지의 대파 — <see cref="GarrisonZone"/>).</summary>
     public Func<bool> DeathGuard { get; set; }
 
+    /// <summary>
+    /// 앞 방패(<see cref="UnitFrontGuard"/>) — 탄 직격(입사각을 잰 것)이 이 방향(바라보는 쪽) 앞 반각 안에서 오면 장갑 몫 0, 튕김 연출.
+    /// 폭발·근접·지속 피해는 막지 않는다. 화염 탄은 막혀도 작열은 건다(불길이 방패를 돌아 든다). null이면 없음.
+    /// </summary>
+    public Func<Vector2> GuardFacing { get; set; }
+
+    /// <summary>앞 방패의 반각(도).</summary>
+    public float GuardHalfAngle { get; set; } = 60f;
+
+    /// <summary>공격이 나아가던 방향 <paramref name="incoming"/>(공격자 → 대상)이 바라보는 쪽 <paramref name="facing"/> 앞 반각 안에서 왔나.</summary>
+    public static bool IsFromFront(Vector2 facing, Vector2 incoming, float halfAngle)
+    {
+        if (facing.sqrMagnitude <= Mathf.Epsilon || incoming.sqrMagnitude <= Mathf.Epsilon) return false;
+        return Vector2.Angle(facing, -incoming) <= halfAngle;
+    }
+
     private Agent _owner;
     private AgentStatus _status;
     private ShieldStatus _shield;
@@ -173,6 +189,23 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
 
         // 3. 도탄 — 실드를 지나온 몫은 튕기지 않는다(장갑 직격만).
         bool direct = damageData.shieldDamage <= 0f && !damageData.hitShield;
+
+        // 3a. 앞 방패 — 정면 탄 직격은 장갑에 닿지 않는다. 옆·뒤, 폭발, 불길(작열)이 답이다.
+        if (direct && armorShare > 0f && GuardFacing != null && damageData.incidence >= 0f
+            && IsFromFront(GuardFacing(), damageData.direction, GuardHalfAngle))
+        {
+            damageData.ricocheted = true;
+            damageData.guarded = true;
+            damageData.armorDamage = 0f;
+            if (profile.ignites && !armor.fireproof && _owner != null)
+            {
+                AgentConditionEffector burn = _owner.GetCompo<AgentConditionEffector>();
+                if (burn != null) burn.AddCondition(ConditionType.Burn, DamageRules.BurnLevel, DamageRules.BurnDuration, damageData.origin);
+            }
+            RaiseDamaged(damageData);
+            return DamageResponse.Hit();
+        }
+
         // 갑각(deflective)은 각도 문턱이 없다 — 입사각을 잰 탄(incidence ≥ 0)이면 굴린다.
         bool steep = damageData.incidence >= DamageRules.RicochetAngle || armor.deflective && damageData.incidence >= 0f;
         if (direct && armorShare > 0f && profile.ricochetChance > 0f && steep)

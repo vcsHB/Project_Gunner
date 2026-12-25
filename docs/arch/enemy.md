@@ -190,6 +190,25 @@ MechaPartController.ApplyEntries
 - 치트 "전투 > 시험 상대 소환 (갑각·떼)" (`EnemyCheats.SpawnTestFoes`)
 - 아트 슬롯 `Unit_Pillbug`·`Unit_Gnat`(`ArtSlotSprite` 연결)
 
+### 적 넓히기 (단계 11-5)
+
+| 유닛 | Id | 프리팹 (복제 원본 Pillbug) | 값 | 상대 |
+|---|---|---|---|---|
+| 방패벌레 `Item_Unit_Shieldbug` | 9019 | `Enemy_Hive_Shieldbug` + `UnitFrontGuard`(반각 60) + Head/Plate 판 | 체력 380·속도 1.5·Heavy(갑각 아님), 기관총, Stand, 회전 80, 탐지 14. 청회색 ×1.0 | 정면 탄 직격 0, 옆·뒤 정상. 폭발(−1)·작열은 막지 않음 → 물수리·불개미, 돌아 들어가기 |
+| 폭탄먼지벌레 `Item_Unit_Bombardier` | 9018 | `Enemy_Hive_Bombardier` | 체력 200·속도 1.9·Light. `UnitWeapon_Precision_Bombardier`(저격 복제: 45, 사거리 16, 차지 1.4 + 잠금 0.5 조준선, 쿨 3.2, 탄속 26), Reposition, 탐지 18. 주황 ×0.8 | 조준선 보고 피하기, 빠른 접근 |
+| 진딧물 수선충 `Item_Unit_Aphid` | 9017 | `Enemy_Hive_Aphid` + `UnitRepairAura` + `UnitRepairAuraFeedback`(Root/AuraRing LR) | 체력 220·속도 2.1·Light. 반경 6·1초마다 14·가까운 4기(자기 제외), 약한 기관총 `UnitWeapon_Burst_Aphid`(4×3), Reposition. 연두 ×0.65 | 먼저 잡기. 고리 = 펄스 이벤트 구독 |
+| 개미귀신 `Item_Unit_Antlion` | 9016 | `Enemy_Hive_Antlion` + `UnitBurrow`(`_body` VisualGroup, `_mound` Mound) | 체력 300·속도 3.0·Heavy. 숨음 = TargetType None(미니맵·조준 안 잡힘)·몸 끔·흙더미. 기체 5 안 또는 Director 받으면 0.45s 솟음(사격 안 함) → Out, 다시 안 숨음. `UnitWeapon_Burst_Antlion`(6×6발 부채 40, 사거리 6.5, 지상만), Strafe, 회전 220. 모래 ×0.9 | 매복 — 좁은 길 조심, 산탄 맞대응 |
+
+- AI: `EnemyAIController`가 `UnitBurrow.Holds`(Hidden·Emerging)면 사격 취소·정지·return (Director보다 먼저)
+- 드롭·구성 = Pillbug 복제
+- 소대 `Squad_ShieldLine`(대장 Bombardier, 호위 Shieldbug ×2, screen 3.5, 대장 잃으면 Scatter, 드론 = Bombardier ×1 offset −4) · `Squad_Nurse`(대장 Aphid, 호위 Pillbug ×2, screen 2.5, Berserk, 드론 Gnat ×4). 순찰 10. 위협 2부터 드론 줄
+- 타일 `Tile_Enemy_{Shieldbug,Bombardier,Aphid,Antlion}_x1`·`Tile_Squad_{ShieldLine,Nurse}` — 팔레트 y=−4 줄
+- 배치 지역 셀: 방패 (30,22) · 포병 (60,38) · 개미귀신 (50,70)·(103,50) · 수선충 (113,90)(장갑병 옆) · Nurse (130,30) · ShieldLine (128,88). 적 자리 34
+- 하이브 경계 증원 `_units`(IngameScene)에 방패·포병·개미귀신 더함(수선충·소대 아님)
+- 치트 "전투 > 새 적 소환 (방패·포병·수선·매복)" (`EnemyCheats.SpawnRoleFoes`)
+- 아트 슬롯 `Unit_Shieldbug`·`Unit_Shieldbug_Plate`·`Unit_Bombardier`·`Unit_Aphid`·`Unit_Antlion`·`Unit_Antlion_Mound`
+- 테스트 `DamageTests.FrontGuard_BlocksFrontShotOnly`
+
 ### 보스 — 다부위 (단계 7-2)
 
 `Combat/Enemy/Boss/`. 보스 = 보통 `Enemy` 프리팹 + `BossController`(IAgentComponent) + 자식 `BossPart`들. 몸 구성은 프리팹마다.

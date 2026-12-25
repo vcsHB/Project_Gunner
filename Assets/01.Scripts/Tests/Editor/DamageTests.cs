@@ -122,6 +122,38 @@ public class DamageTests
     }
 
     [Test]
+    public void FrontGuard_BlocksFrontShotOnly()
+    {
+        // 위(+Y)를 본다. 탄 방향은 공격자 → 대상.
+        _health.GuardFacing = () => Vector2.up;
+        _health.GuardHalfAngle = 60f;
+        DamageProfile kinetic = DamageProfile.Create(DamageElement.Kinetic, 0f, 0f, 1f, 1f);
+        bool guarded = false;
+        _health.OnDamagedEvent += d => guarded = d.guarded;
+
+        DamageData front = Hit(10f, kinetic, 0f);
+        front.direction = Vector2.down;
+        _health.ApplyDamage(front);
+        Assert.AreEqual(100f, _health.CurrentHealth, 0.001f, "정면 탄은 막는다");
+        Assert.IsTrue(guarded, "연출이 막힘을 안다");
+
+        DamageData side = Hit(10f, kinetic, 0f);
+        side.direction = Vector2.left;
+        _health.ApplyDamage(side);
+        Assert.AreEqual(90f, _health.CurrentHealth, 0.001f, "옆(90°)은 반각 60° 밖");
+
+        DamageData back = Hit(10f, kinetic, 0f);
+        back.direction = Vector2.up;
+        _health.ApplyDamage(back);
+        Assert.AreEqual(80f, _health.CurrentHealth, 0.001f, "뒤는 맞는다");
+
+        DamageData blast = Hit(10f, kinetic, -1f);
+        blast.direction = Vector2.down;
+        _health.ApplyDamage(blast);
+        Assert.AreEqual(70f, _health.CurrentHealth, 0.001f, "폭발(입사각 없음)은 정면이어도 맞는다");
+    }
+
+    [Test]
     public void FinalDamage_DefenseFloorAndResistance()
     {
         Assert.AreEqual(DamageHandler.MinDamage, DamageHandler.CalculateFinalDamage(5f, 100f, 0f), 0.001f);
