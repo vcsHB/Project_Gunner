@@ -587,6 +587,7 @@ MonoBehaviour:
   _bodyArmor:
     armorClass: 0
     fireproof: 0
+    deflective: 0
   _bodyShield:
     fireResistant: 0
     reflective: 0
@@ -657,6 +658,7 @@ MonoBehaviour:
   _strafeFlipInterval: {x: 2.5, y: 5}
   _repositionTurn: {x: 35, y: 80}
   _spotSpacing: 2.2
+  _kiteDistance: 4
   _formationSpacing: 2.2
   _scatterStep: 45
   _patrolRadius: 6

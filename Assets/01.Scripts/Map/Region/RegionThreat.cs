@@ -65,6 +65,9 @@ public static class RegionThreat
 
     public static float DamageBonus(int threat) => 0.1f * (Clamp(threat) - 1);
 
+    /// <summary>위협 1 소대(대장·호위)의 피해 Percent — <see cref="EnemyManager"/>가 소대에만 건다. 호위도 하나 덜(<see cref="SquadDataSO.EscortsAt"/>).</summary>
+    public const float FirstThreatSquadDamage = -0.25f;
+
     /// <summary>적 무기 하나에 거는 개량 단계 수.</summary>
     public static int UpgradeLevels(int threat) => Clamp(threat) - 1;
 

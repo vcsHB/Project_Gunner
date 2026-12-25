@@ -145,6 +145,7 @@ public class EnemyManager : MonoBehaviour
 
             Enemy leader = SpawnAt(squad.Leader, home, squad.LeaderThreat(threat));
             if (leader == null) continue;
+            SoftenFirstThreat(leader, threat);
             into?.Add(leader);
             EnemyAIController leaderAi = leader.GetCompo<EnemyAIController>();
             if (leaderAi != null) _squadBuffer.Add(leaderAi);
@@ -154,6 +155,7 @@ public class EnemyManager : MonoBehaviour
             {
                 Enemy escort = SpawnAt(squad.Escort, ScatterAround(home), threat);
                 if (escort == null) continue;
+                SoftenFirstThreat(escort, threat);
                 into?.Add(escort);
                 EnemyAIController ai = escort.GetCompo<EnemyAIController>();
                 if (ai != null) _squadBuffer.Add(ai);
@@ -173,6 +175,16 @@ public class EnemyManager : MonoBehaviour
             int drones = squad.DronesAt(threat);
             if (drones > 0) SpawnGroup(squad.Drones, ScatterAround(home + new Vector2(0f, squad.DroneOffset)), drones, into, threat);
         }
+    }
+
+    private static readonly object s_firstThreatOrigin = new();
+
+    // 위협 1 소대는 피해를 덜 준다(RegionThreat.FirstThreatSquadDamage) — 첫 출격 보급 기체가 1분은 버티게(2-6).
+    // 소대만 — 습격·전초기지·보스 증원도 위협 1(Min)로 세우므로 RegionThreat.DamageBonus를 건드리지 않는다. Instantiate라 되돌릴 것 없음.
+    private static void SoftenFirstThreat(Enemy enemy, int threat)
+    {
+        if (threat > RegionThreat.Min || enemy.AgentStatus == null) return;
+        enemy.AgentStatus.Damage.AddModifier(s_firstThreatOrigin, RegionThreat.FirstThreatSquadDamage, ModifierMode.Percent);
     }
 
     private Vector2 ScatterAround(Vector2 center) => ScatterAround(center, 0f, _groupSpread);

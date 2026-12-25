@@ -148,6 +148,8 @@ MechaPartController.ApplyEntries
 
 **공격 중 이동 `_attackMove`** — 서서(`Stand`) / 돌기(`Strafe`, 옛 사격 드론) / **옮기기(`Reposition`)**. 옮기기는 대상 둘레 `사거리 × _strafeDistance` 위의 각도 하나를 자리로 잡는다. 처음 각도 = 지금 있는 쪽 + 편대 자리 번호 × `_scatterStep`(산개). 자리에 닿아야 방아쇠를 당기고, 노리고 쏘는 동안은 선다(조준선이 흔들리면 못 피한다). **쉼이 시작되면** 각도를 35~80° 굴려(`GameRandom.Combat`) 다음 자리로 간다.
 
+**물러나기 `_kiteDistance`**(0 = 끔, 롱샷 9·멘더 5·사격 드론 4) — `EnemyAttackState.TickKite`, 이동 종류보다 먼저(호위 막기는 예외). d < kite → 켜짐, d ≥ kite + 1 → 꺼짐. 충전·고정·쏘기 중·`IsAimLocked`이면 선다. 방향 = `KiteDirection`: 뒤 0·±40·±80°, 한 걸음(1.2) 앞이 `OverlapsWall`이거나 거기서 대상 `IsSightBlocked`면 다음, 다 막히면 zero(선 채 싸움). 물러나는 틱은 `ready = false`(새로 안 노림), 자리 각도 = 지금 쪽. 옮기기: `PullOffWall`된 자리가 kite 안이면 `_spotLeft = 0`(지금 자리에서 쏨).
+
 **자리 예약** — `AttackSpotRegistry`(대상별 표). 자리를 잡을 때 같은 대상을 노리는 다른 적(편대가 달라도)의 자리와 `_spotSpacing`(2.2) 이상 떨어진 각도를 원하는 쪽에서 가까운 것부터 찾는다. 공격 상태를 나가면 내놓는다. 이동 중 겹침은 간격 유지(`_separationRadius` 1.8)가 맡는다.
 
 **탄 거리와 사거리는 따로** — `UnitWeaponSO._travelRange`(0이면 사거리). 사거리 끝에서 탄이 뚝 끊기지 않게 드론은 9 / 14.
@@ -159,7 +161,8 @@ MechaPartController.ApplyEntries
 | 위협 | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
 | 대장 위협 | 1 | 2 | 4 | 5 | 5 (`LeaderThreat` = +1, 3부터) |
-| 호위 | 2 | 2 | 2 | 3 | 3 (`EscortsAt`) |
+| 호위 | 1 | 2 | 2 | 3 | 3 (`EscortsAt` — 위협 1 = 편성 −1, 최소 1) |
+| 피해(대장·호위) | −25% | - | - | - | - (`RegionThreat.FirstThreatSquadDamage`, `EnemyManager.SoftenFirstThreat` — 소대만. 위협 Percent에 더해짐) |
 | 드론 편대(따로 `SpawnGroup`, 위 `_droneOffset`) | 0 | 3 | 3 | 3 | 3 (`DronesAt`) |
 | 소대 수 | 1 | 1 | 1 | 1 | 2 (`CopiesAt`, 둘째는 옆 `간격×3`) |
 

@@ -22,6 +22,9 @@ using UnityEngine;
 /// | 서서 | 멈춰서 대상을 본다. 정밀 사격이 고정하면 돌지도 않는다 |
 /// | 돌기 | 대상 주위를 돌며 쏜다 |
 /// | 옮기기 | 대상 둘레의 자리로 가서 선다 → 노린다(조준선) → 쏜다 → <b>쉬는 동안 다른 자리로</b>. 편대는 자리마다 각도를 벌린다(산개) |
+///
+/// **물러나기**(<see cref="EnemyAIController.KiteDistance"/>) — 원거리가 너무 붙었으면 쉬는 동안 대상이 보이는 쪽으로 물러난다.
+/// 노리기·고정·쏘기 중에는 선다(예고한 한 발은 나간다). 물러나는 동안은 새로 노리지 않는다. 구석이면 선 채 싸운다.
 /// </summary>
 public class EnemyAttackState : EnemyState
 {
@@ -45,6 +48,10 @@ public class EnemyAttackState : EnemyState
 
     private float _spotLeft;
     private float _blindFor;
+    private bool _kiting;
+
+    // 물러나기를 멈추는 여유(유닛) — 경계에서 물러났다 섰다 떨지 않게.
+    private const float KiteHysteresis = 1f;
 
     public EnemyAttackState(EnemyAIController ai) : base(ai) { }
 
@@ -63,6 +70,7 @@ public class EnemyAttackState : EnemyState
         _atSpot = false;
         _spotLeft = SpotTimeout;
         _blindFor = 0f;
+        _kiting = false;
         _lastPhase = Ai.WeaponPhase;
 
         // 들어오자마자 때리지 않는다. 붙는 순간 피해를 입으면 접근을 피할 방법이 없다.
@@ -104,6 +112,7 @@ public class EnemyAttackState : EnemyState
 
         // 소대 호위는 자기 자리 대신 대장 앞을 막는다.
         if (Ai.Squad != null && Ai.Squad.Screens(Ai)) ScreenTick();
+        else if (TickKite()) ready = false;
         else switch (move)
         {
             // 도는 적은 서지 않고 대상 주위를 돌며 대상을 본다.
@@ -128,6 +137,41 @@ public class EnemyAttackState : EnemyState
         }
 
         TickMelee(deltaTime);
+    }
+
+    /// <summary>
+    /// 물러나기. 반환 — 이번 틱에 물러났는가(그러면 새로 노리지 않는다).
+    /// 노리기 시작했으면(충전·고정·쏘기) 서서 마저 쏜다.
+    /// </summary>
+    private bool TickKite()
+    {
+        float kite = Ai.KiteDistance;
+        if (kite <= 0f || !Ai.IsArmed)
+        {
+            _kiting = false;
+            return false;
+        }
+
+        float distance = Ai.DistanceToTarget;
+        if (distance < kite) _kiting = true;
+        else if (distance >= kite + KiteHysteresis) _kiting = false;
+        if (!_kiting) return false;
+
+        UnitWeaponPhase phase = Ai.WeaponPhase;
+        if (Ai.IsAimLocked || phase == UnitWeaponPhase.Charging || phase == UnitWeaponPhase.Locked || phase == UnitWeaponPhase.Firing) return false;
+
+        Vector2 away = Ai.KiteDirection;
+        if (away == Vector2.zero) return false;
+
+        Ai.Move.Move(away);
+        Ai.Move.LookAt(Ai.DirectionToTarget, true);
+
+        // 다음 자리는 지금 쪽에서 — 물러난 뒤 대상 위를 가로지르지 않게.
+        Vector2 fromTarget = (Vector2)Ai.transform.position - Ai.TargetPosition;
+        _spotAngle = Mathf.Atan2(fromTarget.y, fromTarget.x) * Mathf.Rad2Deg;
+        _atSpot = false;
+        _spotLeft = SpotTimeout;
+        return true;
     }
 
     /// <summary>소대 호위 — 대장과 대상 사이의 자리로 가며 쏜다. 고정한 한 발이 있으면 선다.</summary>
@@ -187,6 +231,10 @@ public class EnemyAttackState : EnemyState
         float rad = _spotAngle * Mathf.Deg2Rad;
         Vector2 spot = Ai.TargetPosition + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * Ai.HoldDistance;
         spot = PullOffWall(spot);
+
+        // 벽에 당겨진 자리가 물러나기 거리 안이면 가지 않는다 — 다가갔다 물러났다 반복한다.
+        if (Ai.KiteDistance > 0f && (spot - Ai.TargetPosition).sqrMagnitude < Ai.KiteDistance * Ai.KiteDistance) _spotLeft = 0f;
+
         Vector2 to = spot - (Vector2)Ai.transform.position;
 
         if (!_atSpot) _spotLeft -= Time.deltaTime;

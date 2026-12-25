@@ -63,6 +63,9 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
     [Tooltip("편대 동료와 공격 자리 사이에 두는 최소 거리(유닛). 같은 자리로 몰려 겹치지 않게 한다.")]
     [SerializeField, Min(0f)] private float _spotSpacing = 2.2f;
 
+    [Tooltip("원거리 — 대상이 이보다 가까우면 물러난다(유닛, 0 = 끔). 고정한 한 발·쏘는 중에는 선다. 물러나도 대상이 보이는 쪽으로만.")]
+    [SerializeField, Min(0f)] private float _kiteDistance;
+
     [Header("편대 (무리로 나올 때)")]
     [Tooltip("0보다 크면 무리로 스폰될 때 편대를 짠다 — 대장이 순찰하고 나머지가 V자 대열을 따른다. 대열 간격(유닛). " +
              "간격 유지(EnemyMoveController) 반경보다 넓어야 자리에서 밀려나지 않는다.")]
@@ -128,6 +131,41 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
     }
 
     public float SpotSpacing => _spotSpacing;
+
+    /// <summary>이보다 가까우면 물러난다. 0 = 끔.</summary>
+    public float KiteDistance => _kiteDistance;
+
+    // 물러날 때 시험하는 방향 — 곧장 뒤, 비스듬히, 옆(도). 한 걸음 앞이 벽이거나 대상이 안 보이면 다음.
+    private static readonly float[] s_kiteAngles = { 0f, 40f, -40f, 80f, -80f };
+    private const float KiteProbe = 1.2f;
+
+    /// <summary>
+    /// 대상에게서 멀어지는 방향. 한 걸음 앞이 벽이거나 거기서 대상이 안 보이면 비스듬히·옆으로. 다 막히면 zero(구석 — 선 채 싸운다).
+    /// 시야를 잃는 쪽으로 물러나면 쫓기로 돌아가 다시 다가온다 — 그 왕복을 막는다.
+    /// </summary>
+    public Vector2 KiteDirection
+    {
+        get
+        {
+            Vector2 away = -DirectionToTarget;
+            if (away == Vector2.zero) return Vector2.zero;
+
+            Vector2 me = transform.position;
+            MapGrid grid = MapGrid.Current;
+            for (int i = 0; i < s_kiteAngles.Length; i++)
+            {
+                Vector2 dir = (Vector2)(Quaternion.Euler(0f, 0f, s_kiteAngles[i]) * away);
+                if (grid == null) return dir;
+
+                Vector2 step = me + dir * KiteProbe;
+                if (grid.OverlapsWall(step, Move.WallRadius)) continue;
+                if (MapGrid.IsSightBlocked(step, TargetPosition)) continue;
+                return dir;
+            }
+
+            return Vector2.zero;
+        }
+    }
 
     /// <summary>대상과 유지하는 거리.</summary>
     public float HoldDistance => AttackRange * _strafeDistance;

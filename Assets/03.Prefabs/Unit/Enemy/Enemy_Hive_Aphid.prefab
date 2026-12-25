@@ -834,6 +834,7 @@ MonoBehaviour:
   _strafeFlipInterval: {x: 2.5, y: 5}
   _repositionTurn: {x: 35, y: 80}
   _spotSpacing: 2.2
+  _kiteDistance: 5
   _formationSpacing: 0
   _scatterStep: 45
   _patrolRadius: 0

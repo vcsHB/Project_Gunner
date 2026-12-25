@@ -75,7 +75,13 @@ public class SquadDataSO : ScriptableObject
     public UnitDataSO Drones => _drones;
     public float DroneOffset => _droneOffset;
 
-    public int EscortsAt(int threat) => _escort == null ? 0 : _escortCount + (threat >= 4 ? 1 : 0);
+    /// <summary>호위 수. 위협 1은 하나 덜(최소 1) — 첫 출격의 보급 기체가 소대에 1분은 버티게(2-6). 4부터 하나 더.</summary>
+    public int EscortsAt(int threat)
+    {
+        if (_escort == null) return 0;
+        if (threat <= RegionThreat.Min) return Mathf.Min(_escortCount, Mathf.Max(1, _escortCount - 1));
+        return _escortCount + (threat >= 4 ? 1 : 0);
+    }
     public int DronesAt(int threat) => _drones == null || threat < 2 ? 0 : _droneCount;
 
     /// <summary>엘리트만 위협 3부터 한 등급 위로 세운다 — 무기 개량이 한 단계 더 붙는다.</summary>
