@@ -140,7 +140,8 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
     private const float KiteProbe = 1.2f;
 
     /// <summary>
-    /// 대상에게서 멀어지는 방향. 한 걸음 앞이 벽이거나 거기서 대상이 안 보이면 비스듬히·옆으로. 다 막히면 zero(구석 — 선 채 싸운다).
+    /// 대상에게서 멀어지는 방향. 한 걸음 앞에 설 수 없거나(벽, 걷는 몸이면 구렁·착지 불가·건물 — <see cref="EnemyMoveController.CanStandAt"/>)
+    /// 거기서 대상이 안 보이면 비스듬히·옆으로. 다 막히면 zero(구석 — 선 채 싸운다).
     /// 시야를 잃는 쪽으로 물러나면 쫓기로 돌아가 다시 다가온다 — 그 왕복을 막는다.
     /// </summary>
     public Vector2 KiteDirection
@@ -151,14 +152,11 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
             if (away == Vector2.zero) return Vector2.zero;
 
             Vector2 me = transform.position;
-            MapGrid grid = MapGrid.Current;
             for (int i = 0; i < s_kiteAngles.Length; i++)
             {
                 Vector2 dir = (Vector2)(Quaternion.Euler(0f, 0f, s_kiteAngles[i]) * away);
-                if (grid == null) return dir;
-
                 Vector2 step = me + dir * KiteProbe;
-                if (grid.OverlapsWall(step, Move.WallRadius)) continue;
+                if (!Move.CanStandAt(step)) continue;
                 if (MapGrid.IsSightBlocked(step, TargetPosition)) continue;
                 return dir;
             }
@@ -320,6 +318,9 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
     }
 
     public float DistanceToTarget => _target != null ? _target.DistanceFrom(transform.position) : 0f;
+
+    /// <summary>그 자리에서 대상까지(몸 가장자리 기준 — <see cref="DistanceToTarget"/>과 같은 잣대).</summary>
+    public float DistanceToTargetFrom(Vector2 point) => _target != null ? _target.DistanceFrom(point) : 0f;
 
     public void Initialize(Agent owner)
     {

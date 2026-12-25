@@ -108,6 +108,17 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
 
     public float WallRadius => _wallRadius;
 
+    /// <summary>
+    /// 걸어서 그 자리에 설 수 있는가 — 벽, 걷는 몸이면 구렁·착지 불가 지역·건물까지. 갈 쪽을 고를 때 쓴다(실제 막기는 FixedUpdate).
+    /// </summary>
+    public bool CanStandAt(Vector2 point)
+    {
+        if (MapGrid.Current != null && MapGrid.Current.OverlapsWall(point, _wallRadius)) return false;
+        if (_locomotion != EnemyLocomotion.Walk) return true;
+        if (NoLandingZone.Contains(point)) return false;
+        return !BuildingBody.Overlaps(point, _wallRadius);
+    }
+
     /// <summary>바라보기가 돌 수 있는가. 돌릴 오브젝트가 없으면 <see cref="FacingAngle"/>이 영영 0이다.</summary>
     public bool CanTurn => _visualRoot != null;
 

@@ -89,8 +89,10 @@ public class HudBoss : MonoBehaviour
             _status.gameObject.SetActive(collapsed);
             if (collapsed)
             {
+                // 키만 있고 기본 문구가 비었으면 보스 모양을 모르니 중립 문구(주저앉음은 거미 쪽 말이다).
                 _status.text = boss.CollapseStatusKey != null
-                    ? Localization.Get(boss.CollapseStatusKey, string.IsNullOrEmpty(boss.CollapseStatusText) ? "주저앉음 — 약점 노출" : boss.CollapseStatusText)
+                    ? Localization.Get(boss.CollapseStatusKey, !string.IsNullOrEmpty(boss.CollapseStatusText) ? boss.CollapseStatusText
+                        : boss.HasCollapseWeakPoints ? "약점 노출" : "무방비")
                     : boss.HasCollapseWeakPoints
                         ? Localization.Get("ui.boss.collapsed", "주저앉음 — 약점 노출")
                         : Localization.Get("ui.boss.collapsedPlain", "주저앉음");

@@ -91,6 +91,18 @@ public class BuildingBody : MonoBehaviour
         return Vector2.ClampMagnitude(p - position, limit) / deltaTime;
     }
 
+    /// <summary>반지름 radius인 원 몸이 이 자리에 서면 건물(안 부서진 것)과 겹치는가. 걷는 적이 갈 쪽을 고를 때.</summary>
+    public static bool Overlaps(Vector2 p, float radius)
+    {
+        for (int i = 0; i < s_all.Count; i++)
+        {
+            if (!s_all[i].Blocks(out Vector2 min, out Vector2 max)) continue;
+            Vector2 closest = new(Mathf.Clamp(p.x, min.x, max.x), Mathf.Clamp(p.y, min.y, max.y));
+            if ((p - closest).sqrMagnitude < radius * radius) return true;
+        }
+        return false;
+    }
+
     private static bool AnyNear(Vector2 p, float reach)
     {
         for (int i = 0; i < s_all.Count; i++)

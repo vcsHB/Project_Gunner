@@ -38,7 +38,7 @@
 | ProjectileCaster | ✅ | 직전 위치→현재 위치 CircleCast. 터널링·중복타 방지 |
 | `Enemy` | ✅ | 데이터 주입·사망·드랍 |
 | `EnemyMoveController` | ✅ | Rigidbody2D 이동 + 진행 방향 바라보기. 다리(`EnemyLocomotion`) 걷기 / 비행 / 제자리. 제자리도 바라보기는 돈다(포탑) |
-| `EnemyAIController` | ✅ | 상태 머신 Idle / Chase / Attack. 무장이 있으면 사격, 없으면 선딜 근접. 공격 중 이동 `_attackMove` 서서 / 돌기 / **옮기기**(자리 잡고 노리고 쏘고, 쉬는 동안 다른 자리로). 원거리 물러나기 `_kiteDistance`(롱샷 9·멘더 5·사격 드론 4, 2-6) |
+| `EnemyAIController` | ✅ | 상태 머신 Idle / Chase / Attack. 무장이 있으면 사격, 없으면 선딜 근접. 공격 중 이동 `_attackMove` 서서 / 돌기 / **옮기기**(자리 잡고 노리고 쏘고, 쉬는 동안 다른 자리로). 원거리 물러나기 `_kiteDistance`(롱샷 8·멘더 3.5·사격 드론 4, 한 번 2.5초 → 3초 서서 쏨, 2-6) |
 | `EnemyManager` | ✅ | 플레이어 주위 고리에 스폰. 최대 수·주기 |
 | 편 가르기 (`FactionType`) | ✅ | 캐스터가 때릴 편을 고른다. 적끼리 오사 방지 |
 | 적 메카 조립 | ✅ | 플레이어와 같은 경로. `MechaLoadoutTableSO`가 매번 굴린다 |
