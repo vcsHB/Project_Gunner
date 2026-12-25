@@ -22,7 +22,7 @@ MonoBehaviour:
   _displayName: "\uB2E4\uC5F0\uC7A5 \uB799"
   _description: "\uD3ED\uBC1C \uBB34\uAE30\uC5D0 \uBC1C\uC0AC\uAD00\uC744 \uD558\uB098
     \uB354 \uB2E8\uB2E4. \uD55C \uBC88\uC5D0 \uD55C \uBC1C \uB354 \uB098\uAC00\uC9C0\uB9CC
-    \uC5F4\uC774 \uB354 \uC624\uB974\uACE0 \uD0C4\uC774 \uD37C\uC9C4\uB2E4."
+    \uC5F4\uC774 40% \uB354 \uC624\uB974\uACE0 \uD0C4\uC774 6\xB0 \uD37C\uC9C4\uB2E4."
   _localizationKey: item.module.salvorack
   _composition:
   - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
@@ -38,7 +38,7 @@ MonoBehaviour:
     value: 1
   - type: 19
     mode: 1
-    value: 0.15
+    value: 0.4
   - type: 9
     mode: 0
     value: 6

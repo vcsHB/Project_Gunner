@@ -68,6 +68,7 @@ public class Health : MonoBehaviour, IAgentComponent
 - 풀에서 다시 나올 때 `Health.ResetHealth()` + `ResetTargetType()`(`Projectile.Launch`). 사라질 때 `NotifyLost`
 - 탄 자신의 직격 캐스터가 첫 프레임 제자리 질의로 **제 몸을 집는다** — `ProjectileCaster.IgnoredTarget`으로 뺀다(편 설정이 "전부"여도)
 - 떨어진 미사일의 폭발은 주인을 비우고(`Owner = null`) 편을 "전부"로 덮는다 — 쏜 쪽도 맞는다
+- 같은 발사자의 몸은 안 맞힌다 — `TargetBase.Launcher`(발사 때 `data.owner`, 반납 때 null) == 캐스터 `Owner`면 `CasterBase.ResolveHits`가 건너뜀. 다연장 랙 두 발이 같은 자리에서 나와 서로 맞고 총구에서 터지던 것(다듬기 2-5 리뷰). `TargetBase.Owner`와 따로 — Owner는 AI·귀속이 Agent로 본다. 떨어진 미사일 폭발(Owner null)은 안 걸려 연쇄는 그대로
 
 **누구 편인지는 여기서 못 가립니다.** 플레이어와 적이 둘 다 지상 유닛이라 같은 레이어입니다. 그건 [편 가르기](#편-가르기-faction)가 따로 봅니다.
 

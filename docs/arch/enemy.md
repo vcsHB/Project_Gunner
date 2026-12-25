@@ -252,10 +252,10 @@ MechaPartController.ApplyEntries
 선회자 `Enemy_Boss_Circler`(다듬기 2-5, `Item_Unit_Boss_Circler` 9021 "선회자", 체력 1500, 속도 2.4) = 공성자 프리팹 복제 후 수정. 공중 보스.
 - 그림 = 주둔지 `Boss_Sky_Visual`(사용자 배치) 그대로 `Head/Visual` 아래로 복사(`EditorUtility.CopySerialized`, `FX_GroundSmoke` 4개는 프리팹 인스턴스, `WepaonGroup` → `WeaponGroup`). 몸 `Body`, 날개 4(+연기), `WeaponGroup/Left·Right`(포대), `Booster/FX_Booster_1`(Spark 파티클). 정렬 Unit, 재질 Unit_Common
 - 이동 `_locomotion` Fly, `_altitude` 1.2, `_turnSpeed` 90, `_crashOnDeath`(1.2초), 분리 2.5. 벽은 막힘(`MapGrid.ClampVelocity`), 낭떠러지·건물 통과. `TargetBase` Air. AI Strafe `_strafeDistance` 0.9(× 기관총 사거리 9 ≈ 8칸), `_detectRange` 22
-- 부위 = 포대 `Left·Right`(CircleCollider2D r 0.6 + HitBox + BossPart 240, 자식 `Muzzle` (0,0.6)). `_collapseEvery` 2 → 5초 착륙: `_collapseHover` 0.2 → `EnemyMoveController.HoverTarget`(고도 배율, 1.2/s로 따라감, 공중 판정 그대로), `_bodyVisual` 없음. 약점 `Booster/WeakPoint`(옛 Radiator, ×2.5, `_weakPoints`라 착륙 중만). 문구 `_collapseStatusKey` `ui.boss.landed` → `HudBoss`
-- 포격 `BossBarrage._alternateMounts` — 볼리마다 포신 하나(`_nextMount` 차례, 부서진 쪽 차례는 쉼, 발 수 = 페이즈 값 그대로). 2.6초, {2,3,4}발, 퍼짐 3.5, r 1.5, 피해 45, 예고 1.2. `_missileSprite`(탄 그림) — 마커마다 루트 밖 `BarrageMissile` 하나, 원이 차는 동안 포신 → 착탄 포물선(`_missileArc` 0.25 × 거리, 화면 위로). 연출만
+- 부위 = 포대 `Left·Right`(CircleCollider2D r 0.6 + HitBox + BossPart 240, 자식 `Muzzle` (0,0.6)). `_collapseEvery` 2 → 5초 착륙: `_collapseHover` 0.2 → `EnemyMoveController.HoverTarget`(고도 배율, 1.2/s로 따라감, 공중 판정 그대로, 추락 중엔 `_hover01` 얼림). 착륙 중 처치 → `EndCollapse(dying)`가 고도를 안 되돌림(떠오르지 않고 추락). 추락 여부는 `_altitude × _altitude01`로(착륙 고도 0이어도 추락), `_bodyVisual` 없음. 약점 `Booster/WeakPoint`(옛 Radiator, ×2.5, `_weakPoints`라 착륙 중만). 문구 `_collapseStatusKey` `ui.boss.landed` → `HudBoss`
+- 포격 `BossBarrage._alternateMounts` — `_mounts[i]` ↔ `_muzzles[i]` 같은 번호 짝(`OnValidate` 길이 경고). 시차 발은 원을 그릴 때 포신 자리에서 탄 그림이 난다(`Shell.mount`). 볼리마다 포신 하나(`_nextMount` 차례, 부서진 쪽 차례는 쉼, 발 수 = 페이즈 값 그대로). 2.6초, {2,3,4}발, 퍼짐 3.5, r 1.5, 피해 45, 예고 1.2. `_missileSprite`(탄 그림) — 마커마다 루트 밖 `BarrageMissile` 하나, 원이 차는 동안 포신 → 착탄 포물선(`_missileArc` 0.25 × 거리, 화면 위로). 연출만
 - 대체 공격 `_primaryAfterAllParts` — 주무기(GunSocket 기관총)는 부위가 다 부서진 뒤에만(`CanFirePrimary`). 값 확인: 포대 부수기 전 false → 착륙 끝 true
-- 증원 1: 버즈 4 · 2: 다트 2 + 버즈 4. 싸움터 반경 13. 보상 = 선회자 유도칩 7014 → 연구 36 → 제작 39 다연장 랙 2009(냉각 칸, 유탄·로켓, 탄 수 +1·열 +15%·퍼짐 +6°). 배치 셀 (114,110) 북동 방 `Tile_Boss_Circler`
+- 증원 1: 버즈 4 · 2: 다트 2 + 버즈 4. 싸움터 반경 13. 보상 = 선회자 유도칩 7014 → 연구 36 → 제작 39 다연장 랙 2009(냉각 칸, 유탄·로켓, 탄 수 +1·열 +40%·퍼짐 +6° — 지속 ≈1.43×). 배치 셀 (114,110) 북동 방 `Tile_Boss_Circler`
 
 ### 미사일 — 맞는 탄 (2026-11-26)
 

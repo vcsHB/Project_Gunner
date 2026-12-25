@@ -155,6 +155,8 @@ public abstract class CasterBase : MonoBehaviour
             if (!TryResolve(colliders[i], out CastHit hit)) continue;
             if (!hit.Target.IsTargetable) continue;
             if (Owner != null && hit.Target.Owner == Owner) continue;
+            // 같은 발사자의 투사체 몸(다연장 랙의 짝 미사일). 떨어진 미사일의 폭발은 Owner가 비어 여기 안 걸린다 — 연쇄는 그대로.
+            if (Owner != null && hit.Target.Launcher == Owner) continue;
 
             // 편 거르기. 레이어로는 못 나눈다 — 플레이어와 적이 둘 다 지상 유닛이라 같은 레이어다.
             if ((HitFactions & hit.Target.Faction) == 0) continue;

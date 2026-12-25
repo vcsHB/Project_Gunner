@@ -50,7 +50,7 @@ public class BossBarrage : MonoBehaviour, IAgentComponent
     [Tooltip("포신 — 성한 비율만큼 쏜다. 비우면 늘 다.")]
     [SerializeField] private BossPart[] _mounts;
 
-    [Tooltip("쏠 때 섬광 자리(포신 끝). 비우면 몸.")]
+    [Tooltip("쏠 때 섬광·탄 그림이 나는 자리(포신 끝). 비우면 몸. _muzzles[i]는 _mounts[i]의 포신 끝 — 같은 번호끼리 짝, 길이를 맞춘다.")]
     [SerializeField] private Transform[] _muzzles;
 
     [Tooltip("켜면 한 번에 포신 하나씩 번갈아 쏜다(선회자 좌우 포대). 발 수 = 페이즈 값 그대로, 부서진 포신은 건너뜀. 끄면 성한 비율만큼 한꺼번에.")]
@@ -75,6 +75,7 @@ public class BossBarrage : MonoBehaviour, IAgentComponent
     {
         public Vector2 at;
         public Vector2 from;
+        public int mount; // 탄 그림이 나는 포신(-1 = 몸). 시차 발은 원을 그릴 때의 포신 자리에서 난다
         public float marksAt;
         public float landsAt;
         public Marker marker;
@@ -201,8 +202,6 @@ public class BossBarrage : MonoBehaviour, IAgentComponent
     {
         VolleyCount++;
 
-        Vector2 from = MuzzleOf(mount);
-
         for (int i = 0; i < count; i++)
         {
             Vector2 at = aim;
@@ -212,7 +211,7 @@ public class BossBarrage : MonoBehaviour, IAgentComponent
             if (i > 0) at += new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
 
             float marksAt = now + i * _stagger;
-            _shells.Add(new Shell { at = at, from = from, marksAt = marksAt, landsAt = marksAt + _telegraph });
+            _shells.Add(new Shell { at = at, mount = mount, marksAt = marksAt, landsAt = marksAt + _telegraph });
         }
 
         if (_launchEffect != PoolType.None)
@@ -221,6 +220,7 @@ public class BossBarrage : MonoBehaviour, IAgentComponent
                     EffectPlayer.Play(_launchEffect, _muzzles[i].position, _muzzles[i].up);
     }
 
+    // 포신 번호 → 포신 끝. _mounts[i] ↔ _muzzles[i](같은 번호). 끝이 없으면 몸.
     private Vector2 MuzzleOf(int mount)
     {
         if (mount >= 0 && _muzzles != null && mount < _muzzles.Length && _muzzles[mount] != null) return _muzzles[mount].position;
@@ -237,6 +237,7 @@ public class BossBarrage : MonoBehaviour, IAgentComponent
             if (s.marker == null)
             {
                 s.marker = Take(s.at);
+                s.from = MuzzleOf(s.mount); // 시차 발 — 지금 포신 자리(선회자는 도는 중)
                 _shells[i] = s;
                 OnShellMarkedEvent?.Invoke(s.at, _blastRadius, s.landsAt - now);
             }
@@ -341,6 +342,13 @@ public class BossBarrage : MonoBehaviour, IAgentComponent
     }
 
 #if UNITY_EDITOR
+    private void OnValidate()
+    {
+        // 번갈아 쏘기는 _mounts[i] ↔ _muzzles[i] 짝으로 탄이 난다.
+        if (_alternateMounts && _mounts != null && _muzzles != null && _muzzles.Length > 0 && _mounts.Length != _muzzles.Length)
+            Debug.LogWarning($"[BossBarrage] {name}: _mounts({_mounts.Length})와 _muzzles({_muzzles.Length}) 길이가 다르다 — 같은 번호끼리 짝.", this);
+    }
+
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = new Color(1f, 0.4f, 0.1f, 0.4f);

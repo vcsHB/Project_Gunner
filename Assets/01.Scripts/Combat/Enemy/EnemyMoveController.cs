@@ -195,7 +195,8 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
 
     private void Update()
     {
-        if (_hover01 != HoverTarget) _hover01 = Mathf.MoveTowards(_hover01, Mathf.Clamp01(HoverTarget), Time.deltaTime * HoverChangeRate);
+        // 추락 중엔 고도 배율을 얼린다 — 착륙 중 처치되어 보스가 HoverTarget을 되돌려도 떠오르지 않고 그대로 떨어진다.
+        if (!_crashing && _hover01 != HoverTarget) _hover01 = Mathf.MoveTowards(_hover01, Mathf.Clamp01(HoverTarget), Time.deltaTime * HoverChangeRate);
         if (!_crashing) return;
 
         _altitude01 = Mathf.MoveTowards(_altitude01, 0f, Time.deltaTime / _crashFallDuration);
@@ -296,7 +297,8 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     public bool TryBeginCrash(Action onImpact)
     {
         if (_crashing) return true;
-        if (!_crashOnDeath || Altitude <= 0f) return false;
+        // 띄운 고도(_altitude)로 본다 — 착륙(HoverTarget 0)으로 지금 고도가 0이어도 날던 몸은 추락으로 부서진다.
+        if (!_crashOnDeath || _altitude * _altitude01 <= 0f) return false;
 
         _crashing = true;
         _onCrashImpact = onImpact;

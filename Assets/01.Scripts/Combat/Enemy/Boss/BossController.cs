@@ -412,12 +412,13 @@ public class BossController : MonoBehaviour, IAgentComponent
         OnCollapseChangedEvent?.Invoke(true);
     }
 
-    private void EndCollapse()
+    // dying — 처치로 끝날 땐 고도를 되돌리지 않는다(내려앉은 채 추락). 약점·몸 크기만 걷는다.
+    private void EndCollapse(bool dying = false)
     {
         _collapseEndsAt = -1f;
         SetWeakPoints(false);
         if (_bodyVisual != null) _bodyVisual.localScale = _bodyScale;
-        if (_move != null) _move.HoverTarget = 1f;
+        if (_move != null && !dying) _move.HoverTarget = 1f;
         OnCollapseChangedEvent?.Invoke(false);
     }
 
@@ -462,7 +463,7 @@ public class BossController : MonoBehaviour, IAgentComponent
     {
         DecideReward();
 
-        if (IsCollapsed) EndCollapse();
+        if (IsCollapsed) EndCollapse(dying: true);
         for (int i = 0; i < _owned.Count; i++) _owned[i].Stop(true);
         if (_barrage != null) _barrage.Clear();
         if (_arena != null) _arena.Release();

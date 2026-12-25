@@ -140,6 +140,7 @@ public class SpiderLegRig : MonoBehaviour
     }
 
     // 리그의 월드 크기(균일 가정). 마디 길이 = 로컬 × 이것.
+    // 균일이어야 한다 — 주저앉기 찌그러뜨림(BossController._bodyVisual = Head/Visual)은 LegRoot의 조상이 아니다(Root/VisualGroup/LegRoot, 2026-12-26 확인). 몸 그림을 LegRoot 위로 옮기면 y만 줄어 다리가 틀어진다.
     private float Scale => Mathf.Max(0.0001f, Mathf.Abs(transform.lossyScale.x));
 
     private void LateUpdate()

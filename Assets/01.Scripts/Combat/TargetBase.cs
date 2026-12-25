@@ -32,6 +32,13 @@ public class TargetBase : MonoBehaviour, IAgentComponent
 
     public Agent Owner { get; private set; }
 
+    /// <summary>
+    /// 투사체 몸(미사일)만 — 이 몸을 쏜 쪽. 같은 발사자의 캐스터는 이 몸을 안 맞힌다(<see cref="CasterBase"/>).
+    /// 한 번에 여러 발(다연장 랙)이 같은 자리에서 나와 서로 맞고 총구에서 터지지 않게. <see cref="Owner"/>와 따로 둔다 — Owner는 AI·피해 귀속이 Agent로 본다.
+    /// <see cref="Projectile"/>가 발사 때 넣고 반납 때 비운다.
+    /// </summary>
+    public Agent Launcher { get; set; }
+
     /// <summary>null이면 피해를 받지 않는 대상(디코이, 파괴 불가 엄폐물).</summary>
     public IDamageable Damageable => _health;
 

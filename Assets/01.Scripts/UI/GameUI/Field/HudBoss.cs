@@ -90,7 +90,7 @@ public class HudBoss : MonoBehaviour
             if (collapsed)
             {
                 _status.text = boss.CollapseStatusKey != null
-                    ? Localization.Get(boss.CollapseStatusKey, boss.CollapseStatusText)
+                    ? Localization.Get(boss.CollapseStatusKey, string.IsNullOrEmpty(boss.CollapseStatusText) ? "주저앉음 — 약점 노출" : boss.CollapseStatusText)
                     : boss.HasCollapseWeakPoints
                         ? Localization.Get("ui.boss.collapsed", "주저앉음 — 약점 노출")
                         : Localization.Get("ui.boss.collapsedPlain", "주저앉음");

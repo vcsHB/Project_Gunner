@@ -130,7 +130,11 @@ public class Projectile : PoolableMono
         if (_body != null)
         {
             _body.ResetHealth();
-            _bodyTarget?.ResetTargetType();
+            if (_bodyTarget != null)
+            {
+                _bodyTarget.ResetTargetType();
+                _bodyTarget.Launcher = data.owner;
+            }
         }
 
         _launched = true;
@@ -307,6 +311,7 @@ public class Projectile : PoolableMono
         _aliveTime = 0f;
         _pierceLeft = 0;
         _data = default;
+        if (_bodyTarget != null) _bodyTarget.Launcher = null;
 
         // 다음 발사자에게 이전 판의 위력이 새어나가지 않게 한다.
         if (_caster != null)
