@@ -5,13 +5,16 @@ using UnityEngine;
 /// 거미 보스 다리 그림 — 엉덩이(<c>Leg_*</c>) → 윗마디 → 아랫마디 → 발. 발은 땅에 박혀 있고 몸이 멀어지면 한 걸음 옮긴다(절차적, 2-본 IK).
 /// 루트 Animator로 파츠 경로를 움직이지 않는다(RULES 조립) — 여기서 회전만 놓는다.
 ///
-/// 쉼 자세 = 프리팹에 놓인 자세 그대로(Awake에서 읽음). 엉덩이 회전으로 윗마디를, 아랫마디 회전으로 무릎을 꺾는다. 위치·크기는 건드리지 않는다.
+/// 쉼 자세 = 프리팹에 놓인 자세 그대로(Awake에서 읽음). 엉덩이 회전으로 윗마디를, 아랫마디 회전으로 무릎을 꺾는다. 위치는 건드리지 않는다.
+/// 마디 길이는 리그 로컬로 잰다 — 리그 위 조상의 크기가 바뀌어도(찌그러뜨리기 등) IK가 어긋나지 않게. 균일 크기만 가정.
+/// 들림 = 아랫마디를 키우고(발은 그 자식이라 같이 밀려난다) IK에 키운 길이를 써서 발 끝이 목표 그대로.
 ///
 /// <b>그림만</b> — 판정(다리 <see cref="BossPart"/>·콜라이더)은 <c>Legs/Leg_i</c>에 따로 있다.
 /// 다리는 돌지 않는다(콜라이더와 같은 틀). 몸 껍데기(<c>Head</c>)만 바라보기로 돈다.
 ///
 /// 걸음 — 번갈아 두 무리(짝·홀). 다른 무리가 걷는 중이면 기다린다(너무 멀거나 끌려가면 기다리지 않음).
-/// 부서진 다리는 걷지 않고 오그라든 채 끌려온다. 주저앉으면 발이 쉼 자리로 미끄러져 다리가 쭉 펴진다.
+/// 부서진 다리는 걷지 않고 오그라든 채 끌려온다. 주저앉으면 발이 쉼 자리로 미끄러져 다리가 쭉 펴진다. 걷던 중 부서지거나 주저앉으면 그 걸음은 그 자리에서 멈추고 들림은 천천히 내린다.
+/// 죽으면 멈춘다(그 자세로 추락). 꺼질 때(풀 반납) 놓인 자세로 되돌린다.
 /// 상태는 그림뿐이라 동기화·저장하지 않는다(멀티에서는 각자 그린다).
 /// </summary>
 public class SpiderLegRig : MonoBehaviour
@@ -50,7 +53,7 @@ public class SpiderLegRig : MonoBehaviour
     [SerializeField, Min(0f)] private float _stepLead = 0.2f;
     [Tooltip("끌려가는 다리가 이만큼 벗어나면 기다리지 않고 옮긴다(유닛).")]
     [SerializeField, Min(0f)] private float _dragStep = 0.3f;
-    [Tooltip("드는 동안 아랫마디·발이 커진다(탑뷰에서 들림). 0이면 안 함.")]
+    [Tooltip("드는 동안 아랫마디가 커진다(탑뷰에서 들림, IK가 키운 길이로 풀어 발 끝은 그대로). 0이면 안 함.")]
     [SerializeField, Range(0f, 0.5f)] private float _liftScale = 0.15f;
     [Tooltip("이만큼 몸이 한 프레임에 옮겨지면 발을 다시 박는다(스폰·순간이동).")]
     [SerializeField, Min(1f)] private float _teleportDistance = 4f;
@@ -68,18 +71,24 @@ public class SpiderLegRig : MonoBehaviour
     private Vector2[] _stepTo;
     private float[] _stepT; // <0 = 박혀 있음, 0..1 = 걷는 중
     private Vector2[] _restLocal;   // 놓인 발 자리(리그 로컬)
-    private float[] _upperLen;      // 엉덩이 → 무릎(월드)
-    private float[] _lowerLen;      // 무릎 → 발(월드)
+    private float[] _upperLen;      // 엉덩이 → 무릎(리그 로컬)
+    private float[] _lowerLen;      // 무릎 → 발(리그 로컬)
     private float[] _hipOffset;     // 엉덩이 z - 윗마디 방향 각
     private float[] _lowerOffset;   // 아랫마디 z - 아랫마디 방향 각
     private Vector3[] _lowerScale;
+    private Quaternion[] _hipRest;
+    private Quaternion[] _lowerRest;
+    private float[] _lift;          // 지금 들림(0~_liftScale) — 걸음이 끊겨도 튀지 않게 따라간다
     private Rigidbody2D _body;
+    private Health _health;
     private Vector2 _lastCenter;
     private bool _planted;
 
     private void Awake()
     {
-        _body = GetComponentInParent<Rigidbody2D>();
+        if (_boss == null) _boss = GetComponentInParent<BossController>(true);
+        _body = GetComponentInParent<Rigidbody2D>(true);
+        _health = GetComponentInParent<Health>(true);
         int n = _legs != null ? _legs.Length : 0;
         _feet = new Vector2[n];
         _stepFrom = new Vector2[n];
@@ -91,25 +100,52 @@ public class SpiderLegRig : MonoBehaviour
         _hipOffset = new float[n];
         _lowerOffset = new float[n];
         _lowerScale = new Vector3[n];
+        _hipRest = new Quaternion[n];
+        _lowerRest = new Quaternion[n];
+        _lift = new float[n];
+        float toLocal = 1f / Scale;
         for (int i = 0; i < n; i++)
         {
             Leg leg = _legs[i];
             if (leg.hip == null || leg.lower == null || leg.foot == null) continue;
             Vector2 hip = leg.hip.position, knee = leg.lower.position, foot = leg.foot.position;
             _restLocal[i] = transform.InverseTransformPoint(foot);
-            _upperLen[i] = Mathf.Max(0.01f, (knee - hip).magnitude);
-            _lowerLen[i] = Mathf.Max(0.01f, (foot - knee).magnitude);
+            _upperLen[i] = Mathf.Max(0.01f, (knee - hip).magnitude * toLocal);
+            _lowerLen[i] = Mathf.Max(0.01f, (foot - knee).magnitude * toLocal);
             _hipOffset[i] = leg.hip.eulerAngles.z - Angle(knee - hip);
             _lowerOffset[i] = leg.lower.eulerAngles.z - Angle(foot - knee);
             _lowerScale[i] = leg.lower.localScale;
+            _hipRest[i] = leg.hip.localRotation;
+            _lowerRest[i] = leg.lower.localRotation;
         }
     }
 
     private void OnEnable() => _planted = false;
 
+    // 풀 반납·끄기 — 놓인 자세로. 다음 켜짐에 발을 다시 박는다.
+    private void OnDisable()
+    {
+        if (_legs == null || _hipRest == null) return;
+        for (int i = 0; i < _legs.Length && i < _hipRest.Length; i++)
+        {
+            Leg leg = _legs[i];
+            if (leg.hip == null || leg.lower == null) continue;
+            leg.hip.localRotation = _hipRest[i];
+            leg.lower.localRotation = _lowerRest[i];
+            leg.lower.localScale = _lowerScale[i];
+            _stepT[i] = -1f;
+            _lift[i] = 0f;
+        }
+        _planted = false;
+    }
+
+    // 리그의 월드 크기(균일 가정). 마디 길이 = 로컬 × 이것.
+    private float Scale => Mathf.Max(0.0001f, Mathf.Abs(transform.lossyScale.x));
+
     private void LateUpdate()
     {
         if (_legs == null || _legs.Length == 0) return;
+        if (_health != null && _health.IsDead) return; // 그 자세로 추락
 
         Vector2 center = transform.position;
         if (!_planted || (center - _lastCenter).sqrMagnitude > _teleportDistance * _teleportDistance) PlantAll();
@@ -126,6 +162,8 @@ public class SpiderLegRig : MonoBehaviour
             if (leg.hip == null || leg.lower == null || leg.foot == null) continue;
 
             bool broken = leg.part != null && leg.part.IsBroken;
+            // 걷던 중 부서지거나 주저앉음 — 걸음을 그 자리에서 끊는다(아래 끌려옴·미끄러짐이 이어받음).
+            if (_stepT[i] >= 0f && (broken || collapsed)) _stepT[i] = -1f;
             Vector2 home = RestPoint(i, _restReach) + velocity * _stepLead;
 
             if (_stepT[i] >= 0f)
@@ -149,7 +187,7 @@ public class SpiderLegRig : MonoBehaviour
             {
                 float off = (home - _feet[i]).magnitude;
                 // 쉼 자세가 쭉 편 다리라 뒤쪽 다리는 바로 끌려간다 — 끌려가면 조금만 벗어나도 옮긴다.
-                float reach = _upperLen[i] + _lowerLen[i];
+                float reach = (_upperLen[i] + _lowerLen[i]) * Scale;
                 bool dragged = ((Vector2)leg.hip.position - _feet[i]).magnitude > reach - 0.03f && off > _dragStep;
                 bool far = off > _stepDistance * 2f;
                 if ((off > _stepDistance || dragged) && (far || !OtherGroupStepping(i)))
@@ -160,7 +198,9 @@ public class SpiderLegRig : MonoBehaviour
                 }
             }
 
-            Pose(i, broken);
+            float liftTarget = _stepT[i] >= 0f ? Mathf.Sin(_stepT[i] * Mathf.PI) * _liftScale : 0f;
+            _lift[i] = _stepT[i] >= 0f ? liftTarget : Mathf.Lerp(_lift[i], 0f, k);
+            Pose(i);
         }
     }
 
@@ -191,10 +231,13 @@ public class SpiderLegRig : MonoBehaviour
     }
 
     // 2-본 IK. 닿지 않으면 발을 끌어온다(쭉 편 다리 뒤쪽·부서진 다리·빠른 이동).
-    private void Pose(int i, bool broken)
+    // 들림만큼 아랫마디를 키우고 그 길이로 푼다 — 발(아랫마디 자식)이 키운 만큼 밀려나도 목표에 그대로 닿는다.
+    private void Pose(int i)
     {
         Leg leg = _legs[i];
-        float a = _upperLen[i], b = _lowerLen[i];
+        float scale = Scale;
+        float lift = _lift[i];
+        float a = _upperLen[i] * scale, b = _lowerLen[i] * (1f + lift) * scale;
         Vector2 hip = leg.hip.position;
         Vector2 toFoot = _feet[i] - hip;
         float reach = a + b;
@@ -220,7 +263,6 @@ public class SpiderLegRig : MonoBehaviour
         leg.hip.rotation = Quaternion.Euler(0f, 0f, Angle(upperDir) + _hipOffset[i]);
         leg.lower.rotation = Quaternion.Euler(0f, 0f, Angle(lowerDir) + _lowerOffset[i]);
 
-        float lift = _stepT[i] >= 0f && !broken ? Mathf.Sin(_stepT[i] * Mathf.PI) * _liftScale : 0f;
         leg.lower.localScale = _lowerScale[i] * (1f + lift);
     }
 
