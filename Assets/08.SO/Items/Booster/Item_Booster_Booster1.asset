@@ -20,8 +20,8 @@ MonoBehaviour:
   _maxStackCount: 1
   _editorName: Booster1
   _displayName: "\uC2A4\uD2B8\uB77C\uC774\uB354 \uCD94\uC9C4\uCCB4"
-  _description: "\uAE30\uBCF8 \uCD94\uC9C4\uCCB4. \uBD80\uC2A4\uD130\uC640 \uD65C\uACF5\uC744
-    \uB0B8\uB2E4."
+  _description: "\uAE30\uBCF8 \uCD94\uC9C4\uCCB4. \uCCB4\uB825 120, \uBD80\uC2A4\uD130
+    \xD71.4, \uB300\uC2DC 3.5\uCE78\xB7\uCFE8 1.5\uCD08\xB7\uC5F0\uB8CC 12."
   _localizationKey: item.booster.booster1
   _composition:
   - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}

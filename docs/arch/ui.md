@@ -207,3 +207,4 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 - 갱신: `Ammo.OnAmmoChangedEvent`(발사) + 적재함 `Inventory.OnSlotChangedEvent`(줍기·잃기 — 발사 이벤트 안 남) → `Ammo.Invalidate`
 - 탄 0: 잔탄·탄종 `_emptyColor`, 탄종 자리 `ui.weapon.noAmmo`("탄 없음"). `OnDryFireEvent` → 잔탄 글자 0.25초 커졌다 돌아옴(unscaled)
 - 과열 게이지·OVERHEAT 표시도 여기
+- 탄 없는 무기(Heron·Osprey·Firefly·FireAnt): 잔탄 글자 "-" 대신 `AmmoBar`(120×12 가로, 잔탄 자리 y112, `_ammoBarRoot`/`_ammoBarFill`) — 차지 중 충전(`ChargeRatio01`, `_chargeColor`), 아니면 열(잠기면 남은 잠금). 탄종 자리 = "충전"/"열"(`ui.weapon.charge`/`ui.weapon.heat`). 충전은 이벤트가 없어 Update에서 읽음. 세로 열 게이지는 그대로

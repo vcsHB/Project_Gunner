@@ -37,6 +37,13 @@ public class PartEquipmentStatus : WeaponPartBase
     [Tooltip("열을 쓰지 않는 무기일 때 게이지를 통째로 숨길지. 빈 게이지가 남아 있으면 고장난 것처럼 보인다.")]
     [SerializeField] private GameObject _heatRoot;
 
+    [Header("탄 없는 무기")]
+    [Tooltip("탄을 안 쓰는 무기일 때 잔탄 자리에 켜는 작은 가로 막대. 차지 중엔 충전, 아니면 열(과열이면 남은 잠금).")]
+    [SerializeField] private GameObject _ammoBarRoot;
+
+    [SerializeField] private Image _ammoBarFill;
+    [SerializeField] private Color _chargeColor = new(0.9f, 0.97f, 1f);
+
     // 잠긴 동안에는 열이 안 변해서 이벤트가 오지 않는다. 남은 시간은 직접 세야 한다.
     private bool _locked;
 
@@ -121,14 +128,23 @@ public class PartEquipmentStatus : WeaponPartBase
         WeaponAmmoController ammo = Ammo;
         bool uses = ammo != null && ammo.UsesAmmo;
 
+        // 탄 없는 무기는 "-" 대신 막대(충전/열) — 막대가 없는 프리팹이면 옛 글자.
+        bool bar = !uses && ammo != null && _ammoBarRoot != null;
+        if (_ammoBarRoot != null) _ammoBarRoot.SetActive(bar);
+        if (_textCurrentAmmo != null) _textCurrentAmmo.gameObject.SetActive(!bar);
+        _barCharging = null;
+
         SetText(_textCurrentAmmo, uses ? ammo.Loaded.ToString() : _noAmmoText);
 
         // 비면 탄종 자리에 "탄 없음" — 적재함 재고가 끝이라 보급 전까지 이 팔은 못 쏜다.
         bool empty = uses && ammo.Loaded <= 0;
         AmmoDataSO loaded = ammo != null ? ammo.LoadedAmmo : null;
-        SetText(_textAmmoType, empty
-            ? Localization.Get("ui.weapon.noAmmo", "탄 없음")
-            : loaded != null ? loaded.DisplayName : string.Empty);
+        if (!bar)
+            SetText(_textAmmoType, empty
+                ? Localization.Get("ui.weapon.noAmmo", "탄 없음")
+                : loaded != null ? loaded.DisplayName : string.Empty);
+        else
+            TickAmmoBar();
 
         CaptureColors();
         if (_textCurrentAmmo != null) _textCurrentAmmo.color = empty ? _emptyColor : _countColor;
@@ -166,6 +182,39 @@ public class PartEquipmentStatus : WeaponPartBase
         if (_textCurrentAmmo != null) _textCurrentAmmo.transform.localScale = Vector3.one;
     }
 
+    // 막대 이름표(충전/열)가 바뀔 때만 글을 고친다. null = 다시 써야 함.
+    private bool? _barCharging;
+
+    /// <summary>
+    /// 탄 없는 무기의 막대 — 차지 중이면 충전(<see cref="PlayerRangedWeapon.ChargeRatio01"/>), 아니면 열.
+    /// 충전은 이벤트가 없어 매 프레임 읽는다(필드 몇 개라 싸다). 세로 열 게이지는 그대로 둔다 — 막대는 "–" 자리를 채우는 것.
+    /// </summary>
+    private void TickAmmoBar()
+    {
+        if (_ammoBarRoot == null || !_ammoBarRoot.activeSelf) return;
+
+        PlayerRangedWeapon weapon = Weapon;
+        if (weapon == null) return;
+
+        WeaponHeatController heat = weapon.Heat;
+        bool charging = weapon.IsCharging;
+        float ratio;
+        Color color;
+        if (charging) { ratio = weapon.ChargeRatio01; color = _chargeColor; }
+        else if (heat != null && heat.IsLocked) { ratio = heat.LockRatio01; color = _overheatColor; }
+        else { ratio = heat != null ? heat.Ratio01 : 0f; color = Color.Lerp(_heatCoolColor, _heatHotColor, ratio); }
+
+        if (_ammoBarFill != null)
+        {
+            _ammoBarFill.fillAmount = ratio;
+            _ammoBarFill.color = color;
+        }
+
+        if (_barCharging == charging) return;
+        _barCharging = charging;
+        SetText(_textAmmoType, charging ? Localization.Get("ui.weapon.charge", "충전") : Localization.Get("ui.weapon.heat", "열"));
+    }
+
     private static void SetText(TextMeshProUGUI target, string value)
     {
         if (target == null) return;
@@ -184,6 +233,7 @@ public class PartEquipmentStatus : WeaponPartBase
     private void Update()
     {
         TickDryPulse();
+        TickAmmoBar();
 
         if (!_locked) return;
 

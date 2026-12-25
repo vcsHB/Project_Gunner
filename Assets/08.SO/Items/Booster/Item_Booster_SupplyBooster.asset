@@ -21,7 +21,9 @@ MonoBehaviour:
   _editorName: SupplyBooster
   _displayName: "\uBCF4\uAE09\uD615 \uCD94\uC9C4\uCCB4"
   _description: "\uBCF4\uAE09 \uAE30\uCCB4\uC5D0 \uB2EC\uB824 \uB098\uC624\uB294
-    \uCD94\uC9C4\uCCB4. \uBD80\uC2A4\uD130\uAC00 \uC870\uAE08 \uC57D\uD558\uB2E4."
+    \uCD94\uC9C4\uCCB4. \uCCB4\uB825 80, \uBD80\uC2A4\uD130 \xD71.35\uB85C \uC870\uAE08
+    \uC57D\uD558\uACE0 \uBAA8\uB4C8 \uCE78\uC774 \uC5C6\uB2E4. \uB300\uC2DC 3.5\uCE78\xB7\uCFE8
+    1.5\uCD08."
   _localizationKey: item.booster.supplybooster
   _composition: []
   _disassemblable: 0

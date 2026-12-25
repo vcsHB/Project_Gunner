@@ -21,9 +21,8 @@ MonoBehaviour:
   _editorName: Swift
   _displayName: "\uBE14\uB9C1\uD06C \uB3CC\uC9C4 \uCD94\uC9C4\uCCB4"
   _description: "\uCEE8\uC18C\uC2DC\uC5C4 \uC815\uCC30\uAE30\uC6A9 \uBD84\uC0AC\uAE30.
-    \uC9E7\uAC8C \uD280\uB294 \uB300\uC2DC\uAC00 \uBA40\uB9AC, \uC790\uC8FC \uB098\uAC00\uACE0
-    \uC5F0\uB8CC\uB97C \uC801\uAC8C \uBA39\uB294\uB2E4. \uB300\uC2E0 \uC27D\uAC8C
-    \uBD80\uC11C\uC9C4\uB2E4."
+    \uB300\uC2DC 5\uCE78\xB7\uCFE8 0.9\uCD08\xB7\uC5F0\uB8CC 5\uB85C \uBA40\uB9AC,
+    \uC790\uC8FC \uD284\uB2E4. \uB300\uC2E0 \uCCB4\uB825 90."
   _localizationKey: item.booster.swift
   _composition:
   - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}

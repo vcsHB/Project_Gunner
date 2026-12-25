@@ -410,3 +410,7 @@ assets.Sort((a, b) => {
 - 플레이 stop 뒤 `EditorSceneManager.OpenScene(GarrisonScene)` → 저장 안 된 씬 변경을 묻지 않고 버림. 사용자가 씬에 그림 배치(`Boss_Spider_Visual`·`Boss_Sky_Visual`)를 해 둔 상태였음(이번엔 저장돼 있어 남음)
 - 결론: GarrisonScene은 다시 열지 않는다. stop만 하면 편집 상태로 돌아온다. 다른 씬이 필요하면 열기 전 `isDirty` 확인, 더러우면 열지 않고 보고
 - 씬 오브젝트를 프리팹으로 옮길 땐 씬 쪽은 읽기만 — 새 GameObject를 만들고 `EditorUtility.CopySerialized`로 SpriteRenderer 복사(씬 간 Instantiate·SetParent 안 씀 → 씬이 더러워지지 않음)
+
+## 입력 콜백 안의 IsPointerOverGameObject 경고
+- 증상: `BuildPlacementController` 클릭·휠 콜백에서 `EventSystem.IsPointerOverGameObject()` → Input System 경고("Calling IsPointerOverGameObject() from within event processing ... previous frame")
+- 결론: `Update`에서 프레임마다 한 번 재 필드에 두고 콜백은 필드만 본다(`CachePointerOverUI`). 값은 어차피 지난 프레임 UI 레이캐스트라 동작 같음. Update 맨 위(IsActive 검사 전)에서 재야 켜진 첫 클릭도 맞다
