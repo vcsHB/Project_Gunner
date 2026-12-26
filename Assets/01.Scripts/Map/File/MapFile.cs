@@ -11,6 +11,7 @@ using UnityEngine;
 /// 확장 — 모르는 필드는 JsonUtility가 건너뛴다. 새 절은 필드를 더하고 <see cref="CurrentVersion"/>을 올린다.
 /// 더 새 판 파일 = 경고하고 아는 것만 읽음. 옛 판 = <see cref="Upgrade"/>에서 옮긴다.
 /// 읽기는 너그럽게(모르는 값·맵 밖 자리는 빼고 경고), 지형 층 길이가 틀리면 실패.
+/// 남이 만든 맵(유즈맵)을 그대로 돌리므로 입력은 믿지 않는다 — 크기·개수·적 수·원점·이름·파일 크기 상한.
 /// </summary>
 public static class MapFile
 {
@@ -20,6 +21,21 @@ public static class MapFile
 
     /// <summary>한 변 최대 칸. 손상·악성 파일이 메모리를 터뜨리지 않게.</summary>
     public const int MaxSide = 2048;
+
+    /// <summary>적 자리 하나의 수 상한. 남의 맵이 한 칸에 적 수만 마리를 세우지 못하게.</summary>
+    public const int MaxEnemyCount = 50;
+
+    /// <summary>자리 목록(출격·탈출·거점·상호작용·적·광석·상자) 하나의 개수 상한. 넘친 것은 잘라내고 경고.</summary>
+    public const int MaxSpots = 1024;
+
+    /// <summary>원점 좌표 절댓값 상한. 월드 좌표 계산이 int·float 정밀도를 넘지 않게.</summary>
+    public const int MaxOrigin = 100000;
+
+    /// <summary>맵 이름 길이 상한(UTF-16 단위, 서로게이트 쌍 안 쪼갬).</summary>
+    public const int MaxNameLength = 48;
+
+    /// <summary>파일 크기 상한. 2048² 두 층을 압축 없이 base64로 넣어도 ~11MB라 넉넉하다.</summary>
+    public const long MaxFileBytes = 32L * 1024 * 1024;
 
     private const string EncodingDeflate = "deflate-base64";
 
@@ -76,7 +92,7 @@ public static class MapFile
         {
             format = FormatTag,
             version = CurrentVersion,
-            name = data.Name ?? string.Empty,
+            name = SanitizeName(data.Name),
             width = data.Width,
             height = data.Height,
             origin = Cell(data.Origin),
@@ -138,12 +154,19 @@ public static class MapFile
 
         var data = new MapFileData
         {
-            Name = j.name ?? string.Empty,
+            Name = SanitizeName(j.name),
             Width = j.width,
             Height = j.height,
-            Origin = j.origin != null ? new Vector2Int(j.origin.x, j.origin.y) : Vector2Int.zero,
             SquadPatrolRadius = Mathf.Max(0, j.squadPatrolRadius),
         };
+        if (data.Name != (j.name ?? string.Empty)) Warn(warnings, "이름의 태그 문자·제어 문자를 빼거나 길이를 잘랐다");
+
+        if (j.origin != null)
+        {
+            var origin = new Vector2Int(Mathf.Clamp(j.origin.x, -MaxOrigin, MaxOrigin), Mathf.Clamp(j.origin.y, -MaxOrigin, MaxOrigin));
+            if (origin.x != j.origin.x || origin.y != j.origin.y) Warn(warnings, $"원점 ({j.origin.x}, {j.origin.y})가 ±{MaxOrigin} 밖 — 잘랐다");
+            data.Origin = origin;
+        }
 
         if (Enum.IsDefined(typeof(PatrolShapeType), j.squadPatrolShape)) data.SquadPatrolShape = (PatrolShapeType)j.squadPatrolShape;
         else Warn(warnings, $"모르는 순찰 모양 {j.squadPatrolShape} — Ring으로");
@@ -157,10 +180,17 @@ public static class MapFile
 
         var knownTerrain = new bool[256];
         foreach (TerrainType t in Enum.GetValues(typeof(TerrainType))) knownTerrain[(byte)t] = true;
-        int unknownTerrain = 0;
+        // Block = 플레이어가 놓는 것(내구도는 MapBlocks가 든다) — 맵 파일에 있으면 내구도 없는 블록이 생긴다. 바닥으로.
+        knownTerrain[(byte)TerrainType.Block] = false;
+        int unknownTerrain = 0, blocks = 0;
         for (int i = 0; i < terrain.Length; i++)
-            if (!knownTerrain[terrain[i]]) { terrain[i] = (byte)TerrainType.Empty; unknownTerrain++; }
+        {
+            if (knownTerrain[terrain[i]]) continue;
+            if (terrain[i] == (byte)TerrainType.Block) { terrain[i] = (byte)TerrainType.Floor; blocks++; }
+            else { terrain[i] = (byte)TerrainType.Empty; unknownTerrain++; }
+        }
         if (unknownTerrain > 0) Warn(warnings, $"모르는 지형 값 {unknownTerrain}칸 — Empty로");
+        if (blocks > 0) Warn(warnings, $"놓은 블록(Block) {blocks}칸 — 맵 파일에선 못 쓴다, Floor로");
         data.Terrain = terrain;
 
         if (!string.IsNullOrEmpty(layers.floor))
@@ -178,12 +208,14 @@ public static class MapFile
         ReadCells(j.strongholds, data.Strongholds, data, "거점", warnings);
         ReadCells(j.interacts, data.Interacts, data, "상호작용", warnings);
 
-        int dropped = 0;
+        int dropped = 0, clamped = 0;
         if (j.enemies != null)
             foreach (JEnemy e in j.enemies)
             {
                 if (e == null || !data.Contains(new Vector2Int(e.x, e.y))) { dropped++; continue; }
-                data.Enemies.Add(new MapFileData.EnemySpot { Cell = new Vector2Int(e.x, e.y), Unit = e.unit, Count = Mathf.Max(1, e.count), Squad = e.squad ?? string.Empty, Boss = e.boss });
+                int count = ClampEnemyCount(e.count);
+                if (count != e.count) clamped++;
+                data.Enemies.Add(new MapFileData.EnemySpot { Cell = new Vector2Int(e.x, e.y), Unit = e.unit, Count = count, Squad = e.squad ?? string.Empty, Boss = e.boss });
             }
         if (j.ores != null)
             foreach (JOre o in j.ores)
@@ -198,6 +230,10 @@ public static class MapFile
                 data.Crates.Add(new MapFileData.CrateSpot { Cell = new Vector2Int(c.x, c.y), Crate = c.crate ?? string.Empty });
             }
         if (dropped > 0) Warn(warnings, $"맵 밖 적·광석·상자 자리 {dropped}개 뺌");
+        if (clamped > 0) Warn(warnings, $"적 수가 1~{MaxEnemyCount} 밖인 자리 {clamped}개 — 잘랐다");
+        Cap(data.Enemies, "적", warnings);
+        Cap(data.Ores, "광석", warnings);
+        Cap(data.Crates, "상자", warnings);
 
         return data;
     }
@@ -212,16 +248,32 @@ public static class MapFile
 
     #region 파일
 
-    public static void Save(string path, MapFileData data)
+    /// <summary>
+    /// 데이터 → 파일. 반쯤 쓴 파일이 남지 않게 임시 파일에 쓰고 원자적으로 바꿔치기(<c>File.Replace</c>, 대상이 없으면 Move).
+    /// 실패면 false와 error(디스크·권한·잘못된 데이터). 원래 파일은 그대로 남는다.
+    /// </summary>
+    public static bool Save(string path, MapFileData data, out string error)
     {
-        string dir = Path.GetDirectoryName(path);
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-
-        // 반쯤 쓴 파일이 남지 않게 임시 파일 → 바꿔치기.
+        error = null;
         string temp = path + ".tmp";
-        File.WriteAllText(temp, Write(data));
-        if (File.Exists(path)) File.Delete(path);
-        File.Move(temp, path);
+        try
+        {
+            string dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+
+            File.WriteAllText(temp, Write(data));
+            if (File.Exists(path)) File.Replace(temp, path, null);
+            else File.Move(temp, path);
+            return true;
+        }
+        catch (Exception e)
+        {
+            error = e.Message;
+            try { if (File.Exists(temp)) File.Delete(temp); }
+            catch (Exception) { /* 임시 파일 정리 실패는 다음 저장이 덮는다 */ }
+            Debug.LogError($"[MapFile] {path} 저장 실패 — {e.Message}");
+            return false;
+        }
     }
 
     /// <summary>파일 → 데이터. 실패·경고는 콘솔에도 남긴다.</summary>
@@ -229,7 +281,12 @@ public static class MapFile
     {
         warnings ??= new List<string>();
         string text;
-        try { text = File.ReadAllText(path); }
+        try
+        {
+            long length = new FileInfo(path).Length;
+            if (length > MaxFileBytes) { Debug.LogError($"[MapFile] {path} — 파일이 {length}바이트, 상한 {MaxFileBytes} 넘음"); return null; }
+            text = File.ReadAllText(path);
+        }
         catch (Exception e) { Debug.LogError($"[MapFile] {path} 열기 실패 — {e.Message}"); return null; }
 
         MapFileData data = Read(text, warnings, out string error);
@@ -278,6 +335,50 @@ public static class MapFile
 
     #endregion
 
+    /// <summary>파일에 적힌 맵 이름만(층은 안 푼다). 형식이 아니거나 못 읽으면 null. 저장할 파일 이름이 겹칠 때 같은 맵인지 보려고.</summary>
+    public static string PeekName(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            if (!info.Exists || info.Length > MaxFileBytes) return null;
+            JMap j = JsonUtility.FromJson<JMap>(File.ReadAllText(path));
+            return j != null && j.format == FormatTag ? SanitizeName(j.name) : null;
+        }
+        catch (Exception) { return null; }
+    }
+
+    /// <summary>
+    /// 맵 이름 → 표시해도 안전한 이름. 제어 문자·TMP 태그 문자(<c>&lt;</c>·<c>&gt;</c>) 빼고 앞뒤 공백 제거,
+    /// <see cref="MaxNameLength"/>에서 자른다(서로게이트 쌍 안 쪼갬). 남의 맵 이름이 UI에 태그를 심지 못하게.
+    /// </summary>
+    public static string SanitizeName(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return string.Empty;
+        var sb = new System.Text.StringBuilder(Math.Min(name.Length, MaxNameLength));
+        foreach (char c in name)
+            if (!char.IsControl(c) && c != '<' && c != '>') sb.Append(c);
+        return TruncateUtf16(sb.ToString().Trim(), MaxNameLength).TrimEnd();
+    }
+
+    /// <summary>최대 max UTF-16 단위로 자른다. 끝이 서로게이트 쌍 앞쪽이면 그것도 뺀다.</summary>
+    public static string TruncateUtf16(string s, int max)
+    {
+        if (s == null || s.Length <= max) return s;
+        int len = max;
+        if (len > 0 && char.IsHighSurrogate(s[len - 1])) len--;
+        return s.Substring(0, len);
+    }
+
+    public static int ClampEnemyCount(int count) => Mathf.Clamp(count, 1, MaxEnemyCount);
+
+    private static void Cap<T>(List<T> list, string label, List<string> warnings)
+    {
+        if (list.Count <= MaxSpots) return;
+        Warn(warnings, $"{label} 자리 {list.Count}개 — 상한 {MaxSpots}개만 남김");
+        list.RemoveRange(MaxSpots, list.Count - MaxSpots);
+    }
+
     private static JCell Cell(Vector2Int c) => new() { x = c.x, y = c.y };
 
     private static void AddCells(List<JCell> into, List<Vector2Int> from)
@@ -295,6 +396,7 @@ public static class MapFile
             into.Add(new Vector2Int(c.x, c.y));
         }
         if (dropped > 0) Warn(warnings, $"맵 밖 {label} 자리 {dropped}개 뺌");
+        Cap(into, label, warnings);
     }
 
     private static void Warn(List<string> warnings, string message) => warnings?.Add(message);

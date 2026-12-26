@@ -90,7 +90,7 @@ public static class MapFileConvert
         var enemies = new List<MapDataSO.EnemySpot>();
         foreach (MapFileData.EnemySpot e in data.Enemies)
         {
-            var spot = new MapDataSO.EnemySpot { cell = e.Cell, count = Mathf.Max(1, e.Count), boss = e.Boss };
+            var spot = new MapDataSO.EnemySpot { cell = e.Cell, count = MapFile.ClampEnemyCount(e.Count), boss = e.Boss };
             if (!string.IsNullOrEmpty(e.Squad))
             {
                 spot.squad = refs.Squad(e.Squad);
@@ -165,7 +165,7 @@ public static class MapFileConvert
 
         foreach (MapDataSO.EnemySpot e in map.Enemies)
         {
-            var spot = new MapFileData.EnemySpot { Cell = e.cell, Count = Mathf.Max(1, e.count), Boss = e.boss, Squad = string.Empty };
+            var spot = new MapFileData.EnemySpot { Cell = e.cell, Count = MapFile.ClampEnemyCount(e.count), Boss = e.boss, Squad = string.Empty };
             if (e.squad != null)
             {
                 spot.Squad = refs.KeyOf(e.squad);

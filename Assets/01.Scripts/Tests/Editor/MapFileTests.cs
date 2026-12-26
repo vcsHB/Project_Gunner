@@ -1,10 +1,15 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 
-/// <summary>맵 파일 형식 — <see cref="MapFile"/> 왕복·옛/새 판·길이 틀림, <see cref="MapFileConvert"/> 모르는 Id, <see cref="MapLibrary.SafeFileName"/>. 전역 표 대신 가짜 표.</summary>
+/// <summary>
+/// 맵 파일 형식 — <see cref="MapFile"/> 왕복·옛/새 판·길이 틀림·믿지 못할 입력 상한, <see cref="MapFileConvert"/> 모르는 Id,
+/// <see cref="MapLibrary"/> 파일 이름·저장 경로 겹침. 전역 표 대신 가짜 표, 파일은 임시 폴더.
+/// </summary>
 public class MapFileTests
 {
     private readonly List<Object> _made = new();
@@ -40,11 +45,22 @@ public class MapFileTests
         }
     }
 
+    private string _dir;
+
     [TearDown]
     public void TearDown()
     {
         for (int i = 0; i < _made.Count; i++) Object.DestroyImmediate(_made[i]);
         _made.Clear();
+        if (_dir != null && Directory.Exists(_dir)) Directory.Delete(_dir, true);
+        _dir = null;
+    }
+
+    private string TempDir()
+    {
+        _dir ??= Path.Combine(Path.GetTempPath(), "GunnerMapFileTests_" + System.Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_dir);
+        return _dir;
     }
 
     private T Made<T>(T o) where T : Object { _made.Add(o); return o; }
@@ -277,5 +293,150 @@ public class MapFileTests
         Assert.AreEqual("Map", MapLibrary.SafeFileName("..."));
         Assert.AreEqual("Map", MapLibrary.SafeFileName(null));
         Assert.AreEqual(MapLibrary.MaxFileNameLength, MapLibrary.SafeFileName(new string('x', 200)).Length);
+    }
+
+    [Test]
+    public void Read_EnemyCountAndSpotLists_Capped()
+    {
+        MapFileData a = Sample();
+        a.Enemies[0] = new MapFileData.EnemySpot { Cell = new Vector2Int(2, 3), Unit = 9001, Count = 100000, Squad = string.Empty };
+        a.Enemies[1] = new MapFileData.EnemySpot { Cell = new Vector2Int(4, 2), Unit = 9001, Count = -5, Squad = string.Empty };
+        for (int i = 0; i < MapFile.MaxSpots + 10; i++) a.Ores.Add(new MapFileData.OreSpot { Cell = new Vector2Int(1, 1), Ore = 7003 });
+        for (int i = 0; i < MapFile.MaxSpots + 1; i++) a.Spawns.Add(new Vector2Int(1, 1));
+
+        var warnings = new List<string>();
+        MapFileData d = ReadOk(MapFile.Write(a), warnings);
+        Assert.AreEqual(MapFile.MaxEnemyCount, d.Enemies[0].Count);
+        Assert.AreEqual(1, d.Enemies[1].Count);
+        Assert.AreEqual(MapFile.MaxSpots, d.Ores.Count);
+        Assert.AreEqual(MapFile.MaxSpots, d.Spawns.Count);
+        Assert.AreEqual(3, warnings.Count);
+
+        // 변환도 같은 상한 — 데이터를 손으로 만든 경우.
+        a.Ores.Clear();
+        a.Crates.Clear();
+        MapDataSO map = Made(MapFileConvert.ToMap(a, Refs()));
+        Assert.AreEqual(MapFile.MaxEnemyCount, map.Enemies[0].count);
+        Assert.AreEqual(1, map.Enemies[1].count);
+    }
+
+    [Test]
+    public void Read_BlockTerrain_BecomesFloor()
+    {
+        MapFileData a = Sample();
+        a.Terrain[7] = (byte)TerrainType.Block;
+        a.Terrain[8] = (byte)TerrainType.Block;
+        var warnings = new List<string>();
+        MapFileData d = ReadOk(MapFile.Write(a), warnings);
+        Assert.AreEqual((byte)TerrainType.Floor, d.Terrain[7]);
+        Assert.AreEqual((byte)TerrainType.Floor, d.Terrain[8]);
+        Assert.AreEqual(1, warnings.Count);
+    }
+
+    [Test]
+    public void Read_OriginOutOfRange_Clamped()
+    {
+        MapFileData a = Sample();
+        a.Origin = new Vector2Int(int.MaxValue, -500000);
+        var warnings = new List<string>();
+        MapFileData d = ReadOk(MapFile.Write(a), warnings);
+        Assert.AreEqual(new Vector2Int(MapFile.MaxOrigin, -MapFile.MaxOrigin), d.Origin);
+        Assert.AreEqual(1, warnings.Count);
+    }
+
+    [Test]
+    public void Name_TagsStrippedAndLengthCapped()
+    {
+        Assert.AreEqual("color=redX/color", MapFile.SanitizeName("<color=red>X</color>"));
+        Assert.AreEqual("ab", MapFile.SanitizeName(" a\nb\t "));
+        Assert.AreEqual(string.Empty, MapFile.SanitizeName(null));
+        Assert.AreEqual(MapFile.MaxNameLength, MapFile.SanitizeName(new string('x', 200)).Length);
+
+        // 47자 + 이모지(서로게이트 쌍) — 쌍을 쪼개지 않고 뺀다.
+        string emoji = new string('x', MapFile.MaxNameLength - 1) + "\U0001F600";
+        string cut = MapFile.SanitizeName(emoji);
+        Assert.AreEqual(MapFile.MaxNameLength - 1, cut.Length);
+        Assert.IsFalse(char.IsSurrogate(cut[cut.Length - 1]));
+
+        MapFileData a = Sample();
+        a.Name = "<b>굵게</b>";
+        var warnings = new List<string>();
+        Assert.AreEqual("b굵게/b", ReadOk(MapFile.Write(a), warnings).Name);
+        CollectionAssert.IsEmpty(warnings); // 쓸 때 이미 걸렀다
+
+        string text = MapFile.Write(Sample()).Replace("시험 맵", "<size=999>큰</size>");
+        Assert.AreEqual("size=999큰/size", ReadOk(text, warnings).Name);
+        Assert.AreEqual(1, warnings.Count);
+    }
+
+    [Test]
+    public void Load_TooLargeFile_Fails()
+    {
+        string path = Path.Combine(TempDir(), "big" + MapFile.Extension);
+        using (var f = new FileStream(path, FileMode.Create)) f.SetLength(MapFile.MaxFileBytes + 1);
+        LogAssert.Expect(LogType.Error, new Regex("상한"));
+        Assert.IsNull(MapFile.Load(path));
+    }
+
+    [Test]
+    public void Save_ReplacesAtomically_AndReportsFailure()
+    {
+        string path = Path.Combine(TempDir(), "a" + MapFile.Extension);
+        Assert.IsTrue(MapFile.Save(path, Sample(), out string e1), e1);
+        MapFileData b = Sample();
+        b.Name = "두 번째";
+        Assert.IsTrue(MapFile.Save(path, b, out string e2), e2);
+        Assert.AreEqual("두 번째", MapFile.Load(path).Name);
+        Assert.IsFalse(File.Exists(path + ".tmp"));
+        CollectionAssert.AreEquivalent(new[] { path }, Directory.GetFiles(TempDir()));
+
+        // 대상 자리가 폴더 — 실패를 돌려주고 던지지 않는다.
+        string dirPath = Path.Combine(TempDir(), "folder" + MapFile.Extension);
+        Directory.CreateDirectory(dirPath);
+        LogAssert.Expect(LogType.Error, new Regex("저장 실패"));
+        Assert.IsFalse(MapFile.Save(dirPath, Sample(), out string e3));
+        Assert.IsNotNull(e3);
+        Assert.IsFalse(File.Exists(dirPath + ".tmp"));
+    }
+
+    [Test]
+    public void SafeFileName_KeepsSurrogatePairs()
+    {
+        string s = MapLibrary.SafeFileName(new string('x', MapLibrary.MaxFileNameLength - 1) + "\U0001F600");
+        Assert.AreEqual(MapLibrary.MaxFileNameLength - 1, s.Length);
+        Assert.AreEqual("a\U0001F600b", MapLibrary.SafeFileName("a\U0001F600b"));
+        Assert.AreEqual("a_b", MapLibrary.SafeFileName("a\uD800b")); // 짝 없는 서로게이트
+    }
+
+    [Test]
+    public void SavePath_DifferentNameSameFile_GetsSuffix()
+    {
+        string dir = TempDir();
+        MapFileData a = Sample();
+        a.Name = "a:b";
+        string p1 = MapLibrary.SavePathIn(dir, a.Name);
+        Assert.AreEqual("a_b" + MapFile.Extension, Path.GetFileName(p1));
+        Assert.IsTrue(MapFile.Save(p1, a, out _));
+
+        // 같은 맵 다시 저장 = 같은 자리.
+        Assert.AreEqual(p1, MapLibrary.SavePathIn(dir, "a:b"));
+
+        // 다른 이름이 같은 파일 이름 — 덮지 않고 _2, _3.
+        string p2 = MapLibrary.SavePathIn(dir, "a*b");
+        Assert.AreEqual("a_b_2" + MapFile.Extension, Path.GetFileName(p2));
+        MapFileData b = Sample();
+        b.Name = "a*b";
+        Assert.IsTrue(MapFile.Save(p2, b, out _));
+        Assert.AreEqual("a_b_3" + MapFile.Extension, Path.GetFileName(MapLibrary.SavePathIn(dir, "a?b")));
+        Assert.AreEqual(p2, MapLibrary.SavePathIn(dir, "a*b"));
+
+        // 긴 이름에 꼬리 — 길이 상한 안.
+        string longName = new string('y', 100);
+        MapFileData c = Sample();
+        c.Name = "other";
+        Assert.IsTrue(MapFile.Save(MapLibrary.SavePathIn(dir, longName), c, out _));
+        string p4 = Path.GetFileNameWithoutExtension(MapLibrary.SavePathIn(dir, longName));
+        Assert.AreEqual(MapLibrary.MaxFileNameLength, p4.Length);
+        StringAssert.EndsWith("_2", p4);
     }
 }

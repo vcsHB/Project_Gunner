@@ -44,25 +44,26 @@ MapDataSO ─FromMap(refs)→ MapFileData ─MapFile.Write/Save→ 파일
 |---|---|---|
 | `format` | `"gunner-map"` | 다르면 실패 |
 | `version` | int, 지금 1(`MapFile.CurrentVersion`) | <1 실패 · >지금 = 경고, 아는 것만 · 옛 판 `Upgrade(JMap)` |
-| `name`·`width`·`height`·`origin{x,y}` | 표시 이름·칸 수·월드 원점 | 크기 1~2048 밖 실패 |
+| `name`·`width`·`height`·`origin{x,y}` | 표시 이름·칸 수·월드 원점 | 크기 1~2048 밖 실패 · 원점 ±100000(`MaxOrigin`)로 자름 · 이름 `SanitizeName`(제어·`<`·`>` 뺌, 48자, 서로게이트 안 쪼갬) + 경고 |
 | `squadPatrolShape`·`squadPatrolRadius` | `PatrolShapeType` int·칸 | 모르는 값 Ring + 경고 |
 | `layers.encoding` | `"deflate-base64"` | 다르면 실패 |
-| `layers.terrain` | `TerrainType` 행 우선 | 길이 ≠ 칸 수 실패 · 모르는 값 → Empty + 경고 |
+| `layers.terrain` | `TerrainType` 행 우선 | 길이 ≠ 칸 수 실패 · 모르는 값 → Empty + 경고 · Block(5) → Floor + 경고(내구도 없는 블록 방지) |
 | `layers.floor` | 바닥 Id 행 우선, ""= 없음 | 길이 틀림 → 바닥 없이 + 경고 |
 | `floors[{id,key}]` | 쓰인 바닥 Id의 `FloorDefSO.Key` | ToMap: 키로 먼저 찾음 → 없으면 Id가 표에 있으면 그대로 → 아니면 0 + 경고 |
-| `spawns`·`extractions`·`strongholds`·`interacts` | `[{x,y}]` | 맵 밖 뺌 + 경고 |
-| `enemies[{x,y,unit,count,squad,boss}]` | unit = 유닛 아이템 Id(소대면 0), squad = 카탈로그 키 | 모르는 Id/키 뺌 + 경고 |
+| `spawns`·`extractions`·`strongholds`·`interacts` | `[{x,y}]` | 맵 밖 뺌 + 경고 · 목록마다 1024(`MaxSpots`) 넘침 자름 |
+| `enemies[{x,y,unit,count,squad,boss}]` | unit = 유닛 아이템 Id(소대면 0), squad = 카탈로그 키 | 모르는 Id/키 뺌 + 경고 · count 1~50(`ClampEnemyCount`, ToMap/FromMap도) · 1024 |
 | `ores[{x,y,item}]` | 재료 아이템 Id | 〃 |
 | `crates[{x,y,crate}]` | 카탈로그 키 | 〃 |
 
 - JSON = JsonUtility(pretty) — 모르는 필드 건너뜀 → 새 절(트리거 등)은 필드 더하고 판 올림. 필드 이름 = 형식, 바꾸지 말 것
 - 층 풀기는 칸 수 + 1바이트에서 멈춤(압축 폭탄·큰 덩어리 방지)
-- `Save` = `.tmp` 쓰고 바꿔치기
+- 신뢰 못 하는 입력(유즈맵) — 위 상한들 + `Load` 파일 32MB(`MaxFileBytes`) 넘으면 실패. 2048² 큰 맵 비용·MapValidator 검사는 M-5
+- `Save(path, data, out error)` → bool. `.tmp` 쓰고 `File.Replace`(없으면 Move), 예외 = false + `.tmp` 지움. `PeekName(path)` 이름만
 - `IMapRefResolver` — 기본 `MapRefs.Default`(ItemDatabase `TryGet`·FloorDatabase·`MapRefCatalogSO`), 테스트는 가짜
 - `MapRefCatalogSO` `Resources/Map/MapRefCatalog` — 아이템 Id 없는 것: 소대(Nurse·Scout·ShieldLine), 상자(FieldCrate). 키 불변, 비면 에셋 이름으로, 겹치면 경고
-- `MapLibrary`: `BuiltInDir` = StreamingAssets/Maps(읽기만, File로 읽음 = PC 전용) · `UserDir` = persistentDataPath/Maps · `List(results)` 내장 먼저·이름순 · `UserPath(name)` · `SafeFileName`(금지·제어 문자 '_', 앞뒤 공백·점 제거, CON 등 앞 '_', 64자, 비면 "Map")
+- `MapLibrary`: `BuiltInDir` = StreamingAssets/Maps(읽기만, File로 읽음 = PC 전용) · `UserDir` = persistentDataPath/Maps · `List(results)` 내장 먼저·이름순 · `UserPath(name)` · `UserSavePath`/`SavePathIn(dir, name)` = 같은 파일 이름에 다른 맵 이름이면 `_2`…`_999`(64자 안), 같은 맵이면 그 자리 · `SafeFileName`(금지·제어·짝 없는 서로게이트 '_', 앞뒤 공백·점 제거, CON 등 앞 '_', 64자 서로게이트 안 쪼갬, 비면 "Map")
 - 내장 `StreamingAssets/Maps/OuterRuins.gmap`(9.5KB) — Map_OuterRuins에서 내보냄. 되읽어 칸·바닥·표시 전부 같음
-- 테스트 `MapFileTests`(왕복·변환 왕복·바닥 없음·판 0/형식 틀림·새 판 모르는 절·지형/바닥 길이·모르는 지형·맵 밖·모르는 Id·바닥 키 다시 찾기·파일 이름)
+- 테스트 `MapFileTests`(왕복·변환 왕복·바닥 없음·판 0/형식 틀림·새 판 모르는 절·지형/바닥 길이·모르는 지형·맵 밖·모르는 Id·바닥 키 다시 찾기·파일 이름 + 상한: 적 수·목록·Block·원점·이름·파일 크기·원자 저장·서로게이트·저장 경로 꼬리). 파일은 `Path.GetTempPath()` 임시 폴더
 
 ## TerrainType (byte, Id 재사용 금지)
 
