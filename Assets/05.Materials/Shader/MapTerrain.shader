@@ -88,6 +88,9 @@ Shader "Gunner/MapTerrain"
             return (uint2)round(v * 255.0);
         }
 
+        // 블록 없이 그려도(0) NaN 안 나게
+        float PixelsPerCell() { return max(_PixelsPerCell, 1.0); }
+
         bool IsWallType(uint t) { return t == 0 || t == 2 || t == 3 || t == 5; }
 
         float Hash21(float2 p)
@@ -125,8 +128,9 @@ Shader "Gunner/MapTerrain"
             uint h = CellHash(c);
             uint slice = slices.x + (slices.y > 0 ? h % slices.y : 0);
 
-            int ppc = (int)_PixelsPerCell;
-            int2 texel = clamp((int2)floor(frac(p) * _PixelsPerCell), 0, ppc - 1);
+            float ppcf = PixelsPerCell();
+            int ppc = (int)ppcf;
+            int2 texel = clamp((int2)floor(frac(p) * ppcf), 0, ppc - 1);
             half3 tile = LOAD_TEXTURE2D_ARRAY(_FloorArray, texel, slice).rgb;
 
             half noise = info.a * 0.3;
@@ -153,7 +157,8 @@ Shader "Gunner/MapTerrain"
         half4 TerrainFragment(Varyings input)
         {
             float2 p = input.cellPos;
-            float2 pq = (floor(p * _PixelsPerCell) + 0.5) / _PixelsPerCell; // 텍셀 가운데로 끊음
+            float ppc = PixelsPerCell();
+            float2 pq = (floor(p * ppc) + 0.5) / ppc; // 텍셀 가운데로 끊음
             int2 cell = (int2)floor(p);
             uint2 own = CellAt(cell);
             float2 w = Warp(pq);

@@ -68,7 +68,8 @@ public class FloorDatabaseSO : ScriptableObject
     }
 
     /// <summary>
-    /// Id 정리(에디터). 복제본 = 적어 둔 GUID ≠ 실제 GUID(Ctrl+D는 GUID 기록까지 복사된다) → 목록 순서와 상관없이 복제본만 커서에서 새 Id. 원본 Id는 안 바뀐다.
+    /// Id 정리(에디터). 복제본 = 적어 둔 GUID ≠ 실제 GUID(Ctrl+D는 GUID 기록까지 복사된다) <b>이고</b> 같은 Id가 목록에 또 있음 → 목록 순서와 상관없이 복제본만 커서에서 새 Id. 원본 Id는 안 바뀐다.
+    /// GUID만 다르고 Id가 안 겹치면(원본 .meta 재생성) Id 그대로 GUID만 다시 적는다.
     /// GUID 기록이 없는 항목(옛 에셋·메모리 인스턴스)끼리 Id가 겹치면 목록 앞쪽이 유지. Id 0 항목도 새 Id. 커서는 목록 최대 Id + 1 아래로 안 내려간다.
     /// <paramref name="guidOf"/> = 에셋 GUID(에셋 아니면 빈 문자열). 테스트가 대신 넣는다.
     /// </summary>
@@ -87,18 +88,31 @@ public class FloorDatabaseSO : ScriptableObject
             if (f != null && f != _default && f.Id > max) max = f.Id;
         if (_nextId <= max) { _nextId = max + 1; UnityEditor.EditorUtility.SetDirty(this); }
 
-        // 1) 원본이 먼저 자기 Id를 잡는다 — 복제본은 앞에 있어도 건너뜀
+        // 1) GUID가 맞는(또는 기록 없는) 항목이 먼저 자기 Id를 잡는다 — GUID 다른 쪽은 앞에 있어도 미룸
         HashSet<byte> seen = new() { 0 };
         HashSet<FloorDefSO> visited = new();
+        List<FloorDefSO> mismatched = new();
         List<FloorDefSO> pending = new();
         foreach (FloorDefSO f in _floors)
         {
             if (f == null || f == _default || !visited.Add(f)) continue;
             string actual = guidOf(f) ?? string.Empty;
-            bool copy = !string.IsNullOrEmpty(f.IdGuid) && actual.Length > 0 && f.IdGuid != actual;
-            if (!copy && f.Id != 0 && seen.Add(f.Id))
+            if (!string.IsNullOrEmpty(f.IdGuid) && actual.Length > 0 && f.IdGuid != actual) { mismatched.Add(f); continue; }
+            if (f.Id != 0 && seen.Add(f.Id))
             {
                 if (actual.Length > 0 && f.IdGuid != actual) { f.RecordGuid(actual); UnityEditor.EditorUtility.SetDirty(f); }
+                continue;
+            }
+            pending.Add(f);
+        }
+
+        // 1b) GUID가 다른 쪽: 같은 Id가 이미 있으면 복제본 → 새 Id. 안 겹치면(.meta 재생성 등) Id 그대로 GUID만 다시 적는다
+        foreach (FloorDefSO f in mismatched)
+        {
+            if (f.Id != 0 && seen.Add(f.Id))
+            {
+                f.RecordGuid(guidOf(f));
+                UnityEditor.EditorUtility.SetDirty(f);
                 continue;
             }
             pending.Add(f);

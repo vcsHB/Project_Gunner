@@ -25,6 +25,9 @@ public sealed class FloorAtlas
 
     private static bool s_warnedCopy;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() => s_warnedCopy = false;
+
     public static FloorAtlas Build(FloorDatabaseSO db, MapTileSetSO set)
     {
         MapTileSetSO.Entry floorEntry = set != null ? set.Find(TerrainType.Floor) : null;
@@ -102,52 +105,82 @@ public sealed class FloorAtlas
     }
 
     // GPU로 층마다 옮겨 담는다. 안 되면 false — 흰 한 층 배열을 만들어 둔다.
+    // CopyTexture는 형식·범위가 안 맞아도 예외 없이 콘솔 오류만 낸다 → 복사 전에 직접 검사해서 길을 고른다.
     private bool FillArray(List<Sprite> slices, int size)
     {
+        if (slices.Count == 0) return FillWhite(size);
+
         UnityEngine.Rendering.CopyTextureSupport support = SystemInfo.copyTextureSupport;
-        bool canCopy = slices.Count > 0 && (support & UnityEngine.Rendering.CopyTextureSupport.Basic) != 0;
+        bool canCopy = (support & UnityEngine.Rendering.CopyTextureSupport.Basic) != 0;
         bool canBlit = canCopy && (support & UnityEngine.Rendering.CopyTextureSupport.RTToTexture) != 0;
 
-        if (canCopy)
+        bool[] direct = new bool[slices.Count];
+        bool needBlit = false;
+        for (int i = 0; i < slices.Count; i++)
         {
-            Array = NewArray(size, slices.Count);
-            RenderTexture rt = null;
-            try
+            direct[i] = CanCopyDirect(slices[i], size);
+            needBlit |= !direct[i];
+        }
+
+        if (!canCopy || (needBlit && !canBlit))
+        {
+            WarnOnce($"이 기기는 바닥 그림을 옮길 텍스처 복사가 안 된다(copyTextureSupport {support})");
+            return FillWhite(size);
+        }
+
+        Array = NewArray(size, slices.Count);
+        RenderTexture rtSrgb = null, rtLinear = null;
+        RenderTexture prevActive = RenderTexture.active;
+        try
+        {
+            for (int i = 0; i < slices.Count; i++)
             {
-                for (int i = 0; i < slices.Count; i++)
+                Sprite s = slices[i];
+                Rect r = s.textureRect;
+                if (direct[i])
                 {
-                    Sprite s = slices[i];
-                    Rect r = s.rect;
-                    if (s.texture.graphicsFormat == ArrayFormat)
-                    {
-                        Graphics.CopyTexture(s.texture, 0, 0, (int)r.x, (int)r.y, size, size, Array, i, 0, 0, 0);
-                        continue;
-                    }
-                    if (!canBlit) throw new System.NotSupportedException($"형식이 다른 {s.name}({s.texture.graphicsFormat})을 옮길 RT 복사가 안 된다");
-
-                    // 형식이 다르면(따로 들어온 PNG·압축) RT에 그려 같은 형식으로
-                    if (rt == null) rt = RenderTexture.GetTemporary(new RenderTextureDescriptor(size, size, ArrayFormat, 0));
-                    Vector2 texSize = new(s.texture.width, s.texture.height);
-                    Graphics.Blit(s.texture, rt, r.size / texSize, r.position / texSize);
-                    Graphics.CopyTexture(rt, 0, 0, Array, i, 0);
+                    Graphics.CopyTexture(s.texture, 0, 0, (int)r.x, (int)r.y, size, size, Array, i, 0, 0, 0);
+                    continue;
                 }
-                return true;
-            }
-            catch (System.Exception e)
-            {
-                WarnOnce($"GPU 복사 실패({e.Message})");
-                Object.Destroy(Array);
-            }
-            finally
-            {
-                if (rt != null) RenderTexture.ReleaseTemporary(rt);
-            }
-        }
-        else if (slices.Count > 0)
-        {
-            WarnOnce($"이 기기는 텍스처 복사가 안 된다(copyTextureSupport {support})");
-        }
 
+                // 형식이 다르면(따로 들어온 PNG·압축) RT에 그려 같은 바이트 배치로. 원본이 linear면 linear RT —
+                // sRGB RT에 쓰면 감마가 한 번 더 걸려 밝아진다. RGBA8 UNorm·SRGB는 복사 호환(바이트 그대로)
+                bool srgb = GraphicsFormatUtility.IsSRGBFormat(s.texture.graphicsFormat);
+                RenderTexture rt = srgb
+                    ? rtSrgb ??= RenderTexture.GetTemporary(new RenderTextureDescriptor(size, size, ArrayFormat, 0))
+                    : rtLinear ??= RenderTexture.GetTemporary(new RenderTextureDescriptor(size, size, GraphicsFormat.R8G8B8A8_UNorm, 0));
+                Vector2 texSize = new(s.texture.width, s.texture.height);
+                Graphics.Blit(s.texture, rt, r.size / texSize, r.position / texSize);
+                Graphics.CopyTexture(rt, 0, 0, Array, i, 0);
+            }
+            return true;
+        }
+        catch (System.Exception e)
+        {
+            WarnOnce($"GPU 복사 실패({e.Message})");
+            DestroyObject(Array);
+            return FillWhite(size);
+        }
+        finally
+        {
+            RenderTexture.active = prevActive;
+            if (rtSrgb != null) RenderTexture.ReleaseTemporary(rtSrgb);
+            if (rtLinear != null) RenderTexture.ReleaseTemporary(rtLinear);
+        }
+    }
+
+    // 같은 형식(ArrayFormat)·정수 칸·텍스처 안쪽이면 그대로 GPU 복사.
+    private static bool CanCopyDirect(Sprite s, int size)
+    {
+        Texture2D t = s.texture;
+        if (t == null || t.graphicsFormat != ArrayFormat) return false;
+        Rect r = s.textureRect;
+        int x = (int)r.x, y = (int)r.y;
+        return x == r.x && y == r.y && x >= 0 && y >= 0 && x + size <= t.width && y + size <= t.height;
+    }
+
+    private bool FillWhite(int size)
+    {
         Array = NewArray(size, 1); // 셰이더가 칸 안 픽셀(0..size-1)로 읽으니 크기는 그대로
         Color32[] white = new Color32[size * size];
         for (int i = 0; i < white.Length; i++) white[i] = new Color32(255, 255, 255, 255);
@@ -173,10 +206,17 @@ public sealed class FloorAtlas
     // 색은 0~1로 자른다(셰이더 텍스처 한 바이트). 1보다 밝게는 못 한다.
     private static byte ToByte(float v) => (byte)Mathf.RoundToInt(Mathf.Clamp01(v) * 255f);
 
+    private static void DestroyObject(Object o)
+    {
+        if (o == null) return;
+        if (Application.isPlaying) Object.Destroy(o);
+        else Object.DestroyImmediate(o);
+    }
+
     public void Destroy()
     {
-        if (Array != null) Object.Destroy(Array);
-        if (Info != null) Object.Destroy(Info);
+        DestroyObject(Array);
+        DestroyObject(Info);
         Array = null;
         Info = null;
     }

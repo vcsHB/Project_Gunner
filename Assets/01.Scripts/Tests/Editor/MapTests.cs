@@ -347,6 +347,39 @@ public class MapTests
         Assert.AreEqual(7, new SerializedObject(db).FindProperty("_nextId").intValue);
     }
 
+    // 원본 .meta 재생성 → GUID만 다르고 같은 Id가 목록에 없음 → Id 그대로, GUID만 다시 기록.
+    [Test]
+    public void FloorDatabase_GuidChangedWithoutDuplicate_KeepsId()
+    {
+        var concrete = ScriptableObject.CreateInstance<FloorDefSO>();
+        var moved = ScriptableObject.CreateInstance<FloorDefSO>();
+        var other = ScriptableObject.CreateInstance<FloorDefSO>();
+        var db = ScriptableObject.CreateInstance<FloorDatabaseSO>();
+        _made.Add(concrete); _made.Add(moved); _made.Add(other); _made.Add(db);
+        System.Action<FloorDefSO, int, string> set = (f, id, guid) =>
+        {
+            var s = new SerializedObject(f);
+            s.FindProperty("_id").intValue = id;
+            s.FindProperty("_idGuid").stringValue = guid;
+            s.ApplyModifiedPropertiesWithoutUndo();
+        };
+        set(moved, 3, "guidOld");
+        set(other, 4, "guidO");
+
+        var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        typeof(FloorDatabaseSO).GetField("_default", flags).SetValue(db, concrete);
+        typeof(FloorDatabaseSO).GetField("_floors", flags).SetValue(db, new List<FloorDefSO> { moved, other });
+        typeof(FloorDatabaseSO).GetField("_nextId", flags).SetValue(db, 6);
+
+        var guids = new Dictionary<FloorDefSO, string> { { concrete, "guid0" }, { moved, "guidNew" }, { other, "guidO" } };
+        db.ReconcileIds(f => guids[f]);
+
+        Assert.AreEqual(3, moved.Id, "겹치는 Id가 없으면 Id 유지");
+        Assert.AreEqual("guidNew", new SerializedObject(moved).FindProperty("_idGuid").stringValue);
+        Assert.AreEqual(4, other.Id);
+        Assert.AreEqual(6, new SerializedObject(db).FindProperty("_nextId").intValue, "커서 안 움직임");
+    }
+
     // 새 바닥 = 에셋 하나 넣기 → 커서에서 Id. 모르는 Id = 기본.
     [Test]
     public void FloorDatabase_AssignsFromCursor_AndUnknownIdIsDefault()
