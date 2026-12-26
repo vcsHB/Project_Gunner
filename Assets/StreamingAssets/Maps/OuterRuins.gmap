@@ -1,0 +1,446 @@
+{
+    "format": "gunner-map",
+    "version": 1,
+    "name": "외곽 폐허",
+    "width": 160,
+    "height": 120,
+    "origin": {
+        "x": -80,
+        "y": -60
+    },
+    "squadPatrolShape": 0,
+    "squadPatrolRadius": 12,
+    "layers": {
+        "encoding": "deflate-base64",
+        "terrain": "7drZcsMgDAXQadz//+ZuUwJoB4EB6z51MIiTuAaS9vWKHJ4PPmIHUz7/opsjfCDh60v48CLaVYL3VZ6H+BQjlD7QvIiPLG3wUX1h43XN9BWd9/BVv8Rr+MpxYOrrJx6+dx0fX1b2qjB3+aiytC+l8iFvdZZlfD3rnz1zffYXcJCPHzF2f0OL9/mwki4+p/OBj4/r5H9/0d0gG2XzmS7f7ENu/7K+8pSNnbwNPnnqpXwvrBzRbIrT+reMb8BeLUw93ddwfhbvTfhYX/ecloSvL9v6MMsJPucXUPsSYIBPuTwVBdx9PN3PR0/Q4bN3280njLT4ruwrjHt8PHd1H4h0sm70vREqHy0+2IdH8snlCR8okzeM8V3yuzPIV1Yx+vLWnBA+XXAfm2f4Ovdiz6B//wifPTv5Vgzj0z5i4Wv3tax/GKB8BOrz1IG+9JE1LwQmBj44FzL5IT7Ki5fa2sccdGf52Nh85QEpfA/x/a+U5VL51o9an9NsK/nS9ziIj3h+ibk291UR2jX0J/n6s5Sv/npzA5+Q2++vENmXcrdPeud9fcpiqA9fEFb3+SZ8fbH7pPXFN7N8YKclt+DypoRPdZnsWvuq1/D9w+9m2L2/PcdHjAmfm49Igw9tvcWHR/YpL4J1iU63r2VEq08YtaYv3zz+28C/fCh8YBey+4g52n1VncE+q4gr2efDB0/zZRe7fZ3nF+Kz/JE++/7R6IMV0/oy38dnrM9/fc4LKBM+5flAXS2DoN3Cx1fLIGi38PHVMgjazfT4RXbMFw==",
+        "floor": ""
+    },
+    "floors": [],
+    "spawns": [
+        {
+            "x": 12,
+            "y": 12
+        }
+    ],
+    "extractions": [
+        {
+            "x": 146,
+            "y": 14
+        },
+        {
+            "x": 146,
+            "y": 105
+        }
+    ],
+    "strongholds": [],
+    "interacts": [],
+    "enemies": [
+        {
+            "x": 73,
+            "y": 14,
+            "unit": 9007,
+            "count": 1,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 125,
+            "y": 19,
+            "unit": 9000,
+            "count": 2,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 95,
+            "y": 20,
+            "unit": 9006,
+            "count": 1,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 150,
+            "y": 20,
+            "unit": 9005,
+            "count": 1,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 30,
+            "y": 22,
+            "unit": 9019,
+            "count": 1,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 50,
+            "y": 24,
+            "unit": 9003,
+            "count": 3,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 40,
+            "y": 30,
+            "unit": 9014,
+            "count": 1,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 130,
+            "y": 30,
+            "unit": 0,
+            "count": 1,
+            "squad": "Nurse",
+            "boss": false
+        },
+        {
+            "x": 96,
+            "y": 36,
+            "unit": 9003,
+            "count": 3,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 60,
+            "y": 38,
+            "unit": 9018,
+            "count": 1,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 26,
+            "y": 46,
+            "unit": 9004,
+            "count": 3,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 146,
+            "y": 46,
+            "unit": 9004,
+            "count": 3,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 52,
+            "y": 48,
+            "unit": 0,
+            "count": 1,
+            "squad": "Scout",
+            "boss": false
+        },
+        {
+            "x": 120,
+            "y": 48,
+            "unit": 9013,
+            "count": 1,
+            "squad": "",
+            "boss": true
+        },
+        {
+            "x": 103,
+            "y": 50,
+            "unit": 9016,
+            "count": 1,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 35,
+            "y": 59,
+            "unit": 9015,
+            "count": 6,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 80,
+            "y": 60,
+            "unit": 9005,
+            "count": 1,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 92,
+            "y": 60,
+            "unit": 9000,
+            "count": 2,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 150,
+            "y": 60,
+            "unit": 9008,
+            "count": 1,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 50,
+            "y": 70,
+            "unit": 9016,
+            "count": 1,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 67,
+            "y": 72,
+            "unit": 9004,
+            "count": 3,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 112,
+            "y": 72,
+            "unit": 9000,
+            "count": 1,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 135,
+            "y": 72,
+            "unit": 9009,
+            "count": 1,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 14,
+            "y": 80,
+            "unit": 9002,
+            "count": 2,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 85,
+            "y": 84,
+            "unit": 9015,
+            "count": 6,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 128,
+            "y": 88,
+            "unit": 0,
+            "count": 1,
+            "squad": "ShieldLine",
+            "boss": false
+        },
+        {
+            "x": 110,
+            "y": 90,
+            "unit": 9014,
+            "count": 1,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 113,
+            "y": 90,
+            "unit": 9017,
+            "count": 1,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 25,
+            "y": 92,
+            "unit": 9000,
+            "count": 1,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 54,
+            "y": 96,
+            "unit": 9004,
+            "count": 3,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 94,
+            "y": 99,
+            "unit": 9010,
+            "count": 1,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 149,
+            "y": 99,
+            "unit": 9006,
+            "count": 1,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 128,
+            "y": 104,
+            "unit": 9003,
+            "count": 3,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 73,
+            "y": 105,
+            "unit": 9005,
+            "count": 1,
+            "squad": "",
+            "boss": false
+        },
+        {
+            "x": 114,
+            "y": 110,
+            "unit": 9021,
+            "count": 1,
+            "squad": "",
+            "boss": true
+        },
+        {
+            "x": 20,
+            "y": 111,
+            "unit": 9020,
+            "count": 1,
+            "squad": "",
+            "boss": true
+        }
+    ],
+    "ores": [
+        {
+            "x": 24,
+            "y": 8,
+            "item": 7005
+        },
+        {
+            "x": 50,
+            "y": 10,
+            "item": 7005
+        },
+        {
+            "x": 92,
+            "y": 14,
+            "item": 7006
+        },
+        {
+            "x": 8,
+            "y": 26,
+            "item": 7005
+        },
+        {
+            "x": 72,
+            "y": 26,
+            "item": 7007
+        },
+        {
+            "x": 64,
+            "y": 36,
+            "item": 7005
+        },
+        {
+            "x": 44,
+            "y": 40,
+            "item": 7007
+        },
+        {
+            "x": 126,
+            "y": 40,
+            "item": 7008
+        },
+        {
+            "x": 94,
+            "y": 46,
+            "item": 7009
+        },
+        {
+            "x": 108,
+            "y": 46,
+            "item": 7005
+        },
+        {
+            "x": 9,
+            "y": 55,
+            "item": 7005
+        },
+        {
+            "x": 140,
+            "y": 76,
+            "item": 7009
+        },
+        {
+            "x": 108,
+            "y": 78,
+            "item": 7007
+        },
+        {
+            "x": 28,
+            "y": 80,
+            "item": 7008
+        },
+        {
+            "x": 152,
+            "y": 80,
+            "item": 7010
+        },
+        {
+            "x": 56,
+            "y": 84,
+            "item": 7008
+        },
+        {
+            "x": 13,
+            "y": 105,
+            "item": 7006
+        },
+        {
+            "x": 98,
+            "y": 107,
+            "item": 7009
+        },
+        {
+            "x": 30,
+            "y": 110,
+            "item": 7010
+        }
+    ],
+    "crates": [
+        {
+            "x": 48,
+            "y": 36,
+            "crate": "FieldCrate"
+        },
+        {
+            "x": 110,
+            "y": 41,
+            "crate": "FieldCrate"
+        },
+        {
+            "x": 80,
+            "y": 66,
+            "crate": "FieldCrate"
+        },
+        {
+            "x": 96,
+            "y": 96,
+            "crate": "FieldCrate"
+        }
+    ]
+}

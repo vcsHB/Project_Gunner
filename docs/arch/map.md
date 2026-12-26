@@ -31,6 +31,39 @@ FieldMap.Load(map) → Lay(): MapGrid 새로 + MapBlocks 새로 + MapChunkView.B
 - 아트 슬롯 `Floor_<키>` 6줄(임시 = Floor 타일 × 색)
 - 벽 계열 데이터화는 나중(판정은 TerrainType 그대로, 그림만 def로)
 
+## 맵 파일 — .gmap
+
+맵의 주인 = 파일, `MapDataSO` = 실행 그릇. `Map/File/`. 출격은 아직 SO 에셋(파일로 도는 전환 M-5).
+
+```
+파일 ─MapFile.Read→ MapFileData(안정 Id만) ─MapFileConvert.ToMap(refs)→ MapDataSO(CreateInstance, 부른 쪽 Destroy) → FieldMap.Load 그대로
+MapDataSO ─FromMap(refs)→ MapFileData ─MapFile.Write/Save→ 파일
+```
+
+| 키 | 값 | 읽기 |
+|---|---|---|
+| `format` | `"gunner-map"` | 다르면 실패 |
+| `version` | int, 지금 1(`MapFile.CurrentVersion`) | <1 실패 · >지금 = 경고, 아는 것만 · 옛 판 `Upgrade(JMap)` |
+| `name`·`width`·`height`·`origin{x,y}` | 표시 이름·칸 수·월드 원점 | 크기 1~2048 밖 실패 |
+| `squadPatrolShape`·`squadPatrolRadius` | `PatrolShapeType` int·칸 | 모르는 값 Ring + 경고 |
+| `layers.encoding` | `"deflate-base64"` | 다르면 실패 |
+| `layers.terrain` | `TerrainType` 행 우선 | 길이 ≠ 칸 수 실패 · 모르는 값 → Empty + 경고 |
+| `layers.floor` | 바닥 Id 행 우선, ""= 없음 | 길이 틀림 → 바닥 없이 + 경고 |
+| `floors[{id,key}]` | 쓰인 바닥 Id의 `FloorDefSO.Key` | ToMap: 키로 먼저 찾음 → 없으면 Id가 표에 있으면 그대로 → 아니면 0 + 경고 |
+| `spawns`·`extractions`·`strongholds`·`interacts` | `[{x,y}]` | 맵 밖 뺌 + 경고 |
+| `enemies[{x,y,unit,count,squad,boss}]` | unit = 유닛 아이템 Id(소대면 0), squad = 카탈로그 키 | 모르는 Id/키 뺌 + 경고 |
+| `ores[{x,y,item}]` | 재료 아이템 Id | 〃 |
+| `crates[{x,y,crate}]` | 카탈로그 키 | 〃 |
+
+- JSON = JsonUtility(pretty) — 모르는 필드 건너뜀 → 새 절(트리거 등)은 필드 더하고 판 올림. 필드 이름 = 형식, 바꾸지 말 것
+- 층 풀기는 칸 수 + 1바이트에서 멈춤(압축 폭탄·큰 덩어리 방지)
+- `Save` = `.tmp` 쓰고 바꿔치기
+- `IMapRefResolver` — 기본 `MapRefs.Default`(ItemDatabase `TryGet`·FloorDatabase·`MapRefCatalogSO`), 테스트는 가짜
+- `MapRefCatalogSO` `Resources/Map/MapRefCatalog` — 아이템 Id 없는 것: 소대(Nurse·Scout·ShieldLine), 상자(FieldCrate). 키 불변, 비면 에셋 이름으로, 겹치면 경고
+- `MapLibrary`: `BuiltInDir` = StreamingAssets/Maps(읽기만, File로 읽음 = PC 전용) · `UserDir` = persistentDataPath/Maps · `List(results)` 내장 먼저·이름순 · `UserPath(name)` · `SafeFileName`(금지·제어 문자 '_', 앞뒤 공백·점 제거, CON 등 앞 '_', 64자, 비면 "Map")
+- 내장 `StreamingAssets/Maps/OuterRuins.gmap`(9.5KB) — Map_OuterRuins에서 내보냄. 되읽어 칸·바닥·표시 전부 같음
+- 테스트 `MapFileTests`(왕복·변환 왕복·바닥 없음·판 0/형식 틀림·새 판 모르는 절·지형/바닥 길이·모르는 지형·맵 밖·모르는 Id·바닥 키 다시 찾기·파일 이름)
+
 ## TerrainType (byte, Id 재사용 금지)
 
 | 값 | 이름 | 이동 | 탄·조준 | 적 시야 | 부서짐 |

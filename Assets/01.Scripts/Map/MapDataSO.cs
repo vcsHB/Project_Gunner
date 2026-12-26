@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 구운 맵. 게임은 이것만 읽는다 — 타일맵(<see cref="MapAuthoring"/>)은 에디터에서만 쓴다.
+/// 실행용 맵. 게임은 이것만 읽는다. 주인은 맵 파일(<see cref="MapFile"/>) — <see cref="MapFileConvert.ToMap"/>이 런타임에 만든다.
 /// 한 칸 = 1유닛. 칸 좌표는 0부터(왼쪽 아래), 월드 = 원점 + 칸. 지형은 행 우선 바이트(<see cref="TerrainType"/>).
 /// 게임 중에 고치지 않는다 — 판마다 <see cref="MapGrid"/>가 복사해 쓴다.
 /// </summary>
@@ -116,5 +116,12 @@ public class MapDataSO : ScriptableObject
         _interacts = interacts ?? new List<Vector2Int>();
         _crates = crates ?? new List<CrateSpot>();
         _floor = floor ?? (keepFloor ? _floor : Array.Empty<byte>());
+    }
+
+    /// <summary>맵 파일에서 만든 SO가 채운다(<see cref="MapFileConvert.ToMap"/>). 굽기는 덮어쓰지 않는다.</summary>
+    public void SetSquadPatrol(PatrolShapeType shape, int radius)
+    {
+        _squadPatrolShape = shape;
+        _squadPatrolRadius = Mathf.Max(0, radius);
     }
 }
