@@ -85,7 +85,8 @@ public static class MapEditorPalette
         {
             MapPaint paint = MapPaint.Terrain(Terrains[i].Type);
             if (!MapDocument.CanPaint(paint)) continue;
-            into.Add(new Entry { Name = Terrains[i].Name, Sub = Terrains[i].Sub, Swatch = Terrains[i].Swatch, Paint = paint });
+            string key = "ui.mapEditor.terrain." + Terrains[i].Type;
+            into.Add(new Entry { Name = Localization.Get(key, Terrains[i].Name), Sub = Localization.Get(key + ".sub", Terrains[i].Sub), Swatch = Terrains[i].Swatch, Paint = paint });
         }
     }
 
@@ -100,25 +101,25 @@ public static class MapEditorPalette
 
     private static void AddMarkers(List<Entry> into)
     {
-        AddMarker(into, "출격", "기체가 내리는 자리", MapMarker.Of(MapMarkerType.Spawn));
-        AddMarker(into, "탈출", "귀환 지점", MapMarker.Of(MapMarkerType.Extraction));
-        AddMarker(into, "거점", "적 거점", MapMarker.Of(MapMarkerType.Stronghold));
-        AddMarker(into, "상호작용", "조사·장치", MapMarker.Of(MapMarkerType.Interact));
+        AddMarker(into, Localization.Get("ui.mapEditor.marker.Spawn", "출격"), Localization.Get("ui.mapEditor.marker.Spawn.sub", "기체가 내리는 자리"), MapMarker.Of(MapMarkerType.Spawn));
+        AddMarker(into, Localization.Get("ui.mapEditor.marker.Extraction", "탈출"), Localization.Get("ui.mapEditor.marker.Extraction.sub", "귀환 지점"), MapMarker.Of(MapMarkerType.Extraction));
+        AddMarker(into, Localization.Get("ui.mapEditor.marker.Stronghold", "거점"), Localization.Get("ui.mapEditor.marker.Stronghold.sub", "적 거점"), MapMarker.Of(MapMarkerType.Stronghold));
+        AddMarker(into, Localization.Get("ui.mapEditor.marker.Interact", "상호작용"), Localization.Get("ui.mapEditor.marker.Interact.sub", "조사·장치"), MapMarker.Of(MapMarkerType.Interact));
 
         ItemDatabaseSO db = ItemDatabaseSO.Instance;
         if (db != null)
             for (int i = 0; i < db.All.Count; i++)
                 if (db.All[i] is UnitDataSO unit && unit.IsRegistered)
-                    into.Add(new Entry { Name = unit.DisplayName, Sub = "적", Icon = unit.IconSprite, Swatch = SwatchOf(MapMarker.Enemy(unit.Id)), Paint = MapPaint.MarkerOf(MapMarker.Enemy(unit.Id)) });
+                    into.Add(new Entry { Name = unit.DisplayName, Sub = Localization.Get("ui.mapEditor.marker.Enemy.sub", "적"), Icon = unit.IconSprite, Swatch = SwatchOf(MapMarker.Enemy(unit.Id)), Paint = MapPaint.MarkerOf(MapMarker.Enemy(unit.Id)) });
 
         MapRefCatalogSO catalog = MapRefCatalogSO.Instance;
         if (catalog == null) return;
         for (int i = 0; i < catalog.Squads.Count; i++)
             if (!string.IsNullOrEmpty(catalog.Squads[i].key))
-                AddMarker(into, catalog.Squads[i].key, "소대", MapMarker.SquadOf(catalog.Squads[i].key));
+                AddMarker(into, catalog.Squads[i].key, Localization.Get("ui.mapEditor.marker.Squad.sub", "소대"), MapMarker.SquadOf(catalog.Squads[i].key));
         for (int i = 0; i < catalog.Crates.Count; i++)
             if (!string.IsNullOrEmpty(catalog.Crates[i].key))
-                AddMarker(into, catalog.Crates[i].key, "상자", MapMarker.CrateOf(catalog.Crates[i].key));
+                AddMarker(into, catalog.Crates[i].key, Localization.Get("ui.mapEditor.marker.Crate.sub", "상자"), MapMarker.CrateOf(catalog.Crates[i].key));
     }
 
     private static void AddMarker(List<Entry> into, string name, string sub, MapMarker marker) =>

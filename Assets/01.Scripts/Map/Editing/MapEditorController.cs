@@ -184,10 +184,20 @@ public class MapEditorController : MonoBehaviour
 
     #region 시작·문서
 
+    /// <summary>새 맵 기본 이름.</summary>
+    public static string DefaultMapName => Localization.Get("ui.mapEditor.defaultName", "새 맵");
+
+    private void Awake()
+    {
+        Camera cam = _camera != null ? _camera.Camera : null;
+        if (_view != null) _view.SetCamera(cam);
+        if (_overlay != null) _overlay.SetCamera(cam);
+    }
+
     private void Start()
     {
         if (s_stashDoc != null && RestoreStash()) return;
-        if (Document == null) NewMap("새 맵", _defaultWidth, _defaultHeight);
+        if (Document == null) NewMap(DefaultMapName, _defaultWidth, _defaultHeight);
     }
 
     private bool RestoreStash()
@@ -215,7 +225,7 @@ public class MapEditorController : MonoBehaviour
     {
         if (!MapDocument.ValidSize(width, height))
         {
-            Toast.Warn($"크기는 1~{MapFile.MaxSide}칸입니다");
+            Toast.Warn(Localization.Format("ui.mapEditor.sizeRange", "크기는 1~{0}칸입니다", MapFile.MaxSide));
             return false;
         }
 
@@ -236,13 +246,15 @@ public class MapEditorController : MonoBehaviour
         MapDocument doc = data != null ? MapDocument.FromFileData(data, MapRefs.Default, _warnings) : null;
         if (doc == null)
         {
-            Toast.Warn(_warnings.Count > 0 ? "열 수 없습니다: " + _warnings[0] : "열 수 없는 맵 파일입니다");
+            Toast.Warn(_warnings.Count > 0
+                ? Localization.Format("ui.mapEditor.openFail", "열 수 없습니다: {0}", _warnings[0])
+                : Localization.Get("ui.mapEditor.openBad", "열 수 없는 맵 파일입니다"));
             return false;
         }
 
         SetDocument(doc, path);
-        if (_warnings.Count > 0) Toast.Warn($"고쳐 읽음({_warnings.Count}): {_warnings[0]}");
-        else Toast.Show($"{doc.Name} 열기");
+        if (_warnings.Count > 0) Toast.Warn(Localization.Format("ui.mapEditor.openFixed", "고쳐 읽음({0}): {1}", _warnings.Count, _warnings[0]));
+        else Toast.Show(Localization.Format("ui.mapEditor.opened", "{0} 열기", doc.Name));
         return true;
     }
 
@@ -252,26 +264,26 @@ public class MapEditorController : MonoBehaviour
         if (Document == null) return false;
         if (string.IsNullOrWhiteSpace(Document.Name))
         {
-            Toast.Warn("맵 이름을 먼저 정하세요");
+            Toast.Warn(Localization.Get("ui.mapEditor.needName", "맵 이름을 먼저 정하세요"));
             return false;
         }
 
         string path = MapLibrary.UserSavePath(Document.Name);
         if (path == null)
         {
-            Toast.Warn("같은 파일 이름의 다른 맵이 너무 많습니다 — 이름을 바꿔 주세요");
+            Toast.Warn(Localization.Get("ui.mapEditor.nameTaken", "같은 파일 이름의 다른 맵이 너무 많습니다 — 이름을 바꿔 주세요"));
             return false;
         }
 
         if (!MapFile.Save(path, Document.ToFileData(MapRefs.Default), out string error))
         {
-            Toast.Warn("저장 실패: " + error);
+            Toast.Warn(Localization.Format("ui.mapEditor.saveFail", "저장 실패: {0}", error));
             return false;
         }
 
         FilePath = path;
         IsDirty = false;
-        Toast.Show($"{Document.Name} 저장");
+        Toast.Show(Localization.Format("ui.mapEditor.saved", "{0} 저장", Document.Name));
         Changed();
         return true;
     }
@@ -290,14 +302,14 @@ public class MapEditorController : MonoBehaviour
     {
         if (Document == null || Document.IsStroking) return;
         CancelDrag();
-        if (!Document.Undo()) Toast.Show("되돌릴 것이 없습니다");
+        if (!Document.Undo()) Toast.Show(Localization.Get("ui.mapEditor.noUndo", "되돌릴 것이 없습니다"));
     }
 
     public void Redo()
     {
         if (Document == null || Document.IsStroking) return;
         CancelDrag();
-        if (!Document.Redo()) Toast.Show("다시 할 것이 없습니다");
+        if (!Document.Redo()) Toast.Show(Localization.Get("ui.mapEditor.noRedo", "다시 할 것이 없습니다"));
     }
 
     #region 검사·시험 출격
@@ -318,7 +330,7 @@ public class MapEditorController : MonoBehaviour
         HasValidated = true;
 
         MapDataSO map = Document != null ? MapFileConvert.ToMap(Document.ToFileData(MapRefs.Default), MapRefs.Default) : null;
-        if (map == null || !map.IsValid) _issues.Add(MapIssue.Plain(true, "맵이 비었다"));
+        if (map == null || !map.IsValid) _issues.Add(MapIssue.Plain(true, Localization.Get("ui.map.empty", "맵이 비었습니다")));
         else MapValidator.Validate(map, _issues);
 
         for (int i = 0; i < _issues.Count; i++)
@@ -345,11 +357,11 @@ public class MapEditorController : MonoBehaviour
         if (ErrorCount > 0)
         {
             SortieMap.Discard(map);
-            Toast.Warn($"오류 {ErrorCount}개 — 고친 뒤 시험 출격할 수 있습니다");
+            Toast.Warn(Localization.Format("ui.mapEditor.testBlocked", "오류 {0}개 — 고친 뒤 시험 출격할 수 있습니다", ErrorCount));
             return false;
         }
 
-        map.name = string.IsNullOrEmpty(Document.Name) ? "시험 맵" : Document.Name;
+        map.name = string.IsNullOrEmpty(Document.Name) ? Localization.Get("ui.mapEditor.testMapName", "시험 맵") : Document.Name;
         s_stashDoc = Document;
         s_stashPath = FilePath;
         s_stashDirty = IsDirty;
@@ -419,16 +431,21 @@ public class MapEditorController : MonoBehaviour
         }
     }
 
+    // 획 중에는 프레임마다(FlushPending) 온다 — 칸만 고치고, 상태 알림(버튼·팔레트)은 처음 더러워질 때·획 끝에만.
     private void HandleChanged(RectInt rect)
     {
+        bool wasDirty = IsDirty;
         IsDirty = true;
-        if (Grid == null || Grid.Width != Document.Width || Grid.Height != Document.Height) return; // 크기 바뀜 — HandleResized가 통째로
-        CopyCells(rect);
-        if (_view != null) _view.RefreshCells(rect);
-        OnCellsChangedEvent?.Invoke(rect);
-        Changed();
+        if (rect.width > 0 && rect.height > 0)
+        {
+            CopyCells(rect);
+            if (_view != null) _view.RefreshCells(rect);
+            OnCellsChangedEvent?.Invoke(rect);
+        }
+        if (!Document.IsStroking || !wasDirty) Changed();
     }
 
+    // 크기 바뀜 — 문서는 OnChangedEvent를 따로 안 보낸다. 격자·칸 텍스처를 한 번만 통째로.
     private void HandleResized()
     {
         IsDirty = true;
@@ -467,11 +484,30 @@ public class MapEditorController : MonoBehaviour
 
     private bool _painting;
 
+    /// <summary>상자(새 맵·열기)가 떠 있다 — 단축키·칠하기를 안 받는다. 화면(<see cref="PanelMapEditor"/>)이 켠다.</summary>
+    public bool InputBlocked
+    {
+        get => _inputBlocked;
+        set
+        {
+            if (_inputBlocked == value) return;
+            _inputBlocked = value;
+            if (value && Document != null) CancelDrag();
+        }
+    }
+    private bool _inputBlocked;
+
     private void Update()
     {
         if (Document == null) return;
+        if (_inputBlocked)
+        {
+            HasCursor = false;
+            return;
+        }
         HandleKeys();
         HandleMouse();
+        Document.FlushPending(); // 획 중 바뀐 칸 — 프레임에 한 번 모아서
     }
 
     private void HandleKeys()
@@ -502,7 +538,7 @@ public class MapEditorController : MonoBehaviour
     private void HandleMouse()
     {
         Mouse mouse = Mouse.current;
-        Camera cam = _camera != null ? _camera.Camera : Camera.main;
+        Camera cam = _camera != null ? _camera.Camera : null;
         if (mouse == null || cam == null) { HasCursor = false; return; }
 
         Vector2 world = cam.ScreenToWorldPoint(mouse.position.ReadValue());
@@ -516,7 +552,8 @@ public class MapEditorController : MonoBehaviour
         }
 
         if (mouse.leftButton.wasPressedThisFrame && !overUI) Press(cell);
-        if (mouse.leftButton.wasReleasedThisFrame) Release(cell);
+        // 뗀 프레임을 놓쳐도(알트탭) 안 눌려 있으면 닫는다
+        if (!mouse.leftButton.isPressed && (_painting || DragStart.HasValue)) Release(cell);
         if (mouse.rightButton.wasPressedThisFrame) CancelDrag();
     }
 
@@ -538,13 +575,28 @@ public class MapEditorController : MonoBehaviour
                 Report(Document.Fill(cell, paint));
                 break;
             case MapToolType.Picker:
-                if (!Document.Contains(cell)) return;
-                SetPaint(Document.Pick(Layer, cell));
+                Pick(cell);
                 break;
             default:
                 DragStart = cell;
                 break;
         }
+    }
+
+    // 스포이트 — 빈 칸(광석·표시 층)이면 무시하고 도구 그대로. 적 표시면 수·보스도 가져온다.
+    private void Pick(Vector2Int cell)
+    {
+        if (!Document.Contains(cell)) return;
+        MapPaint picked = Document.Pick(Layer, cell);
+        if (Layer == MapLayerType.Ore && picked.Ore == 0) return;
+        if (Layer == MapLayerType.Marker && picked.Marker.Kind == MapMarkerType.None) return;
+
+        if (picked.Layer == MapLayerType.Marker && picked.Marker.Kind == MapMarkerType.Enemy)
+        {
+            Boss = picked.Marker.Boss;
+            if (string.IsNullOrEmpty(picked.Marker.Squad)) EnemyCount = Mathf.Clamp(picked.Marker.Count, 1, MaxEnemyCount);
+        }
+        SetPaint(picked);
     }
 
     public void Release(Vector2Int cell)
@@ -581,9 +633,9 @@ public class MapEditorController : MonoBehaviour
     {
         switch (result)
         {
-            case MapEditResult.NotSupported: Toast.Warn("이 층·값에는 이 도구를 쓸 수 없습니다"); break;
-            case MapEditResult.TooLarge: Toast.Warn($"영역이 너무 큽니다(최대 {MapDocument.DefaultAreaLimit}칸)"); break;
-            case MapEditResult.LimitReached: Toast.Warn($"자리 상한({MapFile.MaxSpots})에 걸려 일부만 칠했습니다"); break;
+            case MapEditResult.NotSupported: Toast.Warn(Localization.Get("ui.mapEditor.notSupported", "이 층·값에는 이 도구를 쓸 수 없습니다")); break;
+            case MapEditResult.TooLarge: Toast.Warn(Localization.Format("ui.mapEditor.tooLarge", "영역이 너무 큽니다(최대 {0}칸)", MapDocument.DefaultAreaLimit)); break;
+            case MapEditResult.LimitReached: Toast.Warn(Localization.Format("ui.mapEditor.limitHit", "자리 상한({0})에 걸려 일부만 칠했습니다", MapFile.MaxSpots)); break;
         }
         return result;
     }

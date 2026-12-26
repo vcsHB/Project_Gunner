@@ -34,7 +34,7 @@ public class MapDocument
 
     public MapEditHistory History { get; } = new();
 
-    /// <summary>칸이 바뀌었다(칸 좌표 사각형). 크기가 바뀌면 새 맵 전체 + <see cref="OnResizedEvent"/>.</summary>
+    /// <summary>칸이 바뀌었다(칸 좌표 사각형, 비어 있을 수 있음 — 기록만 바뀜). 획 중에는 <see cref="FlushPending"/>마다. 크기가 바뀌면 이것 대신 <see cref="OnResizedEvent"/>.</summary>
     public event Action<RectInt> OnChangedEvent;
 
     public event Action OnResizedEvent;
@@ -52,6 +52,10 @@ public class MapDocument
     private bool _strokeHasLast;
     private Vector2Int _strokeLast;
     private bool _limitHit;
+
+    // 열린 명령에서 아직 알리지 않은 바뀐 칸(포함 범위). FlushPending·Commit이 OnChangedEvent로 내보낸다.
+    private bool _hasPending;
+    private int _pendX0, _pendY0, _pendX1, _pendY1;
 
     /// <summary>새 맵 — 모든 칸이 fill 지형·floor 바닥(맵 전체 칠하기는 여기서, 채우기 상한을 안 탄다).</summary>
     public MapDocument(int width, int height, TerrainType fill = TerrainType.Floor, byte floor = 0)
@@ -148,6 +152,34 @@ public class MapDocument
 
     public bool IsStroking => _open != null;
 
+    /// <summary>획 중에 바뀐 칸을 지금 알린다(<see cref="OnChangedEvent"/>, 기록은 아직 안 남김). 에디터가 프레임마다 한 번.</summary>
+    public void FlushPending()
+    {
+        if (_open == null || !_hasPending) return;
+        RaisePending();
+    }
+
+    private void RaisePending()
+    {
+        var rect = new RectInt(_pendX0, _pendY0, _pendX1 - _pendX0 + 1, _pendY1 - _pendY0 + 1);
+        _hasPending = false;
+        OnChangedEvent?.Invoke(rect);
+    }
+
+    private void Touch(int i)
+    {
+        int x = i % Width, y = i / Width;
+        if (!_hasPending)
+        {
+            _hasPending = true;
+            _pendX0 = _pendX1 = x;
+            _pendY0 = _pendY1 = y;
+            return;
+        }
+        if (x < _pendX0) _pendX0 = x; else if (x > _pendX1) _pendX1 = x;
+        if (y < _pendY0) _pendY0 = y; else if (y > _pendY1) _pendY1 = y;
+    }
+
     /// <summary>선 — 붓 크기로 a에서 b까지. 표시 찍기는 안 됨.</summary>
     public MapEditResult Line(Vector2Int a, Vector2Int b, MapPaint paint, int size)
     {
@@ -165,9 +197,9 @@ public class MapDocument
 
     /// <summary>
     /// 선분 a–b를 맵 + 여유 사각형으로 자른다(Liang-Barsky, double — 큰 좌표 넘침 없음). 기울기는 그대로, 끝점만 사각형 안으로.
-    /// 사각형에 안 닿으면 false. 테스트용 internal.
+    /// 사각형에 안 닿으면 false. 테스트가 직접 부른다.
     /// </summary>
-    internal bool ClipStroke(ref Vector2Int a, ref Vector2Int b)
+    public bool ClipStroke(ref Vector2Int a, ref Vector2Int b)
     {
         double minX = -StrokeMargin, minY = -StrokeMargin, maxX = Width - 1 + StrokeMargin, maxY = Height - 1 + StrokeMargin;
         double ax = a.x, ay = a.y, dx = (double)b.x - a.x, dy = (double)b.y - a.y;
@@ -417,6 +449,7 @@ public class MapDocument
     {
         _open = new MapEditCommand();
         _limitHit = false;
+        _hasPending = false;
     }
 
     private void BeginEdit()
@@ -432,7 +465,9 @@ public class MapDocument
         c.Close(this);
         if (c.IsEmpty) return _limitHit ? MapEditResult.LimitReached : MapEditResult.NoChange;
         History.Push(c);
-        OnChangedEvent?.Invoke(c.Bounds);
+        // 획 중에 이미 알린 칸은 다시 안 보낸다. 남은 게 없어도 한 번은 보낸다(기록·저장 표시가 갱신되게).
+        if (_hasPending) RaisePending();
+        else OnChangedEvent?.Invoke(new RectInt(c.Bounds.x, c.Bounds.y, 0, 0));
         return _limitHit ? MapEditResult.LimitReached : MapEditResult.Done;
     }
 
@@ -456,12 +491,14 @@ public class MapDocument
                 if (_floor[i] == paint.Value) return;
                 _open.Floor.Record(i, _floor[i], unique);
                 _floor[i] = paint.Value;
+                Touch(i);
                 return;
 
             case MapLayerType.Terrain:
                 if (_terrain[i] == paint.Value) return;
                 _open.Terrain.Record(i, _terrain[i], unique);
                 _terrain[i] = paint.Value;
+                Touch(i);
                 return;
 
             case MapLayerType.Ore:
@@ -471,6 +508,7 @@ public class MapDocument
                 if (old == 0 && _ores.Count >= MapFile.MaxSpots) { _limitHit = true; return; }
                 _open.Ores.Record(i, old);
                 SetOreRaw(i, paint.Ore);
+                Touch(i);
                 return;
             }
 
@@ -483,6 +521,7 @@ public class MapDocument
                 if (m.Kind != MapMarkerType.None && old.Kind != m.Kind && _markerCounts[(int)m.Kind] >= MapFile.MaxSpots) { _limitHit = true; return; }
                 _open.Markers.Record(i, old);
                 SetMarkerRaw(i, m);
+                Touch(i);
                 return;
             }
         }
@@ -509,8 +548,8 @@ public class MapDocument
     private void Changed(MapEditCommand c)
     {
         if (c.HasProps) return; // SetPropertiesRaw가 알렸다
-        if (c.IsResize) OnResizedEvent?.Invoke();
-        OnChangedEvent?.Invoke(c.IsResize ? new RectInt(0, 0, Width, Height) : c.Bounds);
+        if (c.IsResize) OnResizedEvent?.Invoke(); // 맵 전체가 새로 — OnChangedEvent는 안 보낸다(받는 쪽이 통째로 다시)
+        else OnChangedEvent?.Invoke(c.Bounds);
     }
 
     #endregion

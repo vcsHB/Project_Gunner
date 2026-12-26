@@ -38,15 +38,15 @@ public static class MapValidator
 
     public static void Validate(MapDataSO map, List<MapIssue> issues)
     {
-        if (map == null || !map.IsValid) { issues.Add(MapIssue.Plain(true, "지형이 비어 있다")); return; }
+        if (map == null || !map.IsValid) { issues.Add(MapIssue.Plain(true, Localization.Get("ui.mapValid.noTerrain", "지형이 비어 있다"))); return; }
 
         int w = map.Width, h = map.Height;
         byte[] cells = map.Terrain;
 
         CheckLeak(map, issues);
 
-        if (map.Spawns.Count == 0) issues.Add(MapIssue.Plain(true, "출격 자리가 없다"));
-        if (map.Extractions.Count == 0) issues.Add(MapIssue.Plain(true, "탈출 지점이 없다"));
+        if (map.Spawns.Count == 0) issues.Add(MapIssue.Plain(true, Localization.Get("ui.mapValid.noSpawn", "출격 자리가 없다")));
+        if (map.Extractions.Count == 0) issues.Add(MapIssue.Plain(true, Localization.Get("ui.mapValid.noExtraction", "탈출 지점이 없다")));
 
         CheckSpots(map, issues);
 
@@ -61,14 +61,14 @@ public static class MapValidator
                 if (!Inside(cell, w, h)) continue;
                 int index = cell.y * w + cell.x;
 
-                if (!glide[index]) issues.Add(MapIssue.At(true, $"출격 자리에서 탈출 지점 {cell}까지 길이 없다", cell));
-                else if (!walk[index]) issues.Add(MapIssue.At(false, $"탈출 지점 {cell}은 구렁을 건너야만 갈 수 있다", cell));
+                if (!glide[index]) issues.Add(MapIssue.At(true, Localization.Format("ui.mapValid.noPath", "출격 자리에서 탈출 지점 {0}까지 길이 없다", cell), cell));
+                else if (!walk[index]) issues.Add(MapIssue.At(false, Localization.Format("ui.mapValid.chasmOnly", "탈출 지점 {0}은 구렁을 건너야만 갈 수 있다", cell), cell));
             }
 
             for (int i = 0; i < map.Enemies.Count; i++)
             {
                 Vector2Int cell = map.Enemies[i].cell;
-                if (Inside(cell, w, h) && !glide[cell.y * w + cell.x]) issues.Add(MapIssue.At(false, $"적 자리 {cell}에 닿는 길이 없다", cell));
+                if (Inside(cell, w, h) && !glide[cell.y * w + cell.x]) issues.Add(MapIssue.At(false, Localization.Format("ui.mapValid.enemyUnreachable", "적 자리 {0}에 닿는 길이 없다", cell), cell));
             }
         }
 
@@ -104,7 +104,7 @@ public static class MapValidator
             if (count++ == 0) first = new Vector2Int(x, y);
         }
 
-        if (count > 0) issues.Add(MapIssue.At(true, $"외벽이 뚫렸다 — {count}칸, 첫 자리 {first}", first));
+        if (count > 0) issues.Add(MapIssue.At(true, Localization.Format("ui.mapValid.wallBreach", "외벽이 뚫렸다 — {0}칸, 첫 자리 {1}", count, first), first));
     }
 
     private static void CheckSpots(MapDataSO map, List<MapIssue> issues)
@@ -112,21 +112,21 @@ public static class MapValidator
         System.Action<Vector2Int, string> floor = (cell, what) =>
         {
             if (!Inside(cell, map.Width, map.Height) || map.Terrain[cell.y * map.Width + cell.x] != (byte)TerrainType.Floor)
-                issues.Add(MapIssue.At(true, $"{what} {cell}이 바닥 위가 아니다", cell));
+                issues.Add(MapIssue.At(true, Localization.Format("ui.mapValid.notOnFloor", "{0} {1}이 바닥 위가 아니다", what, cell), cell));
         };
 
-        foreach (Vector2Int c in map.Spawns) floor(c, "출격 자리");
-        foreach (Vector2Int c in map.Extractions) floor(c, "탈출 지점");
+        foreach (Vector2Int c in map.Spawns) floor(c, Localization.Get("ui.mapValid.spawn", "출격 자리"));
+        foreach (Vector2Int c in map.Extractions) floor(c, Localization.Get("ui.mapValid.extraction", "탈출 지점"));
         foreach (MapDataSO.OreSpot o in map.Ores)
         {
-            floor(o.cell, "광석");
-            if (o.ore == null) issues.Add(MapIssue.At(true, $"광석 {o.cell}의 종류가 비었다", o.cell));
+            floor(o.cell, Localization.Get("ui.mapValid.ore", "광석"));
+            if (o.ore == null) issues.Add(MapIssue.At(true, Localization.Format("ui.mapValid.oreEmpty", "광석 {0}의 종류가 비었다", o.cell), o.cell));
         }
 
         foreach (MapDataSO.EnemySpot e in map.Enemies)
         {
-            floor(e.cell, "적 자리");
-            if (e.unit == null && e.squad == null) issues.Add(MapIssue.At(true, $"적 자리 {e.cell}의 종류가 비었다", e.cell));
+            floor(e.cell, Localization.Get("ui.mapValid.enemy", "적 자리"));
+            if (e.unit == null && e.squad == null) issues.Add(MapIssue.At(true, Localization.Format("ui.mapValid.enemyEmpty", "적 자리 {0}의 종류가 비었다", e.cell), e.cell));
         }
     }
 
@@ -218,6 +218,6 @@ public static class MapValidator
             if (count++ == 0) first = new Vector2Int(x, y);
         }
 
-        if (count > 0) issues.Add(MapIssue.At(false, $"{n}칸보다 좁은 곳 — {count}칸, 첫 자리 {first}", first));
+        if (count > 0) issues.Add(MapIssue.At(false, Localization.Format("ui.mapValid.narrow", "{0}칸보다 좁은 곳 — {1}칸, 첫 자리 {2}", n, count, first), first));
     }
 }

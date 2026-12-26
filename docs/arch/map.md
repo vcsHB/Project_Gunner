@@ -115,23 +115,26 @@ MapEditorController ─문서 칸 복사→ 그림용 MapGrid(원점 0, 칸=월�
   OnChangedEvent(rect) → CopyCells + RefreshCells (크기 바뀜 → 격자 새로·Bind 다시)
 PanelMapEditor ─OnStateChangedEvent→ 버튼 선택·팔레트 목록·상태 줄
 MapEditorOverlay(선 메시 둘) · MapEditorCamera(WASD/가운데 끌기/휠, 커서 고정 확대, CenterOn)
-OnCellsChangedEvent(rect, 문서 교체·크기 = 전체) → MapEditorMarkers(다음 LateUpdate 통째) · MapEditorMinimap(rect만 칠함)
+OnCellsChangedEvent(rect, 문서 교체·크기 = 전체) → MapEditorMarkers(다음 LateUpdate 통째) · MapEditorMinimap(rect만 칠하고 그 픽셀만 올림)
 ```
 
 - `MapGrid(w, h, origin)` + `WriteCell(i, terrain, floor)` = 에디터 전용(이벤트 없음). `MapGrid.Current` 안 건드림
-- `MapChunkView.RefreshCells(rect)` — rect 칸 R/G 다시 읽기 + rect±1 청크 Dirty. 칸 텍스처는 프레임에 한 번
-- 도구 `MapToolType`(화면 상태, 저장 안 함) Brush·Fill·Line·Rect·FilledRect·Picker·Eraser. 선·사각형 = 누른 칸 → 뗀 칸. 스포이트 → 그 값 고르고 붓으로. 결과 NotSupported/TooLarge/LimitReached = 토스트
+- `MapChunkView.RefreshCells(rect)` — rect 칸 R/G 다시 읽기 + rect±1 청크 Dirty. 칸 텍스처는 프레임에 한 번, 바뀐 사각형만 `TextureRegionUpload`(128² 스테이징 + `Graphics.CopyTexture`, 넓이 > 반이면 전체 Apply). 아틀라스는 Bind 다시 해도 재사용. 카메라 = `SetCamera` 주입(없으면 Camera.main)
+- 획 중 갱신: `MapDocument.Touch`가 바뀐 칸 사각형 모음 → 컨트롤러 Update 끝 `FlushPending()` = 프레임당 OnChangedEvent 한 번. Commit 때 남은 것 보냄, 다 보냈으면 빈 rect(기록·dirty만). 크기 바꿈 = OnResizedEvent만(RebuildGrid 한 번)
+- `InputBlocked`(상자 열림) = 단축키·칠하기·커서 끔, 켜는 순간 끌기 취소. 왼쪽 버튼이 이미 떼져 있으면(alt-tab) 획 닫기
+- 글자 전부 `Localization.Get` — 키 `ui.mapEditor.*`(layer/tool/terrain/marker 하위)·`ui.mapValid.*`·`ui.map.*`. MapFile 읽기 경고는 진단용 그대로
+- 도구 `MapToolType`(화면 상태, 저장 안 함) Brush·Fill·Line·Rect·FilledRect·Picker·Eraser. 선·사각형 = 누른 칸 → 뗀 칸. 스포이트 → 그 값 고르고 붓으로(빈 광석·표시 칸 무시, 적은 수·보스도 가져옴). 결과 NotSupported/TooLarge/LimitReached = 토스트
 - 입력 테스트 길 `Press(cell)`/`Release(cell)` public. UI 위(`EventSystem.IsPointerOverGameObject`)면 누르기·휠·가운데 끌기 안 받음, 글 입력 중(`IsTyping`)이면 키 안 받음
 - 단축키 Ctrl+Z / Ctrl+Y·Ctrl+Shift+Z / Ctrl+S, G 격자, [ ] · 1~7 붓 크기, 오른쪽 클릭·Esc = 끌기 취소
 - 팔레트 `MapEditorPalette.Build(layer)` — 바닥 = FloorDatabase(기본+목록, Id 겹치면 앞), 벽 = 칠할 수 있는 TerrainType, 광석 = `MaterialDataSO` 전부, 표시 = 출격·탈출·거점·상호작용 + `UnitDataSO`마다 적 + 카탈로그 소대·상자. 적 수(1~50)·보스는 화면 값, 소대 수 = 1. 그림 없으면 아이콘 자리에 색 칸
-- 저장 `MapLibrary.UserSavePath(Name)` — null(꼬리 32개 다 남의 맵) = 토스트·저장 안 함. 이름 빈칸 = 토스트. 나가기: 저장 안 한 변경 있으면 두 번 눌러야
+- 저장 `MapLibrary.UserSavePath(Name)` — null(꼬리 32개 다 남의 맵) = 토스트·저장 안 함. 이름 빈칸 = 토스트. 나가기·새 맵·열기: 저장 안 한 변경 있으면 같은 버튼 두 번(`ConfirmDiscard`, 상태 바뀌면 풀림)
 - 열기 = `MapLibrary.List` 상자. 실패/고친 경고 첫 줄 토스트. 새 맵 상자 = 이름·가로·세로(기본 Floor·바닥 0)
 - 격자: 칸 선은 카메라 크기 ≤ 40일 때만, 아니면 16칸 선. 테두리는 늘
 - 정렬층 `Effect_Front`(선 100·101, 표시 90·글자 92). `Default`는 Background 뒤라 안 보임(INCIDENTS)
 - `MapEditorMarkers` — `MapDocument.ForEachMarker/ForEachOre`로 정점 색 메시 하나 + 적 수>1 `×N` 월드 TMP(풀). 슬롯 `MapMarker_*`(9개, ArtSlotCatalog UI) 그림 있으면 SpriteRenderer(풀), 없으면 `ShapeOf` 임시 도형(검은 테두리). 보스 = 보라 고리. 지금 층 아니면 흐림(광석 0.45·표시 0.75)
 - `ShapeOf(marker)` 색 = 팔레트 견본 = 미니맵 점 색(한 곳). 광석 색 `OreColor(id)` = Id 황금비 색조(재료에 지도 색 없음, 에디터 표시 전용)
 - `MapEditorMinimap`(Content 오른쪽 아래 360) — 텍스처 한 변 ≤ 512(넘으면 `scale` 블록 왼쪽 아래 칸), 바닥 = FloorDef.MapColor, 그 밖 = TileSet mapColor, Empty 투명, 광석 픽셀. 표시 = `MapDots`. 카메라 틀(가장자리 Image 4). 누르기·끌기 → `CenterOn`
-- 검사 버튼 → `Validate()` → `MapValidator.Validate(map, List<MapIssue>)`(`MapIssue{Error, Message, HasCell, Cell}`). 목록 상자(`_issueBox`, 오른쪽 위, 오류 먼저, 줄 Payload = 인덱스) → `FocusIssue` 카메라 CenterOn. 칸 표시 `MapEditorOverlay.AddIssues` 빨강(오류)·노랑(경고) 이중 상자 256개까지. 다음 검사까지 남음, 문서 바뀌면 비움. 저장은 안 막음
+- 검사 버튼 → `Validate()` → `MapValidator.Validate(map, List<MapIssue>)`(`MapIssue{Error, Message, HasCell, Cell}`). 목록 상자(`_issueBox`, 오른쪽 위, 오류 먼저, 줄 Payload = 인덱스) → `FocusIssue` 카메라 CenterOn. 칸 표시 `MapEditorOverlay.AddIssues` 빨강(오류)·노랑(경고) 이중 상자 256개까지. 다음 검사까지 남음, 문서 바뀌면 비움. 저장은 안 막음. 검사·시험 출격은 "검사 중…" 한 프레임 그린 뒤 돈다(2048² ~1초)
 - 시험 출격 버튼 → `BuildMap`(doc → ToFileData → ToMap) → 오류면 토스트·막음 → `SceneFlow.TestSortie`
 - 씬 UI: Canvas 2304×1296(타이틀과 같음), 폰트 MonaS10 SDF(새 TMP 기본은 LiberationSans — 꼭 바꿀 것), ToastView는 MainCanvas 프리팹에서 복사
 

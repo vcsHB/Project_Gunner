@@ -21,7 +21,10 @@ public class MapEditorMinimap : MonoBehaviour, IPointerDownHandler, IDragHandler
     [SerializeField] private Color _frameColor = new(1f, 1f, 1f, 0.9f);
 
     private Texture2D _texture;
+    private Texture2D _staging;
     private Color32[] _pixels;
+    private RectInt _dirty; // 다시 올릴 픽셀 범위(_textureDirty일 때)
+    private bool _fitPending;
     private int _scale = 1, _texWidth, _texHeight;
     private int _docWidth = -1, _docHeight = -1;
     private bool _textureDirty, _dotsDirty = true;
@@ -31,11 +34,18 @@ public class MapEditorMinimap : MonoBehaviour, IPointerDownHandler, IDragHandler
     public Texture2D Texture => _texture;
     public int Scale => _scale;
 
+    /// <summary>마지막으로 올린 픽셀 수. 확인용.</summary>
+    public int LastUploadPixels { get; private set; }
+
     private void Awake()
     {
         _dots = new MapDots(_dotRoot != null ? _dotRoot : (RectTransform)_image.transform);
         BuildFrame();
+        if (_viewFrame != null && _image != null) _viewFrame.SetParent(_image.rectTransform, false);
     }
+
+    // 칸 크기가 바뀌면(창 크기·레이아웃) 다시 맞춘다
+    private void OnRectTransformDimensionsChange() => _fitPending = true;
 
     private void OnEnable()
     {
@@ -51,6 +61,7 @@ public class MapEditorMinimap : MonoBehaviour, IPointerDownHandler, IDragHandler
     private void OnDestroy()
     {
         if (_texture != null) Destroy(_texture);
+        if (_staging != null) Destroy(_staging);
     }
 
     private void HandleCellsChanged(RectInt rect)
@@ -68,11 +79,11 @@ public class MapEditorMinimap : MonoBehaviour, IPointerDownHandler, IDragHandler
         if (doc == null || _image == null) return;
 
         if (doc.Width != _docWidth || doc.Height != _docHeight) Rebuild(doc);
+        if (_fitPending) Fit(doc);
         if (_textureDirty)
         {
-            _texture.SetPixels32(_pixels);
-            _texture.Apply(false);
             _textureDirty = false;
+            LastUploadPixels = TextureRegionUpload.Upload(_texture, _pixels, 1, _dirty, ref _staging, false);
         }
         if (_dotsDirty) DrawDots(doc);
         DrawFrame(doc);
@@ -92,17 +103,21 @@ public class MapEditorMinimap : MonoBehaviour, IPointerDownHandler, IDragHandler
             filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "MapEditorMinimap",
         };
         _pixels = new Color32[_texWidth * _texHeight];
+        _textureDirty = false; // 옛 텍스처 범위는 버린다 — 아래 Paint가 통째로
         _image.texture = _texture;
         Fit(doc);
         Paint(doc, new RectInt(0, 0, doc.Width, doc.Height));
         _dotsDirty = true;
     }
 
-    /// <summary>그림 칸 안에 맵 비율대로.</summary>
+    /// <summary>그림 칸 안에 맵 비율대로. 칸이 아직 0이면(레이아웃 전) 다음 프레임에 다시.</summary>
     private void Fit(MapDocument doc)
     {
         RectTransform rt = _image.rectTransform;
         Vector2 box = _box != null ? _box.rect.size : rt.rect.size;
+        _fitPending = box.x <= 0f || box.y <= 0f;
+        if (_fitPending) return;
+        _dotsDirty = true;
         float k = Mathf.Min(box.x / doc.Width, box.y / doc.Height);
         rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
         rt.anchoredPosition = Vector2.zero;
@@ -131,7 +146,20 @@ public class MapEditorMinimap : MonoBehaviour, IPointerDownHandler, IDragHandler
             if (c.x < ox0 || c.y < oy0 || c.x >= ox1 || c.y >= oy1) return;
             _pixels[c.y / _scale * _texWidth + c.x / _scale] = MapEditorMarkers.OreColor(ore);
         });
-        _textureDirty = true;
+        MarkDirty(px0, py0, px1 + 1, py1 + 1);
+    }
+
+    private void MarkDirty(int x0, int y0, int x1, int y1)
+    {
+        if (x0 >= x1 || y0 >= y1) return;
+        if (!_textureDirty)
+        {
+            _textureDirty = true;
+            _dirty = new RectInt(x0, y0, x1 - x0, y1 - y0);
+            return;
+        }
+        int ax = Mathf.Min(_dirty.xMin, x0), ay = Mathf.Min(_dirty.yMin, y0);
+        _dirty = new RectInt(ax, ay, Mathf.Max(_dirty.xMax, x1) - ax, Mathf.Max(_dirty.yMax, y1) - ay);
     }
 
     private Color32 CellColor(MapDocument doc, Vector2Int cell, MapTileSetSO tiles, FloorDatabaseSO floors)
@@ -203,7 +231,6 @@ public class MapEditorMinimap : MonoBehaviour, IPointerDownHandler, IDragHandler
         _viewFrame.gameObject.SetActive(visible);
         if (!visible) return;
 
-        _viewFrame.SetParent(rt, false);
         _viewFrame.anchorMin = _viewFrame.anchorMax = Vector2.zero;
         _viewFrame.pivot = Vector2.zero;
         _viewFrame.anchoredPosition = min * k;

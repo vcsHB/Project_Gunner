@@ -61,10 +61,15 @@ public class MapEditorOverlay : MonoBehaviour
         return r;
     }
 
+    private Camera _camera;
+
+    /// <summary>격자 칸 선 켜기(줌)를 볼 카메라 — 에디터 카메라. 없으면 Camera.main.</summary>
+    public void SetCamera(Camera cam) => _camera = cam;
+
     private void LateUpdate()
     {
         MapDocument doc = _controller != null ? _controller.Document : null;
-        Camera cam = Camera.main;
+        Camera cam = _camera != null ? _camera : Camera.main;
         if (doc == null || cam == null) return;
 
         bool cells = cam.orthographicSize <= _cellGridMaxSize;

@@ -73,8 +73,18 @@ public class PanelMapEditor : MonoBehaviour
     [SerializeField] private UnityEngine.UI.Button _buttonIssueClose;
 #pragma warning restore CS0649
 
+    // 층·도구 이름 — 키 ui.mapEditor.layer.<enum>·ui.mapEditor.tool.<enum>, 대체 글자는 여기
     private static readonly string[] LayerNames = { "바닥", "벽", "광석", "표시" };
     private static readonly string[] ToolNames = { "붓", "채우기", "선", "사각형", "채운 사각형", "스포이트", "지우개" };
+
+    private static string LayerName(MapLayerType layer)
+        => Localization.Get("ui.mapEditor.layer." + layer, (int)layer < LayerNames.Length ? LayerNames[(int)layer] : layer.ToString());
+
+    private static string ToolName(MapToolType tool)
+        => Localization.Get("ui.mapEditor.tool." + tool, (int)tool < ToolNames.Length ? ToolNames[(int)tool] : tool.ToString());
+
+    // 두 번 눌러야 하는 버튼(저장 안 한 변경을 버림) — 지금 한 번 눌린 것
+    private enum ArmType { None, Exit, New, Open }
 
     private readonly List<MapEditorPalette.Entry> _entries = new();
     private readonly List<UIListRow> _paletteRows = new();
@@ -82,17 +92,21 @@ public class PanelMapEditor : MonoBehaviour
     private readonly List<MapLibrary.Entry> _files = new();
     private readonly List<UIListRow> _issueRows = new();
     private MapLayerType _builtLayer = (MapLayerType)255;
-    private bool _exitArmed;
+    private ArmType _armed;
+    private bool _statusDirty = true;
+    private Vector2Int _statusCell;
+    private bool _statusHasCursor;
+    private bool _validating;
 
     private void Awake()
     {
-        Bind(_buttonNew, OpenNewBox);
-        Bind(_buttonOpen, OpenOpenBox);
+        Bind(_buttonNew, () => { if (ConfirmDiscard(ArmType.New)) OpenNewBox(); });
+        Bind(_buttonOpen, () => { if (ConfirmDiscard(ArmType.Open)) OpenOpenBox(); });
         Bind(_buttonSave, () => _controller.Save());
         Bind(_buttonUndo, () => _controller.Undo());
         Bind(_buttonRedo, () => _controller.Redo());
         Bind(_buttonGrid, () => _controller.ToggleGrid());
-        Bind(_buttonExit, OnClickExit);
+        Bind(_buttonExit, () => { if (ConfirmDiscard(ArmType.Exit)) SceneFlow.LeaveMapEditor(); });
         Bind(_buttonSizeDown, () => _controller.SetBrushSize(_controller.BrushSize - 1));
         Bind(_buttonSizeUp, () => _controller.SetBrushSize(_controller.BrushSize + 1));
         Bind(_buttonCountDown, () => _controller.SetEnemyCount(_controller.EnemyCount - 1));
@@ -104,21 +118,21 @@ public class PanelMapEditor : MonoBehaviour
         Bind(_buttonValidate, OnClickValidate);
         Bind(_buttonTestSortie, OnClickTestSortie);
         Bind(_buttonIssueClose, CloseIssues);
-        SetLabel(_buttonValidate, "검사");
-        SetLabel(_buttonTestSortie, "시험 출격");
+        SetLabel(_buttonValidate, Localization.Get("ui.mapEditor.validate", "검사"));
+        SetLabel(_buttonTestSortie, Localization.Get("ui.mapEditor.testSortie", "시험 출격"));
 
         for (int i = 0; _layerButtons != null && i < _layerButtons.Length; i++)
         {
             var layer = (MapLayerType)i;
             Bind(_layerButtons[i], () => _controller.SetLayer(layer));
-            SetLabel(_layerButtons[i], i < LayerNames.Length ? LayerNames[i] : layer.ToString());
+            SetLabel(_layerButtons[i], LayerName(layer));
         }
 
         for (int i = 0; _toolButtons != null && i < _toolButtons.Length; i++)
         {
             var tool = (MapToolType)i;
             Bind(_toolButtons[i], () => _controller.SetTool(tool));
-            SetLabel(_toolButtons[i], i < ToolNames.Length ? ToolNames[i] : tool.ToString());
+            SetLabel(_toolButtons[i], ToolName(tool));
         }
 
         if (_nameInput != null) _nameInput.onEndEdit.AddListener(name => _controller.Rename(name));
@@ -130,6 +144,7 @@ public class PanelMapEditor : MonoBehaviour
     {
         if (_controller != null) _controller.OnStateChangedEvent += Refresh;
         if (_controller != null) _controller.OnIssuesChangedEvent += RenderIssues;
+        if (_controller != null) _controller.OnCellsChangedEvent += MarkStatusDirty;
         Refresh();
     }
 
@@ -137,7 +152,10 @@ public class PanelMapEditor : MonoBehaviour
     {
         if (_controller != null) _controller.OnStateChangedEvent -= Refresh;
         if (_controller != null) _controller.OnIssuesChangedEvent -= RenderIssues;
+        if (_controller != null) _controller.OnCellsChangedEvent -= MarkStatusDirty;
     }
+
+    private void MarkStatusDirty(RectInt _) => _statusDirty = true;
 
     private static void Bind(UnityEngine.UI.Button button, UnityEngine.Events.UnityAction action)
     {
@@ -170,8 +188,9 @@ public class PanelMapEditor : MonoBehaviour
 
     private void Refresh()
     {
+        _statusDirty = true;
         if (_controller == null || _controller.Document == null) return;
-        _exitArmed = false;
+        _armed = ArmType.None;
 
         for (int i = 0; _layerButtons != null && i < _layerButtons.Length; i++) SetSelected(_layerButtons[i], i == (int)_controller.Layer);
         for (int i = 0; _toolButtons != null && i < _toolButtons.Length; i++) SetSelected(_toolButtons[i], i == (int)_controller.Tool);
@@ -179,8 +198,8 @@ public class PanelMapEditor : MonoBehaviour
         SetSelected(_buttonBoss, _controller.Boss);
         if (_buttonUndo != null) _buttonUndo.interactable = _controller.Document.CanUndo;
         if (_buttonRedo != null) _buttonRedo.interactable = _controller.Document.CanRedo;
-        if (_sizeLabel != null) _sizeLabel.text = $"붓 {_controller.BrushSize}";
-        if (_countLabel != null) _countLabel.text = $"적 ×{_controller.EnemyCount}";
+        if (_sizeLabel != null) _sizeLabel.text = Localization.Format("ui.mapEditor.brushSize", "붓 {0}", _controller.BrushSize);
+        if (_countLabel != null) _countLabel.text = Localization.Format("ui.mapEditor.enemyCount", "적 ×{0}", _controller.EnemyCount);
         if (_enemyRow != null) _enemyRow.SetActive(_controller.Layer == MapLayerType.Marker);
         if (_nameInput != null && !_nameInput.isFocused) _nameInput.SetTextWithoutNotify(_controller.Document.Name);
 
@@ -212,9 +231,15 @@ public class PanelMapEditor : MonoBehaviour
         icon.color = e.Icon != null ? Color.white : e.Swatch;
     }
 
+    // 커서 칸·상태·칸이 바뀐 프레임에만 다시 만든다.
     private void RefreshStatus()
     {
         if (_status == null || _controller == null) return;
+        if (!_statusDirty && _statusHasCursor == _controller.HasCursor && _statusCell == _controller.CursorCell) return;
+        _statusDirty = false;
+        _statusHasCursor = _controller.HasCursor;
+        _statusCell = _controller.CursorCell;
+
         MapDocument doc = _controller.Document;
         if (doc == null) { _status.text = string.Empty; return; }
 
@@ -224,14 +249,15 @@ public class PanelMapEditor : MonoBehaviour
             Vector2Int c = _controller.CursorCell;
             MapMarker m = doc.MarkerAt(c);
             uint ore = doc.OreAt(c);
-            cell = $"({c.x}, {c.y}) {doc.TerrainAt(c)} · 바닥 {doc.FloorAt(c)}"
-                   + (ore != 0 ? $" · 광석 #{ore}" : string.Empty)
+            cell = Localization.Format("ui.mapEditor.statusCell", "({0}, {1}) {2} · 바닥 {3}", c.x, c.y, doc.TerrainAt(c), doc.FloorAt(c))
+                   + (ore != 0 ? Localization.Format("ui.mapEditor.statusOre", " · 광석 #{0}", ore) : string.Empty)
                    + (m.Kind != MapMarkerType.None ? $" · {m.Kind}" : string.Empty);
         }
 
-        string file = _controller.FilePath != null ? System.IO.Path.GetFileName(_controller.FilePath) : "저장 안 됨";
+        string file = _controller.FilePath != null ? System.IO.Path.GetFileName(_controller.FilePath) : Localization.Get("ui.mapEditor.unsaved", "저장 안 됨");
         string dirty = _controller.IsDirty ? " *" : string.Empty;
-        _status.text = $"{cell}    |    {doc.Width}×{doc.Height}    |    기록 {doc.History.UndoCount}/{doc.History.RedoCount}    |    {file}{dirty}";
+        _status.text = Localization.Format("ui.mapEditor.status", "{0}    |    {1}×{2}    |    기록 {3}/{4}    |    {5}{6}",
+            cell, doc.Width, doc.Height, doc.History.UndoCount, doc.History.RedoCount, file, dirty);
     }
 
     private void OnClickPaletteRow(UIListRow row)
@@ -240,16 +266,23 @@ public class PanelMapEditor : MonoBehaviour
         _controller.SetPaint(_entries[index].Paint);
     }
 
-    // 저장 안 한 변경이 있으면 한 번 더 눌러야 나간다.
-    private void OnClickExit()
+    // 저장 안 한 변경이 있으면 같은 버튼을 한 번 더 눌러야 한다(나가기·새 맵·열기). 다른 상태 변화가 있으면 다시 처음부터.
+    private bool ConfirmDiscard(ArmType action)
     {
-        if (_controller.IsDirty && !_exitArmed)
+        if (!_controller.IsDirty || _armed == action)
         {
-            _exitArmed = true;
-            Toast.Warn("저장하지 않은 변경이 있습니다 — 한 번 더 누르면 나갑니다");
-            return;
+            _armed = ArmType.None;
+            return true;
         }
-        SceneFlow.LeaveMapEditor();
+
+        _armed = action;
+        Toast.Warn(action switch
+        {
+            ArmType.Exit => Localization.Get("ui.mapEditor.confirmExit", "저장하지 않은 변경이 있습니다 — 한 번 더 누르면 나갑니다"),
+            ArmType.New => Localization.Get("ui.mapEditor.confirmNew", "저장하지 않은 변경이 있습니다 — 한 번 더 누르면 새 맵을 만듭니다"),
+            _ => Localization.Get("ui.mapEditor.confirmOpen", "저장하지 않은 변경이 있습니다 — 한 번 더 누르면 다른 맵을 엽니다"),
+        });
+        return false;
     }
 
     #endregion
@@ -260,6 +293,14 @@ public class PanelMapEditor : MonoBehaviour
     {
         if (_newBox != null) _newBox.SetActive(false);
         if (_openBox != null) _openBox.SetActive(false);
+        if (_controller != null) _controller.InputBlocked = false;
+    }
+
+    // 상자가 떠 있는 동안 에디터 단축키·칠하기를 막는다.
+    private void ShowBox(GameObject box)
+    {
+        box.SetActive(true);
+        if (_controller != null) _controller.InputBlocked = true;
     }
 
     private void OpenNewBox()
@@ -267,10 +308,10 @@ public class PanelMapEditor : MonoBehaviour
         CloseBoxes();
         if (_newBox == null) return;
         MapDocument doc = _controller.Document;
-        if (_newName != null) _newName.text = "새 맵";
+        if (_newName != null) _newName.text = MapEditorController.DefaultMapName;
         if (_newWidth != null) _newWidth.text = (doc != null ? doc.Width : 96).ToString();
         if (_newHeight != null) _newHeight.text = (doc != null ? doc.Height : 64).ToString();
-        _newBox.SetActive(true);
+        ShowBox(_newBox);
     }
 
     private void OnClickCreate()
@@ -278,14 +319,14 @@ public class PanelMapEditor : MonoBehaviour
         if (!int.TryParse(_newWidth != null ? _newWidth.text : string.Empty, out int w)
             || !int.TryParse(_newHeight != null ? _newHeight.text : string.Empty, out int h))
         {
-            Toast.Warn("가로·세로는 숫자로 적어 주세요");
+            Toast.Warn(Localization.Get("ui.mapEditor.sizeNotNumber", "가로·세로는 숫자로 적어 주세요"));
             return;
         }
 
         string name = _newName != null ? _newName.text : string.Empty;
         if (string.IsNullOrWhiteSpace(name))
         {
-            Toast.Warn("맵 이름을 적어 주세요");
+            Toast.Warn(Localization.Get("ui.mapEditor.nameEmpty", "맵 이름을 적어 주세요"));
             return;
         }
 
@@ -299,7 +340,7 @@ public class PanelMapEditor : MonoBehaviour
         MapLibrary.List(_files);
         if (_files.Count == 0)
         {
-            Toast.Show("저장된 맵이 없습니다");
+            Toast.Show(Localization.Get("ui.mapEditor.noMaps", "저장된 맵이 없습니다"));
             return;
         }
 
@@ -307,9 +348,9 @@ public class PanelMapEditor : MonoBehaviour
         for (int i = 0; i < _files.Count; i++)
         {
             _fileRows[i].Payload = i;
-            _fileRows[i].Set(null, _files[i].FileName, _files[i].BuiltIn ? "내장" : "내 맵", string.Empty, _files[i].Path == _controller.FilePath);
+            _fileRows[i].Set(null, _files[i].FileName, _files[i].BuiltIn ? Localization.Get("ui.mapEditor.builtIn", "내장") : Localization.Get("ui.mapEditor.userMap", "내 맵"), string.Empty, _files[i].Path == _controller.FilePath);
         }
-        _openBox.SetActive(true);
+        ShowBox(_openBox);
     }
 
     private void OnClickFileRow(UIListRow row)
@@ -322,21 +363,46 @@ public class PanelMapEditor : MonoBehaviour
 
     #region 검사
 
+    // 큰 맵(2048²)은 검사가 1초 가까이 멈춘다 — 상태 줄에 "검사 중"을 한 프레임 그린 뒤 돌린다.
     private void OnClickValidate()
     {
+        if (_validating) return;
         CloseBoxes();
-        bool ok = _controller.Validate();
-        int warnings = _controller.Issues.Count - _controller.ErrorCount;
-        if (ok && warnings == 0) Toast.Show("문제 없음");
-        else if (ok) Toast.Show($"경고 {warnings}개 — 출격은 됩니다");
-        else Toast.Warn($"오류 {_controller.ErrorCount}개 — 시험 출격·출격이 막힙니다");
-        if (_controller.Issues.Count > 0 && _issueBox != null) _issueBox.SetActive(true);
-        else CloseIssues();
+        StartCoroutine(ValidateNextFrame(false));
     }
 
     private void OnClickTestSortie()
     {
+        if (_validating) return;
         CloseBoxes();
+        StartCoroutine(ValidateNextFrame(true));
+    }
+
+    private System.Collections.IEnumerator ValidateNextFrame(bool sortie)
+    {
+        _validating = true;
+        if (_status != null) _status.text = Localization.Get("ui.mapEditor.validating", "검사 중…");
+        yield return null;
+        yield return new WaitForEndOfFrame();
+        _validating = false;
+        _statusDirty = true;
+        if (sortie) RunTestSortie();
+        else RunValidate();
+    }
+
+    private void RunValidate()
+    {
+        bool ok = _controller.Validate();
+        int warnings = _controller.Issues.Count - _controller.ErrorCount;
+        if (ok && warnings == 0) Toast.Show(Localization.Get("ui.mapEditor.validOk", "문제 없음"));
+        else if (ok) Toast.Show(Localization.Format("ui.mapEditor.validWarn", "경고 {0}개 — 출격은 됩니다", warnings));
+        else Toast.Warn(Localization.Format("ui.mapEditor.validError", "오류 {0}개 — 시험 출격·출격이 막힙니다", _controller.ErrorCount));
+        if (_controller.Issues.Count > 0 && _issueBox != null) _issueBox.SetActive(true);
+        else CloseIssues();
+    }
+
+    private void RunTestSortie()
+    {
         if (_controller.TestSortie()) return;
         if (_controller.Issues.Count > 0 && _issueBox != null) _issueBox.SetActive(true);
     }
@@ -354,7 +420,9 @@ public class PanelMapEditor : MonoBehaviour
         int errors = _controller.ErrorCount;
 
         if (_issueTitle != null)
-            _issueTitle.text = issues.Count == 0 ? "검사 — 문제 없음" : $"검사 — 오류 {errors} · 경고 {issues.Count - errors}";
+            _issueTitle.text = issues.Count == 0
+                ? Localization.Get("ui.mapEditor.issuesNone", "검사 — 문제 없음")
+                : Localization.Format("ui.mapEditor.issuesTitle", "검사 — 오류 {0} · 경고 {1}", errors, issues.Count - errors);
 
         if (_issueTemplate == null || _issueRoot == null) return;
         UIListRow.EnsureRows(_issueRows, _issueTemplate, _issueRoot, issues.Count, OnClickIssueRow);
@@ -366,7 +434,7 @@ public class PanelMapEditor : MonoBehaviour
             if (issue.Error != (pass == 0)) continue;
 
             _issueRows[row].Payload = i;
-            _issueRows[row].Set(null, issue.Message, issue.Error ? "오류" : "경고", issue.HasCell ? $"{issue.Cell.x}, {issue.Cell.y}" : string.Empty, false);
+            _issueRows[row].Set(null, issue.Message, issue.Error ? Localization.Get("ui.mapEditor.error", "오류") : Localization.Get("ui.mapEditor.warning", "경고"), issue.HasCell ? $"{issue.Cell.x}, {issue.Cell.y}" : string.Empty, false);
             row++;
         }
 

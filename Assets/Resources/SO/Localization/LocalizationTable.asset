@@ -1137,3 +1137,387 @@ MonoBehaviour:
     values:
     - "\uC218\uB9AC \uC911\uC778 \uAE30\uCCB4\uB294 \uCD9C\uACA9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
     - A mecha under repair cannot sortie
+  - key: ui.mapEditor.defaultName
+    values:
+    - "\uC0C8 \uB9F5"
+    - 
+  - key: ui.mapEditor.sizeRange
+    values:
+    - "\uD06C\uAE30\uB294 1~{0}\uCE78\uC785\uB2C8\uB2E4"
+    - 
+  - key: ui.mapEditor.openFail
+    values:
+    - "\uC5F4 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4: {0}"
+    - 
+  - key: ui.mapEditor.openBad
+    values:
+    - "\uC5F4 \uC218 \uC5C6\uB294 \uB9F5 \uD30C\uC77C\uC785\uB2C8\uB2E4"
+    - 
+  - key: ui.mapEditor.openFixed
+    values:
+    - "\uACE0\uCCD0 \uC77D\uC74C({0}): {1}"
+    - 
+  - key: ui.mapEditor.opened
+    values:
+    - "{0} \uC5F4\uAE30"
+    - 
+  - key: ui.mapEditor.needName
+    values:
+    - "\uB9F5 \uC774\uB984\uC744 \uBA3C\uC800 \uC815\uD558\uC138\uC694"
+    - 
+  - key: ui.mapEditor.nameTaken
+    values:
+    - "\uAC19\uC740 \uD30C\uC77C \uC774\uB984\uC758 \uB2E4\uB978 \uB9F5\uC774 \uB108\uBB34
+      \uB9CE\uC2B5\uB2C8\uB2E4 \u2014 \uC774\uB984\uC744 \uBC14\uAFD4 \uC8FC\uC138\uC694"
+    - 
+  - key: ui.mapEditor.saveFail
+    values:
+    - "\uC800\uC7A5 \uC2E4\uD328: {0}"
+    - 
+  - key: ui.mapEditor.saved
+    values:
+    - "{0} \uC800\uC7A5"
+    - 
+  - key: ui.mapEditor.noUndo
+    values:
+    - "\uB418\uB3CC\uB9B4 \uAC83\uC774 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - 
+  - key: ui.mapEditor.noRedo
+    values:
+    - "\uB2E4\uC2DC \uD560 \uAC83\uC774 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - 
+  - key: ui.map.empty
+    values:
+    - "\uB9F5\uC774 \uBE44\uC5C8\uC2B5\uB2C8\uB2E4"
+    - 
+  - key: ui.mapEditor.testBlocked
+    values:
+    - "\uC624\uB958 {0}\uAC1C \u2014 \uACE0\uCE5C \uB4A4 \uC2DC\uD5D8 \uCD9C\uACA9\uD560
+      \uC218 \uC788\uC2B5\uB2C8\uB2E4"
+    - 
+  - key: ui.mapEditor.testMapName
+    values:
+    - "\uC2DC\uD5D8 \uB9F5"
+    - 
+  - key: ui.mapEditor.notSupported
+    values:
+    - "\uC774 \uCE35\xB7\uAC12\uC5D0\uB294 \uC774 \uB3C4\uAD6C\uB97C \uC4F8 \uC218
+      \uC5C6\uC2B5\uB2C8\uB2E4"
+    - 
+  - key: ui.mapEditor.tooLarge
+    values:
+    - "\uC601\uC5ED\uC774 \uB108\uBB34 \uD07D\uB2C8\uB2E4(\uCD5C\uB300 {0}\uCE78)"
+    - 
+  - key: ui.mapEditor.limitHit
+    values:
+    - "\uC790\uB9AC \uC0C1\uD55C({0})\uC5D0 \uAC78\uB824 \uC77C\uBD80\uB9CC \uCE60\uD588\uC2B5\uB2C8\uB2E4"
+    - 
+  - key: ui.mapEditor.validate
+    values:
+    - "\uAC80\uC0AC"
+    - 
+  - key: ui.mapEditor.testSortie
+    values:
+    - "\uC2DC\uD5D8 \uCD9C\uACA9"
+    - 
+  - key: ui.mapEditor.brushSize
+    values:
+    - "\uBD93 {0}"
+    - 
+  - key: ui.mapEditor.enemyCount
+    values:
+    - "\uC801 \xD7{0}"
+    - 
+  - key: ui.mapEditor.statusCell
+    values:
+    - "({0}, {1}) {2} \xB7 \uBC14\uB2E5 {3}"
+    - 
+  - key: ui.mapEditor.statusOre
+    values:
+    - " \xB7 \uAD11\uC11D #{0}"
+    - 
+  - key: ui.mapEditor.unsaved
+    values:
+    - "\uC800\uC7A5 \uC548 \uB428"
+    - 
+  - key: ui.mapEditor.status
+    values:
+    - "{0}    |    {1}\xD7{2}    |    \uAE30\uB85D {3}/{4}    |    {5}{6}"
+    - 
+  - key: ui.mapEditor.confirmExit
+    values:
+    - "\uC800\uC7A5\uD558\uC9C0 \uC54A\uC740 \uBCC0\uACBD\uC774 \uC788\uC2B5\uB2C8\uB2E4
+      \u2014 \uD55C \uBC88 \uB354 \uB204\uB974\uBA74 \uB098\uAC11\uB2C8\uB2E4"
+    - 
+  - key: ui.mapEditor.confirmNew
+    values:
+    - "\uC800\uC7A5\uD558\uC9C0 \uC54A\uC740 \uBCC0\uACBD\uC774 \uC788\uC2B5\uB2C8\uB2E4
+      \u2014 \uD55C \uBC88 \uB354 \uB204\uB974\uBA74 \uC0C8 \uB9F5\uC744 \uB9CC\uB4ED\uB2C8\uB2E4"
+    - 
+  - key: ui.mapEditor.confirmOpen
+    values:
+    - "\uC800\uC7A5\uD558\uC9C0 \uC54A\uC740 \uBCC0\uACBD\uC774 \uC788\uC2B5\uB2C8\uB2E4
+      \u2014 \uD55C \uBC88 \uB354 \uB204\uB974\uBA74 \uB2E4\uB978 \uB9F5\uC744 \uC5FD\uB2C8\uB2E4"
+    - 
+  - key: ui.mapEditor.sizeNotNumber
+    values:
+    - "\uAC00\uB85C\xB7\uC138\uB85C\uB294 \uC22B\uC790\uB85C \uC801\uC5B4 \uC8FC\uC138\uC694"
+    - 
+  - key: ui.mapEditor.nameEmpty
+    values:
+    - "\uB9F5 \uC774\uB984\uC744 \uC801\uC5B4 \uC8FC\uC138\uC694"
+    - 
+  - key: ui.mapEditor.noMaps
+    values:
+    - "\uC800\uC7A5\uB41C \uB9F5\uC774 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - 
+  - key: ui.mapEditor.builtIn
+    values:
+    - "\uB0B4\uC7A5"
+    - 
+  - key: ui.mapEditor.userMap
+    values:
+    - "\uB0B4 \uB9F5"
+    - 
+  - key: ui.mapEditor.validating
+    values:
+    - "\uAC80\uC0AC \uC911\u2026"
+    - 
+  - key: ui.mapEditor.validOk
+    values:
+    - "\uBB38\uC81C \uC5C6\uC74C"
+    - 
+  - key: ui.mapEditor.validWarn
+    values:
+    - "\uACBD\uACE0 {0}\uAC1C \u2014 \uCD9C\uACA9\uC740 \uB429\uB2C8\uB2E4"
+    - 
+  - key: ui.mapEditor.validError
+    values:
+    - "\uC624\uB958 {0}\uAC1C \u2014 \uC2DC\uD5D8 \uCD9C\uACA9\xB7\uCD9C\uACA9\uC774
+      \uB9C9\uD799\uB2C8\uB2E4"
+    - 
+  - key: ui.mapEditor.issuesNone
+    values:
+    - "\uAC80\uC0AC \u2014 \uBB38\uC81C \uC5C6\uC74C"
+    - 
+  - key: ui.mapEditor.issuesTitle
+    values:
+    - "\uAC80\uC0AC \u2014 \uC624\uB958 {0} \xB7 \uACBD\uACE0 {1}"
+    - 
+  - key: ui.mapEditor.error
+    values:
+    - "\uC624\uB958"
+    - 
+  - key: ui.mapEditor.warning
+    values:
+    - "\uACBD\uACE0"
+    - 
+  - key: ui.mapEditor.marker.Spawn
+    values:
+    - "\uCD9C\uACA9"
+    - 
+  - key: ui.mapEditor.marker.Spawn.sub
+    values:
+    - "\uAE30\uCCB4\uAC00 \uB0B4\uB9AC\uB294 \uC790\uB9AC"
+    - 
+  - key: ui.mapEditor.marker.Extraction
+    values:
+    - "\uD0C8\uCD9C"
+    - 
+  - key: ui.mapEditor.marker.Extraction.sub
+    values:
+    - "\uADC0\uD658 \uC9C0\uC810"
+    - 
+  - key: ui.mapEditor.marker.Stronghold
+    values:
+    - "\uAC70\uC810"
+    - 
+  - key: ui.mapEditor.marker.Stronghold.sub
+    values:
+    - "\uC801 \uAC70\uC810"
+    - 
+  - key: ui.mapEditor.marker.Interact
+    values:
+    - "\uC0C1\uD638\uC791\uC6A9"
+    - 
+  - key: ui.mapEditor.marker.Interact.sub
+    values:
+    - "\uC870\uC0AC\xB7\uC7A5\uCE58"
+    - 
+  - key: ui.mapEditor.marker.Enemy.sub
+    values:
+    - "\uC801"
+    - 
+  - key: ui.mapEditor.marker.Squad.sub
+    values:
+    - "\uC18C\uB300"
+    - 
+  - key: ui.mapEditor.marker.Crate.sub
+    values:
+    - "\uC0C1\uC790"
+    - 
+  - key: ui.mapValid.noTerrain
+    values:
+    - "\uC9C0\uD615\uC774 \uBE44\uC5B4 \uC788\uB2E4"
+    - 
+  - key: ui.mapValid.noSpawn
+    values:
+    - "\uCD9C\uACA9 \uC790\uB9AC\uAC00 \uC5C6\uB2E4"
+    - 
+  - key: ui.mapValid.noExtraction
+    values:
+    - "\uD0C8\uCD9C \uC9C0\uC810\uC774 \uC5C6\uB2E4"
+    - 
+  - key: ui.mapValid.noPath
+    values:
+    - "\uCD9C\uACA9 \uC790\uB9AC\uC5D0\uC11C \uD0C8\uCD9C \uC9C0\uC810 {0}\uAE4C\uC9C0
+      \uAE38\uC774 \uC5C6\uB2E4"
+    - 
+  - key: ui.mapValid.chasmOnly
+    values:
+    - "\uD0C8\uCD9C \uC9C0\uC810 {0}\uC740 \uAD6C\uB801\uC744 \uAC74\uB108\uC57C\uB9CC
+      \uAC08 \uC218 \uC788\uB2E4"
+    - 
+  - key: ui.mapValid.enemyUnreachable
+    values:
+    - "\uC801 \uC790\uB9AC {0}\uC5D0 \uB2FF\uB294 \uAE38\uC774 \uC5C6\uB2E4"
+    - 
+  - key: ui.mapValid.wallBreach
+    values:
+    - "\uC678\uBCBD\uC774 \uB6AB\uB838\uB2E4 \u2014 {0}\uCE78, \uCCAB \uC790\uB9AC
+      {1}"
+    - 
+  - key: ui.mapValid.notOnFloor
+    values:
+    - "{0} {1}\uC774 \uBC14\uB2E5 \uC704\uAC00 \uC544\uB2C8\uB2E4"
+    - 
+  - key: ui.mapValid.spawn
+    values:
+    - "\uCD9C\uACA9 \uC790\uB9AC"
+    - 
+  - key: ui.mapValid.extraction
+    values:
+    - "\uD0C8\uCD9C \uC9C0\uC810"
+    - 
+  - key: ui.mapValid.ore
+    values:
+    - "\uAD11\uC11D"
+    - 
+  - key: ui.mapValid.oreEmpty
+    values:
+    - "\uAD11\uC11D {0}\uC758 \uC885\uB958\uAC00 \uBE44\uC5C8\uB2E4"
+    - 
+  - key: ui.mapValid.enemy
+    values:
+    - "\uC801 \uC790\uB9AC"
+    - 
+  - key: ui.mapValid.enemyEmpty
+    values:
+    - "\uC801 \uC790\uB9AC {0}\uC758 \uC885\uB958\uAC00 \uBE44\uC5C8\uB2E4"
+    - 
+  - key: ui.mapValid.narrow
+    values:
+    - "{0}\uCE78\uBCF4\uB2E4 \uC881\uC740 \uACF3 \u2014 {1}\uCE78, \uCCAB \uC790\uB9AC
+      {2}"
+    - 
+  - key: ui.map.loadFail
+    values:
+    - "\uB9F5\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4 \u2014 {0}"
+    - 
+  - key: ui.pause.newGameConfirm
+    values:
+    - "\uB2E4\uC2DC \uB204\uB974\uBA74 \uC9C0\uAE08 \uAE30\uC9C0\uB97C \uC9C0\uC6B0\uACE0
+      \uC0C8\uB85C \uC2DC\uC791\uD569\uB2C8\uB2E4"
+    - 
+  - key: ui.pause.newGame
+    values:
+    - "\uC0C8 \uAC8C\uC784"
+    - 
+  - key: ui.pause.toMapEditor
+    values:
+    - "\uC5D0\uB514\uD130\uB85C"
+    - 
+  - key: ui.mapEditor.layer.Floor
+    values:
+    - "\uBC14\uB2E5"
+    - 
+  - key: ui.mapEditor.layer.Terrain
+    values:
+    - "\uBCBD"
+    - 
+  - key: ui.mapEditor.layer.Ore
+    values:
+    - "\uAD11\uC11D"
+    - 
+  - key: ui.mapEditor.layer.Marker
+    values:
+    - "\uD45C\uC2DC"
+    - 
+  - key: ui.mapEditor.tool.Brush
+    values:
+    - "\uBD93"
+    - 
+  - key: ui.mapEditor.tool.Fill
+    values:
+    - "\uCC44\uC6B0\uAE30"
+    - 
+  - key: ui.mapEditor.tool.Line
+    values:
+    - "\uC120"
+    - 
+  - key: ui.mapEditor.tool.Rect
+    values:
+    - "\uC0AC\uAC01\uD615"
+    - 
+  - key: ui.mapEditor.tool.FilledRect
+    values:
+    - "\uCC44\uC6B4 \uC0AC\uAC01\uD615"
+    - 
+  - key: ui.mapEditor.tool.Picker
+    values:
+    - "\uC2A4\uD3EC\uC774\uD2B8"
+    - 
+  - key: ui.mapEditor.tool.Eraser
+    values:
+    - "\uC9C0\uC6B0\uAC1C"
+    - 
+  - key: ui.mapEditor.terrain.Floor
+    values:
+    - "\uBC14\uB2E5"
+    - 
+  - key: ui.mapEditor.terrain.Floor.sub
+    values:
+    - "\uAC78\uC744 \uC218 \uC788\uC74C"
+    - 
+  - key: ui.mapEditor.terrain.OuterWall
+    values:
+    - "\uC678\uBCBD"
+    - 
+  - key: ui.mapEditor.terrain.OuterWall.sub
+    values:
+    - "\uC548 \uBD80\uC11C\uC9D0"
+    - 
+  - key: ui.mapEditor.terrain.WeakWall
+    values:
+    - "\uC57D\uD55C \uBCBD"
+    - 
+  - key: ui.mapEditor.terrain.WeakWall.sub
+    values:
+    - "\uB4DC\uB9B4\uB85C \uBD80\uC228"
+    - 
+  - key: ui.mapEditor.terrain.Chasm
+    values:
+    - "\uAD6C\uB801"
+    - 
+  - key: ui.mapEditor.terrain.Chasm.sub
+    values:
+    - "\uCC29\uC9C0 \uBD88\uAC00"
+    - 
+  - key: ui.mapEditor.terrain.Empty
+    values:
+    - "\uBE48\uCE78"
+    - 
+  - key: ui.mapEditor.terrain.Empty.sub
+    values:
+    - "\uB9C9\uD798\xB7\uC548 \uADF8\uB9BC"
+    - 

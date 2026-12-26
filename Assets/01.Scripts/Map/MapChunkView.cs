@@ -43,6 +43,9 @@ public class MapChunkView : MonoBehaviour
     private Texture2D _cellTexture;
     private byte[] _cellPixels;
     private bool _cellTextureDirty;
+    private RectInt _cellDirty; // 올릴 칸 범위(_cellTextureDirty일 때)
+    private Texture2D _staging; // 부분 올리기 조각(TextureRegionUpload)
+    private Camera _camera;
 
     private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
     private static readonly int MapCellsId = Shader.PropertyToID("_MapCells");
@@ -59,12 +62,19 @@ public class MapChunkView : MonoBehaviour
     /// <summary>칸 텍스처(R = 바닥 Id, G = TerrainType, 바이트 그대로). Point·Clamp. 맵 없으면 null.</summary>
     public Texture2D CellTexture => _cellTexture;
 
+    /// <summary>마지막으로 올린 칸 수(통째 = 맵 전체). 확인용.</summary>
+    public int LastUploadCells { get; private set; }
+
+    /// <summary>보이는 청크를 고를 카메라. null = Camera.main(필드).</summary>
+    public void SetCamera(Camera cam) => _camera = cam;
+
+    /// <summary>격자를 붙인다. 바닥 아틀라스는 바닥 표·타일셋에만 달려 있어 다시 붙여도 그대로 쓴다.</summary>
     public void Bind(MapGrid grid)
     {
-        Clear();
+        Clear(false);
         _grid = grid;
         if (_grid == null || _tileSet == null) return;
-        _atlas = FloorAtlas.Build(FloorDatabaseSO.Instance, _tileSet);
+        _atlas ??= FloorAtlas.Build(FloorDatabaseSO.Instance, _tileSet);
 
         _columns = (_grid.Width + ChunkSize - 1) / ChunkSize;
         _rows = (_grid.Height + ChunkSize - 1) / ChunkSize;
@@ -74,9 +84,14 @@ public class MapChunkView : MonoBehaviour
         Refresh();
     }
 
-    private void OnDestroy() => Clear();
+    private void OnDestroy()
+    {
+        Clear(true);
+        if (_staging != null) Destroy(_staging);
+        _staging = null;
+    }
 
-    private void Clear()
+    private void Clear(bool atlas)
     {
         if (_grid != null) _grid.OnCellChangedEvent -= HandleCellChanged;
         if (_chunks != null)
@@ -91,8 +106,11 @@ public class MapChunkView : MonoBehaviour
         _grid = null;
         ActiveCount = 0;
 
-        _atlas?.Destroy();
-        _atlas = null;
+        if (atlas)
+        {
+            _atlas?.Destroy();
+            _atlas = null;
+        }
         if (_cellTexture != null) Destroy(_cellTexture);
         _cellTexture = null;
         _cellPixels = null;
@@ -127,7 +145,7 @@ public class MapChunkView : MonoBehaviour
         if (_cellPixels != null)
         {
             _cellPixels[(cell.y * _grid.Width + cell.x) * 2 + 1] = (byte)after;
-            _cellTextureDirty = true;
+            MarkTexels(cell.x, cell.y, cell.x + 1, cell.y + 1);
         }
 
         for (int dy = -1; dy <= 1; dy++)
@@ -143,7 +161,7 @@ public class MapChunkView : MonoBehaviour
 
     /// <summary>
     /// 맵 에디터 — rect 칸(바닥·지형)을 격자에서 다시 읽고 걸친 청크(+그림자 옆 한 칸)를 다시 만들게 한다.
-    /// 칸 텍스처는 프레임에 한 번 통째 올림(필드와 같은 길).
+    /// 칸 텍스처는 바뀐 사각형만 프레임에 한 번 올린다(<see cref="UploadCells"/>).
     /// </summary>
     public void RefreshCells(RectInt rect)
     {
@@ -159,7 +177,7 @@ public class MapChunkView : MonoBehaviour
             _cellPixels[i] = _grid.GetFloor(x, y);
             _cellPixels[i + 1] = (byte)_grid.Get(x, y);
         }
-        _cellTextureDirty = true;
+        MarkTexels(x0, y0, x1, y1);
 
         int cx0 = Mathf.Max(0, x0 - 1) / ChunkSize, cy0 = Mathf.Max(0, y0 - 1) / ChunkSize;
         int cx1 = Mathf.Min(_grid.Width - 1, x1) / ChunkSize, cy1 = Mathf.Min(_grid.Height - 1, y1) / ChunkSize;
@@ -171,19 +189,34 @@ public class MapChunkView : MonoBehaviour
         }
     }
 
+    // 올릴 범위에 [x0,x1)×[y0,y1)을 더한다.
+    private void MarkTexels(int x0, int y0, int x1, int y1)
+    {
+        if (!_cellTextureDirty)
+        {
+            _cellTextureDirty = true;
+            _cellDirty = new RectInt(x0, y0, x1 - x0, y1 - y0);
+            return;
+        }
+        int ax = Mathf.Min(_cellDirty.xMin, x0), ay = Mathf.Min(_cellDirty.yMin, y0);
+        _cellDirty = new RectInt(ax, ay, Mathf.Max(_cellDirty.xMax, x1) - ax, Mathf.Max(_cellDirty.yMax, y1) - ay);
+    }
+
+    // 바뀐 사각형만 GPU로(TextureRegionUpload).
+    private void UploadCells()
+    {
+        _cellTextureDirty = false;
+        LastUploadCells = TextureRegionUpload.Upload(_cellTexture, _cellPixels, 2, _cellDirty, ref _staging, true);
+    }
+
     private void LateUpdate() => Refresh();
 
     private void Refresh()
     {
-        Camera cam = Camera.main;
+        Camera cam = _camera != null ? _camera : Camera.main;
         if (_chunks == null || cam == null) return;
 
-        if (_cellTextureDirty)
-        {
-            _cellTextureDirty = false;
-            _cellTexture.SetPixelData(_cellPixels, 0);
-            _cellTexture.Apply(false);
-        }
+        if (_cellTextureDirty) UploadCells();
 
         // 화면이 돌아가므로 대각선 반지름으로.
         float reach = Mathf.Sqrt(1f + cam.aspect * cam.aspect) * cam.orthographicSize + _margin;

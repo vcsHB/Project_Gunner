@@ -373,6 +373,60 @@ public class MapEditTests
     }
 
     [Test]
+    public void ClipStroke_PointHorizontalVertical()
+    {
+        var d = new MapDocument(20, 10);
+        int m = MapBrush.MaxSize;
+
+        // 점 — 안이면 그대로, 여유 밖이면 false
+        Vector2Int a = new(5, 5), b = new(5, 5);
+        Assert.IsTrue(d.ClipStroke(ref a, ref b));
+        Assert.AreEqual(new Vector2Int(5, 5), a);
+        Assert.AreEqual(new Vector2Int(5, 5), b);
+        a = b = new Vector2Int(-m - 1, 5);
+        Assert.IsFalse(d.ClipStroke(ref a, ref b));
+
+        // 수평 — y는 그대로, x만 맵 + 여유로
+        a = new Vector2Int(-1000, 3); b = new Vector2Int(1000, 3);
+        Assert.IsTrue(d.ClipStroke(ref a, ref b));
+        Assert.AreEqual(new Vector2Int(-m, 3), a);
+        Assert.AreEqual(new Vector2Int(19 + m, 3), b);
+        a = new Vector2Int(-1000, 10 + m); b = new Vector2Int(1000, 10 + m); // 위 여유 밖
+        Assert.IsFalse(d.ClipStroke(ref a, ref b));
+
+        // 수직 — 거꾸로(위→아래)도
+        a = new Vector2Int(7, int.MaxValue); b = new Vector2Int(7, int.MinValue);
+        Assert.IsTrue(d.ClipStroke(ref a, ref b));
+        Assert.AreEqual(new Vector2Int(7, 9 + m), a);
+        Assert.AreEqual(new Vector2Int(7, -m), b);
+    }
+
+    [Test]
+    public void Stroke_FlushPending_RaisesOnlyNewCells()
+    {
+        var d = new MapDocument(20, 20);
+        var raised = new List<RectInt>();
+        d.OnChangedEvent += r => raised.Add(r);
+
+        d.BeginStroke(MapPaint.Terrain(TerrainType.OuterWall), 1);
+        d.StrokeTo(new Vector2Int(2, 5));
+        d.FlushPending();
+        d.FlushPending(); // 새로 바뀐 칸이 없으면 안 보낸다
+        d.StrokeTo(new Vector2Int(6, 5));
+        d.FlushPending();
+        Assert.AreEqual(0, d.History.UndoCount); // 기록은 획 끝에
+        d.EndStroke();
+
+        Assert.AreEqual(3, raised.Count);
+        Assert.AreEqual(new RectInt(2, 5, 1, 1), raised[0]);
+        Assert.AreEqual(new RectInt(3, 5, 4, 1), raised[1]);
+        Assert.AreEqual(0, raised[2].width); // 끝 — 남은 칸 없음, 기록만
+        Assert.AreEqual(1, d.History.UndoCount);
+        Assert.IsTrue(d.Undo());
+        Assert.AreEqual(new RectInt(2, 5, 5, 1), raised[3]);
+    }
+
+    [Test]
     public void Resize_UndoRedo_RaisesPropertiesChanged()
     {
         var d = new MapDocument(4, 4);
