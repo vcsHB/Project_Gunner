@@ -7,6 +7,9 @@ using UnityEngine;
 ///
 /// 몸 폭이 약 2칸이라 <b>빈 2×2 칸</b>을 기준으로 잇는다 — 이웃한 두 칸이 같은 빈 2×2 안에 있어야 지나간다. 한 칸짜리 틈으로 보내 끼이지 않게.
 /// 벽 옆 칸은 조금 비싸다. 걷는 것과 나는 것은 구렁 때문에 지도가 따로다.
+///
+/// 거리가 <see cref="MaxDistance"/>에서 끊기니 대상 둘레 <see cref="WindowRadius"/>칸 창만 쓴다 — 배열·다시 깔기가 맵 크기(2048²)와 무관.
+/// 창 밖 칸은 길이 없다(<see cref="DistanceAt"/> = MaxValue).
 /// </summary>
 public sealed class FieldPathMap
 {
@@ -20,6 +23,11 @@ public sealed class FieldPathMap
     // 대상이 벽에 붙었거나 구렁 위일 때 가장 가까운 땅을 찾는 반경(칸).
     private const int SeedRadius = 8;
 
+    /// <summary>창 반경 — 씨앗 반경 + 거리 상한 너머 한 칸(마지막 칸도 값을 받는다) + 2×2 읽기 여유.</summary>
+    public const int WindowRadius = SeedRadius + MaxDistance / Step + 3;
+
+    private const int WindowSide = WindowRadius * 2 + 1;
+
     private static readonly Vector2Int[] s_dirs =
     {
         new(1, 0), new(-1, 0), new(0, 1), new(0, -1), new(1, 1), new(1, -1), new(-1, 1), new(-1, -1),
@@ -27,14 +35,15 @@ public sealed class FieldPathMap
 
     private readonly MapGrid _grid;
     private readonly bool _flying;
-    private readonly int _w;
-    private readonly int _h;
-    private readonly bool[] _block;   // (x,y)를 왼쪽 아래로 하는 2×2가 다 비었나
-    private readonly int[] _distance;
-    private readonly int[] _next;
+    private readonly bool[] _block = new bool[WindowSide * WindowSide];   // (x,y)를 왼쪽 아래로 하는 2×2가 다 비었나
+    private readonly int[] _distance = new int[WindowSide * WindowSide];
+    private readonly int[] _next = new int[WindowSide * WindowSide];      // 창 안 색인
     private readonly List<long> _heap = new();
 
+    // 창 — 맵 칸 (_ox, _oy)부터 _ww × _wh.
+    private int _ox, _oy, _ww, _wh;
     private int _version = -1;
+    private bool _built;
 
     public Vector2Int Target { get; private set; }
     public int BuiltVersion => _version;
@@ -43,21 +52,32 @@ public sealed class FieldPathMap
     {
         _grid = grid;
         _flying = flying;
-        _w = grid.Width;
-        _h = grid.Height;
-        _block = new bool[_w * _h];
-        _distance = new int[_w * _h];
-        _next = new int[_w * _h];
     }
 
     public void Build(Vector2Int target)
     {
-        if (_version != _grid.Version) ReadGrid();
+        int ox = Mathf.Clamp(target.x - WindowRadius, 0, Mathf.Max(0, _grid.Width - 1));
+        int oy = Mathf.Clamp(target.y - WindowRadius, 0, Mathf.Max(0, _grid.Height - 1));
+        int ex = Mathf.Min(_grid.Width, target.x + WindowRadius + 1);
+        int ey = Mathf.Min(_grid.Height, target.y + WindowRadius + 1);
+        int ww = Mathf.Max(0, ex - ox), wh = Mathf.Max(0, ey - oy);
 
+        if (!_built || _version != _grid.Version || ox != _ox || oy != _oy || ww != _ww || wh != _wh)
+        {
+            _ox = ox;
+            _oy = oy;
+            _ww = ww;
+            _wh = wh;
+            ReadGrid();
+        }
+
+        _built = true;
         Target = target;
-        Array.Fill(_distance, int.MaxValue);
-        Array.Fill(_next, -1);
+        int count = _ww * _wh;
+        Array.Fill(_distance, int.MaxValue, 0, count);
+        Array.Fill(_next, -1, 0, count);
         _heap.Clear();
+        if (count == 0) return;
 
         Seed(target);
 
@@ -68,15 +88,16 @@ public sealed class FieldPathMap
             int distance = (int)(top >> 32);
             if (distance != _distance[at] || distance >= MaxDistance) continue;
 
-            int x = at % _w;
-            int y = at / _w;
+            int x = _ox + at % _ww;
+            int y = _oy + at / _ww;
 
             for (int i = 0; i < s_dirs.Length; i++)
             {
                 Vector2Int d = s_dirs[i];
                 if (!CanStep(x, y, d.x, d.y)) continue;
 
-                int n = (y + d.y) * _w + x + d.x;
+                int n = Local(x + d.x, y + d.y);
+                if (n < 0) continue;
                 int cost = distance + (i < 4 ? Step : DiagonalStep) + (IsRoomy(x + d.x, y + d.y) ? 0 : NearWallCost);
                 if (cost >= _distance[n]) continue;
 
@@ -87,27 +108,43 @@ public sealed class FieldPathMap
         }
     }
 
-    /// <summary>거리(칸 × 10, 벽 옆 가산). 길이 없으면 <see cref="int.MaxValue"/>.</summary>
-    public int DistanceAt(Vector2Int cell) => _grid.Contains(cell) ? _distance[cell.y * _w + cell.x] : int.MaxValue;
+    /// <summary>거리(칸 × 10, 벽 옆 가산). 길이 없거나 창 밖이면 <see cref="int.MaxValue"/>.</summary>
+    public int DistanceAt(Vector2Int cell)
+    {
+        int i = _built ? Local(cell.x, cell.y) : -1;
+        return i >= 0 ? _distance[i] : int.MaxValue;
+    }
 
     public bool TryNext(Vector2Int cell, out Vector2Int next)
     {
         next = cell;
-        if (!_grid.Contains(cell)) return false;
+        int li = _built ? Local(cell.x, cell.y) : -1;
+        if (li < 0) return false;
 
-        int i = _next[cell.y * _w + cell.x];
+        int i = _next[li];
         if (i < 0) return false;
 
-        next = new Vector2Int(i % _w, i / _w);
+        next = new Vector2Int(_ox + i % _ww, _oy + i / _ww);
         return true;
+    }
+
+    // 창 안 색인, 밖이면 -1.
+    private int Local(int x, int y)
+    {
+        x -= _ox;
+        y -= _oy;
+        return x < 0 || y < 0 || x >= _ww || y >= _wh ? -1 : y * _ww + x;
     }
 
     private void ReadGrid()
     {
         _version = _grid.Version;
-        for (int y = 0; y < _h; y++)
-        for (int x = 0; x < _w; x++)
-            _block[y * _w + x] = IsOpen(x, y) && IsOpen(x + 1, y) && IsOpen(x, y + 1) && IsOpen(x + 1, y + 1);
+        for (int y = 0; y < _wh; y++)
+        for (int x = 0; x < _ww; x++)
+        {
+            int gx = _ox + x, gy = _oy + y;
+            _block[y * _ww + x] = IsOpen(gx, gy) && IsOpen(gx + 1, gy) && IsOpen(gx, gy + 1) && IsOpen(gx + 1, gy + 1);
+        }
     }
 
     private bool IsOpen(int x, int y)
@@ -116,7 +153,11 @@ public sealed class FieldPathMap
         return !t.IsWall() && (_flying || t != TerrainType.Chasm);
     }
 
-    private bool Block(int x, int y) => x >= 0 && y >= 0 && x < _w && y < _h && _block[y * _w + x];
+    private bool Block(int x, int y)
+    {
+        int i = Local(x, y);
+        return i >= 0 && _block[i];
+    }
 
     private bool CanStep(int x, int y, int dx, int dy)
     {
@@ -143,9 +184,9 @@ public sealed class FieldPathMap
                 if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) != r) continue;
 
                 Vector2Int c = target + new Vector2Int(x, y);
-                if (!_grid.Contains(c) || !Fits(c.x, c.y)) continue;
+                int i = Local(c.x, c.y);
+                if (i < 0 || !Fits(c.x, c.y)) continue;
 
-                int i = c.y * _w + c.x;
                 _distance[i] = 0;
                 Push(0, i);
                 found = true;

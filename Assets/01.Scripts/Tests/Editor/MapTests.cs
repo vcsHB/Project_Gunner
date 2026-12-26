@@ -227,6 +227,97 @@ public class MapTests
     }
 
     [Test]
+    public void Validator_IssuesCarryCells()
+    {
+        var map = Make(20, 10);
+        var terrain = (byte[])map.Terrain.Clone();
+        terrain[5 * 20 + 0] = (byte)TerrainType.Floor; // 가장자리 구멍
+        map.Write("leak", 20, 10, Vector2Int.zero, terrain,
+            new List<Vector2Int> { new(3, 5) }, new List<Vector2Int> { new(1, 1) },
+            new List<MapDataSO.EnemySpot>(), new List<MapDataSO.OreSpot>());
+
+        var issues = new List<MapIssue>();
+        MapValidator.Validate(map, issues);
+        Assert.IsTrue(MapValidator.HasError(issues));
+        MapIssue leak = issues.Find(i => i.Error && i.Message.Contains("외벽"));
+        Assert.IsTrue(leak.HasCell);
+        Assert.AreEqual(new Vector2Int(0, 5), leak.Cell);
+    }
+
+    // 좁은 곳 검사(누적 합)가 상자를 하나씩 보는 옛 방식과 같은 답을 내나.
+    [Test]
+    public void Validator_Narrow_MatchesBruteForce()
+    {
+        var rng = new System.Random(3);
+        for (int round = 0; round < 20; round++)
+        {
+            int w = rng.Next(6, 40), h = rng.Next(6, 30);
+            var map = Make(w, h);
+            var terrain = (byte[])map.Terrain.Clone();
+            for (int i = 0; i < w * h / 8; i++) terrain[rng.Next(h) * w + rng.Next(w)] = (byte)TerrainType.WeakWall;
+            var spawn = new Vector2Int(3, h / 2);
+            terrain[spawn.y * w + spawn.x] = (byte)TerrainType.Floor;
+            map.Write("n", w, h, Vector2Int.zero, terrain, new List<Vector2Int> { spawn }, new List<Vector2Int> { spawn },
+                new List<MapDataSO.EnemySpot>(), new List<MapDataSO.OreSpot>());
+
+            var issues = new List<MapIssue>();
+            MapValidator.Validate(map, issues);
+            MapIssue narrow = issues.Find(i => i.Message.Contains("좁은"));
+
+            string expected = BruteNarrow(terrain, w, h);
+            Assert.AreEqual(expected, narrow.Message, $"round {round} {w}x{h}");
+        }
+    }
+
+    private static string BruteNarrow(byte[] cells, int w, int h)
+    {
+        const int n = MapValidator.MinPathWidth;
+        bool[] wide = new bool[w * h];
+        for (int y = 0; y + n <= h; y++)
+        for (int x = 0; x + n <= w; x++)
+        {
+            bool open = true;
+            for (int dy = 0; dy < n && open; dy++)
+            for (int dx = 0; dx < n && open; dx++)
+                open = !((TerrainType)cells[(y + dy) * w + x + dx]).IsWall();
+            if (!open) continue;
+            for (int dy = 0; dy < n; dy++)
+            for (int dx = 0; dx < n; dx++)
+                wide[(y + dy) * w + x + dx] = true;
+        }
+
+        int count = 0;
+        Vector2Int first = Vector2Int.zero;
+        for (int i = 0; i < cells.Length; i++)
+        {
+            if (((TerrainType)cells[i]).IsWall() || wide[i]) continue;
+            if (count++ == 0) first = new Vector2Int(i % w, i / w);
+        }
+
+        return count > 0 ? $"{n}칸보다 좁은 곳 — {count}칸, 첫 자리 {first}" : null;
+    }
+
+    // 큰 맵에서도 길 지도는 대상 둘레 창만 — 창 안은 길, 창 밖은 없음, 맵 모서리 대상도 깔린다.
+    [Test]
+    public void PathMap_LargeMap_WindowAroundTarget()
+    {
+        var grid = new MapGrid(Make(1024, 1024));
+        var path = new FieldPathMap(grid, false);
+
+        var target = new Vector2Int(500, 500);
+        path.Build(target);
+        Assert.IsTrue(path.TryNext(new Vector2Int(530, 500), out Vector2Int next));
+        Assert.Less(next.x, 530);
+        Assert.AreEqual(int.MaxValue, path.DistanceAt(new Vector2Int(500 + FieldPathMap.WindowRadius + 5, 500)), "창 밖");
+
+        var corner = new Vector2Int(3, 3);
+        path.Build(corner);
+        Assert.AreEqual(corner, path.Target);
+        Assert.IsTrue(path.TryNext(new Vector2Int(20, 20), out _), "모서리 대상");
+        Assert.AreEqual(int.MaxValue, path.DistanceAt(new Vector2Int(530, 500)), "옛 창의 값이 남았다");
+    }
+
+    [Test]
     public void Floor_MissingOrWrongLength_ReadsDefault()
     {
         var map = Make(20, 10);
@@ -422,6 +513,19 @@ public class MapTests
             var errors = new List<string>();
             MapValidator.Validate(map, errors, new List<string>());
             CollectionAssert.IsEmpty(errors, map.name);
+        }
+    }
+
+    [Test]
+    public void BuiltInMapFiles_PassValidator()
+    {
+        string[] files = System.IO.Directory.GetFiles(MapLibrary.BuiltInDir, "*" + MapFile.Extension);
+        Assert.IsNotEmpty(files);
+        foreach (string file in files)
+        {
+            MapDataSO map = SortieMap.LoadChecked(file, out string error);
+            Assert.IsNotNull(map, $"{file} — {error}");
+            _made.Add(map);
         }
     }
 }

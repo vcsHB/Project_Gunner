@@ -116,7 +116,8 @@ public sealed class TutorialDirector : MonoBehaviour
         TutorialProgress progress = pilot != null ? pilot.Profile.Tutorial : null;
         TutorialSequenceSO sequence = TutorialSequenceSO.Instance;
 
-        if (progress == null || !progress.IsActive || sequence == null || sequence.Steps.Count == 0)
+        // 맵 에디터 시험 출격은 저장 판이 아니다 — 안내를 띄우지 않는다.
+        if (progress == null || !progress.IsActive || SortieMap.IsTest || sequence == null || sequence.Steps.Count == 0)
         {
             Activate(null, -1);
             return;

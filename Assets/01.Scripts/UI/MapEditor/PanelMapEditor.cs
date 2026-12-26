@@ -8,10 +8,10 @@ using UnityEngine;
 ///
 /// | 자리 | 내용 |
 /// |---|---|
-/// | Header | 새 맵 · 열기 · 저장 · 되돌리기 · 다시 · 격자 · 이름 칸 · 나가기 |
+/// | Header | 새 맵 · 열기 · 저장 · 되돌리기 · 다시 · 격자 · 검사 · 시험 출격 · 이름 칸 · 나가기 |
 /// | Content/LeftPanel | 층 탭 넷 · 도구 일곱 · 붓 크기 · 적 수·보스(표시 층) · 팔레트 목록 |
 /// | Footer | 커서 칸·값 · 맵 크기 · 기록 수 · 파일 |
-/// | 상자 | 새 맵(이름·가로·세로) · 열기(<see cref="MapLibrary"/> 목록) |
+/// | 상자 | 새 맵(이름·가로·세로) · 열기(<see cref="MapLibrary"/> 목록) · 검사 결과(오른쪽, 줄 클릭 = 그 칸으로) |
 ///
 /// 조종권·HUD가 없는 씬이라 <see cref="UIPanelBase"/>를 쓰지 않는다(<see cref="PanelTitle"/>과 같음). Esc는 상자를 닫는다.
 /// </summary>
@@ -62,6 +62,15 @@ public class PanelMapEditor : MonoBehaviour
     [SerializeField] private UIListRow _fileTemplate;
     [SerializeField] private Transform _fileRoot;
     [SerializeField] private UnityEngine.UI.Button _buttonOpenCancel;
+
+    [Header("검사")]
+    [SerializeField] private UnityEngine.UI.Button _buttonValidate;
+    [SerializeField] private UnityEngine.UI.Button _buttonTestSortie;
+    [SerializeField] private GameObject _issueBox;
+    [SerializeField] private TextMeshProUGUI _issueTitle;
+    [SerializeField] private UIListRow _issueTemplate;
+    [SerializeField] private Transform _issueRoot;
+    [SerializeField] private UnityEngine.UI.Button _buttonIssueClose;
 #pragma warning restore CS0649
 
     private static readonly string[] LayerNames = { "바닥", "벽", "광석", "표시" };
@@ -71,6 +80,7 @@ public class PanelMapEditor : MonoBehaviour
     private readonly List<UIListRow> _paletteRows = new();
     private readonly List<UIListRow> _fileRows = new();
     private readonly List<MapLibrary.Entry> _files = new();
+    private readonly List<UIListRow> _issueRows = new();
     private MapLayerType _builtLayer = (MapLayerType)255;
     private bool _exitArmed;
 
@@ -91,6 +101,11 @@ public class PanelMapEditor : MonoBehaviour
         Bind(_buttonNewCreate, OnClickCreate);
         Bind(_buttonNewCancel, CloseBoxes);
         Bind(_buttonOpenCancel, CloseBoxes);
+        Bind(_buttonValidate, OnClickValidate);
+        Bind(_buttonTestSortie, OnClickTestSortie);
+        Bind(_buttonIssueClose, CloseIssues);
+        SetLabel(_buttonValidate, "검사");
+        SetLabel(_buttonTestSortie, "시험 출격");
 
         for (int i = 0; _layerButtons != null && i < _layerButtons.Length; i++)
         {
@@ -108,17 +123,20 @@ public class PanelMapEditor : MonoBehaviour
 
         if (_nameInput != null) _nameInput.onEndEdit.AddListener(name => _controller.Rename(name));
         CloseBoxes();
+        CloseIssues();
     }
 
     private void OnEnable()
     {
         if (_controller != null) _controller.OnStateChangedEvent += Refresh;
+        if (_controller != null) _controller.OnIssuesChangedEvent += RenderIssues;
         Refresh();
     }
 
     private void OnDisable()
     {
         if (_controller != null) _controller.OnStateChangedEvent -= Refresh;
+        if (_controller != null) _controller.OnIssuesChangedEvent -= RenderIssues;
     }
 
     private static void Bind(UnityEngine.UI.Button button, UnityEngine.Events.UnityAction action)
@@ -298,6 +316,66 @@ public class PanelMapEditor : MonoBehaviour
     {
         if (row.Payload is not int index || index < 0 || index >= _files.Count) return;
         if (_controller.Open(_files[index].Path)) CloseBoxes();
+    }
+
+    #endregion
+
+    #region 검사
+
+    private void OnClickValidate()
+    {
+        CloseBoxes();
+        bool ok = _controller.Validate();
+        int warnings = _controller.Issues.Count - _controller.ErrorCount;
+        if (ok && warnings == 0) Toast.Show("문제 없음");
+        else if (ok) Toast.Show($"경고 {warnings}개 — 출격은 됩니다");
+        else Toast.Warn($"오류 {_controller.ErrorCount}개 — 시험 출격·출격이 막힙니다");
+        if (_controller.Issues.Count > 0 && _issueBox != null) _issueBox.SetActive(true);
+        else CloseIssues();
+    }
+
+    private void OnClickTestSortie()
+    {
+        CloseBoxes();
+        if (_controller.TestSortie()) return;
+        if (_controller.Issues.Count > 0 && _issueBox != null) _issueBox.SetActive(true);
+    }
+
+    private void CloseIssues()
+    {
+        if (_issueBox != null) _issueBox.SetActive(false);
+    }
+
+    // 결과 목록 — 오류 먼저(검사 순서 그대로), 칸이 있는 줄은 누르면 카메라가 간다.
+    private void RenderIssues()
+    {
+        if (_controller == null) return;
+        IReadOnlyList<MapIssue> issues = _controller.Issues;
+        int errors = _controller.ErrorCount;
+
+        if (_issueTitle != null)
+            _issueTitle.text = issues.Count == 0 ? "검사 — 문제 없음" : $"검사 — 오류 {errors} · 경고 {issues.Count - errors}";
+
+        if (_issueTemplate == null || _issueRoot == null) return;
+        UIListRow.EnsureRows(_issueRows, _issueTemplate, _issueRoot, issues.Count, OnClickIssueRow);
+        int row = 0;
+        for (int pass = 0; pass < 2; pass++)
+        for (int i = 0; i < issues.Count; i++)
+        {
+            MapIssue issue = issues[i];
+            if (issue.Error != (pass == 0)) continue;
+
+            _issueRows[row].Payload = i;
+            _issueRows[row].Set(null, issue.Message, issue.Error ? "오류" : "경고", issue.HasCell ? $"{issue.Cell.x}, {issue.Cell.y}" : string.Empty, false);
+            row++;
+        }
+
+        if (issues.Count == 0) CloseIssues();
+    }
+
+    private void OnClickIssueRow(UIListRow row)
+    {
+        if (row.Payload is int index) _controller.FocusIssue(index);
     }
 
     #endregion

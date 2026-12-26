@@ -41,13 +41,17 @@ public class FieldMap : MonoBehaviour
     private Transform _crates;
     private MapBlockView _blockView;
 
+    // 고른 파일·시험 출격 맵(SortieMap) — 이 판이 끝나면 지운다. 내장 맵(캐시)은 지우지 않는다.
+    private MapDataSO _owned;
+
     private void Awake()
     {
         Current = this;
         PickRegion();
+        PickChosen();
         if (_map == null || !_map.IsValid)
         {
-            Debug.LogError("[FieldMap] 맵 데이터가 비었습니다. Tools/Map/Bake로 구우세요.", this);
+            Debug.LogError("[FieldMap] 맵 데이터가 비었습니다 — 지역의 맵 파일을 확인하세요.", this);
             return;
         }
 
@@ -63,6 +67,8 @@ public class FieldMap : MonoBehaviour
     private void OnDestroy()
     {
         if (_run != null) _run.OnRunStartedEvent -= HandleRunStarted;
+        SortieMap.Discard(_owned);
+        _owned = null;
         if (Current != this) return;
 
         Current = null;
@@ -82,6 +88,12 @@ public class FieldMap : MonoBehaviour
     public void Load(MapDataSO map)
     {
         if (map == null || !map.IsValid) return;
+
+        if (_owned != null && _owned != map)
+        {
+            SortieMap.Discard(_owned);
+            _owned = null;
+        }
 
         _map = map;
         Region = null;
@@ -109,6 +121,18 @@ public class FieldMap : MonoBehaviour
         Region = region;
         _map = region.Map;
         Threat = RegionThreat.Of(region, WorldClock.NowMs);
+    }
+
+    // 다음 출격만 고른 파일·시험 출격 맵 — 땅만 바꾼다. 지역 기록(탐사·의뢰)이 다른 땅에 섞이지 않게 지역은 비우고 위협만 남긴다.
+    private void PickChosen()
+    {
+        MapDataSO chosen = SortieMap.TakePending();
+        if (chosen == null) return;
+
+        _owned = chosen;
+        _map = chosen;
+        Region = null;
+        if (SortieMap.IsTest) Threat = RegionThreat.Min;
     }
 
     private void Lay()

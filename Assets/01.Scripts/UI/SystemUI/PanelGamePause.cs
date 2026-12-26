@@ -51,8 +51,12 @@ public class PanelGamePause : UIPanelBase
         IsOpen = true;
         GameTime.RequestPause(this);
         // 습격 중엔 저장하지 않는다(SaveGarrison) — 나가면 진행을 잃으니 버튼을 감춘다
-        if (_buttonTitle != null) _buttonTitle.gameObject.SetActive(CanGoToTitle);
-        if (_buttonTutorial != null) _buttonTutorial.gameObject.SetActive(TutorialDirector.HasUnfinished);
+        // 맵 에디터 시험 출격 — "에디터로"만. 새 게임·안내는 저장 판의 것이라 감춘다.
+        bool test = SortieMap.IsTest;
+        if (_buttonTitle != null) _buttonTitle.gameObject.SetActive(test || CanGoToTitle);
+        if (_buttonNewGame != null) _buttonNewGame.gameObject.SetActive(!test);
+        if (_buttonTutorial != null) _buttonTutorial.gameObject.SetActive(!test && TutorialDirector.HasUnfinished);
+        RenderTitle();
         RenderTutorial();
     }
 
@@ -193,7 +197,10 @@ public class PanelGamePause : UIPanelBase
 
     private void RenderTitle()
     {
-        if (_titleLabel != null) _titleLabel.text = Localization.Get("ui.pause.toTitle", "타이틀로");
+        if (_titleLabel == null) return;
+        _titleLabel.text = SortieMap.IsTest
+            ? Localization.Get("ui.pause.toMapEditor", "에디터로")
+            : Localization.Get("ui.pause.toTitle", "타이틀로");
     }
 
     private static bool CanGoToTitle => SceneFlow.IsInGarrison && !RaidDirector.IsUnderAttack;
@@ -201,6 +208,13 @@ public class PanelGamePause : UIPanelBase
     /// <summary>버튼: 타이틀로 — 저장하고 나간다(<see cref="SceneFlow.GoToTitle"/>). 습격 중엔 감춰져 있다.</summary>
     public void OnClickTitle()
     {
+        if (SortieMap.IsTest)
+        {
+            Hide();
+            SceneFlow.ReturnToMapEditor();
+            return;
+        }
+
         if (!CanGoToTitle) return;
         Hide();
         SceneFlow.GoToTitle();

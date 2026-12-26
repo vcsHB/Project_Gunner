@@ -18,6 +18,9 @@ using UnityEngine.InputSystem;
 /// | G · [ ] · 1~7 | 격자 · 붓 크기 ±1 · 붓 크기 |
 ///
 /// 저장 = <see cref="MapLibrary.UserSavePath"/>(같은 이름이면 덮어쓰기, null = 자리 없음 → 토스트, 저장 안 함). 실패는 전부 토스트.
+///
+/// 검사(<see cref="Validate"/>) = 문서 → 런타임 맵 → <see cref="MapValidator"/>, 목록 <see cref="Issues"/>(칸은 덧그림이 그린다). 저장은 막지 않는다.
+/// 시험 출격(<see cref="TestSortie"/>) = 오류 없을 때만. 문서·파일·카메라를 static에 맡겨 두고 필드로 — 돌아와 <see cref="Start"/>에서 다시 편다.
 /// </summary>
 public class MapEditorController : MonoBehaviour
 {
@@ -72,6 +75,33 @@ public class MapEditorController : MonoBehaviour
     public event Action<RectInt> OnCellsChangedEvent;
 
     private readonly List<string> _warnings = new();
+    private readonly List<MapIssue> _issues = new();
+
+    /// <summary>마지막 검사 결과. 문서를 바꿔도 다시 검사할 때까지 남는다(새 문서·열기면 비운다).</summary>
+    public IReadOnlyList<MapIssue> Issues => _issues;
+
+    /// <summary>검사를 했다 — 목록이 비었어도 "문제 없음"으로 그린다.</summary>
+    public bool HasValidated { get; private set; }
+
+    public int ErrorCount { get; private set; }
+
+    /// <summary>검사 결과가 바뀌었다.</summary>
+    public event Action OnIssuesChangedEvent;
+
+    // 시험 출격 동안 맡겨 둔 것 — 에디터 씬이 다시 열리면 Start가 가져간다.
+    private static MapDocument s_stashDoc;
+    private static string s_stashPath;
+    private static bool s_stashDirty;
+    private static Vector3 s_stashCameraPos;
+    private static float s_stashCameraSize;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        s_stashDoc = null;
+        s_stashPath = null;
+        s_stashDirty = false;
+    }
 
     #region 상태
 
@@ -156,7 +186,26 @@ public class MapEditorController : MonoBehaviour
 
     private void Start()
     {
+        if (s_stashDoc != null && RestoreStash()) return;
         if (Document == null) NewMap("새 맵", _defaultWidth, _defaultHeight);
+    }
+
+    private bool RestoreStash()
+    {
+        MapDocument doc = s_stashDoc;
+        s_stashDoc = null;
+        if (doc.IsStroking) doc.EndStroke();
+
+        SetDocument(doc, s_stashPath);
+        IsDirty = s_stashDirty;
+        if (_camera != null)
+        {
+            _camera.transform.position = s_stashCameraPos;
+            if (s_stashCameraSize > 0f) _camera.Camera.orthographicSize = s_stashCameraSize;
+        }
+
+        Changed();
+        return true;
     }
 
     private void OnDestroy() => Unbind();
@@ -251,9 +300,84 @@ public class MapEditorController : MonoBehaviour
         if (!Document.Redo()) Toast.Show("다시 할 것이 없습니다");
     }
 
+    #region 검사·시험 출격
+
+    /// <summary>검사 — 결과는 <see cref="Issues"/>. 오류가 없으면 true. 저장과 무관.</summary>
+    public bool Validate()
+    {
+        MapDataSO map = BuildMap();
+        SortieMap.Discard(map);
+        return ErrorCount == 0;
+    }
+
+    // 문서 → 런타임 맵 → 검사. 맵은 부르는 쪽이 지운다(시험 출격이면 넘긴다).
+    private MapDataSO BuildMap()
+    {
+        _issues.Clear();
+        ErrorCount = 0;
+        HasValidated = true;
+
+        MapDataSO map = Document != null ? MapFileConvert.ToMap(Document.ToFileData(MapRefs.Default), MapRefs.Default) : null;
+        if (map == null || !map.IsValid) _issues.Add(MapIssue.Plain(true, "맵이 비었다"));
+        else MapValidator.Validate(map, _issues);
+
+        for (int i = 0; i < _issues.Count; i++)
+            if (_issues[i].Error) ErrorCount++;
+
+        OnIssuesChangedEvent?.Invoke();
+        return map;
+    }
+
+    /// <summary>검사 칸으로 카메라를 옮긴다.</summary>
+    public void FocusIssue(int index)
+    {
+        if (index < 0 || index >= _issues.Count || !_issues[index].HasCell || _camera == null || Grid == null) return;
+        _camera.CenterOn(Grid.CellCenter(_issues[index].Cell));
+    }
+
+    /// <summary>시험 출격 — 검사 오류가 있으면 막고 토스트. 없으면 문서를 맡겨 두고 필드로(기본 기체, 주둔지 없음).</summary>
+    public bool TestSortie()
+    {
+        if (Document == null || Document.IsStroking) return false;
+        CancelDrag();
+
+        MapDataSO map = BuildMap();
+        if (ErrorCount > 0)
+        {
+            SortieMap.Discard(map);
+            Toast.Warn($"오류 {ErrorCount}개 — 고친 뒤 시험 출격할 수 있습니다");
+            return false;
+        }
+
+        map.name = string.IsNullOrEmpty(Document.Name) ? "시험 맵" : Document.Name;
+        s_stashDoc = Document;
+        s_stashPath = FilePath;
+        s_stashDirty = IsDirty;
+        if (_camera != null)
+        {
+            s_stashCameraPos = _camera.transform.position;
+            s_stashCameraSize = _camera.Camera.orthographicSize;
+        }
+
+        if (SceneFlow.TestSortie(map)) return true;
+
+        s_stashDoc = null;
+        return false;
+    }
+
+    #endregion
+
     private void SetDocument(MapDocument doc, string path)
     {
         Unbind();
+        if (!ReferenceEquals(doc, Document))
+        {
+            _issues.Clear();
+            ErrorCount = 0;
+            HasValidated = false;
+            OnIssuesChangedEvent?.Invoke();
+        }
+
         Document = doc;
         FilePath = path;
         IsDirty = false;

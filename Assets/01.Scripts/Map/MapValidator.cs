@@ -1,7 +1,22 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>맵 검사. 굽기가 부르고, 결과를 에디터가 콘솔에 띄운다. 오류가 있으면 굽지 않는다.</summary>
+/// <summary>검사 결과 한 줄. 칸이 있으면 에디터가 그 칸을 표시하고 누르면 카메라가 간다.</summary>
+public struct MapIssue
+{
+    public bool Error;
+    public string Message;
+    public bool HasCell;
+    public Vector2Int Cell;
+
+    public static MapIssue At(bool error, string message, Vector2Int cell) => new() { Error = error, Message = message, HasCell = true, Cell = cell };
+    public static MapIssue Plain(bool error, string message) => new() { Error = error, Message = message };
+}
+
+/// <summary>
+/// 맵 검사 — 맵 에디터(검사·시험 출격)와 출격(맵 파일 고르기·지역 맵 읽기)이 같은 것을 돌린다. 오류가 있으면 출격하지 않는다.
+/// 2048² 맵에서도 한 번에 끝나게 칸마다 상수 일만 한다(좁은 곳 = 누적 합).
+/// </summary>
 public static class MapValidator
 {
     /// <summary>길의 최소 폭(칸).</summary>
@@ -9,17 +24,31 @@ public static class MapValidator
 
     public static void Validate(MapDataSO map, List<string> errors, List<string> warnings)
     {
-        if (!map.IsValid) { errors.Add("지형이 비어 있다"); return; }
+        var issues = new List<MapIssue>();
+        Validate(map, issues);
+        for (int i = 0; i < issues.Count; i++) (issues[i].Error ? errors : warnings).Add(issues[i].Message);
+    }
+
+    public static bool HasError(List<MapIssue> issues)
+    {
+        for (int i = 0; i < issues.Count; i++)
+            if (issues[i].Error) return true;
+        return false;
+    }
+
+    public static void Validate(MapDataSO map, List<MapIssue> issues)
+    {
+        if (map == null || !map.IsValid) { issues.Add(MapIssue.Plain(true, "지형이 비어 있다")); return; }
 
         int w = map.Width, h = map.Height;
         byte[] cells = map.Terrain;
 
-        CheckLeak(map, errors);
+        CheckLeak(map, issues);
 
-        if (map.Spawns.Count == 0) errors.Add("출격 자리가 없다");
-        if (map.Extractions.Count == 0) errors.Add("탈출 지점이 없다");
+        if (map.Spawns.Count == 0) issues.Add(MapIssue.Plain(true, "출격 자리가 없다"));
+        if (map.Extractions.Count == 0) issues.Add(MapIssue.Plain(true, "탈출 지점이 없다"));
 
-        CheckSpots(map, errors);
+        CheckSpots(map, issues);
 
         if (map.Spawns.Count > 0)
         {
@@ -32,18 +61,18 @@ public static class MapValidator
                 if (!Inside(cell, w, h)) continue;
                 int index = cell.y * w + cell.x;
 
-                if (!glide[index]) errors.Add($"출격 자리에서 탈출 지점 {cell}까지 길이 없다");
-                else if (!walk[index]) warnings.Add($"탈출 지점 {cell}은 구렁을 건너야만 갈 수 있다");
+                if (!glide[index]) issues.Add(MapIssue.At(true, $"출격 자리에서 탈출 지점 {cell}까지 길이 없다", cell));
+                else if (!walk[index]) issues.Add(MapIssue.At(false, $"탈출 지점 {cell}은 구렁을 건너야만 갈 수 있다", cell));
             }
 
             for (int i = 0; i < map.Enemies.Count; i++)
             {
                 Vector2Int cell = map.Enemies[i].cell;
-                if (Inside(cell, w, h) && !glide[cell.y * w + cell.x]) warnings.Add($"적 자리 {cell}에 닿는 길이 없다");
+                if (Inside(cell, w, h) && !glide[cell.y * w + cell.x]) issues.Add(MapIssue.At(false, $"적 자리 {cell}에 닿는 길이 없다", cell));
             }
         }
 
-        CheckNarrow(cells, w, h, warnings);
+        CheckNarrow(cells, w, h, issues);
     }
 
     private static bool Inside(Vector2Int c, int w, int h) => c.x >= 0 && c.y >= 0 && c.x < w && c.y < h;
@@ -51,117 +80,144 @@ public static class MapValidator
     private static bool IsWall(byte cell) => ((TerrainType)cell).IsWall();
 
     // 다닐 수 있는 칸이 맵 끝이나 안 그린 칸에 닿으면 외벽이 뚫린 것이다.
-    private static void CheckLeak(MapDataSO map, List<string> errors)
+    private static void CheckLeak(MapDataSO map, List<MapIssue> issues)
     {
         int count = 0;
-        Vector2Int first = default;
+        Vector2Int first = Vector2Int.zero;
+        int w = map.Width, h = map.Height;
+        byte[] t = map.Terrain;
 
-        for (int y = 0; y < map.Height; y++)
-        for (int x = 0; x < map.Width; x++)
+        for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
         {
-            if (((TerrainType)map.Terrain[y * map.Width + x]).IsWall()) continue;
+            if (IsWall(t[y * w + x])) continue;
 
             bool leak = false;
             for (int dy = -1; dy <= 1 && !leak; dy++)
             for (int dx = -1; dx <= 1 && !leak; dx++)
             {
                 int nx = x + dx, ny = y + dy;
-                leak = nx < 0 || ny < 0 || nx >= map.Width || ny >= map.Height || map.Terrain[ny * map.Width + nx] == (byte)TerrainType.Empty;
+                leak = nx < 0 || ny < 0 || nx >= w || ny >= h || t[ny * w + nx] == (byte)TerrainType.Empty;
             }
 
             if (!leak) continue;
             if (count++ == 0) first = new Vector2Int(x, y);
         }
 
-        if (count > 0) errors.Add($"외벽이 뚫렸다 — {count}칸, 첫 자리 {first}");
+        if (count > 0) issues.Add(MapIssue.At(true, $"외벽이 뚫렸다 — {count}칸, 첫 자리 {first}", first));
     }
 
-    private static void CheckSpots(MapDataSO map, List<string> errors)
+    private static void CheckSpots(MapDataSO map, List<MapIssue> issues)
     {
-        void Floor(Vector2Int cell, string what)
+        System.Action<Vector2Int, string> floor = (cell, what) =>
         {
             if (!Inside(cell, map.Width, map.Height) || map.Terrain[cell.y * map.Width + cell.x] != (byte)TerrainType.Floor)
-                errors.Add($"{what} {cell}이 바닥 위가 아니다");
-        }
+                issues.Add(MapIssue.At(true, $"{what} {cell}이 바닥 위가 아니다", cell));
+        };
 
-        foreach (Vector2Int c in map.Spawns) Floor(c, "출격 자리");
-        foreach (Vector2Int c in map.Extractions) Floor(c, "탈출 지점");
+        foreach (Vector2Int c in map.Spawns) floor(c, "출격 자리");
+        foreach (Vector2Int c in map.Extractions) floor(c, "탈출 지점");
         foreach (MapDataSO.OreSpot o in map.Ores)
         {
-            Floor(o.cell, "광석");
-            if (o.ore == null) errors.Add($"광석 {o.cell}의 종류가 비었다");
+            floor(o.cell, "광석");
+            if (o.ore == null) issues.Add(MapIssue.At(true, $"광석 {o.cell}의 종류가 비었다", o.cell));
         }
 
         foreach (MapDataSO.EnemySpot e in map.Enemies)
         {
-            Floor(e.cell, "적 자리");
-            if (e.unit == null && e.squad == null) errors.Add($"적 자리 {e.cell}의 종류가 비었다");
+            floor(e.cell, "적 자리");
+            if (e.unit == null && e.squad == null) issues.Add(MapIssue.At(true, $"적 자리 {e.cell}의 종류가 비었다", e.cell));
         }
     }
 
-    /// <summary>첫 출격 자리에서 네 방향으로 닿는 칸. <paramref name="glide"/>면 구렁도 지난다.</summary>
+    /// <summary>출격 자리들에서 네 방향으로 닿는 칸. <paramref name="glide"/>면 구렁도 지난다.</summary>
     private static bool[] Flood(MapDataSO map, bool glide)
     {
         int w = map.Width, h = map.Height;
+        byte[] t = map.Terrain;
         bool[] seen = new bool[w * h];
-        Queue<int> queue = new();
+        var queue = new Queue<int>();
 
-        void Visit(int x, int y)
+        System.Action<int, int> visit = (x, y) =>
         {
             if (x < 0 || y < 0 || x >= w || y >= h) return;
             int i = y * w + x;
             if (seen[i]) return;
 
-            TerrainType t = (TerrainType)map.Terrain[i];
-            if (t.IsWall() || (!glide && t == TerrainType.Chasm)) return;
+            var type = (TerrainType)t[i];
+            if (type.IsWall() || (!glide && type == TerrainType.Chasm)) return;
 
             seen[i] = true;
             queue.Enqueue(i);
-        }
+        };
 
-        for (int i = 0; i < map.Spawns.Count; i++) Visit(map.Spawns[i].x, map.Spawns[i].y);
+        for (int i = 0; i < map.Spawns.Count; i++) visit(map.Spawns[i].x, map.Spawns[i].y);
 
         while (queue.Count > 0)
         {
             int i = queue.Dequeue();
             int x = i % w, y = i / w;
-            Visit(x + 1, y);
-            Visit(x - 1, y);
-            Visit(x, y + 1);
-            Visit(x, y - 1);
+            visit(x + 1, y);
+            visit(x - 1, y);
+            visit(x, y + 1);
+            visit(x, y - 1);
         }
 
         return seen;
     }
 
-    // 4×4 빈 상자가 한 번도 덮지 못한 바닥 = 좁은 곳.
-    private static void CheckNarrow(byte[] cells, int w, int h, List<string> warnings)
+    // 4×4 빈 상자가 한 번도 덮지 못한 바닥 = 좁은 곳. 벽 수 누적 합으로 상자마다 O(1),
+    // 덮였나는 "왼쪽 아래가 [x-3..x]×[y-3..y]에 있는 빈 상자" 수의 누적 합으로 칸마다 O(1).
+    private static void CheckNarrow(byte[] cells, int w, int h, List<MapIssue> issues)
     {
-        bool[] wide = new bool[w * h];
+        const int n = MinPathWidth;
+        int sw = w + 1;
+        var sum = new int[sw * (h + 1)];
 
-        for (int y = 0; y + MinPathWidth <= h; y++)
-        for (int x = 0; x + MinPathWidth <= w; x++)
+        for (int y = 0; y < h; y++)
         {
-            bool open = true;
-            for (int dy = 0; dy < MinPathWidth && open; dy++)
-            for (int dx = 0; dx < MinPathWidth && open; dx++)
-                open = !IsWall(cells[(y + dy) * w + x + dx]);
+            int row = 0;
+            for (int x = 0; x < w; x++)
+            {
+                if (IsWall(cells[y * w + x])) row++;
+                sum[(y + 1) * sw + x + 1] = sum[y * sw + x + 1] + row;
+            }
+        }
 
-            if (!open) continue;
+        // sum을 다시 써서 "열린 상자 시작점" 누적 합으로 바꾼다 — 먼저 시작점 표를 만든다.
+        var open = new bool[w * h];
+        for (int y = 0; y + n <= h; y++)
+        for (int x = 0; x + n <= w; x++)
+        {
+            int walls = sum[(y + n) * sw + x + n] - sum[y * sw + x + n] - sum[(y + n) * sw + x] + sum[y * sw + x];
+            open[y * w + x] = walls == 0;
+        }
 
-            for (int dy = 0; dy < MinPathWidth; dy++)
-            for (int dx = 0; dx < MinPathWidth; dx++)
-                wide[(y + dy) * w + x + dx] = true;
+        for (int y = 0; y < h; y++)
+        {
+            int row = 0;
+            for (int x = 0; x < w; x++)
+            {
+                if (open[y * w + x]) row++;
+                sum[(y + 1) * sw + x + 1] = sum[y * sw + x + 1] + row;
+            }
         }
 
         int count = 0;
-        Vector2Int first = default;
-        for (int i = 0; i < cells.Length; i++)
+        Vector2Int first = Vector2Int.zero;
+        for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
         {
-            if (IsWall(cells[i]) || wide[i]) continue;
-            if (count++ == 0) first = new Vector2Int(i % w, i / w);
+            if (IsWall(cells[y * w + x])) continue;
+
+            int x0 = Mathf.Max(0, x - n + 1), y0 = Mathf.Max(0, y - n + 1);
+            int x1 = x + 1, y1 = y + 1;
+            int boxes = sum[y1 * sw + x1] - sum[y0 * sw + x1] - sum[y1 * sw + x0] + sum[y0 * sw + x0];
+            if (boxes > 0) continue;
+
+            if (count++ == 0) first = new Vector2Int(x, y);
         }
 
-        if (count > 0) warnings.Add($"{MinPathWidth}칸보다 좁은 곳 — {count}칸, 첫 자리 {first}");
+        if (count > 0) issues.Add(MapIssue.At(false, $"{n}칸보다 좁은 곳 — {count}칸, 첫 자리 {first}", first));
     }
 }

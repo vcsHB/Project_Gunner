@@ -18,6 +18,7 @@ using UnityEngine.SceneManagement;
 /// 일시정지의 "타이틀로"가 <see cref="GoToTitle"/>로 나간다.
 ///
 /// 맵 에디터(<see cref="MapEditorScene"/>)는 타이틀에서만 오간다(<see cref="OpenMapEditor"/>·<see cref="LeaveMapEditor"/>) — 판 상태 없음.
+/// 에디터의 시험 출격(<see cref="TestSortie"/>)은 주둔지 없이 필드로 가고, 판이 끝나면(탈출·파괴·일시정지 "에디터로") <see cref="ReturnToMapEditor"/>.
 ///
 /// 네 씬은 Build Settings에 있어야 한다.
 /// </summary>
@@ -161,8 +162,57 @@ public static class SceneFlow
 
     #endregion
 
-    /// <summary>주둔지로. <paramref name="withMecha"/>가 false면 기체를 잃은 채로 돌아온다(조립기에서 새로 만든다).</summary>
-    public static void ReturnToGarrison(bool withMecha) => Go(GarrisonScene, withMecha);
+    /// <summary>주둔지로. <paramref name="withMecha"/>가 false면 기체를 잃은 채로 돌아온다(조립기에서 새로 만든다).
+    /// 시험 출격(<see cref="SortieMap.IsTest"/>)이면 맵 에디터로 간다.</summary>
+    public static void ReturnToGarrison(bool withMecha)
+    {
+        if (SortieMap.IsTest)
+        {
+            ReturnToMapEditor();
+            return;
+        }
+
+        Go(GarrisonScene, withMecha);
+    }
+
+    /// <summary>
+    /// 맵 에디터 → 필드 시험 출격. 맵은 검사를 마친 런타임 그릇(<see cref="SortieMap.SetTest"/>로 넘긴다). 주둔지·저장 판 없이 —
+    /// 필드 씬의 조종권이 기본 기체로 선다. 문서는 에디터가 들고 있다가 돌아오면 다시 편다.
+    /// </summary>
+    public static bool TestSortie(MapDataSO map)
+    {
+        if (IsLoading || map == null) return false;
+
+        if (!Application.CanStreamedLevelBeLoaded(FieldScene))
+        {
+            Debug.LogError($"[SceneFlow] {FieldScene}이 Build Settings에 없습니다.");
+            SortieMap.Discard(map);
+            return false;
+        }
+
+        SortieMap.SetTest(map);
+        LoadPlain(FieldScene);
+        return true;
+    }
+
+    /// <summary>시험 출격 → 맵 에디터. 시험 기체·판 상태를 버린다(저장하지 않는다).</summary>
+    public static void ReturnToMapEditor()
+    {
+        if (IsLoading) return;
+
+        if (!Application.CanStreamedLevelBeLoaded(MapEditorScene))
+        {
+            Debug.LogError($"[SceneFlow] {MapEditorScene}이 Build Settings에 없습니다.");
+            return;
+        }
+
+        for (int i = PlayerPilot.All.Count - 1; i >= 0; i--)
+            if (PlayerPilot.All[i] != null) Object.Destroy(PlayerPilot.All[i].gameObject);
+
+        SaveSystem.CloseSession();
+        SortieMap.EndTest();
+        LoadPlain(MapEditorScene);
+    }
 
     /// <summary>[개발] 주둔지를 다시 연다. 기체를 세워 둔 뒤(격납고에 적힌 뒤) <paramref name="beforeLoad"/>를 부르고 연다 — 스냅샷 불러오기가 격납고를 덮어쓸 자리.</summary>
     public static void ReloadGarrison(System.Action beforeLoad)
@@ -203,6 +253,7 @@ public static class SceneFlow
             if (PlayerPilot.All[i] != null) Object.Destroy(PlayerPilot.All[i].gameObject);
 
         SaveSystem.CloseSession();
+        SortieMap.ClearPending();
 
         IsLoading = true;
         SceneManager.LoadScene(TitleScene);

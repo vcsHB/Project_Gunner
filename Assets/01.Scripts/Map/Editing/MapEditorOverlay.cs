@@ -17,6 +17,11 @@ public class MapEditorOverlay : MonoBehaviour
     [SerializeField] private Color _chunkLine = new(1f, 1f, 1f, 0.22f);
     [SerializeField] private Color _border = new(1f, 0.82f, 0.3f, 0.9f);
     [SerializeField] private Color _cursor = new(1f, 1f, 1f, 0.9f);
+    [SerializeField] private Color _issueError = new(1f, 0.25f, 0.2f, 1f);
+    [SerializeField] private Color _issueWarning = new(1f, 0.85f, 0.2f, 0.9f);
+
+    // 검사 칸 표시 상한 — 넘으면 앞에서부터만.
+    private const int MaxIssueMarks = 256;
 
     private Mesh _gridMesh, _cursorMesh;
     private MeshRenderer _gridRenderer;
@@ -91,6 +96,7 @@ public class MapEditorOverlay : MonoBehaviour
     private void BuildCursor(MapDocument doc)
     {
         Begin();
+        AddIssues();
         if (_controller.HasCursor)
         {
             Vector2Int c = _controller.CursorCell;
@@ -107,6 +113,24 @@ public class MapEditorOverlay : MonoBehaviour
             AddBox(new Vector2(c.x - lo, c.y - lo), new Vector2(c.x + hi + 1, c.y + hi + 1), _cursor);
         }
         End(_cursorMesh);
+    }
+
+    // 검사 칸 — 칸 둘레 두 겹(오류 빨강·경고 노랑). 줌을 빼도 보이게 바깥 겹은 3칸.
+    private void AddIssues()
+    {
+        IReadOnlyList<MapIssue> issues = _controller.Issues;
+        int drawn = 0;
+        for (int i = 0; i < issues.Count && drawn < MaxIssueMarks; i++)
+        {
+            MapIssue issue = issues[i];
+            if (!issue.HasCell) continue;
+
+            Color color = issue.Error ? _issueError : _issueWarning;
+            Vector2 c = issue.Cell;
+            AddBox(c, c + Vector2.one, color);
+            AddBox(c - Vector2.one, c + new Vector2(2f, 2f), color);
+            drawn++;
+        }
     }
 
     private void Begin()

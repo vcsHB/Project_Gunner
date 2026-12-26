@@ -57,7 +57,7 @@ public sealed class SquadPatrolRoute
         FieldPathMap fromHome = null;
         if (grid != null)
         {
-            fromHome = new FieldPathMap(grid, flying);
+            fromHome = Scratch(grid, flying);
             fromHome.Build(grid.WorldToCell(home));
         }
 
@@ -81,6 +81,29 @@ public sealed class SquadPatrolRoute
         }
 
         return route;
+    }
+
+    // 고리 만들 때 쓰는 길 지도 — 소대마다 새로 만들지 않고 맵·걷기/비행별로 한 장을 다시 깐다(창 크기라 싸다).
+    private static readonly FieldPathMap[] s_scratch = new FieldPathMap[2];
+    private static MapGrid s_scratchGrid;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        s_scratch[0] = s_scratch[1] = null;
+        s_scratchGrid = null;
+    }
+
+    private static FieldPathMap Scratch(MapGrid grid, bool flying)
+    {
+        if (s_scratchGrid != grid)
+        {
+            s_scratchGrid = grid;
+            s_scratch[0] = s_scratch[1] = null;
+        }
+
+        int i = flying ? 1 : 0;
+        return s_scratch[i] ??= new FieldPathMap(grid, flying);
     }
 
     /// <summary>가장 가까운 지점 — 곧장 갈 수 있는 것을 먼저. 없으면 그냥 가장 가까운 것.</summary>

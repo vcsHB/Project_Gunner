@@ -111,6 +111,35 @@ internal static class MapCheats
         map.Load(data);
     }
 
+    [Cheat(Category, "맵 파일 목록", Order = 6, Tooltip = "내장(StreamingAssets/Maps)과 내 맵 폴더의 .gmap — 번호는 '다음 출격 맵'에 쓴다")]
+    private static void ListMapFiles()
+    {
+        var files = new List<MapLibrary.Entry>();
+        MapLibrary.List(files);
+        var sb = new System.Text.StringBuilder($"[Cheat] 맵 파일 {files.Count}개");
+        for (int i = 0; i < files.Count; i++)
+            sb.Append($"\n{i}: {files[i].FileName} ({(files[i].BuiltIn ? "내장" : "내 맵")})");
+        if (SortieMap.PendingName != null) sb.Append($"\n다음 출격: {SortieMap.PendingName}");
+        Debug.Log(sb.ToString());
+    }
+
+    [Cheat(Category, "다음 출격 맵", Order = 7, Tooltip = "'맵 파일 목록'의 번호. 다음 출격 한 번만 그 파일로(지역 기록 없이). -1 = 무르기")]
+    private static void ChooseSortieMap(int index = 0)
+    {
+        if (index < 0)
+        {
+            SortieMap.ClearPending();
+            Debug.Log("[Cheat] 다음 출격 맵 무름 — 지역 맵으로");
+            return;
+        }
+
+        var files = new List<MapLibrary.Entry>();
+        MapLibrary.List(files);
+        if (index >= files.Count) { Debug.LogWarning($"[Cheat] 맵 파일 {index}번이 없다({files.Count}개)."); return; }
+
+        if (SortieMap.ChooseFile(files[index].Path)) Debug.Log($"[Cheat] 다음 출격 맵 = {files[index].FileName}");
+    }
+
     private static void ClearAround(byte[] terrain, int w, Vector2Int c, int r)
     {
         int h = terrain.Length / w;
