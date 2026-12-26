@@ -354,6 +354,39 @@ public class MapEditTests
     }
 
     [Test]
+    public void Line_FarEnd_KeepsSlope()
+    {
+        // 끝점을 x·y 따로 자르면 (0,0)→(10000,100)이 가파르게 칠해진다 — 선분째 잘라 기울기 1/100 그대로.
+        var d = new MapDocument(200, 200);
+        Assert.AreEqual(MapEditResult.Done, d.Line(Vector2Int.zero, new Vector2Int(10000, 100), MapPaint.Floor(4), 1));
+        Assert.AreEqual(4, d.FloorAt(new Vector2Int(120, 1)));
+        Assert.AreEqual(4, d.FloorAt(new Vector2Int(199, 2)));
+        Assert.AreEqual(0, d.FloorAt(new Vector2Int(103, 50)));
+
+        // 획도 같다 — 맵 밖을 돌아 들어와도 실제 지나간 선을 자른다.
+        d.BeginStroke(MapPaint.Floor(5), 1);
+        d.StrokeTo(new Vector2Int(0, 100));
+        d.StrokeTo(new Vector2Int(10000, 200));
+        d.EndStroke();
+        Assert.AreEqual(5, d.FloorAt(new Vector2Int(120, 101)));
+        Assert.AreEqual(0, d.FloorAt(new Vector2Int(103, 150)));
+    }
+
+    [Test]
+    public void Resize_UndoRedo_RaisesPropertiesChanged()
+    {
+        var d = new MapDocument(4, 4);
+        Assert.AreEqual(MapEditResult.Done, d.Resize(8, 8, new Vector2Int(1, 1)));
+        int raised = 0;
+        d.OnPropertiesChangedEvent += () => raised++;
+        d.Undo();
+        Assert.AreEqual(1, raised);
+        Assert.AreEqual(Vector2Int.zero, d.Origin);
+        d.Redo();
+        Assert.AreEqual(2, raised);
+    }
+
+    [Test]
     public void FileData_BadMarkersAndUnknownTerrain_Warn()
     {
         MapFileData a = Sample();

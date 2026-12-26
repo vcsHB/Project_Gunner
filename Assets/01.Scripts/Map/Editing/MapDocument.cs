@@ -120,10 +120,14 @@ public class MapDocument
     public void StrokeTo(Vector2Int c)
     {
         if (_open == null) return;
-        c = ClampStroke(c);
         if (_strokePaint.PlacesMarker) PaintCell(c, _strokePaint);
-        else if (_strokeHasLast) MapBrush.Line(_strokeLast, c, p => Stamp(p, _strokePaint, _strokeSize));
-        else Stamp(c, _strokePaint, _strokeSize);
+        else if (_strokeHasLast)
+        {
+            // 앞 칸은 자르지 않은 채로 둔다 — 맵 밖을 돌아 들어와도 실제 지나간 선을 자른다
+            Vector2Int a = _strokeLast, b = c;
+            if (ClipStroke(ref a, ref b)) MapBrush.Line(a, b, p => Stamp(p, _strokePaint, _strokeSize));
+        }
+        else if (InStrokeBounds(c)) Stamp(c, _strokePaint, _strokeSize);
         _strokeHasLast = true;
         _strokeLast = c;
     }
@@ -136,15 +140,43 @@ public class MapDocument
     public MapEditResult Line(Vector2Int a, Vector2Int b, MapPaint paint, int size)
     {
         if (paint.PlacesMarker || !CanPaint(paint)) return MapEditResult.NotSupported;
+        if (!ClipStroke(ref a, ref b)) return MapEditResult.NoChange;
         BeginEdit();
         int s = MapBrush.ClampSize(size);
-        MapBrush.Line(ClampStroke(a), ClampStroke(b), p => Stamp(p, paint, s));
+        MapBrush.Line(a, b, p => Stamp(p, paint, s));
         return Commit();
     }
 
-    // 맵 밖 먼 좌표는 맵 가장자리 + 여유로 — 맵 안에 닿는 칸은 그대로(붓 반경 < 여유).
-    private Vector2Int ClampStroke(Vector2Int c) =>
-        new(Mathf.Clamp(c.x, -StrokeMargin, Width - 1 + StrokeMargin), Mathf.Clamp(c.y, -StrokeMargin, Height - 1 + StrokeMargin));
+    // 붓·선이 닿을 수 있는 범위 = 맵 + 여유(붓 반경 < 여유). 그 밖 칸은 찍어도 맵에 안 닿는다.
+    private bool InStrokeBounds(Vector2Int c) =>
+        c.x >= -StrokeMargin && c.y >= -StrokeMargin && c.x <= Width - 1 + StrokeMargin && c.y <= Height - 1 + StrokeMargin;
+
+    /// <summary>
+    /// 선분 a–b를 맵 + 여유 사각형으로 자른다(Liang-Barsky, double — 큰 좌표 넘침 없음). 기울기는 그대로, 끝점만 사각형 안으로.
+    /// 사각형에 안 닿으면 false. 테스트용 internal.
+    /// </summary>
+    internal bool ClipStroke(ref Vector2Int a, ref Vector2Int b)
+    {
+        double minX = -StrokeMargin, minY = -StrokeMargin, maxX = Width - 1 + StrokeMargin, maxY = Height - 1 + StrokeMargin;
+        double ax = a.x, ay = a.y, dx = (double)b.x - a.x, dy = (double)b.y - a.y;
+        double t0 = 0, t1 = 1;
+        double[] p = { -dx, dx, -dy, dy };
+        double[] q = { ax - minX, maxX - ax, ay - minY, maxY - ay };
+        for (int k = 0; k < 4; k++)
+        {
+            if (p[k] == 0) { if (q[k] < 0) return false; continue; }
+            double t = q[k] / p[k];
+            if (p[k] < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+            else { if (t < t0) return false; if (t < t1) t1 = t; }
+        }
+        Vector2Int At(double t) => new(
+            (int)Math.Round(Math.Clamp(ax + t * dx, minX, maxX)),
+            (int)Math.Round(Math.Clamp(ay + t * dy, minY, maxY)));
+        Vector2Int na = At(t0), nb = At(t1);
+        a = na;
+        b = nb;
+        return true;
+    }
 
     /// <summary>
     /// 사각형 — 두 모서리(포함), 채움 또는 한 칸 테두리. 맵 밖은 잘린다. 표시 찍기는 안 됨.
@@ -507,6 +539,7 @@ public class MapDocument
         _markers.Clear();
         Array.Clear(_markerCounts, 0, _markerCounts.Length);
         foreach (KeyValuePair<int, MapMarker> kv in s.Markers) SetMarkerRaw(kv.Key, kv.Value);
+        OnPropertiesChangedEvent?.Invoke(); // 크기 바꾸기·그 되돌리기는 원점도 바꾼다
     }
 
     #endregion

@@ -335,8 +335,8 @@ public static class MapFile
 
     #endregion
 
-    /// <summary>머리 읽기 크기. Write는 format·version·name을 맨 앞에 쓴다(JMap 필드 순서) — 이름 48자를 \u 이스케이프해도 넉넉하다.</summary>
-    private const int PeekBytes = 4096;
+    /// <summary>머리 읽기 크기(글자 수 — UTF-8 바이트 아님). Write는 format·version·name을 맨 앞에 쓴다(JMap 필드 순서) — 이름 48자를 \u 이스케이프해도 넉넉하다.</summary>
+    private const int PeekChars = 4096;
 
     private static readonly System.Text.RegularExpressions.Regex s_peekFormat =
         new("\"format\"\\s*:\\s*\"" + FormatTag + "\"");
@@ -349,7 +349,7 @@ public static class MapFile
 #pragma warning restore CS0649
 
     /// <summary>
-    /// 파일에 적힌 맵 이름만 — 앞 <see cref="PeekBytes"/>바이트만 읽는다(층·목록 안 풂). 형식이 아니거나 머리에 이름이 없으면 null.
+    /// 파일에 적힌 맵 이름만 — 앞 <see cref="PeekChars"/>글자만 읽는다(층·목록 안 풂). 형식이 아니거나 머리에 이름이 없으면 null.
     /// 저장할 파일 이름이 겹칠 때 같은 맵인지 보려고(후보 여러 개를 싸게).
     /// </summary>
     public static string PeekName(string path)
@@ -359,7 +359,7 @@ public static class MapFile
             string head;
             using (var reader = new StreamReader(path, System.Text.Encoding.UTF8))
             {
-                var buffer = new char[PeekBytes];
+                var buffer = new char[PeekChars];
                 int n = reader.ReadBlock(buffer, 0, buffer.Length);
                 head = new string(buffer, 0, n);
             }
