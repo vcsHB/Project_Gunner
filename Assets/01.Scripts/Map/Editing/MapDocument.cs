@@ -12,15 +12,21 @@ using UnityEngine;
 /// </summary>
 public class MapDocument
 {
-    /// <summary>채우기 기본 상한(1024²). 더 크면 사각형으로 — 기록 한 칸이 수십 MB가 되지 않게.</summary>
-    public const int DefaultFillLimit = 1 << 20;
+    /// <summary>채우기·채운 사각형 한 번의 칸 상한(1024²) — 기록 하나가 수십 MB가 되지 않게. 맵 전체는 새 맵·크기 바꾸기의 기본 칸으로.</summary>
+    public const int DefaultAreaLimit = 1 << 20;
 
-    public string Name = string.Empty;
-    public Vector2Int Origin;
-    public PatrolShapeType SquadPatrolShape = PatrolShapeType.Ring;
-    public int SquadPatrolRadius = 12;
+    // 붓·선 좌표를 맵 + 이만큼 밖으로 자른다 — 붓 반경보다 넉넉하고, 큰 좌표의 Math.Abs 넘침·긴 반복을 막는다.
+    private const int StrokeMargin = MapBrush.MaxSize;
 
-    public int FillLimit = DefaultFillLimit;
+    public int AreaLimit = DefaultAreaLimit;
+
+    /// <summary>이름·원점·소대 순찰 — 바꾸기는 <see cref="SetProperties"/>(기록에 남음).</summary>
+    public MapDocProperties Properties { get; private set; } = MapDocProperties.Default;
+
+    public string Name => Properties.Name;
+    public Vector2Int Origin => Properties.Origin;
+    public PatrolShapeType SquadPatrolShape => Properties.SquadPatrolShape;
+    public int SquadPatrolRadius => Properties.SquadPatrolRadius;
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -47,21 +53,21 @@ public class MapDocument
     private Vector2Int _strokeLast;
     private bool _limitHit;
 
-    public MapDocument(int width, int height, TerrainType fill = TerrainType.Floor)
+    /// <summary>새 맵 — 모든 칸이 fill 지형·floor 바닥(맵 전체 칠하기는 여기서, 채우기 상한을 안 탄다).</summary>
+    public MapDocument(int width, int height, TerrainType fill = TerrainType.Floor, byte floor = 0)
     {
-        CheckSize(width, height);
+        if (!ValidSize(width, height))
+            throw new ArgumentOutOfRangeException(nameof(width), $"[MapDocument] 크기 {width}×{height}가 1~{MapFile.MaxSide} 밖");
+        if (!s_paintableTerrain[(byte)fill]) throw new ArgumentException($"[MapDocument] 기본 지형 {fill}은 칠할 수 없다");
         Width = width;
         Height = height;
         _terrain = new byte[width * height];
         _floor = new byte[width * height];
         if (fill != TerrainType.Empty) Array.Fill(_terrain, (byte)fill);
+        if (floor != 0) Array.Fill(_floor, floor);
     }
 
-    private static void CheckSize(int width, int height)
-    {
-        if (width < 1 || height < 1 || width > MapFile.MaxSide || height > MapFile.MaxSide)
-            throw new ArgumentOutOfRangeException(nameof(width), $"[MapDocument] 크기 {width}×{height}가 1~{MapFile.MaxSide} 밖");
-    }
+    public static bool ValidSize(int width, int height) => width >= 1 && height >= 1 && width <= MapFile.MaxSide && height <= MapFile.MaxSide;
 
     #region 읽기
 
@@ -88,7 +94,7 @@ public class MapDocument
         return layer switch
         {
             MapLayerType.Floor => MapPaint.Floor(FloorAt(c)),
-            MapLayerType.Wall => MapPaint.Wall(TerrainAt(c)),
+            MapLayerType.Terrain => MapPaint.Terrain(TerrainAt(c)),
             MapLayerType.Ore => MapPaint.OreOf(OreAt(c)),
             _ => MapPaint.MarkerOf(MarkerAt(c)),
         };
@@ -114,6 +120,7 @@ public class MapDocument
     public void StrokeTo(Vector2Int c)
     {
         if (_open == null) return;
+        c = ClampStroke(c);
         if (_strokePaint.PlacesMarker) PaintCell(c, _strokePaint);
         else if (_strokeHasLast) MapBrush.Line(_strokeLast, c, p => Stamp(p, _strokePaint, _strokeSize));
         else Stamp(c, _strokePaint, _strokeSize);
@@ -131,28 +138,48 @@ public class MapDocument
         if (paint.PlacesMarker || !CanPaint(paint)) return MapEditResult.NotSupported;
         BeginEdit();
         int s = MapBrush.ClampSize(size);
-        MapBrush.Line(a, b, p => Stamp(p, paint, s));
+        MapBrush.Line(ClampStroke(a), ClampStroke(b), p => Stamp(p, paint, s));
         return Commit();
     }
 
-    /// <summary>사각형 — 두 모서리(포함), 채움 또는 한 칸 테두리. 맵 밖은 잘린다. 표시 찍기는 안 됨.</summary>
+    // 맵 밖 먼 좌표는 맵 가장자리 + 여유로 — 맵 안에 닿는 칸은 그대로(붓 반경 < 여유).
+    private Vector2Int ClampStroke(Vector2Int c) =>
+        new(Mathf.Clamp(c.x, -StrokeMargin, Width - 1 + StrokeMargin), Mathf.Clamp(c.y, -StrokeMargin, Height - 1 + StrokeMargin));
+
+    /// <summary>
+    /// 사각형 — 두 모서리(포함), 채움 또는 한 칸 테두리. 맵 밖은 잘린다. 표시 찍기는 안 됨.
+    /// 채움은 맵 안 칸이 <see cref="AreaLimit"/>보다 많으면 TooLarge(테두리는 많아야 둘레라 상한 없음).
+    /// </summary>
     public MapEditResult Rect(Vector2Int a, Vector2Int b, MapPaint paint, bool filled)
     {
         if (paint.PlacesMarker || !CanPaint(paint)) return MapEditResult.NotSupported;
         int x0 = Math.Min(a.x, b.x), x1 = Math.Max(a.x, b.x), y0 = Math.Min(a.y, b.y), y1 = Math.Max(a.y, b.y);
+        int cx0 = Math.Max(0, x0), cx1 = Math.Min(Width - 1, x1), cy0 = Math.Max(0, y0), cy1 = Math.Min(Height - 1, y1);
+        if (cx0 > cx1 || cy0 > cy1) return MapEditResult.NoChange;
+        if (filled && (long)(cx1 - cx0 + 1) * (cy1 - cy0 + 1) > AreaLimit) return MapEditResult.TooLarge;
+
         BeginEdit();
-        for (int y = Math.Max(0, y0); y <= Math.Min(Height - 1, y1); y++)
-        for (int x = Math.Max(0, x0); x <= Math.Min(Width - 1, x1); x++)
-            if (filled || x == x0 || x == x1 || y == y0 || y == y1) PaintCell(new Vector2Int(x, y), paint);
+        if (filled)
+        {
+            for (int y = cy0; y <= cy1; y++)
+            for (int x = cx0; x <= cx1; x++)
+                PaintIndex(y * Width + x, paint, true);
+        }
+        else
+        {
+            for (int y = cy0; y <= cy1; y++)
+            for (int x = cx0; x <= cx1; x++)
+                if (x == x0 || x == x1 || y == y0 || y == y1) PaintCell(new Vector2Int(x, y), paint);
+        }
         return Commit();
     }
 
     /// <summary>
-    /// 채우기 — c와 같은 값으로 상하좌우 이어진 칸 전부(그 층 기준). 바닥·지형만. 영역이 <see cref="FillLimit"/>보다 크면 아무것도 안 바꾸고 TooLarge.
+    /// 채우기 — c와 같은 값으로 상하좌우 이어진 칸 전부(그 층 기준). 바닥·지형만. 영역이 <see cref="AreaLimit"/>보다 크면 아무것도 안 바꾸고 TooLarge.
     /// </summary>
     public MapEditResult Fill(Vector2Int c, MapPaint paint)
     {
-        if (!CanPaint(paint) || (paint.Layer != MapLayerType.Floor && paint.Layer != MapLayerType.Wall)) return MapEditResult.NotSupported;
+        if (!CanPaint(paint) || (paint.Layer != MapLayerType.Floor && paint.Layer != MapLayerType.Terrain)) return MapEditResult.NotSupported;
         if (!Contains(c)) return MapEditResult.NoChange;
 
         byte[] layer = paint.Layer == MapLayerType.Floor ? _floor : _terrain;
@@ -170,7 +197,7 @@ public class MapDocument
         {
             int i = stack.Pop();
             region.Add(i);
-            if (region.Count > FillLimit) return MapEditResult.TooLarge;
+            if (region.Count > AreaLimit) return MapEditResult.TooLarge;
             int x = i % Width, y = i / Width;
             if (x > 0) Visit(i - 1);
             if (x < Width - 1) Visit(i + 1);
@@ -179,7 +206,7 @@ public class MapDocument
         }
 
         BeginEdit();
-        for (int k = 0; k < region.Count; k++) PaintIndex(region[k], paint);
+        for (int k = 0; k < region.Count; k++) PaintIndex(region[k], paint, true);
         return Commit();
 
         void Visit(int n)
@@ -191,13 +218,13 @@ public class MapDocument
     }
 
     /// <summary>
-    /// 크기 바꾸기 — anchor(0~2, 0~2: 왼/가운데/오른, 아래/가운데/위)에 기존 칸을 붙이고 새 칸은 fill 지형·바닥 0.
+    /// 크기 바꾸기 — anchor(0~2, 0~2: 왼/가운데/오른, 아래/가운데/위)에 기존 칸을 붙이고 새 칸은 fill 지형·floor 바닥.
     /// 기존 칸의 월드 자리가 그대로 남게 원점을 옮긴다. 맵 밖으로 나간 광석·표시는 빠진다. 되돌리기 하나.
+    /// 크기 1~2048 밖·칠할 수 없는 지형·옮긴 원점이 ±<see cref="MapFile.MaxOrigin"/> 밖이면 NotSupported.
     /// </summary>
-    public MapEditResult Resize(int width, int height, Vector2Int anchor, TerrainType fill = TerrainType.Floor)
+    public MapEditResult Resize(int width, int height, Vector2Int anchor, TerrainType fill = TerrainType.Floor, byte floorFill = 0)
     {
-        CheckSize(width, height);
-        if (fill == TerrainType.Block || !Enum.IsDefined(typeof(TerrainType), fill)) return MapEditResult.NotSupported;
+        if (!ValidSize(width, height) || !s_paintableTerrain[(byte)fill]) return MapEditResult.NotSupported;
         if (width == Width && height == Height) return MapEditResult.NoChange;
         if (_open != null) EndStroke();
 
@@ -207,11 +234,15 @@ public class MapDocument
         int ox = ax == 0 ? 0 : ax == 1 ? dw / 2 : dw;
         int oy = ay == 0 ? 0 : ay == 1 ? dh / 2 : dh;
 
+        var origin = new Vector2Int(Origin.x - ox, Origin.y - oy);
+        if (Math.Abs(origin.x) > MapFile.MaxOrigin || Math.Abs(origin.y) > MapFile.MaxOrigin) return MapEditResult.NotSupported;
+
         Snapshot before = Take();
 
         var terrain = new byte[width * height];
         var floor = new byte[width * height];
         if (fill != TerrainType.Empty) Array.Fill(terrain, (byte)fill);
+        if (floorFill != 0) Array.Fill(floor, floorFill);
         for (int y = 0; y < Height; y++)
         {
             int ny = y + oy;
@@ -229,7 +260,7 @@ public class MapDocument
         {
             Width = width,
             Height = height,
-            Origin = new Vector2Int(Mathf.Clamp(Origin.x - ox, -MapFile.MaxOrigin, MapFile.MaxOrigin), Mathf.Clamp(Origin.y - oy, -MapFile.MaxOrigin, MapFile.MaxOrigin)),
+            Properties = Properties.WithOrigin(origin),
             Terrain = terrain,
             Floor = floor,
         };
@@ -254,6 +285,32 @@ public class MapDocument
     }
 
     #endregion
+
+    /// <summary>이름·원점·소대 순찰 바꾸기 — 명령 하나(되돌리기 됨). 이름은 <see cref="MapFile.SanitizeName"/>, 원점 범위 밖·순찰 모양 모름 = NotSupported.</summary>
+    public MapEditResult SetProperties(MapDocProperties value)
+    {
+        if (Math.Abs(value.Origin.x) > MapFile.MaxOrigin || Math.Abs(value.Origin.y) > MapFile.MaxOrigin
+            || !Enum.IsDefined(typeof(PatrolShapeType), value.SquadPatrolShape) || value.SquadPatrolRadius < 0)
+            return MapEditResult.NotSupported;
+        value.Name = MapFile.SanitizeName(value.Name);
+        if (value.Equals(Properties)) return MapEditResult.NoChange;
+        if (_open != null) EndStroke();
+
+        var command = new MapEditCommand { PropsBefore = Properties, PropsAfter = value, HasProps = true };
+        Properties = value;
+        command.Close(this);
+        History.Push(command);
+        OnPropertiesChangedEvent?.Invoke();
+        return MapEditResult.Done;
+    }
+
+    public event Action OnPropertiesChangedEvent;
+
+    internal void SetPropertiesRaw(MapDocProperties value)
+    {
+        Properties = value;
+        OnPropertiesChangedEvent?.Invoke();
+    }
 
     #region 되돌리기
 
@@ -300,7 +357,7 @@ public class MapDocument
         switch (paint.Layer)
         {
             case MapLayerType.Floor: return true;
-            case MapLayerType.Wall: return s_paintableTerrain[paint.Value];
+            case MapLayerType.Terrain: return s_paintableTerrain[paint.Value];
             case MapLayerType.Ore: return true;
             case MapLayerType.Marker:
                 MapMarker m = paint.Marker;
@@ -346,19 +403,20 @@ public class MapDocument
         if (Contains(c)) PaintIndex(Index(c), paint);
     }
 
-    private void PaintIndex(int i, MapPaint paint)
+    // unique = 이 명령에서 이 칸을 처음이자 한 번만 칠한다(채우기·채운 사각형) — 겹침 검사 집합을 건너뛴다.
+    private void PaintIndex(int i, MapPaint paint, bool unique = false)
     {
         switch (paint.Layer)
         {
             case MapLayerType.Floor:
                 if (_floor[i] == paint.Value) return;
-                _open.Floor.Record(i, _floor[i]);
+                _open.Floor.Record(i, _floor[i], unique);
                 _floor[i] = paint.Value;
                 return;
 
-            case MapLayerType.Wall:
+            case MapLayerType.Terrain:
                 if (_terrain[i] == paint.Value) return;
-                _open.Terrain.Record(i, _terrain[i]);
+                _open.Terrain.Record(i, _terrain[i], unique);
                 _terrain[i] = paint.Value;
                 return;
 
@@ -406,6 +464,7 @@ public class MapDocument
 
     private void Changed(MapEditCommand c)
     {
+        if (c.HasProps) return; // SetPropertiesRaw가 알렸다
         if (c.IsResize) OnResizedEvent?.Invoke();
         OnChangedEvent?.Invoke(c.IsResize ? new RectInt(0, 0, Width, Height) : c.Bounds);
     }
@@ -419,7 +478,7 @@ public class MapDocument
     {
         public int Width;
         public int Height;
-        public Vector2Int Origin;
+        public MapDocProperties Properties;
         public byte[] Terrain;
         public byte[] Floor;
         public readonly Dictionary<int, uint> Ores = new();
@@ -430,7 +489,7 @@ public class MapDocument
 
     private Snapshot Take()
     {
-        var s = new Snapshot { Width = Width, Height = Height, Origin = Origin, Terrain = (byte[])_terrain.Clone(), Floor = (byte[])_floor.Clone() };
+        var s = new Snapshot { Width = Width, Height = Height, Properties = Properties, Terrain = (byte[])_terrain.Clone(), Floor = (byte[])_floor.Clone() };
         foreach (KeyValuePair<int, uint> kv in _ores) s.Ores[kv.Key] = kv.Value;
         foreach (KeyValuePair<int, MapMarker> kv in _markers) s.Markers[kv.Key] = kv.Value;
         return s;
@@ -440,7 +499,7 @@ public class MapDocument
     {
         Width = s.Width;
         Height = s.Height;
-        Origin = s.Origin;
+        Properties = s.Properties;
         _terrain = (byte[])s.Terrain.Clone();
         _floor = (byte[])s.Floor.Clone();
         _ores.Clear();
@@ -464,19 +523,25 @@ public class MapDocument
         if (data.Terrain == null || data.Terrain.Length != data.CellCount)
             throw new ArgumentException($"[MapDocument] 지형 층 길이 {data.Terrain?.Length ?? 0} ≠ 칸 수 {data.CellCount}");
 
-        var doc = new MapDocument(data.Width, data.Height, TerrainType.Empty)
+        var doc = new MapDocument(data.Width, data.Height, TerrainType.Empty);
+        doc.Properties = new MapDocProperties
         {
             Name = MapFile.SanitizeName(data.Name),
-            Origin = data.Origin,
-            SquadPatrolShape = data.SquadPatrolShape,
-            SquadPatrolRadius = data.SquadPatrolRadius,
+            Origin = new Vector2Int(Mathf.Clamp(data.Origin.x, -MapFile.MaxOrigin, MapFile.MaxOrigin), Mathf.Clamp(data.Origin.y, -MapFile.MaxOrigin, MapFile.MaxOrigin)),
+            SquadPatrolShape = Enum.IsDefined(typeof(PatrolShapeType), data.SquadPatrolShape) ? data.SquadPatrolShape : PatrolShapeType.Ring,
+            SquadPatrolRadius = Math.Max(0, data.SquadPatrolRadius),
         };
 
+        int blocks = 0, unknown = 0;
         for (int i = 0; i < data.Terrain.Length; i++)
         {
             byte t = data.Terrain[i];
-            doc._terrain[i] = s_paintableTerrain[t] ? t : t == (byte)TerrainType.Block ? (byte)TerrainType.Floor : (byte)TerrainType.Empty;
+            if (s_paintableTerrain[t]) doc._terrain[i] = t;
+            else if (t == (byte)TerrainType.Block) { doc._terrain[i] = (byte)TerrainType.Floor; blocks++; }
+            else { doc._terrain[i] = (byte)TerrainType.Empty; unknown++; }
         }
+        if (blocks > 0) warnings?.Add($"놓은 블록(Block) {blocks}칸 — Floor로");
+        if (unknown > 0) warnings?.Add($"모르는 지형 값 {unknown}칸 — Empty로");
 
         if (data.Floor != null && data.Floor.Length == data.CellCount)
         {
@@ -493,7 +558,7 @@ public class MapDocument
         int dropped = 0;
         Action<Vector2Int, MapMarker> put = (c, m) =>
         {
-            if (!doc.Contains(c) || m.Kind == MapMarkerType.None) { dropped++; return; }
+            if (!doc.Contains(c) || !CanPaint(MapPaint.MarkerOf(m)) || m.Kind == MapMarkerType.None) { dropped++; return; }
             int i = doc.Index(c);
             if (doc._markers.ContainsKey(i) || doc._markerCounts[(int)m.Kind] >= MapFile.MaxSpots) { dropped++; return; }
             doc.SetMarkerRaw(i, m);
@@ -505,7 +570,7 @@ public class MapDocument
         foreach (MapFileData.EnemySpot e in data.Enemies)
             put(e.Cell, new MapMarker { Kind = MapMarkerType.Enemy, Unit = e.Unit, Count = MapFile.ClampEnemyCount(e.Count), Squad = e.Squad ?? string.Empty, Boss = e.Boss });
         foreach (MapFileData.CrateSpot c in data.Crates) put(c.Cell, MapMarker.CrateOf(c.Crate ?? string.Empty));
-        if (dropped > 0) warnings?.Add($"한 칸에 겹치거나 맵 밖·상한 넘은 표시 {dropped}개 뺌");
+        if (dropped > 0) warnings?.Add($"한 칸에 겹치거나 맵 밖·상한 넘은·잘못된(적에 유닛·소대 없음, 상자 키 없음) 표시 {dropped}개 뺌");
 
         int droppedOre = 0;
         foreach (MapFileData.OreSpot o in data.Ores)
@@ -580,4 +645,28 @@ public class MapDocument
     }
 
     #endregion
+}
+
+/// <summary>맵 문서의 칸 밖 값 — 이름·원점·소대 순찰. 통째로 바꾸고 통째로 되돌린다.</summary>
+public struct MapDocProperties : IEquatable<MapDocProperties>
+{
+    public string Name;
+    public Vector2Int Origin;
+    public PatrolShapeType SquadPatrolShape;
+    public int SquadPatrolRadius;
+
+    public static MapDocProperties Default => new() { Name = string.Empty, SquadPatrolShape = PatrolShapeType.Ring, SquadPatrolRadius = 12 };
+
+    public MapDocProperties WithOrigin(Vector2Int origin)
+    {
+        MapDocProperties p = this;
+        p.Origin = origin;
+        return p;
+    }
+
+    public bool Equals(MapDocProperties o) =>
+        (Name ?? string.Empty) == (o.Name ?? string.Empty) && Origin == o.Origin && SquadPatrolShape == o.SquadPatrolShape && SquadPatrolRadius == o.SquadPatrolRadius;
+
+    public override bool Equals(object obj) => obj is MapDocProperties p && Equals(p);
+    public override int GetHashCode() => Origin.GetHashCode() ^ SquadPatrolRadius;
 }

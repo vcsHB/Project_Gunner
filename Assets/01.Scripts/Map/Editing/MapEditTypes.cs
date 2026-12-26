@@ -7,7 +7,7 @@ public enum MapLayerType : byte
     Floor = 0,
 
     /// <summary>지형(<see cref="TerrainType"/>) — 판정. Block은 칠할 수 없다.</summary>
-    Wall = 1,
+    Terrain = 1,
 
     /// <summary>광석 자리 — 재료 아이템 Id, 0 = 없음.</summary>
     Ore = 2,
@@ -37,10 +37,10 @@ public enum MapEditResult : byte
     /// <summary>바뀐 칸 없음 — 기록 안 남김.</summary>
     NoChange = 1,
 
-    /// <summary>이 층·값에 이 도구는 안 된다(표시 찍기는 붓만, 채우기는 바닥·지형만, Block 칠하기).</summary>
+    /// <summary>이 층·값에 이 도구는 안 된다(표시 찍기는 붓만, 채우기는 바닥·지형만, Block 칠하기, 크기·원점 범위 밖).</summary>
     NotSupported = 2,
 
-    /// <summary>채우기 영역이 <see cref="MapDocument.FillLimit"/>보다 크다 — 아무것도 안 바뀜.</summary>
+    /// <summary>채우기·채운 사각형 영역이 <see cref="MapDocument.AreaLimit"/>보다 크다 — 아무것도 안 바뀜. 맵 전체는 새 맵·크기 바꾸기의 기본 칸으로.</summary>
     TooLarge = 3,
 
     /// <summary>자리 상한(<see cref="MapFile.MaxSpots"/>)에 걸려 일부만 — 바뀐 것은 기록됨.</summary>
@@ -90,7 +90,7 @@ public struct MapPaint
     public MapMarker Marker;
 
     public static MapPaint Floor(byte floorId) => new() { Layer = MapLayerType.Floor, Value = floorId };
-    public static MapPaint Wall(TerrainType terrain) => new() { Layer = MapLayerType.Wall, Value = (byte)terrain };
+    public static MapPaint Terrain(TerrainType terrain) => new() { Layer = MapLayerType.Terrain, Value = (byte)terrain };
     public static MapPaint OreOf(uint ore) => new() { Layer = MapLayerType.Ore, Ore = ore };
     public static MapPaint MarkerOf(MapMarker marker) => new() { Layer = MapLayerType.Marker, Marker = marker };
 
@@ -98,7 +98,7 @@ public struct MapPaint
     public static MapPaint Erase(MapLayerType layer) => layer switch
     {
         MapLayerType.Floor => Floor(0),
-        MapLayerType.Wall => Wall(TerrainType.Floor),
+        MapLayerType.Terrain => Terrain(TerrainType.Floor),
         MapLayerType.Ore => OreOf(0),
         _ => MarkerOf(MapMarker.Of(MapMarkerType.None)),
     };

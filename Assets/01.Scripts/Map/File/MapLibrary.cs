@@ -27,14 +27,16 @@ public static class MapLibrary
     /// <summary>사용자 맵 경로(겹침 안 봄). 이름은 안전한 파일 이름으로 바꾼다.</summary>
     public static string UserPath(string name) => System.IO.Path.Combine(UserDir, SafeFileName(name) + MapFile.Extension);
 
-    /// <summary>새로 저장할 사용자 맵 경로 — <see cref="SavePathIn"/>(<see cref="UserDir"/>).</summary>
+    /// <summary>새로 저장할 사용자 맵 경로 — <see cref="SavePathIn"/>(<see cref="UserDir"/>). null = 자리 없음.</summary>
     public static string UserSavePath(string name) => SavePathIn(UserDir, name);
 
-    public const int MaxSuffix = 999;
+    /// <summary>겹친 파일 이름 꼬리 상한(<c>_2</c>~). 후보마다 머리를 읽으므로 작게.</summary>
+    public const int MaxSuffix = 32;
 
     /// <summary>
     /// dir 안에 name 맵을 저장할 경로. 같은 파일 이름이 이미 있고 그 파일의 맵 이름이 다르면(다른 이름이 같은 파일 이름으로 바뀐 것)
-    /// 덮어쓰지 않고 뒤에 <c>_2</c>, <c>_3</c>…를 붙인다. 같은 이름의 맵이면 그 경로(다시 저장 = 덮어쓰기).
+    /// 덮어쓰지 않고 뒤에 <c>_2</c>~<c>_32</c>를 붙인다. 같은 이름의 맵이면 그 경로(다시 저장 = 덮어쓰기).
+    /// 후보가 다 남의 맵이면 null — 덮지 않고 실패(이름을 바꾸라고 알린다).
     /// </summary>
     public static string SavePathIn(string dir, string name)
     {
@@ -48,8 +50,7 @@ public static class MapLibrary
             if (MapFile.PeekName(path) == safeName) return path;
         }
 
-        // 999개가 다 찼다 — 남의 맵을 덮지 않게 그 다음 번호(있으면 그것만 덮인다).
-        return System.IO.Path.Combine(dir, WithSuffix(stem, "_" + (MaxSuffix + 1)) + MapFile.Extension);
+        return null;
     }
 
     // 꼬리를 붙여도 길이 상한 안 — 앞쪽을 서로게이트 쌍 안 쪼개고 자른다.

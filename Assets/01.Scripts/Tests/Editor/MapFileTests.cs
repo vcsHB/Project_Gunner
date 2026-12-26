@@ -439,4 +439,25 @@ public class MapFileTests
         Assert.AreEqual(MapLibrary.MaxFileNameLength, p4.Length);
         StringAssert.EndsWith("_2", p4);
     }
+
+    [Test]
+    public void SavePath_AllSuffixesTaken_Null_PeekNameEscaped()
+    {
+        string dir = TempDir();
+        MapFileData a = Sample();
+        a.Name = "따옴표\"와 \\ 역슬래시";
+        string path = Path.Combine(dir, "peek" + MapFile.Extension);
+        Assert.IsTrue(MapFile.Save(path, a, out _));
+        Assert.AreEqual(MapFile.SanitizeName(a.Name), MapFile.PeekName(path));
+        File.WriteAllText(path, "{\"format\":\"other\",\"name\":\"x\"}");
+        Assert.IsNull(MapFile.PeekName(path));
+
+        // 꼬리 자리가 다 남의 맵 → null(덮지 않는다).
+        MapFileData other = Sample();
+        other.Name = "other";
+        for (int n = 1; n <= MapLibrary.MaxSuffix; n++)
+            Assert.IsTrue(MapFile.Save(Path.Combine(dir, (n == 1 ? "full" : "full_" + n) + MapFile.Extension), other, out _));
+        Assert.IsNull(MapLibrary.SavePathIn(dir, "full"));
+        Assert.IsNotNull(MapLibrary.SavePathIn(dir, "other"));
+    }
 }

@@ -58,10 +58,10 @@ MapDataSO ─FromMap(refs)→ MapFileData ─MapFile.Write/Save→ 파일
 - JSON = JsonUtility(pretty) — 모르는 필드 건너뜀 → 새 절(트리거 등)은 필드 더하고 판 올림. 필드 이름 = 형식, 바꾸지 말 것
 - 층 풀기는 칸 수 + 1바이트에서 멈춤(압축 폭탄·큰 덩어리 방지)
 - 신뢰 못 하는 입력(유즈맵) — 위 상한들 + `Load` 파일 32MB(`MaxFileBytes`) 넘으면 실패. 2048² 큰 맵 비용·MapValidator 검사는 M-5
-- `Save(path, data, out error)` → bool. `.tmp` 쓰고 `File.Replace`(없으면 Move), 예외 = false + `.tmp` 지움. `PeekName(path)` 이름만
+- `Save(path, data, out error)` → bool. `.tmp` 쓰고 `File.Replace`(없으면 Move), 예외 = false + `.tmp` 지움. `PeekName(path)` 이름만 — 앞 4KB 정규식(format·name, JsonUtility 필드 순서 의존) + 작은 JSON으로 이스케이프 풂
 - `IMapRefResolver` — 기본 `MapRefs.Default`(ItemDatabase `TryGet`·FloorDatabase·`MapRefCatalogSO`), 테스트는 가짜
 - `MapRefCatalogSO` `Resources/Map/MapRefCatalog` — 아이템 Id 없는 것: 소대(Nurse·Scout·ShieldLine), 상자(FieldCrate). 키 불변, 비면 에셋 이름으로, 겹치면 경고
-- `MapLibrary`: `BuiltInDir` = StreamingAssets/Maps(읽기만, File로 읽음 = PC 전용) · `UserDir` = persistentDataPath/Maps · `List(results)` 내장 먼저·이름순 · `UserPath(name)` · `UserSavePath`/`SavePathIn(dir, name)` = 같은 파일 이름에 다른 맵 이름이면 `_2`…`_999`(64자 안), 같은 맵이면 그 자리 · `SafeFileName`(금지·제어·짝 없는 서로게이트 '_', 앞뒤 공백·점 제거, CON 등 앞 '_', 64자 서로게이트 안 쪼갬, 비면 "Map")
+- `MapLibrary`: `BuiltInDir` = StreamingAssets/Maps(읽기만, File로 읽음 = PC 전용) · `UserDir` = persistentDataPath/Maps · `List(results)` 내장 먼저·이름순 · `UserPath(name)` · `UserSavePath`/`SavePathIn(dir, name)` = 같은 파일 이름에 다른 맵 이름이면 `_2`…`_32`(`MaxSuffix`, 64자 안), 같은 맵이면 그 자리, 다 남의 맵 = null(덮지 않음) · `SafeFileName`(금지·제어·짝 없는 서로게이트 '_', 앞뒤 공백·점 제거, CON 등 앞 '_', 64자 서로게이트 안 쪼갬, 비면 "Map")
 - 내장 `StreamingAssets/Maps/OuterRuins.gmap`(9.5KB) — Map_OuterRuins에서 내보냄. 되읽어 칸·바닥·표시 전부 같음
 - 테스트 `MapFileTests`(왕복·변환 왕복·바닥 없음·판 0/형식 틀림·새 판 모르는 절·지형/바닥 길이·모르는 지형·맵 밖·모르는 Id·바닥 키 다시 찾기·파일 이름 + 상한: 적 수·목록·Block·원점·이름·파일 크기·원자 저장·서로게이트·저장 경로 꼬리). 파일은 `Path.GetTempPath()` 임시 폴더
 
@@ -77,22 +77,25 @@ MapDocument ─ToFileData(refs)→ MapFileData ─MapFile.Save→ 파일
 | 층 `MapLayerType` | 저장 | 지우개 값 |
 |---|---|---|
 | Floor 0 | `byte[]` 칸 수, 바닥 Id(표를 모름 — 팔레트가 고름, 새 바닥 = 에셋만) | 0 |
-| Wall 1 | `byte[]` `TerrainType` — Block·모르는 값 칠 불가 | Floor |
+| Terrain 1 | `byte[]` `TerrainType` — Block·모르는 값 칠 불가 | Floor |
 | Ore 2 | `Dictionary<int, uint>` 칸 색인 → 재료 Id | 0(지움) |
 | Marker 3 | `Dictionary<int, MapMarker>` 칸 하나 표시 하나 — `MapMarkerType` None·Spawn·Extraction·Stronghold·Interact·Enemy(유닛 Id 또는 소대 키, 수 1~50, 보스)·Crate(키) | None |
 
 - 칠 값 `MapPaint`(층 + 값), `CanPaint` — Enemy는 유닛 Id나 소대 키, Crate는 키 필수
 - 붓 `MapBrush.Disc(1~7)` 두 배 좌표 원 → 1·4·9·12·21·32·37칸. `Line` 브레젠험
 - 획 `BeginStroke(paint, size)` → `StrokeTo(cell)`(앞 칸부터 선으로 메움) → `EndStroke()` = 명령 하나. 표시 놓기(`PlacesMarker`)는 크기 무시·지나간 칸만, 선·사각형·채우기로는 NotSupported
+- 새 맵 `new MapDocument(w, h, fill, floor)` = 맵 전체 칠(상한 없음). 칠 불가 지형 = 예외
+- 획·`Line` 좌표는 `ClampStroke`(맵 ± `MapBrush.MaxSize`)로 먼저 — 먼 좌표 넘침·긴 선 없음
 - `Line`·`Rect(filled)`·`Fill`·`Resize` = 부를 때 명령 하나. 결과 `MapEditResult` Done·NoChange(기록 안 남김)·NotSupported·TooLarge·LimitReached(일부만, 기록됨)
-- 채우기 = 4방향, 그 층 값 기준(바닥 채우기는 벽에 안 막힘), 바닥·지형만. 먼저 모으고 `FillLimit`(기본 1024²) 넘으면 아무것도 안 함
+- 채우기 = 4방향, 그 층 값 기준(바닥 채우기는 벽에 안 막힘), 바닥·지형만. 먼저 모으고 `AreaLimit`(기본 1024²) 넘으면 아무것도 안 함(TooLarge). 채운 사각형도 같은 상한(테두리는 없음). 영역에 중복 없음 → `Record(unique)`로 `_touched` 건너뜀
 - 상한 = 파일과 같음 — 광석·표시 종류마다 `MapFile.MaxSpots`, 적 수 `ClampEnemyCount`
-- `MapEditCommand` — 층마다 `CellDiff<T>`(색인·전·후, 같은 칸 여러 번 = 처음 전 값만, 닫을 때 전=후 뺌). 크기 바꾸기는 `Snapshot` 전후 통째(복사, 문서와 배열 공유 안 함)
+- `MapEditCommand` — 층마다 `CellDiff<T>`(색인·전·후, 같은 칸 여러 번 = 처음 전 값만, 닫을 때 전=후 뺌). 크기 바꾸기는 `Snapshot` 전후 통째(복사, 문서와 배열 공유 안 함, 속성 포함). 속성 명령 = `HasProps` 전후 `MapDocProperties`
 - `MapEditHistory` 200개·`MaxCells` 3200만 칸 넘으면 오래된 것부터 버림(마지막 하나는 남김). 새 명령 = 다시 쌓기 비움
-- `Resize(w, h, anchor 0~2×0~2, fill)` — 기존 (0,0)이 (ox, oy)로, 가운데는 C# 나눗셈. 원점 -= (ox, oy)(월드 자리 그대로, ±MaxOrigin). 밖으로 나간 광석·표시 빠짐
+- `Resize(w, h, anchor 0~2×0~2, fill, floorFill)` — 기존 (0,0)이 (ox, oy)로, 가운데는 C# 나눗셈. 원점 -= (ox, oy)(월드 자리 그대로). 크기 밖·칠 불가 fill·원점 ±MaxOrigin 밖 = NotSupported(자르지 않음). 밖으로 나간 광석·표시 빠짐
+- 속성 `MapDocProperties`(Name·Origin·SquadPatrolShape·SquadPatrolRadius) 읽기 전용 — 바꾸기는 `SetProperties`(명령 하나, 이름 SanitizeName, 원점 범위 밖·모양 모름·반경<0 = NotSupported, `OnPropertiesChangedEvent`). 크기 되돌리기가 고친 원점을 조용히 되돌리지 않게
 - 이벤트 `OnChangedEvent(RectInt)` 바뀐 칸 사각형(크기 바꾸면 전체) · `OnResizedEvent`
-- `FromFileData` — 바닥 Id `MapFileConvert.ResolveFloor`(키 먼저, internal), Block → Floor, 한 칸 겹친 표시(출격·탈출·거점·상호작용·적·상자 순 앞 것)·광석 빼고 경고. `ToFileData` — 칸 색인 순, 바닥 전부 0이면 바닥 층 없음, 키는 refs
-- 테스트 `MapEditTests`(붓 모양·획 하나 되돌리기·겹친 칸·다시 비움·선/사각형·채우기 경계/상한·스포이트/지우개·Block/잘못된 표시·표시 상한·기록 상한·크기 바꾸기 앵커/되돌리기·파일 왕복·바닥 다시 찾기/겹침)
+- `FromFileData` — 바닥 Id `MapFileConvert.ResolveFloor`(키 먼저, internal), Block → Floor·모르는 지형 → Empty(각각 경고), `CanPaint` 못 넘는 표시·한 칸 겹친 표시(출격·탈출·거점·상호작용·적·상자 순 앞 것)·광석 빼고 경고. `ToFileData` — 칸 색인 순, 바닥 전부 0이면 바닥 층 없음, 키는 refs
+- 테스트 `MapEditTests`(붓 모양·획 하나 되돌리기·겹친 칸·다시 비움·선/사각형·채우기 경계/상한·스포이트/지우개·Block/잘못된 표시·표시 상한·기록 상한·크기 바꾸기 앵커/되돌리기·파일 왕복·바닥 다시 찾기/겹침·원점 범위/floorFill·속성 되돌리기 순서·사각형 상한/먼 좌표·잘못된 표시/모르는 지형 경고) 19
 
 ## TerrainType (byte, Id 재사용 금지)
 

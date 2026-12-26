@@ -335,15 +335,40 @@ public static class MapFile
 
     #endregion
 
-    /// <summary>파일에 적힌 맵 이름만(층은 안 푼다). 형식이 아니거나 못 읽으면 null. 저장할 파일 이름이 겹칠 때 같은 맵인지 보려고.</summary>
+    /// <summary>머리 읽기 크기. Write는 format·version·name을 맨 앞에 쓴다(JMap 필드 순서) — 이름 48자를 \u 이스케이프해도 넉넉하다.</summary>
+    private const int PeekBytes = 4096;
+
+    private static readonly System.Text.RegularExpressions.Regex s_peekFormat =
+        new("\"format\"\\s*:\\s*\"" + FormatTag + "\"");
+
+    private static readonly System.Text.RegularExpressions.Regex s_peekName =
+        new("\"name\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+
+#pragma warning disable CS0649
+    [Serializable] private class JName { public string name; }
+#pragma warning restore CS0649
+
+    /// <summary>
+    /// 파일에 적힌 맵 이름만 — 앞 <see cref="PeekBytes"/>바이트만 읽는다(층·목록 안 풂). 형식이 아니거나 머리에 이름이 없으면 null.
+    /// 저장할 파일 이름이 겹칠 때 같은 맵인지 보려고(후보 여러 개를 싸게).
+    /// </summary>
     public static string PeekName(string path)
     {
         try
         {
-            var info = new FileInfo(path);
-            if (!info.Exists || info.Length > MaxFileBytes) return null;
-            JMap j = JsonUtility.FromJson<JMap>(File.ReadAllText(path));
-            return j != null && j.format == FormatTag ? SanitizeName(j.name) : null;
+            string head;
+            using (var reader = new StreamReader(path, System.Text.Encoding.UTF8))
+            {
+                var buffer = new char[PeekBytes];
+                int n = reader.ReadBlock(buffer, 0, buffer.Length);
+                head = new string(buffer, 0, n);
+            }
+
+            if (!s_peekFormat.IsMatch(head)) return null;
+            System.Text.RegularExpressions.Match m = s_peekName.Match(head);
+            if (!m.Success) return null;
+            JName j = JsonUtility.FromJson<JName>("{\"name\":\"" + m.Groups[1].Value + "\"}");
+            return j != null ? SanitizeName(j.name) : null;
         }
         catch (Exception) { return null; }
     }

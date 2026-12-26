@@ -16,20 +16,26 @@ public class MapEditCommand
     internal MapDocument.Snapshot ResizeBefore;
     internal MapDocument.Snapshot ResizeAfter;
 
+    // 이름·원점·순찰 바꾸기.
+    internal bool HasProps;
+    internal MapDocProperties PropsBefore;
+    internal MapDocProperties PropsAfter;
+
     /// <summary>바뀐 칸을 감싼 사각형(칸 좌표). 크기 바꾸기는 새 맵 전체.</summary>
     public RectInt Bounds { get; private set; }
 
     public bool IsResize => ResizeBefore != null;
-    public bool IsEmpty => !IsResize && Terrain.CountOf == 0 && Floor.CountOf == 0 && Ores.CountOf == 0 && Markers.CountOf == 0;
+    public bool IsEmpty => !IsResize && !HasProps && Terrain.CountOf == 0 && Floor.CountOf == 0 && Ores.CountOf == 0 && Markers.CountOf == 0;
 
     /// <summary>기록 예산 계산용 — 든 칸 수.</summary>
     public long CellCost => IsResize
         ? ResizeBefore.CellCost + ResizeAfter.CellCost
-        : (long)Terrain.CountOf + Floor.CountOf + Ores.CountOf + Markers.CountOf;
+        : 1L + Terrain.CountOf + Floor.CountOf + Ores.CountOf + Markers.CountOf;
 
     internal void Close(MapDocument doc)
     {
         if (IsResize) { Bounds = new RectInt(0, 0, doc.Width, doc.Height); return; }
+        if (HasProps) { Bounds = new RectInt(0, 0, 0, 0); return; }
 
         Terrain.Close(doc.RawTerrain);
         Floor.Close(doc.RawFloor);
@@ -58,12 +64,14 @@ public class MapEditCommand
     internal void Undo(MapDocument doc)
     {
         if (IsResize) { doc.Restore(ResizeBefore); return; }
+        if (HasProps) { doc.SetPropertiesRaw(PropsBefore); return; }
         Apply(doc, true);
     }
 
     internal void Redo(MapDocument doc)
     {
         if (IsResize) { doc.Restore(ResizeAfter); return; }
+        if (HasProps) { doc.SetPropertiesRaw(PropsAfter); return; }
         Apply(doc, false);
     }
 
@@ -81,19 +89,29 @@ public class MapEditCommand
         public readonly List<int> Idx = new();
         private readonly List<T> _before = new();
         private readonly List<T> _after = new();
-        private HashSet<int> _touched = new();
+        private HashSet<int> _touched; // 처음 겹침 검사 때 만든다 — 채우기처럼 칸이 겹치지 않는 명령은 안 만든다
+        private bool _closed;
 
         public int CountOf => Idx.Count;
 
-        public void Record(int index, T before)
+        /// <summary>unique = 부른 쪽이 이 칸을 이 명령에서 한 번만 칠한다고 보장(겹침 집합 생략). 같은 명령에서 섞어 쓰지 않는다.</summary>
+        public void Record(int index, T before, bool unique = false)
         {
-            if (_touched != null && _touched.Add(index)) { Idx.Add(index); _before.Add(before); }
+            if (_closed) return;
+            if (!unique)
+            {
+                _touched ??= new HashSet<int>();
+                if (!_touched.Add(index)) return;
+            }
+            Idx.Add(index);
+            _before.Add(before);
         }
 
         /// <summary>후 값을 채우고 전 = 후인 칸(칠했다 되돌린 칸)을 뺀다.</summary>
         public void Close(Func<int, T> current)
         {
             _touched = null;
+            _closed = true;
             int n = 0;
             for (int k = 0; k < Idx.Count; k++)
             {
@@ -108,6 +126,7 @@ public class MapEditCommand
             _before.RemoveRange(n, _before.Count - n);
             Idx.TrimExcess();
             _before.TrimExcess();
+            _after.TrimExcess();
         }
 
         public void Apply(bool before, Action<int, T> set)
