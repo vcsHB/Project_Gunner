@@ -172,7 +172,8 @@ public class MapEditorMinimap : MonoBehaviour, IPointerDownHandler, IDragHandler
             FloorDefSO floor = floors.Find(doc.FloorAt(cell));
             if (floor != null) return floor.MapColor;
         }
-        if (WallDatabaseSO.IsStyled(terrain) && walls != null)
+        // 기본 모양은 TileSet 색 그대로(필드 미니맵과 같게) — 새 모양만 제 지도 색
+        if (WallDatabaseSO.IsStyled(terrain) && walls != null && doc.WallAt(cell) != WallDatabaseSO.DefaultIdFor(terrain))
         {
             WallDefSO wall = walls.Resolve(doc.WallAt(cell), terrain);
             if (wall != null) return wall.MapColor;

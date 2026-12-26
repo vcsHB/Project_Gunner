@@ -39,6 +39,10 @@ public class MapDocument
 
     public event Action OnResizedEvent;
 
+    /// <summary>벽 모양의 판정을 묻는 표(<see cref="IMapRefResolver.TryWall"/>). <see cref="FromFileData"/>가 받은 refs로 채운다.
+    /// null이면 기본 둘(0 외벽·1 약한 벽)만 판정을 맞추고 그 밖의 Id는 그대로 둔다.</summary>
+    public IMapRefResolver WallRefs { get; set; }
+
     private byte[] _terrain;
     private byte[] _floor;
     private byte[] _wall; // 벽 모양 Id(WallDatabaseSO) — 외벽·약한 벽 칸만 뜻 있음, 나머지 0
@@ -269,7 +273,7 @@ public class MapDocument
         bool terrainLayer = paint.Layer == MapLayerType.Terrain;
         int start = Index(c);
         int target = CellKey(start);
-        if (target == (terrainLayer ? paint.Value | (paint.Wall << 8) : paint.Value)) return MapEditResult.NoChange;
+        if (target == (terrainLayer ? paint.Value | (SanitizeWall(paint.Wall, (TerrainType)paint.Value) << 8) : paint.Value)) return MapEditResult.NoChange;
 
         // 먼저 모으고(상한 넘으면 포기) 그다음 칠한다 — 반만 칠한 영역이 남지 않게.
         var seen = new bool[CellCount];
@@ -498,6 +502,16 @@ public class MapDocument
     }
 
     // unique = 이 명령에서 이 칸을 처음이자 한 번만 칠한다(채우기·채운 사각형) — 겹침 검사 집합을 건너뛴다.
+    /// <summary>칸에 넣을 벽 모양 Id — 벽 아닌 판정 0, 판정이 다른(또는 표에 없는) 모양은 판정 기본. 표 없으면 기본 둘만 검사.</summary>
+    private byte SanitizeWall(byte id, TerrainType terrain)
+    {
+        if (!WallDatabaseSO.IsStyled(terrain)) return 0;
+        byte fallback = WallDatabaseSO.DefaultIdFor(terrain);
+        if (id == WallDatabaseSO.DefaultOuterId || id == WallDatabaseSO.DefaultWeakId) return id == fallback ? id : fallback;
+        if (WallRefs == null) return id;
+        return WallRefs.TryWall(id, out TerrainType judged) && judged == terrain ? id : fallback;
+    }
+
     private void PaintIndex(int i, MapPaint paint, bool unique = false)
     {
         switch (paint.Layer)
@@ -511,8 +525,8 @@ public class MapDocument
 
             case MapLayerType.Terrain:
             {
-                // 지형과 벽 모양은 같이 — 벽 아닌 판정이면 모양 0
-                byte wall = WallDatabaseSO.IsStyled((TerrainType)paint.Value) ? paint.Wall : (byte)0;
+                // 지형과 벽 모양은 같이 — 벽 아닌 판정이면 모양 0, 판정 다른 모양이면 판정 기본
+                byte wall = SanitizeWall(paint.Wall, (TerrainType)paint.Value);
                 if (_terrain[i] == paint.Value && _wall[i] == wall) return;
                 if (_terrain[i] != paint.Value) { _open.Terrain.Record(i, _terrain[i], unique); _terrain[i] = paint.Value; }
                 if (_wall[i] != wall) { _open.Wall.Record(i, _wall[i], unique); _wall[i] = wall; }
@@ -629,7 +643,7 @@ public class MapDocument
         if (data.Terrain == null || data.Terrain.Length != data.CellCount)
             throw new ArgumentException($"[MapDocument] 지형 층 길이 {data.Terrain?.Length ?? 0} ≠ 칸 수 {data.CellCount}");
 
-        var doc = new MapDocument(data.Width, data.Height, TerrainType.Empty);
+        var doc = new MapDocument(data.Width, data.Height, TerrainType.Empty) { WallRefs = refs };
         doc.Properties = new MapDocProperties
         {
             Name = MapFile.SanitizeName(data.Name),
@@ -668,7 +682,8 @@ public class MapDocument
         for (int i = 0; i < doc._wall.Length; i++)
         {
             var t = (TerrainType)doc._terrain[i];
-            doc._wall[i] = !WallDatabaseSO.IsStyled(t) ? (byte)0 : wall != null ? wall[i] : WallDatabaseSO.DefaultIdFor(t);
+            doc._wall[i] = wall != null ? doc.SanitizeWall(wall[i], t) : WallDatabaseSO.DefaultIdFor(t);
+            if (!WallDatabaseSO.IsStyled(t)) doc._wall[i] = 0;
         }
 
         int dropped = 0;

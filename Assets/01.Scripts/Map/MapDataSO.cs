@@ -140,13 +140,14 @@ public class MapDataSO : ScriptableObject
     }
 
     /// <summary>맵 파일 변환·랜덤 시험 맵이 채운다. floor = null이면 크기가 같을 때 기존 바닥 층을 남기고, 크기가 바뀌면 비운다(전부 0).
-    /// wall = null이면 벽 층 없음(판정별 기본).</summary>
+    /// wall도 같다(남긴 Id가 새 지형과 안 맞으면 읽는 쪽이 판정 기본으로 — <see cref="WallDatabaseSO.ResolveId"/>).</summary>
     public void Write(string displayName, int width, int height, Vector2Int origin, byte[] terrain,
         List<Vector2Int> spawns, List<Vector2Int> extractions, List<EnemySpot> enemies, List<OreSpot> ores,
         List<Vector2Int> strongholds = null, List<Vector2Int> interacts = null, List<CrateSpot> crates = null,
         byte[] floor = null, byte[] wall = null)
     {
         bool keepFloor = floor == null && _floor != null && _floor.Length > 0 && width == _width && height == _height;
+        bool keepWall = wall == null && _wall != null && _wall.Length > 0 && width == _width && height == _height;
         _displayName = displayName;
         _width = width;
         _height = height;
@@ -160,7 +161,7 @@ public class MapDataSO : ScriptableObject
         _interacts = interacts ?? new List<Vector2Int>();
         _crates = crates ?? new List<CrateSpot>();
         _floor = floor ?? (keepFloor ? _floor : Array.Empty<byte>());
-        _wall = wall ?? Array.Empty<byte>();
+        _wall = wall ?? (keepWall ? _wall : Array.Empty<byte>());
         _layoutHash = 0;
     }
 

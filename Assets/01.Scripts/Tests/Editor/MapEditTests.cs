@@ -615,6 +615,33 @@ public class MapEditTests
     }
 
     [Test]
+    public void Wall_MismatchedStyle_FallsBackToJudgmentDefault()
+    {
+        // 표 없이도 기본 둘은 판정을 맞춘다
+        var d = new MapDocument(4, 1);
+        d.BeginStroke(MapPaint.Terrain(TerrainType.WeakWall, WallDatabaseSO.DefaultOuterId), 1);
+        d.StrokeTo(new Vector2Int(0, 0));
+        d.EndStroke();
+        Assert.AreEqual(WallDatabaseSO.DefaultWeakId, d.WallAt(new Vector2Int(0, 0)));
+
+        // 표가 있으면 외벽 모양(Rust 2)을 약한 벽에 칠해도 기본
+        d.WallRefs = new FloorRefs();
+        d.BeginStroke(MapPaint.Terrain(TerrainType.WeakWall, 2), 1);
+        d.StrokeTo(new Vector2Int(1, 0));
+        d.EndStroke();
+        Assert.AreEqual(WallDatabaseSO.DefaultWeakId, d.WallAt(new Vector2Int(1, 0)));
+        Assert.AreEqual(MapEditResult.NoChange, d.Fill(new Vector2Int(1, 0), MapPaint.Terrain(TerrainType.WeakWall, 2)));
+
+        // 파일에서 refs 없이 — 판정 다른 기본 Id 바로잡음
+        MapFileData f = d.ToFileData(new FloorRefs());
+        f.Terrain[2] = (byte)TerrainType.OuterWall;
+        f.Wall = new byte[] { 1, 1, 1, 0 };
+        MapDocument back = MapDocument.FromFileData(f);
+        Assert.AreEqual(WallDatabaseSO.DefaultOuterId, back.WallAt(new Vector2Int(2, 0)));
+        Assert.AreEqual(0, back.WallAt(new Vector2Int(3, 0)));
+    }
+
+    [Test]
     public void Wall_FileData_RoundTrip_OmitsLayerWhenDefault()
     {
         var refs = new FloorRefs();

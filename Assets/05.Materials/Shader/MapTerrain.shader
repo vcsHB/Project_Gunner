@@ -154,7 +154,7 @@ Shader "Gunner/MapTerrain"
             half4 info = LOAD_TEXTURE2D(_FloorInfo, int2(id, 2));
             uint2 slices = (uint2)round(LOAD_TEXTURE2D(_FloorInfo, int2(id, 3)).rg * 255.0);
             uint h = CellHash(c);
-            half4 sprite = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv); // 분기 밖에서(미분)
+            half4 sprite = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv); // 조각 없는 모양의 그림 — 먼저 넣어 두어 초기화 안 된 변수 경고를 피함
             half4 tile = sprite;
             if (slices.y > 0) tile = ArrayTile(slices, h, p);
             return half4(tile.rgb * info.rgb * Jitter(info.a, h), tile.a);

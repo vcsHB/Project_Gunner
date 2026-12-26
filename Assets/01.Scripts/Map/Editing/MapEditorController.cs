@@ -232,7 +232,7 @@ public class MapEditorController : MonoBehaviour
             return false;
         }
 
-        var doc = new MapDocument(width, height);
+        var doc = new MapDocument(width, height) { WallRefs = MapRefs.Default };
         MapDocProperties props = MapDocProperties.Default;
         props.Name = MapFile.SanitizeName(name);
         doc.SetProperties(props);

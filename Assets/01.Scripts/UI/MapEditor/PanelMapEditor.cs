@@ -232,7 +232,6 @@ public class PanelMapEditor : MonoBehaviour
         icon.color = e.Icon != null ? Color.white : e.Swatch;
     }
 
-    // 커서 칸·상태·칸이 바뀐 프레임에만 다시 만든다.
     // 벽 칸 — 기본 아닌 모양이면 그 이름
     private static string WallSuffix(MapDocument doc, Vector2Int c)
     {
@@ -243,6 +242,7 @@ public class PanelMapEditor : MonoBehaviour
         return " · " + (def != null && !string.IsNullOrEmpty(def.DisplayName) ? def.DisplayName : "#" + id);
     }
 
+    // 커서 칸·상태·칸이 바뀐 프레임에만 다시 만든다.
     private void RefreshStatus()
     {
         if (_status == null || _controller == null || _validating) return; // "검사 중…"을 덮지 않는다
