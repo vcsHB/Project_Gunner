@@ -1,0 +1,213 @@
+// 필드 지형 청크(MapChunkView) — 바닥 종류·경계 흐리기. 그림만, 판정(MapGrid)은 격자 그대로.
+// 칸 텍스처 _MapCells(R 바닥 Id, G TerrainType, 칸 하나 = 텍셀 하나)를 읽어
+//  - 바닥 칸: 노이즈로 흔든 위치의 칸이 바닥이면 그 칸의 바닥 종류로 그린다 → 바닥끼리 경계가 격자가 아니다
+//  - 바닥↔벽·구렁: 작게 흔든 위치가 벽이면 그림자 턱, 구렁이면 어둡게. 벽 칸 쪽은 흔든 위치가 바닥이면 바닥이 파고든다
+//  - 벽 그림자: 3×3 이웃 벽까지 거리(픽셀 단위로 끊음)로 어둡게 — 예전 정점 색 그림자 대신
+// 바닥 그림 = _FloorArray(Texture2DArray, 칸 크기 한 장 = 한 층), _FloorInfo(256×2: 0줄 색·노이즈, 1줄 첫 층·장 수) — FloorAtlas가 만든다.
+// 위치는 텍셀(_PixelsPerCell)로 끊어서 경계가 픽셀아트처럼 계단진다.
+Shader "Gunner/MapTerrain"
+{
+    Properties
+    {
+        [MainTexture] _MainTex("Sheet", 2D) = "white" {}
+        _PixelsPerCell("Pixels Per Cell", Float) = 16
+        _WarpScale("Warp Noise Scale (per cell)", Float) = 1.6
+        _FloorWarp("Floor-Floor Warp (cells)", Range(0, 0.5)) = 0.42
+        _EdgeWarp("Floor-Wall Warp (cells)", Range(0, 0.5)) = 0.2
+        _WallShade("Wall Shade", Range(0, 1)) = 0.55
+        _ShadeWidth("Wall Shade Width (cells)", Range(0.05, 1)) = 0.45
+        _ChasmColor("Chasm Edge", Color) = (0.02, 0.027, 0.047, 1)
+
+        [HideInInspector] _MapCellsRect("Map Cells Rect", Vector) = (0, 0, 1, 1)
+        [HideInInspector] _Color("Tint", Color) = (1,1,1,1)
+        [HideInInspector] _RendererColor("RendererColor", Color) = (1,1,1,1)
+    }
+
+    SubShader
+    {
+        Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" }
+
+        Blend SrcAlpha OneMinusSrcAlpha, One OneMinusSrcAlpha
+        Cull Off
+        ZWrite Off
+
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
+
+        TEXTURE2D(_MainTex);
+        SAMPLER(sampler_MainTex);
+        TEXTURE2D(_MapCells);
+        TEXTURE2D(_FloorInfo);
+        TEXTURE2D_ARRAY(_FloorArray);
+
+        CBUFFER_START(UnityPerMaterial)
+            float4 _MapCellsRect;
+            float _PixelsPerCell;
+            float _WarpScale;
+            float _FloorWarp;
+            float _EdgeWarp;
+            float _WallShade;
+            float _ShadeWidth;
+            half4 _ChasmColor;
+            half4 _Color;
+        CBUFFER_END
+
+        #define TERRAIN_FLOOR 1
+        #define TERRAIN_CHASM 4
+        #define TERRAIN_OUTER 2
+
+        struct Attributes
+        {
+            float3 positionOS : POSITION;
+            float2 uv         : TEXCOORD0;
+            half4  color      : COLOR;
+        };
+
+        struct Varyings
+        {
+            float4 positionCS : SV_POSITION;
+            float2 uv         : TEXCOORD0;
+            float2 cellPos    : TEXCOORD1; // 맵 칸 좌표(원점 = 칸 0,0 왼쪽 아래)
+            half4  color      : COLOR;
+        };
+
+        Varyings TerrainVertex(Attributes input)
+        {
+            Varyings o;
+            o.positionCS = TransformObjectToHClip(input.positionOS);
+            o.cellPos = TransformObjectToWorld(input.positionOS).xy - _MapCellsRect.xy;
+            o.uv = input.uv;
+            o.color = input.color * _Color;
+            return o;
+        }
+
+        // 맵 밖 = 외벽.
+        uint2 CellAt(int2 c)
+        {
+            if (c.x < 0 || c.y < 0 || c.x >= (int)_MapCellsRect.z || c.y >= (int)_MapCellsRect.w) return uint2(0, TERRAIN_OUTER);
+            float2 v = LOAD_TEXTURE2D(_MapCells, c).rg;
+            return (uint2)round(v * 255.0);
+        }
+
+        bool IsWallType(uint t) { return t == 0 || t == 2 || t == 3 || t == 5; }
+
+        float Hash21(float2 p)
+        {
+            p = frac(p * float2(123.34, 456.21));
+            p += dot(p, p + 45.32);
+            return frac(p.x * p.y);
+        }
+
+        float ValueNoise(float2 x)
+        {
+            float2 i = floor(x), f = frac(x);
+            f = f * f * (3.0 - 2.0 * f);
+            float a = Hash21(i), b = Hash21(i + float2(1, 0)), c = Hash21(i + float2(0, 1)), d = Hash21(i + float2(1, 1));
+            return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+        }
+
+        float2 Warp(float2 p)
+        {
+            float2 q = p * _WarpScale;
+            return float2(ValueNoise(q), ValueNoise(q + float2(17.3, 5.9))) * 2.0 - 1.0;
+        }
+
+        uint CellHash(int2 c)
+        {
+            uint h = ((uint)c.x * 73856093u) ^ ((uint)c.y * 19349663u);
+            return h ^ (h >> 13);
+        }
+
+        // 칸 c의 바닥 종류 id로, 칸 좌표 p(텍셀로 끊은 것)의 색.
+        half3 FloorColor(uint id, int2 c, float2 p)
+        {
+            half4 info = LOAD_TEXTURE2D(_FloorInfo, int2(id, 0));
+            uint2 slices = (uint2)round(LOAD_TEXTURE2D(_FloorInfo, int2(id, 1)).rg * 255.0);
+            uint h = CellHash(c);
+            uint slice = slices.x + (slices.y > 0 ? h % slices.y : 0);
+
+            int ppc = (int)_PixelsPerCell;
+            int2 texel = clamp((int2)floor(frac(p) * _PixelsPerCell), 0, ppc - 1);
+            half3 tile = LOAD_TEXTURE2D_ARRAY(_FloorArray, texel, slice).rgb;
+
+            half noise = info.a * 0.3;
+            half jitter = 1.0 + noise * ((half)((h >> 3) & 1023u) / 511.5 - 1.0);
+            return tile * info.rgb * jitter;
+        }
+
+        // 3×3 이웃 벽까지 거리(칸) → 그림자.
+        half WallShadeAt(float2 p, int2 c)
+        {
+            float d = 2.0;
+            [unroll] for (int dy = -1; dy <= 1; dy++)
+            [unroll] for (int dx = -1; dx <= 1; dx++)
+            {
+                if (dx == 0 && dy == 0) continue;
+                int2 n = c + int2(dx, dy);
+                if (!IsWallType(CellAt(n).y)) continue;
+                float2 dd = max(max((float2)n - p, p - ((float2)n + 1.0)), 0.0);
+                d = min(d, length(dd));
+            }
+            return (half)lerp(_WallShade, 1.0, saturate(d / _ShadeWidth));
+        }
+
+        half4 TerrainFragment(Varyings input)
+        {
+            float2 p = input.cellPos;
+            float2 pq = (floor(p * _PixelsPerCell) + 0.5) / _PixelsPerCell; // 텍셀 가운데로 끊음
+            int2 cell = (int2)floor(p);
+            uint2 own = CellAt(cell);
+            float2 w = Warp(pq);
+
+            int2 edgeCell = (int2)floor(pq + w * _EdgeWarp);
+            uint2 edge = CellAt(edgeCell);
+
+            if (own.y == TERRAIN_FLOOR)
+            {
+                int2 blendCell = (int2)floor(pq + w * _FloorWarp);
+                uint2 blend = CellAt(blendCell);
+                int2 src = blend.y == TERRAIN_FLOOR ? blendCell : cell;
+                uint id = blend.y == TERRAIN_FLOOR ? blend.x : own.x;
+
+                half3 col = FloorColor(id, src, pq) * WallShadeAt(pq + w * _EdgeWarp * 0.5, cell);
+                if (IsWallType(edge.y)) col *= _WallShade;
+                else if (edge.y == TERRAIN_CHASM) col = lerp(col, _ChasmColor.rgb, 0.8);
+                return half4(col, 1) * input.color;
+            }
+
+            // 벽·구렁 칸: 흔든 위치가 바닥이면 바닥이 파고든다(그 바닥 칸 기준, 벽 바로 옆이라 그림자 진하게).
+            if (edge.y == TERRAIN_FLOOR)
+            {
+                half3 col = FloorColor(edge.x, edgeCell, pq) * WallShadeAt(pq, edgeCell);
+                return half4(col, 1);
+            }
+
+            return SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
+        }
+        ENDHLSL
+
+        Pass
+        {
+            Tags { "LightMode" = "Universal2D" }
+
+            HLSLPROGRAM
+            #pragma vertex TerrainVertex
+            #pragma fragment Frag2D
+            half4 Frag2D(Varyings input) : SV_Target { return TerrainFragment(input); }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Tags { "LightMode" = "UniversalForward" }
+
+            HLSLPROGRAM
+            #pragma vertex TerrainVertex
+            #pragma fragment FragForward
+            half4 FragForward(Varyings input) : SV_Target { return TerrainFragment(input); }
+            ENDHLSL
+        }
+    }
+
+    Fallback "Sprites/Default"
+}

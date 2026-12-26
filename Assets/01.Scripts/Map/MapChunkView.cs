@@ -6,8 +6,9 @@ using UnityEngine.Rendering;
 /// 지형 그림. 16×16칸마다 메시 하나 — 칸마다 오브젝트를 두지 않는다. 카메라 둘레의 청크만 켜고, 메시는 처음 켤 때 만든다.
 /// 칸이 바뀌면 그 청크(와 그림자가 걸치는 옆 청크)만 다시 만든다.
 /// 충돌체는 없다 — 막기는 전부 <see cref="MapGrid"/>가 한다.
-/// 바닥 종류(<see cref="FloorDefSO"/>, <see cref="FloorDatabaseSO"/>)는 Floor 칸에만 — 스프라이트(없으면 지형 묶음 Floor) × 정점 색(<see cref="FloorDefSO.TintAt"/>).
-/// 칸 텍스처 <see cref="CellTexture"/>(RG8, 칸 하나 = 텍셀 하나, R 바닥 Id·G 지형)를 머티리얼에 <c>_MapCells</c>·<c>_MapCellsRect</c>(원점 xy, 폭·높이)로 넘긴다 — 경계 흐리기 셰이더(M-2) 자리. 지금 셰이더는 안 읽는다.
+/// 바닥 종류·경계 흐리기·바닥 그림자는 셰이더(<c>Gunner/MapTerrain</c>)가 픽셀마다 — 칸 텍스처 <see cref="CellTexture"/>(RG8, 칸 하나 = 텍셀 하나, R 바닥 Id·G 지형)와
+/// <see cref="FloorAtlas"/>(바닥 그림 배열·Id 표)를 블록으로 넘긴다(<c>_MapCells</c>·<c>_MapCellsRect</c>·<c>_FloorArray</c>·<c>_FloorInfo</c>). 메시는 칸마다 사각형 + 지형 스프라이트 UV(벽·구렁용)만.
+/// 칸이 바뀌면 칸 텍스처는 그 텍셀만 고쳐 프레임에 한 번 올리고, 메시는 그 청크(+옆)만.
 /// </summary>
 public class MapChunkView : MonoBehaviour
 {
@@ -34,7 +35,7 @@ public class MapChunkView : MonoBehaviour
     private readonly Dictionary<Sprite, Vector4> _uvRects = new();
 
     private MapGrid _grid;
-    private FloorDatabaseSO _floors;
+    private FloorAtlas _atlas;
     private Chunk[] _chunks;
     private int _columns;
     private int _rows;
@@ -46,6 +47,10 @@ public class MapChunkView : MonoBehaviour
     private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
     private static readonly int MapCellsId = Shader.PropertyToID("_MapCells");
     private static readonly int MapCellsRectId = Shader.PropertyToID("_MapCellsRect");
+    private static readonly int FloorArrayId = Shader.PropertyToID("_FloorArray");
+    private static readonly int FloorInfoId = Shader.PropertyToID("_FloorInfo");
+    private static readonly int WallShadeId = Shader.PropertyToID("_WallShade");
+    private static readonly int PixelsPerCellId = Shader.PropertyToID("_PixelsPerCell");
 
     public MapTileSetSO TileSet => _tileSet;
     public int ChunkCount => _chunks != null ? _chunks.Length : 0;
@@ -59,7 +64,7 @@ public class MapChunkView : MonoBehaviour
         Clear();
         _grid = grid;
         if (_grid == null || _tileSet == null) return;
-        _floors = FloorDatabaseSO.Instance;
+        _atlas = FloorAtlas.Build(FloorDatabaseSO.Instance, _tileSet);
 
         _columns = (_grid.Width + ChunkSize - 1) / ChunkSize;
         _rows = (_grid.Height + ChunkSize - 1) / ChunkSize;
@@ -86,6 +91,8 @@ public class MapChunkView : MonoBehaviour
         _grid = null;
         ActiveCount = 0;
 
+        _atlas?.Destroy();
+        _atlas = null;
         if (_cellTexture != null) Destroy(_cellTexture);
         _cellTexture = null;
         _cellPixels = null;
@@ -197,6 +204,13 @@ public class MapChunkView : MonoBehaviour
         _block.SetTexture(MainTexId, _tileSet.Texture);
         _block.SetTexture(MapCellsId, _cellTexture);
         _block.SetVector(MapCellsRectId, new Vector4(_grid.Origin.x, _grid.Origin.y, _grid.Width, _grid.Height));
+        _block.SetFloat(WallShadeId, _tileSet.WallShade);
+        if (_atlas != null)
+        {
+            _block.SetTexture(FloorArrayId, _atlas.Array);
+            _block.SetTexture(FloorInfoId, _atlas.Info);
+            _block.SetFloat(PixelsPerCellId, _atlas.TileSize);
+        }
         view.SetPropertyBlock(_block);
 
         return new Chunk { Root = go, Mesh = mesh };
@@ -217,9 +231,7 @@ public class MapChunkView : MonoBehaviour
         for (int x = x0; x < x1; x++)
         {
             TerrainType terrain = _grid.Get(x, y);
-            FloorDefSO floor = terrain == TerrainType.Floor && _floors != null ? _floors.Find(_grid.GetFloor(x, y)) : null;
-            Sprite sprite = floor != null ? floor.Pick(x, y) : null;
-            if (sprite == null || sprite.texture != _tileSet.Texture) sprite = _tileSet.Pick(terrain, x, y);
+            Sprite sprite = _tileSet.Pick(terrain, x, y);
             if (sprite == null) continue;
 
             int start = _vertices.Count;
@@ -235,12 +247,12 @@ public class MapChunkView : MonoBehaviour
             _uvs.Add(new Vector2(uv.z, uv.w));
             _uvs.Add(new Vector2(uv.z, uv.y));
 
-            bool shaded = !terrain.IsWall();
-            Color tint = floor != null ? floor.TintAt(x, y) : Color.white;
-            _colors.Add(Shade(shaded, x, y) * tint);
-            _colors.Add(Shade(shaded, x, y + 1) * tint);
-            _colors.Add(Shade(shaded, x + 1, y + 1) * tint);
-            _colors.Add(Shade(shaded, x + 1, y) * tint);
+            // 바닥 그림자는 셰이더가 픽셀마다. 정점 그림자는 구렁만.
+            bool shaded = terrain == TerrainType.Chasm;
+            _colors.Add(Shade(shaded, x, y));
+            _colors.Add(Shade(shaded, x, y + 1));
+            _colors.Add(Shade(shaded, x + 1, y + 1));
+            _colors.Add(Shade(shaded, x + 1, y));
 
             _triangles.Add(start);
             _triangles.Add(start + 1);

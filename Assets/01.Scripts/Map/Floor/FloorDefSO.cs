@@ -17,7 +17,7 @@ public class FloorDefSO : ScriptableObject
 
     [SerializeField] private string _displayName;
 
-    [Tooltip("그림. 비우면 지형 묶음(MapTileSetSO)의 Floor 스프라이트에 색만 곱한다. 넣으면 지형 묶음과 같은 텍스처여야 한다(청크 메시 하나) — 아니면 무시.")]
+    [Tooltip("그림. 비우면 지형 묶음(MapTileSetSO)의 Floor 스프라이트에 색만 곱한다. 넣으면 Floor 스프라이트와 같은 크기(칸 하나 px)·같은 텍스처 형식이어야 한다(FloorAtlas가 텍스처 배열로 복사) — 아니면 경고 후 무시. 텍스처는 달라도 된다.")]
     [SerializeField] private Sprite[] _sprites = Array.Empty<Sprite>();
 
     [Tooltip("스프라이트에 곱하는 색(임시 그림). 아트 슬롯 Floor_<키>.")]
@@ -36,26 +36,6 @@ public class FloorDefSO : ScriptableObject
     public Color Tint => _tint;
     public float Noise => _noise;
     public Color MapColor => _mapColor;
-
-    /// <summary>칸 (x, y)에 곱할 색 — 색 × (1 ± 노이즈).</summary>
-    public Color TintAt(int x, int y)
-    {
-        uint hash = (uint)(x * 83492791) ^ (uint)(y * 19349669);
-        hash ^= hash >> 15;
-        float jitter = 1f + _noise * ((hash & 1023u) / 511.5f - 1f);
-        Color c = _tint * jitter;
-        c.a = 1f;
-        return c;
-    }
-
-    /// <summary>이 칸의 스프라이트. 없으면 null(지형 묶음 것을 쓴다).</summary>
-    public Sprite Pick(int x, int y)
-    {
-        if (_sprites.Length == 0) return null;
-        uint hash = (uint)(x * 73856093) ^ (uint)(y * 19349663);
-        hash ^= hash >> 13;
-        return _sprites[hash % (uint)_sprites.Length];
-    }
 
 #if UNITY_EDITOR
     /// <summary><see cref="FloorDatabaseSO"/>만 부른다.</summary>

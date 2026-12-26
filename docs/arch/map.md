@@ -20,12 +20,15 @@ FieldMap.Load(map) → Lay(): MapGrid 새로 + MapBlocks 새로 + MapChunkView.B
 ## 바닥 — FloorDefSO / FloorDatabaseSO (그림만, 판정 없음)
 
 - `Map/Floor/`. 에셋 `08.SO/Map/Floors/Floor_<키>`, 표 `Resources/Map/FloorDatabase`(`FloorDatabaseSO.Instance`)
-- `FloorDefSO`: `_id` byte · `_key`(맵 파일용, 불변) · `_displayName` · `_sprites`(선택, TileSet과 같은 텍스처일 때만) · `_tint` · `_noise`(칸 해시 밝기 ±) · `_mapColor`(아직 미니맵 안 씀). `TintAt(x,y)`·`Pick(x,y)`
+- `FloorDefSO`: `_id` byte · `_key`(맵 파일용, 불변) · `_displayName` · `_sprites`(선택, Floor 타일과 같은 크기·형식) · `_tint` · `_noise`(칸 해시 밝기 ±) · `_mapColor`(아직 미니맵 안 씀). 칸별 고르기·색은 셰이더가
 - 표: `_default`(Id 0) + `_floors` + `_nextId` 커서. OnValidate: 커서 ≥ 목록 최대 Id + 1로 올림(Undo·git 되돌리기 대비) → Id 0 항목·겹친 Id(Ctrl+D 복제)의 뒤쪽에 커서 Id. `_id`는 `[ReadOnly]`. `Find(byte)` 모르는 Id → 기본. `FindByKey`. `s_instance` SubsystemRegistration에서 비움
 - Id: 0 Concrete · 1 Dirt · 2 Metal · 3 Sand · 4 Moss · 5 Rubble, 커서 6
 - `MapGrid.GetFloor(x,y)` byte(맵 밖 0). 게임 중 안 바뀜
-- 그림: `MapChunkView` Floor 지형 칸만 — 바닥 스프라이트(없으면 TileSet Floor) × `TintAt` × 벽 그림자. 아트 슬롯 `Floor_<키>` 6줄(임시 = Floor 타일 × 색)
-- 칸 텍스처 `MapChunkView.CellTexture` RG16(R 바닥 Id, G TerrainType, Point·Clamp, w×h) → 블록 `_MapCells`·`_MapCellsRect`(원점 xy·폭·높이). `OnCellChangedEvent`면 G 고치고 다음 LateUpdate에 Apply. 지금 셰이더(Mesh2D-Unlit-Default)는 안 읽음 — M-2 경계 흐리기 자리
+- `FloorAtlas.Build(db, tileSet)`(Bind에서, Clear에서 Destroy): `Texture2DArray`(조각 0.. = TileSet Floor 스프라이트(기본·대체), 뒤로 def별 스프라이트, `Graphics.CopyTexture` GPU 복사 — 크기·graphicsFormat 다르면 경고 후 뺌) + `Info` 256×2 RGBA32 linear(줄0 색 rgb(0~1 clamp)·노이즈/0.3, 줄1 첫 조각·개수 — 모르는 Id는 기본 def). 첫 조각 byte라 조각 합 ≤ 255. Info는 읽기 불가(Apply makeNoLongerReadable)
+- 칸 텍스처 `MapChunkView.CellTexture` RG16(R 바닥 Id, G TerrainType, Point·Clamp, w×h) → 블록 `_MapCells`·`_MapCellsRect`(원점 xy·폭·높이) + `_FloorArray`·`_FloorInfo`·`_PixelsPerCell`·`_WallShade`. `OnCellChangedEvent`면 G 고치고 프레임에 한 번 통째 Apply
+- 셰이더 `05.Materials/Shader/MapTerrain.shader`(`Gunner/MapTerrain`, 머티리얼 `World_Terrain`): 위치를 그림 픽셀(1/`_PixelsPerCell`) 가운데로 끊고 2채널 값 노이즈(`_WarpScale`)로 흔듦. Floor 칸 = `_FloorWarp`(0.42)만큼 흔든 칸이 바닥이면 그 칸 Id·좌표로 색(바닥끼리 섞임) × 3×3 벽 거리 그림자(`_ShadeWidth`), `_EdgeWarp`(0.2) 흔든 칸이 벽이면 × `_WallShade`, 구렁이면 `_ChasmColor` 쪽. 벽·구렁 칸 = 흔든 칸이 바닥이면 바닥이 파고듦, 아니면 `_MainTex` × 정점 색. 판정 영향 없음
+- 메시: 칸 사각형 + TileSet 스프라이트 UV, 정점 그림자는 구렁만(바닥 그림자는 셰이더). 청크 한 번 다시 만들기 ≈ 0.26ms(16×16)
+- 아트 슬롯 `Floor_<키>` 6줄(임시 = Floor 타일 × 색)
 - 벽 계열 데이터화는 나중(판정은 TerrainType 그대로, 그림만 def로)
 
 ## TerrainType (byte, Id 재사용 금지)
