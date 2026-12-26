@@ -552,8 +552,13 @@ public class MapEditorController : MonoBehaviour
         }
 
         if (mouse.leftButton.wasPressedThisFrame && !overUI) Press(cell);
-        // 뗀 프레임을 놓쳐도(알트탭) 안 눌려 있으면 닫는다
-        if (!mouse.leftButton.isPressed && (_painting || DragStart.HasValue)) Release(cell);
+        if (mouse.leftButton.wasReleasedThisFrame) Release(cell);
+        // 뗀 프레임을 놓쳤으면(알트탭) — 붓은 거기까지로 닫고, 선·사각형은 끝 칸을 모르니 취소
+        else if (!mouse.leftButton.isPressed)
+        {
+            if (_painting) Release(cell);
+            else if (DragStart.HasValue) CancelDrag();
+        }
         if (mouse.rightButton.wasPressedThisFrame) CancelDrag();
     }
 

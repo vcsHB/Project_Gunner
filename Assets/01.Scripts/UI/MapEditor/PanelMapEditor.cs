@@ -153,6 +153,7 @@ public class PanelMapEditor : MonoBehaviour
         if (_controller != null) _controller.OnStateChangedEvent -= Refresh;
         if (_controller != null) _controller.OnIssuesChangedEvent -= RenderIssues;
         if (_controller != null) _controller.OnCellsChangedEvent -= MarkStatusDirty;
+        EndValidating(); // 꺼지면 코루틴도 끊긴다
     }
 
     private void MarkStatusDirty(RectInt _) => _statusDirty = true;
@@ -234,7 +235,7 @@ public class PanelMapEditor : MonoBehaviour
     // 커서 칸·상태·칸이 바뀐 프레임에만 다시 만든다.
     private void RefreshStatus()
     {
-        if (_status == null || _controller == null) return;
+        if (_status == null || _controller == null || _validating) return; // "검사 중…"을 덮지 않는다
         if (!_statusDirty && _statusHasCursor == _controller.HasCursor && _statusCell == _controller.CursorCell) return;
         _statusDirty = false;
         _statusHasCursor = _controller.HasCursor;
@@ -249,9 +250,9 @@ public class PanelMapEditor : MonoBehaviour
             Vector2Int c = _controller.CursorCell;
             MapMarker m = doc.MarkerAt(c);
             uint ore = doc.OreAt(c);
-            cell = Localization.Format("ui.mapEditor.statusCell", "({0}, {1}) {2} · 바닥 {3}", c.x, c.y, doc.TerrainAt(c), doc.FloorAt(c))
+            cell = Localization.Format("ui.mapEditor.statusCell", "({0}, {1}) {2} · 바닥 {3}", c.x, c.y, MapEditorPalette.TerrainName(doc.TerrainAt(c)), doc.FloorAt(c))
                    + (ore != 0 ? Localization.Format("ui.mapEditor.statusOre", " · 광석 #{0}", ore) : string.Empty)
-                   + (m.Kind != MapMarkerType.None ? $" · {m.Kind}" : string.Empty);
+                   + (m.Kind != MapMarkerType.None ? " · " + MapEditorPalette.MarkerKindName(m.Kind) : string.Empty);
         }
 
         string file = _controller.FilePath != null ? System.IO.Path.GetFileName(_controller.FilePath) : Localization.Get("ui.mapEditor.unsaved", "저장 안 됨");
@@ -293,7 +294,7 @@ public class PanelMapEditor : MonoBehaviour
     {
         if (_newBox != null) _newBox.SetActive(false);
         if (_openBox != null) _openBox.SetActive(false);
-        if (_controller != null) _controller.InputBlocked = false;
+        if (_controller != null) _controller.InputBlocked = _validating;
     }
 
     // 상자가 떠 있는 동안 에디터 단축키·칠하기를 막는다.
@@ -381,14 +382,25 @@ public class PanelMapEditor : MonoBehaviour
     private System.Collections.IEnumerator ValidateNextFrame(bool sortie)
     {
         _validating = true;
+        _controller.InputBlocked = true; // 검사 전에 칠한 것이 섞이지 않게
         if (_status != null) _status.text = Localization.Get("ui.mapEditor.validating", "검사 중…");
         yield return null;
         yield return new WaitForEndOfFrame();
-        _validating = false;
-        _statusDirty = true;
+        EndValidating();
         if (sortie) RunTestSortie();
         else RunValidate();
     }
+
+    // 코루틴이 끝나거나 꺼져서 끊길 때 둘 다.
+    private void EndValidating()
+    {
+        if (!_validating) return;
+        _validating = false;
+        _statusDirty = true;
+        if (_controller != null) _controller.InputBlocked = BoxOpen;
+    }
+
+    private bool BoxOpen => (_newBox != null && _newBox.activeSelf) || (_openBox != null && _openBox.activeSelf);
 
     private void RunValidate()
     {

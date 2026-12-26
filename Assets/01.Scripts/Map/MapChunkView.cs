@@ -44,7 +44,7 @@ public class MapChunkView : MonoBehaviour
     private byte[] _cellPixels;
     private bool _cellTextureDirty;
     private RectInt _cellDirty; // 올릴 칸 범위(_cellTextureDirty일 때)
-    private Texture2D _staging; // 부분 올리기 조각(TextureRegionUpload)
+    private Texture2D[] _staging; // 부분 올리기 조각(TextureRegionUpload)
     private Camera _camera;
 
     private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
@@ -87,8 +87,7 @@ public class MapChunkView : MonoBehaviour
     private void OnDestroy()
     {
         Clear(true);
-        if (_staging != null) Destroy(_staging);
-        _staging = null;
+        TextureRegionUpload.Release(ref _staging);
     }
 
     private void Clear(bool atlas)
@@ -206,7 +205,7 @@ public class MapChunkView : MonoBehaviour
     private void UploadCells()
     {
         _cellTextureDirty = false;
-        LastUploadCells = TextureRegionUpload.Upload(_cellTexture, _cellPixels, 2, _cellDirty, ref _staging, true);
+        LastUploadCells = TextureRegionUpload.Upload(_cellTexture, _cellPixels, 2, _cellDirty, ref _staging);
     }
 
     private void LateUpdate() => Refresh();

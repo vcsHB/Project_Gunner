@@ -79,6 +79,26 @@ public static class MapEditorPalette
         (TerrainType.Empty, "빈칸", "막힘·안 그림", new Color(0f, 0f, 0f)),
     };
 
+    /// <summary>지형 이름(팔레트·상태 줄 같은 키).</summary>
+    public static string TerrainName(TerrainType type)
+    {
+        for (int i = 0; i < Terrains.Length; i++)
+            if (Terrains[i].Type == type) return Localization.Get("ui.mapEditor.terrain." + type, Terrains[i].Name);
+        return type.ToString();
+    }
+
+    /// <summary>표시 종류 이름 — 적·상자는 팔레트 부제 키("적"·"상자")를 쓴다.</summary>
+    public static string MarkerKindName(MapMarkerType kind) => kind switch
+    {
+        MapMarkerType.Spawn => Localization.Get("ui.mapEditor.marker.Spawn", "출격"),
+        MapMarkerType.Extraction => Localization.Get("ui.mapEditor.marker.Extraction", "탈출"),
+        MapMarkerType.Stronghold => Localization.Get("ui.mapEditor.marker.Stronghold", "거점"),
+        MapMarkerType.Interact => Localization.Get("ui.mapEditor.marker.Interact", "상호작용"),
+        MapMarkerType.Enemy => Localization.Get("ui.mapEditor.marker.Enemy.sub", "적"),
+        MapMarkerType.Crate => Localization.Get("ui.mapEditor.marker.Crate.sub", "상자"),
+        _ => kind.ToString(),
+    };
+
     private static void AddTerrains(List<Entry> into)
     {
         for (int i = 0; i < Terrains.Length; i++)

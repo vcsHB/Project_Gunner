@@ -21,7 +21,7 @@ public class MapEditorMinimap : MonoBehaviour, IPointerDownHandler, IDragHandler
     [SerializeField] private Color _frameColor = new(1f, 1f, 1f, 0.9f);
 
     private Texture2D _texture;
-    private Texture2D _staging;
+    private Texture2D[] _staging;
     private Color32[] _pixels;
     private RectInt _dirty; // 다시 올릴 픽셀 범위(_textureDirty일 때)
     private bool _fitPending;
@@ -61,7 +61,7 @@ public class MapEditorMinimap : MonoBehaviour, IPointerDownHandler, IDragHandler
     private void OnDestroy()
     {
         if (_texture != null) Destroy(_texture);
-        if (_staging != null) Destroy(_staging);
+        TextureRegionUpload.Release(ref _staging);
     }
 
     private void HandleCellsChanged(RectInt rect)
@@ -83,7 +83,7 @@ public class MapEditorMinimap : MonoBehaviour, IPointerDownHandler, IDragHandler
         if (_textureDirty)
         {
             _textureDirty = false;
-            LastUploadPixels = TextureRegionUpload.Upload(_texture, _pixels, 1, _dirty, ref _staging, false);
+            LastUploadPixels = TextureRegionUpload.Upload(_texture, _pixels, 1, _dirty, ref _staging);
         }
         if (_dotsDirty) DrawDots(doc);
         DrawFrame(doc);
