@@ -126,6 +126,8 @@ internal static class MapCheats
     [Cheat(Category, "다음 출격 맵", Order = 7, Tooltip = "'맵 파일 목록'의 번호. 다음 출격 한 번만 그 파일로(지역 기록 없이). -1 = 무르기")]
     private static void ChooseSortieMap(int index = 0)
     {
+        if (SortieMap.IsTest) { Debug.LogWarning("[Cheat] 시험 출격 중에는 출격 맵을 고를 수 없다."); return; }
+
         if (index < 0)
         {
             SortieMap.ClearPending();

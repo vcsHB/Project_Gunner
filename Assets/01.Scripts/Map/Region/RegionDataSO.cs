@@ -38,11 +38,12 @@ public class RegionDataSO : ScriptableObject
     public string Description => string.IsNullOrEmpty(_nameKey) ? _description : Localization.Get(_nameKey + ".desc", _description);
     /// <summary>내장 맵 파일 이름(확장자 없이).</summary>
     public string MapFileName => _mapFile;
-    /// <summary>지역 맵 — 내장 파일을 처음 볼 때 읽어 검사까지(<see cref="SortieMap.BuiltIn"/>, 캐시). 못 읽거나 검사 오류면 null.</summary>
+    /// <summary>지역 맵 — 내장 파일을 처음 볼 때 읽어 검사까지(<see cref="SortieMap.BuiltIn"/>, 캐시). 못 읽거나 검사 오류면 null. 무겁다 — 열렸는지는 <see cref="HasMap"/>.</summary>
     public MapDataSO Map => SortieMap.BuiltIn(_mapFile);
     /// <summary>출격할 수 있다 — 맵이 있고, 전진 게이트로 잠겼으면 밝혔다.</summary>
     public bool IsOpen => HasMap && ProjectService.IsReachable(_id);
-    public bool HasMap => Map != null;
+    /// <summary>맵 파일이 있어 보인다(머리만, <see cref="SortieMap.HasBuiltIn"/>). 전체 읽기가 실패하면 그때부터 false.</summary>
+    public bool HasMap => SortieMap.HasBuiltIn(_mapFile);
     public Vector2 LatLon => _latLon;
     public float Size => _size;
     public Color Color => _color;

@@ -7,14 +7,16 @@ using UnityEngine;
 /// | 길 | 부르는 것 | 판 |
 /// |---|---|---|
 /// | 지역 맵(기본) | <see cref="BuiltIn"/> — <see cref="RegionDataSO"/>가 파일 이름으로 | 지역·위협 그대로 |
-/// | 다음 출격만 다른 파일 | <see cref="ChooseFile"/> | 지역은 그대로, 땅만 바뀐다 |
+/// | 다음 출격만 다른 파일 | <see cref="ChooseFile"/>(시험 출격 중엔 안 됨) | 지역 없음(탐사·의뢰 기록 안 남음), 위협은 지역 것 |
 /// | 맵 에디터 시험 출격 | <see cref="SetTest"/> → <see cref="SceneFlow.TestSortie"/> | 주둔지 없이, 끝나면 에디터로 |
 ///
 /// 고른 맵은 한 번 쓰고 끝(<see cref="TakePending"/>, 필드가 가져가 다 쓰면 지운다). 내장 맵은 캐시 — 지우지 않는다.
+/// 지역이 열렸는지(<see cref="HasBuiltIn"/>)는 파일 머리만 본다 — 전체 읽기·검사는 주둔지 로딩(<see cref="PreloadRegions"/>)이나 출격 때.
 /// </summary>
 public static class SortieMap
 {
     private static readonly Dictionary<string, MapDataSO> s_builtIn = new();
+    private static readonly Dictionary<string, bool> s_present = new();
     private static MapDataSO s_pending;
 
     /// <summary>다음 필드에 깔 맵의 이름(표시용). 없으면 null.</summary>
@@ -29,6 +31,7 @@ public static class SortieMap
         foreach (MapDataSO map in s_builtIn.Values)
             Discard(map);
         s_builtIn.Clear();
+        s_present.Clear();
         ClearPending();
         IsTest = false;
     }
@@ -72,6 +75,35 @@ public static class SortieMap
         return map;
     }
 
+    /// <summary>
+    /// 내장 맵 파일이 있어 보이는가 — 파일과 머리(형식·이름)만, 한 번 보고 둔다. 전체를 읽다 실패하면(<see cref="BuiltIn"/>) 그때부터 false.
+    /// 행성 지도가 그릴 때마다 묻는다(<see cref="RegionDataSO.HasMap"/>) — 무겁게 하지 말 것.
+    /// </summary>
+    public static bool HasBuiltIn(string fileName)
+    {
+        if (string.IsNullOrEmpty(fileName)) return false;
+        if (s_builtIn.TryGetValue(fileName, out MapDataSO cached)) return cached != null;
+        if (s_present.TryGetValue(fileName, out bool present)) return present;
+
+        string path = MapLibrary.BuiltInPath(fileName);
+        present = System.IO.File.Exists(path) && MapFile.PeekName(path) != null;
+        s_present[fileName] = present;
+        return present;
+    }
+
+    /// <summary>주둔지 로딩 때 — 열린 지역 맵을 미리 읽어 검사까지(행성 지도 첫 그림·출격이 걸리지 않게).</summary>
+    public static void PreloadRegions()
+    {
+        RegionDatabaseSO db = RegionDatabaseSO.Instance;
+        if (db == null) return;
+
+        for (int i = 0; i < db.Regions.Count; i++)
+        {
+            RegionDataSO region = db.Regions[i];
+            if (region != null && region.HasMap) BuiltIn(region.MapFileName);
+        }
+    }
+
     /// <summary>내장 맵(<see cref="MapLibrary.BuiltInDir"/>)을 이름으로. 한 번 읽어 둔다. 없거나 검사 오류면 null(콘솔에 남김).</summary>
     public static MapDataSO BuiltIn(string fileName)
     {
@@ -90,9 +122,15 @@ public static class SortieMap
         return map;
     }
 
-    /// <summary>다음 출격 한 번만 이 파일로. 못 읽으면 토스트로 까닭을 띄우고 false — 지역 맵 그대로.</summary>
+    /// <summary>다음 출격 한 번만 이 파일로. 못 읽으면 토스트로 까닭을 띄우고 false — 지역 맵 그대로. 시험 출격 중엔 안 된다(false).</summary>
     public static bool ChooseFile(string path)
     {
+        if (IsTest)
+        {
+            Toast.Warn(Localization.Get("ui.map.chooseInTest", "시험 출격 중에는 출격 맵을 고를 수 없습니다"));
+            return false;
+        }
+
         MapDataSO map = LoadChecked(path, out string error);
         if (map == null)
         {
@@ -102,7 +140,6 @@ public static class SortieMap
 
         map.name = System.IO.Path.GetFileNameWithoutExtension(path);
         SetPending(map);
-        IsTest = false;
         return true;
     }
 

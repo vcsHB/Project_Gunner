@@ -88,7 +88,10 @@ public sealed class SquadPatrolRoute
     private static MapGrid s_scratchGrid;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics()
+    private static void ResetStatics() => ReleaseScratch();
+
+    /// <summary>공용 길 지도를 놓는다 — 필드가 내려갈 때(<see cref="FieldMap"/> OnDestroy). 지난 격자를 붙잡고 있지 않게.</summary>
+    public static void ReleaseScratch()
     {
         s_scratch[0] = s_scratch[1] = null;
         s_scratchGrid = null;

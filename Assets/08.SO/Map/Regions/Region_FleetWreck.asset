@@ -18,7 +18,7 @@ MonoBehaviour:
   _description: "40\uB144 \uC804 \uCD94\uB77D\uD55C \uCEE8\uC18C\uC2DC\uC5C4 \uD568\uB300.
     \uC815\uBC00 \uBD80\uD488\uACFC \uC5D0\uB108\uC9C0 \uC7A5\uBE44\uAC00 \uBB3B\uD600
     \uC788\uB2E4."
-  _map: {fileID: 0}
+  _mapFile: 
   _latLon: {x: -18, y: 62}
   _size: 1.2
   _color: {r: 0.36, g: 0.45, b: 0.55, a: 1}

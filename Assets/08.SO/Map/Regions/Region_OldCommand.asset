@@ -17,7 +17,7 @@ MonoBehaviour:
   _displayName: "\uAD6C \uC0AC\uB839\uBD80"
   _description: "\uD504\uB860\uD2F0\uC5B4 \uAD6C \uC0AC\uB839\uBD80. \uBE14\uB799\uBC15\uC2A4\uC640
     \uBC29\uC5B4 \uC2DC\uC2A4\uD15C \uC6D0\uBCF8\uC774 \uC7A0\uB4E4\uC5B4 \uC788\uB2E4."
-  _map: {fileID: 0}
+  _mapFile: 
   _latLon: {x: 55, y: -70}
   _size: 0.8
   _color: {r: 0.42, g: 0.5, b: 0.36, a: 1}

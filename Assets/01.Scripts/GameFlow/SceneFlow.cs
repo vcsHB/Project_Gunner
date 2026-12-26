@@ -43,7 +43,7 @@ public static class SceneFlow
         SceneManager.sceneLoaded += HandleSceneLoaded;
     }
 
-    /// <summary>지금 출격할 수 있는가 — 습격 중이거나 센터타워가 부서져 있으면 막힌다.</summary>
+    /// <summary>지금 출격할 수 있는가 — 습격 중이거나 센터타워가 부서져 있거나 열린 지역이 없으면 막힌다.</summary>
     public static bool CanSortie(out string reason)
     {
         reason = null;
@@ -51,8 +51,34 @@ public static class SceneFlow
 
         if (RaidDirector.IsUnderAttack) reason = Localization.Get("ui.sortie.raid", "습격 중에는 출격할 수 없습니다");
         else if (tower != null && tower.IsBroken) reason = Localization.Get("ui.sortie.tower", "센터타워를 고쳐야 출격할 수 있습니다");
+        else if (BaseState.Current.SelectedRegion == null) reason = Localization.Get("ui.sortie.noRegion", "갈 수 있는 지역이 없습니다");
 
         return reason == null;
+    }
+
+    /// <summary>
+    /// 목적지 맵을 다 읽어 검사까지 한다. 고른 지역 맵이 못 읽히면(파일 없음·검사 오류) 다음 열린 지역으로 바뀐다 — 그때 토스트로 알린다.
+    /// 갈 곳이 하나도 없으면 false(필드로 가지 않는다).
+    /// </summary>
+    private static bool ResolveDestination()
+    {
+        RegionDataSO picked = RegionDatabaseSO.Find(BaseState.Current.Regions.selectedId);
+        RegionDataSO destination = null;
+        for (int g = 0; g < 64; g++)
+        {
+            destination = BaseState.Current.SelectedRegion;
+            if (destination == null || destination.Map != null) break; // Map 실패 = HasMap false → 다음 회차에 다른 지역
+        }
+
+        if (destination == null || destination.Map == null)
+        {
+            Toast.Warn(Localization.Get("ui.sortie.noRegion", "갈 수 있는 지역이 없습니다"));
+            return false;
+        }
+
+        if (picked != null && picked != destination && !picked.HasMap && ProjectService.IsReachable(picked.Id))
+            Toast.Warn(Localization.Format("ui.sortie.regionFallback", "{0} 맵을 읽지 못해 {1}(으)로 출격합니다", picked.DisplayName, destination.DisplayName));
+        return true;
     }
 
     /// <summary>출격. 탄 기체를 그대로 들고 필드로. 막혀 있으면 까닭을 띄우고 그대로 있는다.</summary>
@@ -65,6 +91,7 @@ public static class SceneFlow
         }
 
         if (!ConfirmLoadout(PlayerPilot.LocalMecha)) return;
+        if (SortieMap.PendingName == null && !ResolveDestination()) return;
 
         Go(FieldScene, carryMecha: true);
     }
@@ -181,7 +208,11 @@ public static class SceneFlow
     /// </summary>
     public static bool TestSortie(MapDataSO map)
     {
-        if (IsLoading || map == null) return false;
+        if (IsLoading || map == null)
+        {
+            SortieMap.Discard(map);
+            return false;
+        }
 
         if (!Application.CanStreamedLevelBeLoaded(FieldScene))
         {
@@ -190,20 +221,22 @@ public static class SceneFlow
             return false;
         }
 
+        SaveSystem.CloseSession(); // 시험 판은 저장 판이 아니다 — 끝에 주둔지로 새도 저장을 덮지 않게(SaveSystem.SessionOpen)
         SortieMap.SetTest(map);
         LoadPlain(FieldScene);
         return true;
     }
 
-    /// <summary>시험 출격 → 맵 에디터. 시험 기체·판 상태를 버린다(저장하지 않는다).</summary>
+    /// <summary>시험 출격 → 맵 에디터. 시험 기체·판 상태를 버린다(저장하지 않는다). 에디터 씬이 없으면 타이틀로 — 필드에 갇히지 않게.</summary>
     public static void ReturnToMapEditor()
     {
         if (IsLoading) return;
 
-        if (!Application.CanStreamedLevelBeLoaded(MapEditorScene))
+        string scene = MapEditorScene;
+        if (!Application.CanStreamedLevelBeLoaded(scene))
         {
-            Debug.LogError($"[SceneFlow] {MapEditorScene}이 Build Settings에 없습니다.");
-            return;
+            Debug.LogError($"[SceneFlow] {MapEditorScene}이 Build Settings에 없습니다 — 타이틀로.");
+            scene = TitleScene;
         }
 
         for (int i = PlayerPilot.All.Count - 1; i >= 0; i--)
@@ -211,7 +244,7 @@ public static class SceneFlow
 
         SaveSystem.CloseSession();
         SortieMap.EndTest();
-        LoadPlain(MapEditorScene);
+        LoadPlain(scene);
     }
 
     /// <summary>[개발] 주둔지를 다시 연다. 기체를 세워 둔 뒤(격납고에 적힌 뒤) <paramref name="beforeLoad"/>를 부르고 연다 — 스냅샷 불러오기가 격납고를 덮어쓸 자리.</summary>
@@ -323,5 +356,16 @@ public static class SceneFlow
             PlayerPilot.All[i].LeaveScene(carryMecha, endsRun, startsRun);
     }
 
-    private static void HandleSceneLoaded(Scene scene, LoadSceneMode mode) => IsLoading = false;
+    // 에디터에서 주둔지로 바로 켠 첫 씬은 sceneLoaded보다 먼저 구독이 안 잡힐 수 있다 — 한 번 더.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void PreloadOnBoot()
+    {
+        if (IsInGarrison) SortieMap.PreloadRegions();
+    }
+
+    private static void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        IsLoading = false;
+        if (mode == LoadSceneMode.Single && scene.name == GarrisonScene) SortieMap.PreloadRegions();
+    }
 }

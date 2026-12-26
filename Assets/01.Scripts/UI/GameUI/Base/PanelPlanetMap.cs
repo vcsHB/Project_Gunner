@@ -281,7 +281,7 @@ public class PanelPlanetMap : UIPanelBase
     {
         MapDataSO map = _viewed != null && _viewed.IsOpen ? _viewed.Map : null;
         RegionRecord record = map != null ? BaseState.Current.Regions.Find(_viewed.Id) : null;
-        bool fresh = record != null && record.width == map.Width && record.height == map.Height;
+        bool fresh = record != null && record.Matches(map);
 
         if (_preview != null) _preview.enabled = map != null;
         if (_textPreview != null)

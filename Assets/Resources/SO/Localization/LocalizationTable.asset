@@ -1521,3 +1521,20 @@ MonoBehaviour:
     values:
     - "\uB9C9\uD798\xB7\uC548 \uADF8\uB9BC"
     - 
+  - key: ui.map.chooseInTest
+    values:
+    - "\uC2DC\uD5D8 \uCD9C\uACA9 \uC911\uC5D0\uB294 \uCD9C\uACA9 \uB9F5\uC744 \uACE0\uB97C
+      \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - 
+  - key: ui.sortie.noRegion
+    values:
+    - "\uAC08 \uC218 \uC788\uB294 \uC9C0\uC5ED\uC774 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - 
+  - key: ui.sortie.regionFallback
+    values:
+    - "{0} \uB9F5\uC744 \uC77D\uC9C0 \uBABB\uD574 {1}(\uC73C)\uB85C \uCD9C\uACA9\uD569\uB2C8\uB2E4"
+    - 
+  - key: ui.map.fieldFail
+    values:
+    - "\uB9F5\uC744 \uAE54\uC9C0 \uBABB\uD574 \uB3CC\uC544\uAC11\uB2C8\uB2E4"
+    - 

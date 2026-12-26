@@ -32,7 +32,7 @@
 ## 탐사 기록 (`BaseState.Regions`, 저장됨)
 
 - `RegionState { selectedId, records }` · `SelectedRegion` = 열린 selected, 아니면 `FirstOpen`
-- `RegionRecord { regionId, width, height, List<int> seen(비트셋), seenCount, totalCount }` — `Prepare(regionId, map)`이 크기 다르면 새로 만든다(맵을 고치면 기록 초기화)
+- `RegionRecord { regionId, width, height, mapHash, List<int> seen(비트셋), seenCount, totalCount }` — `Prepare(regionId, map)`이 `Matches(map)`(크기 + `mapHash == MapDataSO.LayoutHash`, FNV-1a 크기·지형) 아니면 새로 만든다(맵을 고치면 기록 초기화). 옛 기록 mapHash 0 = 크기만 맞으면 채택하고 해시 기록. PanelPlanetMap도 `Matches`
 - `Mark(i, counts)` — `InRange` = 워드 범위 + width·height 안. `counts`(빈 칸 아님)만 퍼밀에 셈
 - `HudFieldMinimap` 시작 시 기록으로 `_seen`을 채우고, 새로 걷힌 칸마다 `Mark` → 안개가 판을 넘어 남는다
 - `ExplorePermille(id)` = seenCount·1000/totalCount

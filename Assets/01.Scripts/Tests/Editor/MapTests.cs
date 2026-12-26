@@ -514,4 +514,46 @@ public class MapTests
             _made.Add(map);
         }
     }
+
+    [Test]
+    public void RegionMapFiles_ExistAndPassValidator()
+    {
+        int checkedCount = 0;
+        foreach (string guid in AssetDatabase.FindAssets("t:RegionDataSO"))
+        {
+            RegionDataSO region = AssetDatabase.LoadAssetAtPath<RegionDataSO>(AssetDatabase.GUIDToAssetPath(guid));
+            if (region == null || string.IsNullOrEmpty(region.MapFileName)) continue;
+
+            string path = MapLibrary.BuiltInPath(region.MapFileName);
+            Assert.IsTrue(System.IO.File.Exists(path), $"{region.name} — {path} 없음");
+            MapDataSO map = SortieMap.LoadChecked(path, out string error);
+            Assert.IsNotNull(map, $"{region.name} — {error}");
+            _made.Add(map);
+            checkedCount++;
+        }
+        Assert.Greater(checkedCount, 0);
+    }
+
+    [Test]
+    public void RegionRecord_LayoutHashResetsOnDifferentTerrain()
+    {
+        MapDataSO a = Make(8, 6);
+        MapDataSO b = Make(8, 6, wallX: 3);
+
+        var state = new RegionState();
+        RegionRecord record = state.Prepare(1, a);
+        record.Mark(0, true);
+        Assert.AreSame(record, state.Prepare(1, a));
+        Assert.AreEqual(1, record.seenCount);
+
+        record.mapHash = 0; // 옛 기록 — 크기만 맞으면 이어 쓰고 해시를 적는다
+        state.Prepare(1, a);
+        Assert.AreEqual(a.LayoutHash, record.mapHash);
+        Assert.AreEqual(1, record.seenCount);
+
+        state.Prepare(1, b);
+        Assert.AreEqual(0, record.seenCount);
+        Assert.AreEqual(b.LayoutHash, record.mapHash);
+        Assert.AreNotEqual(a.LayoutHash, b.LayoutHash);
+    }
 }

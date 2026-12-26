@@ -49,6 +49,12 @@ public static class SaveSystem
     /// <summary>이 실행이 저장을 읽어 이어 하는 중 — 시작 구성(<see cref="GarrisonBootstrap"/>)을 입히지 않는다. 새 게임이면 꺼진다.</summary>
     public static bool Continued { get; private set; }
 
+    /// <summary>
+    /// 저장 판이 열려 있다 — 주둔지에서 켰거나 이어 하기·새 게임으로 채웠다. <see cref="CloseSession"/>(타이틀로·시험 출격)이 닫는다.
+    /// 닫혀 있으면 주둔지 저장을 쓰지 않는다 — 빈 기지·시험 판이 진짜 저장을 덮지 않게.
+    /// </summary>
+    public static bool SessionOpen { get; private set; }
+
     /// <summary>저장했다(화면 표시용).</summary>
     public static event Action OnSavedEvent;
 
@@ -68,6 +74,7 @@ public static class SaveSystem
     {
         Enabled = false;
         Continued = false;
+        SessionOpen = false;
         OnSavedEvent = null;
         s_notices.Clear();
     }
@@ -89,7 +96,11 @@ public static class SaveSystem
         }
 
         // 타이틀에서 켰으면 고를 때(이어 하기 / 새 게임) 읽는다. 에디터에서 주둔지를 바로 켰으면 지금 이어 한다.
-        if (first == SceneFlow.GarrisonScene) TryLoad();
+        if (first == SceneFlow.GarrisonScene)
+        {
+            TryLoad();
+            SessionOpen = true; // 못 읽었으면 주둔지가 새 게임 구성으로 연다 — 그것도 저장 판
+        }
     }
 
     /// <summary>
@@ -114,6 +125,7 @@ public static class SaveSystem
             return;
         }
 
+        SessionOpen = true;
         SceneFlow.EnterGarrison();
     }
 
@@ -126,6 +138,7 @@ public static class SaveSystem
         BaseState.ResetForNewGame();
         ItemInstanceRegistry.Clear();
         Continued = false;
+        SessionOpen = false;
     }
 
     // 읽어서 기지를 세운다. 개인 것은 조종권이 생길 때. 읽은 게 없으면 false(새 게임).
@@ -240,7 +253,7 @@ public static class SaveSystem
     /// <summary>주둔지에서 지금 상태를 저장한다 — 채굴기·벨트를 정산하고 씬에 선 기체(탄 것 포함)를 격납고 기록으로 같이.</summary>
     public static void SaveGarrison()
     {
-        if (!Enabled || !SceneFlow.IsInGarrison || SceneFlow.IsLoading) return;
+        if (!Enabled || !SessionOpen || !SceneFlow.IsInGarrison || SceneFlow.IsLoading) return;
         if (RaidDirector.IsUnderAttack) return; // 습격 중에 끄면 그 습격은 없던 일 — 시작할 때 적은 저장이 남는다
 
         PlayerPilot pilot = PlayerPilot.Local;
@@ -263,7 +276,7 @@ public static class SaveSystem
     /// </summary>
     public static void SaveBeforeSortie()
     {
-        if (!Enabled) return;
+        if (!Enabled || !SessionOpen) return;
 
         PlayerPilot pilot = PlayerPilot.Local;
         if (pilot == null) return;
@@ -399,6 +412,7 @@ public static class SaveSystem
 
             Enabled = true;
             Continued = false;
+            SessionOpen = true;
         });
     }
 

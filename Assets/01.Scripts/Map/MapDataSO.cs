@@ -95,6 +95,31 @@ public class MapDataSO : ScriptableObject
 
     public bool IsValid => _width > 0 && _height > 0 && _terrain != null && _terrain.Length == _width * _height;
 
+    [NonSerialized] private int _layoutHash;
+
+    /// <summary>
+    /// 지형 배치 해시(FNV-1a, 크기 + 칸, 0 아님) — 지역 탐사 기록이 같은 땅인지 본다(<see cref="RegionRecord.Matches"/>).
+    /// 처음 물을 때 한 번 센다, <see cref="Write"/>가 비운다.
+    /// </summary>
+    public int LayoutHash
+    {
+        get
+        {
+            if (_layoutHash != 0) return _layoutHash;
+
+            unchecked
+            {
+                uint h = 2166136261u;
+                h = (h ^ (uint)_width) * 16777619u;
+                h = (h ^ (uint)_height) * 16777619u;
+                if (_terrain != null)
+                    for (int i = 0; i < _terrain.Length; i++) h = (h ^ _terrain[i]) * 16777619u;
+                _layoutHash = h == 0 ? 1 : (int)h;
+            }
+            return _layoutHash;
+        }
+    }
+
     /// <summary>맵 파일 변환·랜덤 시험 맵이 채운다. floor = null이면 크기가 같을 때 기존 바닥 층을 남기고, 크기가 바뀌면 비운다(전부 0).</summary>
     public void Write(string displayName, int width, int height, Vector2Int origin, byte[] terrain,
         List<Vector2Int> spawns, List<Vector2Int> extractions, List<EnemySpot> enemies, List<OreSpot> ores,
@@ -115,6 +140,7 @@ public class MapDataSO : ScriptableObject
         _interacts = interacts ?? new List<Vector2Int>();
         _crates = crates ?? new List<CrateSpot>();
         _floor = floor ?? (keepFloor ? _floor : Array.Empty<byte>());
+        _layoutHash = 0;
     }
 
     /// <summary>맵 파일에서 만든 SO가 채운다(<see cref="MapFileConvert.ToMap"/>).</summary>

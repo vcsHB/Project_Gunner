@@ -45,6 +45,7 @@ public class FieldMap : MonoBehaviour
 
     // 고른 파일·시험 출격 맵(SortieMap) — 이 판이 끝나면 지운다. 내장 맵(캐시)은 지우지 않는다.
     private MapDataSO _owned;
+    private bool _failed;
 
     private void Awake()
     {
@@ -55,6 +56,7 @@ public class FieldMap : MonoBehaviour
         if (_map == null || !_map.IsValid)
         {
             Debug.LogError("[FieldMap] 맵 데이터가 비었습니다 — 지역의 맵 파일을 확인하세요.", this);
+            _failed = true;
             return;
         }
 
@@ -65,6 +67,13 @@ public class FieldMap : MonoBehaviour
     private void Start()
     {
         if (_run != null) _run.OnRunStartedEvent += HandleRunStarted;
+
+        // 깔 맵이 없다(대체 맵까지 실패) — 빈 필드에 갇히지 않게 바로 돌아간다. Awake에선 씬 로딩 중이라(IsLoading) 못 넘어간다.
+        if (_failed)
+        {
+            Toast.Warn(Localization.Get("ui.map.fieldFail", "맵을 깔지 못해 돌아갑니다"));
+            SceneFlow.ReturnToGarrison(true);
+        }
     }
 
     private void OnDestroy()
@@ -72,6 +81,7 @@ public class FieldMap : MonoBehaviour
         if (_run != null) _run.OnRunStartedEvent -= HandleRunStarted;
         SortieMap.Discard(_owned);
         _owned = null;
+        SquadPatrolRoute.ReleaseScratch();
         if (Current != this) return;
 
         Current = null;

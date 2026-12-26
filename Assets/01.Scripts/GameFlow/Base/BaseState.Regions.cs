@@ -4,7 +4,7 @@ using System.Collections.Generic;
 /// <summary>
 /// 지역 탐사 기록 — 칸마다 밝혔는가(비트). 필드 미니맵(<see cref="HudFieldMinimap"/>)이 밝히는 그대로 여기 적는다 → 판이 끝나도 남고, 행성 지도의 미리보기·탐사도가 된다.
 /// 기지 것(<see cref="BaseState.Regions"/>) — 협동에서는 주둔지 주인 기준으로 함께 쌓는다.
-/// 맵 크기가 바뀌면(다시 구움) 그 지역 기록은 처음부터.
+/// 맵 땅이 바뀌면(크기·지형 해시 <see cref="RegionRecord.mapHash"/>) 그 지역 기록은 처음부터.
 /// </summary>
 [Serializable]
 public sealed class RegionState
@@ -21,13 +21,16 @@ public sealed class RegionState
         return null;
     }
 
-    /// <summary>그 맵에 맞는 기록. 없거나 크기가 다르면 새로.</summary>
+    /// <summary>그 맵에 맞는 기록. 없거나 땅이 다르면(<see cref="RegionRecord.Matches"/>) 새로.</summary>
     public RegionRecord Prepare(int regionId, MapDataSO map)
     {
         RegionRecord record = Find(regionId);
         int cells = map.Width * map.Height;
-        if (record != null && record.width == map.Width && record.height == map.Height && record.seen.Count == (cells + 31) / 32)
+        if (record != null && record.Matches(map) && record.seen.Count == (cells + 31) / 32)
+        {
+            record.mapHash = map.LayoutHash; // 해시 없던 옛 기록(0)은 크기가 맞으면 이어 쓴다
             return record;
+        }
 
         if (record == null)
         {
@@ -37,6 +40,7 @@ public sealed class RegionState
 
         record.width = map.Width;
         record.height = map.Height;
+        record.mapHash = map.LayoutHash;
         record.seen.Clear();
         for (int i = 0; i < (cells + 31) / 32; i++) record.seen.Add(0);
         record.seenCount = 0;
@@ -63,6 +67,13 @@ public sealed class RegionRecord
     public int regionId;
     public int width;
     public int height;
+
+    /// <summary>기록할 때 맵의 <see cref="MapDataSO.LayoutHash"/>. 0 = 해시 전 옛 기록(크기만 본다).</summary>
+    public int mapHash;
+
+    /// <summary>이 기록이 그 맵의 것인가 — 크기와 지형 해시(옛 기록 0은 크기만).</summary>
+    public bool Matches(MapDataSO map) =>
+        map != null && width == map.Width && height == map.Height && (mapHash == 0 || mapHash == map.LayoutHash);
 
     /// <summary>칸 i의 비트 = seen[i / 32]의 (i % 32)번째.</summary>
     public List<int> seen = new();
