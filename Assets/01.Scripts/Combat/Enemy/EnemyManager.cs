@@ -58,7 +58,8 @@ public class EnemyManager : MonoBehaviour
     {
         _timer = _startDelay;
 
-        if (PlayerPilot.LocalMecha == null)
+        // 필드 맵이 있으면 스폰은 FieldEnemySpawner 몫 — 맵을 못 깔아 돌아가는 판(기체 먼저 떠남)에서도 경고하지 않는다.
+        if (FieldMap.Current == null && PlayerPilot.LocalMecha == null)
             Debug.LogWarning("[EnemyManager] 탄 기체가 없습니다. 스폰 기준이 원점이 됩니다.", this);
     }
 

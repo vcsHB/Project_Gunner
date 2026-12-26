@@ -10,7 +10,7 @@ using UnityEngine;
 /// | 다음 출격만 다른 파일 | <see cref="ChooseFile"/>(시험 출격 중엔 안 됨) | 지역 없음(탐사·의뢰 기록 안 남음), 위협은 지역 것 |
 /// | 맵 에디터 시험 출격 | <see cref="SetTest"/> → <see cref="SceneFlow.TestSortie"/> | 주둔지 없이, 끝나면 에디터로 |
 ///
-/// 고른 맵은 한 번 쓰고 끝(<see cref="TakePending"/>, 필드가 가져가 다 쓰면 지운다). 내장 맵은 캐시 — 지우지 않는다.
+/// 고른 맵은 한 번 쓰고 끝(<see cref="TakePending"/>, 필드가 가져가 다 쓰면 지운다). 내장 맵은 캐시 — 주둔지 로딩(<see cref="PreloadRegions"/>) 때 버리고 새로 읽는다.
 /// 지역이 열렸는지(<see cref="HasBuiltIn"/>)는 파일 머리만 본다 — 전체 읽기·검사는 주둔지 로딩(<see cref="PreloadRegions"/>)이나 출격 때.
 /// </summary>
 public static class SortieMap
@@ -91,11 +91,17 @@ public static class SortieMap
         return present;
     }
 
-    /// <summary>주둔지 로딩 때 — 열린 지역 맵을 미리 읽어 검사까지(행성 지도 첫 그림·출격이 걸리지 않게).</summary>
+    /// <summary>주둔지 로딩 때 — 캐시를 비우고 열린 지역 맵을 다시 읽어 검사까지(바뀐 파일 반영, 행성 지도 첫 그림·출격이 걸리지 않게).</summary>
     public static void PreloadRegions()
     {
         RegionDatabaseSO db = RegionDatabaseSO.Instance;
         if (db == null) return;
+
+        // 주둔지에 들어올 때마다 새로 — 판 사이에 바뀐 파일(에디터 저장)을 다시 읽는다. 필드는 이미 내렸으니 옛 맵을 지워도 된다.
+        foreach (MapDataSO map in s_builtIn.Values)
+            Discard(map);
+        s_builtIn.Clear();
+        s_present.Clear();
 
         for (int i = 0; i < db.Regions.Count; i++)
         {

@@ -96,7 +96,10 @@ public class MapEditorController : MonoBehaviour
     private static float s_stashCameraSize;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics()
+    private static void ResetStatics() => ClearStash();
+
+    /// <summary>시험 출격 동안 맡겨 둔 문서를 버린다 — 에디터로 못 돌아가 타이틀로 물러날 때(<see cref="SceneFlow.ReturnToMapEditor"/>).</summary>
+    public static void ClearStash()
     {
         s_stashDoc = null;
         s_stashPath = null;

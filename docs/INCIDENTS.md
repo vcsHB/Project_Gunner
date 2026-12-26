@@ -426,7 +426,7 @@ assets.Sort((a, b) => {
 - 고침: 프리팹 값을 새 기본값으로(`SerializedObject`), lead = InverseLerp(`_idleSpeed`, ×3) 비례
 - 교훈: 직렬화 필드의 **뜻**이 바뀌면 기본값만 고쳐선 안 된다 — 프리팹 값을 같이 고치거나 필드 이름을 바꾼다
 
-## sceneLoaded가 플레이 시작 첫 씬을 못 잡는다
+## sceneLoaded의 첫 씬 mode는 Single이 아니다
 
-- 증상: `SceneManager.sceneLoaded` 구독(정적 생성자·RuntimeInitialize BeforeSceneLoad 아님)으로 주둔지 로드 때 할 일 → 주둔지에서 바로 플레이하면 안 돈다
-- 결론: 첫 씬은 `[RuntimeInitializeOnLoadMethod(AfterSceneLoad)]`로 따로. 예 `SceneFlow.PreloadOnBoot` → `SortieMap.PreloadRegions`
+- 증상: `mode == LoadSceneMode.Single` 거른 sceneLoaded 처리 → 에디터에서 주둔지로 바로 플레이하면 안 돈다. 구독(SubsystemRegistration)은 첫 씬도 불린다
+- 원인: 첫 씬 mode = 4(enum에 없는 값). 결론: `mode != LoadSceneMode.Additive`로. 예 `SceneFlow.HandleSceneLoaded` → `SortieMap.PreloadRegions`

@@ -20,13 +20,14 @@ FieldMap.Load(map) → Lay(): MapGrid 새로 + MapBlocks 새로 + MapChunkView.B
 ### 출격 맵 — SortieMap (`Map/File/SortieMap.cs`, static)
 
 - `BuiltIn(fileName)` 내장 파일 → 검사 통과 맵, 이름별 캐시(`DontUnloadUnusedAsset`, 지우지 않음). 실패 = 경고 + null(캐시). 무거움(전체 읽기+검사)
-- `HasBuiltIn(fileName)` = 파일 있음 + 헤더(`MapFile.PeekName`)만, 캐시 `s_present` → `RegionDataSO.HasMap`(false = 잠긴 지역). 전체 검사는 `PreloadRegions()` — 주둔지 Single 로드(`SceneFlow.HandleSceneLoaded`) + 첫 씬이 주둔지일 때(`PreloadOnBoot` AfterSceneLoad — sceneLoaded가 첫 씬을 못 잡음)
+- `HasBuiltIn(fileName)` = 파일 있음 + 헤더(`MapFile.PeekName`)만, 캐시 `s_present` → `RegionDataSO.HasMap`(false = 잠긴 지역). 전체 검사는 `PreloadRegions()` — 주둔지 로드마다(`SceneFlow.HandleSceneLoaded`, `mode != Additive` — 첫 씬 mode 4) 캐시(`s_builtIn`·`s_present`) 버리고 다시 읽음 = 에디터에서 고친 파일 반영
 - 출격 `SceneFlow.ResolveDestination` — 고른 지역 Map null이면 `SelectedRegion`(FirstOpen) 다시, 바뀌면 토스트 `ui.sortie.regionFallback`, 남은 지역 없음 = `ui.sortie.noRegion`·출격 안 함. `CanSortie`도 SelectedRegion null 검사
-- 필드에서 맵 못 깔면 `FieldMap._failed` → Start 토스트 `ui.map.fieldFail` + `ReturnToGarrison(true)`
+- 필드에서 맵 못 깔면 `FieldMap.Failed` — 안 깖(Grid·`MapGrid.Current` null) → Start(-200, 다른 Start보다 먼저) 토스트 `ui.map.fieldFail` + `ReturnToGarrison(true)`(기체 먼저 떠남). 적 자리·광석·하이브 경계·미니맵 = Grid null이면 건너뜀
+- `CanSortie` — 고른 파일(`PendingName`) 있으면 열린 지역 없어도 통과
 - `LoadChecked(path, out error)`/`Check(map, out error)` — 오류면 맵 버림
 - `ChooseFile(path)` 다음 출격 한 번(치트 "다음 출격 맵"). 실패 = 토스트. 시험 출격 중 거부(`ui.map.chooseInTest`, 치트도 막음) — IsTest 안 건드림. 고른 맵은 지역 비움(탐사·의뢰 기록 안 섞임)·위협은 지역 것
-- 시험 출격 `SetTest(map)`/`EndTest()`/`IsTest` — `SceneFlow.TestSortie` → FieldScene, 위협 1, 저장 꺼짐(에디터 시작이라 SaveSystem.Enabled false + TestSortie가 `CloseSession` → `SaveSystem.SessionOpen` false = SaveGarrison·SaveBeforeSortie 건너뜀), 안내 끔(`TutorialDirector`), 일시정지 "에디터로". `ReturnToGarrison`(탈출·파괴) → `ReturnToMapEditor`(기체 버림, `CloseSession`, MapEditorScene, 씬 없으면 TitleScene). 에디터 문서·경로·dirty·카메라는 `MapEditorController` static 보관 → Start에서 복원
-- 고른/시험 맵 = FieldMap `_owned` → OnDestroy·Load에서 `Discard`. 내장 캐시는 안 지움
+- 시험 출격 `SetTest(map)`/`EndTest()`/`IsTest` — `SceneFlow.TestSortie` → FieldScene, 위협 1, 저장 꺼짐(에디터 시작이라 SaveSystem.Enabled false + TestSortie가 `CloseSession` → `SaveSystem.SessionOpen` false = SaveGarrison·SaveBeforeSortie 건너뜀), 안내 끔(`TutorialDirector`), 일시정지 "에디터로". `ReturnToGarrison`(탈출·파괴) → `ReturnToMapEditor`(기체 버림, `CloseSession`, MapEditorScene, 씬 없으면 TitleScene + `MapEditorController.ClearStash`). 에디터 문서·경로·dirty·카메라는 `MapEditorController` static 보관 → Start에서 복원
+- 고른/시험 맵 = FieldMap `_owned` → OnDestroy·Load에서 `Discard`. 내장 캐시는 주둔지 로드 때만 지움
 - 실제 출격 맵 고르기 UI 없음(PanelPlanetMap = GarrisonScene 프리팹) — 치트만
 
 ## 바닥 — FloorDefSO / FloorDatabaseSO (그림만, 판정 없음)

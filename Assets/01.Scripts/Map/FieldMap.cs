@@ -25,6 +25,9 @@ public class FieldMap : MonoBehaviour
 
     public MapDataSO Data => _map;
 
+    /// <summary>맵을 못 깔았다 — 곧 주둔지로 돌아간다. 그동안 Grid는 null.</summary>
+    public bool Failed => _failed;
+
     /// <summary>이 판의 지역. 지역 목록에 없는 맵(씬에 박힌 맵·시험 맵)이면 null.</summary>
     public RegionDataSO Region { get; private set; }
 
@@ -56,7 +59,10 @@ public class FieldMap : MonoBehaviour
         if (_map == null || !_map.IsValid)
         {
             Debug.LogError("[FieldMap] 맵 데이터가 비었습니다 — 지역의 맵 파일을 확인하세요.", this);
+            // 깔지 않는다 — Grid·MapGrid.Current null. 같은 프레임 Start/Update(적 자리·광석·하이브 경계·미니맵)는 다 Grid null이면 건너뛴다.
             _failed = true;
+            MapGrid.SetCurrent(null);
+            MapBlocks.SetCurrent(null);
             return;
         }
 
