@@ -227,6 +227,61 @@ public class MapTests
     }
 
     [Test]
+    public void Floor_MissingOrWrongLength_ReadsDefault()
+    {
+        var map = Make(20, 10);
+        Assert.IsFalse(map.HasFloor);
+        Assert.AreEqual((byte)0, new MapGrid(map).GetFloor(5, 5));
+
+        map.Write("short", 20, 10, Vector2Int.zero, (byte[])map.Terrain.Clone(),
+            new List<Vector2Int> { new(3, 5) }, new List<Vector2Int> { new(16, 5) },
+            new List<MapDataSO.EnemySpot>(), new List<MapDataSO.OreSpot>(), floor: new byte[7]);
+        Assert.IsFalse(map.HasFloor, "길이 안 맞는 바닥 층을 받아들였다");
+        Assert.AreEqual((byte)0, map.FloorAt(5, 5));
+        Assert.AreEqual((byte)0, new MapGrid(map).GetFloor(5, 5));
+    }
+
+    [Test]
+    public void Floor_ReadsBack_AndDoesNotChangeTerrain()
+    {
+        var map = Make(20, 10);
+        var floor = new byte[20 * 10];
+        floor[5 * 20 + 6] = 4;
+        map.Write("floor", 20, 10, Vector2Int.zero, (byte[])map.Terrain.Clone(),
+            new List<Vector2Int> { new(3, 5) }, new List<Vector2Int> { new(16, 5) },
+            new List<MapDataSO.EnemySpot>(), new List<MapDataSO.OreSpot>(), floor: floor);
+
+        var grid = new MapGrid(map);
+        Assert.AreEqual((byte)4, grid.GetFloor(6, 5));
+        Assert.AreEqual((byte)0, grid.GetFloor(7, 5));
+        Assert.AreEqual((byte)0, grid.GetFloor(-1, 5), "맵 밖");
+        Assert.AreEqual(TerrainType.Floor, grid.Get(6, 5));
+    }
+
+    // 새 바닥 = 에셋 하나 넣기 → 커서에서 Id. 모르는 Id = 기본.
+    [Test]
+    public void FloorDatabase_AssignsFromCursor_AndUnknownIdIsDefault()
+    {
+        var concrete = ScriptableObject.CreateInstance<FloorDefSO>();
+        var added = ScriptableObject.CreateInstance<FloorDefSO>();
+        var db = ScriptableObject.CreateInstance<FloorDatabaseSO>();
+        _made.Add(concrete); _made.Add(added); _made.Add(db);
+
+        var so = new SerializedObject(db);
+        so.FindProperty("_default").objectReferenceValue = concrete;
+        so.FindProperty("_floors").arraySize = 1;
+        so.FindProperty("_floors").GetArrayElementAtIndex(0).objectReferenceValue = added;
+        so.FindProperty("_nextId").intValue = 9;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        typeof(FloorDatabaseSO).GetMethod("OnValidate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(db, null);
+
+        Assert.AreEqual(9, added.Id);
+        Assert.AreSame(added, db.Find(9));
+        Assert.AreSame(concrete, db.Find(200), "모르는 Id");
+        Assert.AreEqual(10, new SerializedObject(db).FindProperty("_nextId").intValue);
+    }
+
+    [Test]
     public void Validator_CleanMapPasses()
     {
         var errors = new List<string>();

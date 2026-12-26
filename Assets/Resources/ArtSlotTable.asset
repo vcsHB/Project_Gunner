@@ -163,3 +163,15 @@ MonoBehaviour:
     art: {fileID: 0}
   - slot: World_FieldCrate
     art: {fileID: 0}
+  - slot: Floor_Concrete
+    art: {fileID: 0}
+  - slot: Floor_Dirt
+    art: {fileID: 0}
+  - slot: Floor_Metal
+    art: {fileID: 0}
+  - slot: Floor_Sand
+    art: {fileID: 0}
+  - slot: Floor_Moss
+    art: {fileID: 0}
+  - slot: Floor_Rubble
+    art: {fileID: 0}

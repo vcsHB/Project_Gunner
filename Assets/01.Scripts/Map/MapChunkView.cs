@@ -6,6 +6,8 @@ using UnityEngine.Rendering;
 /// 지형 그림. 16×16칸마다 메시 하나 — 칸마다 오브젝트를 두지 않는다. 카메라 둘레의 청크만 켜고, 메시는 처음 켤 때 만든다.
 /// 칸이 바뀌면 그 청크(와 그림자가 걸치는 옆 청크)만 다시 만든다.
 /// 충돌체는 없다 — 막기는 전부 <see cref="MapGrid"/>가 한다.
+/// 바닥 종류(<see cref="FloorDefSO"/>, <see cref="FloorDatabaseSO"/>)는 Floor 칸에만 — 스프라이트(없으면 지형 묶음 Floor) × 정점 색(<see cref="FloorDefSO.TintAt"/>).
+/// 칸 텍스처 <see cref="CellTexture"/>(RG8, 칸 하나 = 텍셀 하나, R 바닥 Id·G 지형)를 머티리얼에 <c>_MapCells</c>·<c>_MapCellsRect</c>(원점 xy, 폭·높이)로 넘긴다 — 경계 흐리기 셰이더(M-2) 자리. 지금 셰이더는 안 읽는다.
 /// </summary>
 public class MapChunkView : MonoBehaviour
 {
@@ -32,25 +34,38 @@ public class MapChunkView : MonoBehaviour
     private readonly Dictionary<Sprite, Vector4> _uvRects = new();
 
     private MapGrid _grid;
+    private FloorDatabaseSO _floors;
     private Chunk[] _chunks;
     private int _columns;
     private int _rows;
     private MaterialPropertyBlock _block;
+    private Texture2D _cellTexture;
+    private byte[] _cellPixels;
+    private bool _cellTextureDirty;
+
+    private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
+    private static readonly int MapCellsId = Shader.PropertyToID("_MapCells");
+    private static readonly int MapCellsRectId = Shader.PropertyToID("_MapCellsRect");
 
     public MapTileSetSO TileSet => _tileSet;
     public int ChunkCount => _chunks != null ? _chunks.Length : 0;
     public int ActiveCount { get; private set; }
+
+    /// <summary>칸 텍스처(R = 바닥 Id, G = TerrainType, 바이트 그대로). Point·Clamp. 맵 없으면 null.</summary>
+    public Texture2D CellTexture => _cellTexture;
 
     public void Bind(MapGrid grid)
     {
         Clear();
         _grid = grid;
         if (_grid == null || _tileSet == null) return;
+        _floors = FloorDatabaseSO.Instance;
 
         _columns = (_grid.Width + ChunkSize - 1) / ChunkSize;
         _rows = (_grid.Height + ChunkSize - 1) / ChunkSize;
         _chunks = new Chunk[_columns * _rows];
         _grid.OnCellChangedEvent += HandleCellChanged;
+        BuildCellTexture();
         Refresh();
     }
 
@@ -70,10 +85,44 @@ public class MapChunkView : MonoBehaviour
         _chunks = null;
         _grid = null;
         ActiveCount = 0;
+
+        if (_cellTexture != null) Destroy(_cellTexture);
+        _cellTexture = null;
+        _cellPixels = null;
+        _cellTextureDirty = false;
+    }
+
+    private void BuildCellTexture()
+    {
+        int w = _grid.Width, h = _grid.Height;
+        _cellPixels = new byte[w * h * 2];
+        for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+        {
+            int i = (y * w + x) * 2;
+            _cellPixels[i] = _grid.GetFloor(x, y);
+            _cellPixels[i + 1] = (byte)_grid.Get(x, y);
+        }
+
+        _cellTexture = new Texture2D(w, h, TextureFormat.RG16, false, true)
+        {
+            name = "MapCells",
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Clamp,
+        };
+        _cellTexture.SetPixelData(_cellPixels, 0);
+        _cellTexture.Apply(false);
+        _cellTextureDirty = false;
     }
 
     private void HandleCellChanged(Vector2Int cell, TerrainType before, TerrainType after)
     {
+        if (_cellPixels != null)
+        {
+            _cellPixels[(cell.y * _grid.Width + cell.x) * 2 + 1] = (byte)after;
+            _cellTextureDirty = true;
+        }
+
         for (int dy = -1; dy <= 1; dy++)
         for (int dx = -1; dx <= 1; dx++)
         {
@@ -91,6 +140,13 @@ public class MapChunkView : MonoBehaviour
     {
         Camera cam = Camera.main;
         if (_chunks == null || cam == null) return;
+
+        if (_cellTextureDirty)
+        {
+            _cellTextureDirty = false;
+            _cellTexture.SetPixelData(_cellPixels, 0);
+            _cellTexture.Apply(false);
+        }
 
         // 화면이 돌아가므로 대각선 반지름으로.
         float reach = Mathf.Sqrt(1f + cam.aspect * cam.aspect) * cam.orthographicSize + _margin;
@@ -138,7 +194,9 @@ public class MapChunkView : MonoBehaviour
         view.receiveShadows = false;
 
         _block ??= new MaterialPropertyBlock();
-        _block.SetTexture("_MainTex", _tileSet.Texture);
+        _block.SetTexture(MainTexId, _tileSet.Texture);
+        _block.SetTexture(MapCellsId, _cellTexture);
+        _block.SetVector(MapCellsRectId, new Vector4(_grid.Origin.x, _grid.Origin.y, _grid.Width, _grid.Height));
         view.SetPropertyBlock(_block);
 
         return new Chunk { Root = go, Mesh = mesh };
@@ -159,7 +217,9 @@ public class MapChunkView : MonoBehaviour
         for (int x = x0; x < x1; x++)
         {
             TerrainType terrain = _grid.Get(x, y);
-            Sprite sprite = _tileSet.Pick(terrain, x, y);
+            FloorDefSO floor = terrain == TerrainType.Floor && _floors != null ? _floors.Find(_grid.GetFloor(x, y)) : null;
+            Sprite sprite = floor != null ? floor.Pick(x, y) : null;
+            if (sprite == null || sprite.texture != _tileSet.Texture) sprite = _tileSet.Pick(terrain, x, y);
             if (sprite == null) continue;
 
             int start = _vertices.Count;
@@ -176,10 +236,11 @@ public class MapChunkView : MonoBehaviour
             _uvs.Add(new Vector2(uv.z, uv.y));
 
             bool shaded = !terrain.IsWall();
-            _colors.Add(Shade(shaded, x, y));
-            _colors.Add(Shade(shaded, x, y + 1));
-            _colors.Add(Shade(shaded, x + 1, y + 1));
-            _colors.Add(Shade(shaded, x + 1, y));
+            Color tint = floor != null ? floor.TintAt(x, y) : Color.white;
+            _colors.Add(Shade(shaded, x, y) * tint);
+            _colors.Add(Shade(shaded, x, y + 1) * tint);
+            _colors.Add(Shade(shaded, x + 1, y + 1) * tint);
+            _colors.Add(Shade(shaded, x + 1, y) * tint);
 
             _triangles.Add(start);
             _triangles.Add(start + 1);
@@ -198,7 +259,7 @@ public class MapChunkView : MonoBehaviour
     }
 
     // 모서리(칸 네 개가 만나는 점)에 벽이 닿으면 어둡게.
-    private Color32 Shade(bool shaded, int cornerX, int cornerY)
+    private Color Shade(bool shaded, int cornerX, int cornerY)
     {
         if (!shaded) return Color.white;
 

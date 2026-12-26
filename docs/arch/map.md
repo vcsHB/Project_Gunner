@@ -14,7 +14,19 @@ FieldMap.Load(map) → Lay(): MapGrid 새로 + MapBlocks 새로 + MapChunkView.B
 
 - 타일: `08.SO/Map/Tiles/Tile_Terrain_*`·`Tile_Marker_*`·`Tile_Crate_*`(`CrateTile`, 상자 프리팹을 든다)·`Tile_Ore_*`·`Tile_Enemy_<유닛>_x<수>` (`TerrainTile`·`MarkerTile`·`ResourceTile`·`EnemyTile`). 팔레트 `08.SO/Map/Palette/MapPalette.prefab`(줄: 지형/표시/광석/적)
 - 그림: `MapTileSetSO`(`TileSet_Temp`) — 지형별 스프라이트 묶음·mapColor(미니맵)
+- 바닥 종류: `MapDataSO._floor` byte[](칸 Id, 행 우선, 길이 ≠ 칸 수면 `HasFloor` false → 전부 0). `Write(..., floor:)` 선택 인자. 옛 타일맵 굽기는 안 채움(M-5에서 지울 경로)
 - 시험 맵 `Map_OuterRuins`(외곽 폐허, 160×120). 실제 맵은 사용자가 그림
+
+## 바닥 — FloorDefSO / FloorDatabaseSO (그림만, 판정 없음)
+
+- `Map/Floor/`. 에셋 `08.SO/Map/Floors/Floor_<키>`, 표 `Resources/Map/FloorDatabase`(`FloorDatabaseSO.Instance`)
+- `FloorDefSO`: `_id` byte · `_key`(맵 파일용, 불변) · `_displayName` · `_sprites`(선택, TileSet과 같은 텍스처일 때만) · `_tint` · `_noise`(칸 해시 밝기 ±) · `_mapColor`(아직 미니맵 안 씀). `TintAt(x,y)`·`Pick(x,y)`
+- 표: `_default`(Id 0) + `_floors` + `_nextId` 커서. OnValidate가 Id 0인 목록 항목에 커서 Id 부여(커서 안 줄어듦 = 재사용 금지), 겹침 경고. `Find(byte)` 모르는 Id → 기본. `FindByKey`
+- Id: 0 Concrete · 1 Dirt · 2 Metal · 3 Sand · 4 Moss · 5 Rubble, 커서 6
+- `MapGrid.GetFloor(x,y)` byte(맵 밖 0). 게임 중 안 바뀜
+- 그림: `MapChunkView` Floor 지형 칸만 — 바닥 스프라이트(없으면 TileSet Floor) × `TintAt` × 벽 그림자. 아트 슬롯 `Floor_<키>` 6줄(임시 = Floor 타일 × 색)
+- 칸 텍스처 `MapChunkView.CellTexture` RG16(R 바닥 Id, G TerrainType, Point·Clamp, w×h) → 블록 `_MapCells`·`_MapCellsRect`(원점 xy·폭·높이). `OnCellChangedEvent`면 G 고치고 다음 LateUpdate에 Apply. 지금 셰이더(Mesh2D-Unlit-Default)는 안 읽음 — M-2 경계 흐리기 자리
+- 벽 계열 데이터화는 나중(판정은 TerrainType 그대로, 그림만 def로)
 
 ## TerrainType (byte, Id 재사용 금지)
 
@@ -38,7 +50,7 @@ FieldMap.Load(map) → Lay(): MapGrid 새로 + MapBlocks 새로 + MapChunkView.B
 
 ## 그림 — MapChunkView
 
-16×16 청크당 메시 하나, 카메라 둘레만 켬, 처음 켤 때 생성. 칸 변경 시 그 청크(+그림자 걸치는 옆)만.
+16×16 청크당 메시 하나, 카메라 둘레만 켬, 처음 켤 때 생성. 칸 변경 시 그 청크(+그림자 걸치는 옆)만. 바닥 종류 색·칸 텍스처는 위 "바닥" 절.
 
 ## 적 — FieldEnemySpawner / FieldPaths
 

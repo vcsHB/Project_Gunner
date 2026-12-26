@@ -877,3 +877,99 @@ MonoBehaviour:
     notes: "\uD0D1\uBDF0 \uBCF4\uAE09 \uC0C1\uC790(\uD3D0\uD5C8\uC5D0 \uBC84\uB824\uC9C4
       \uAD70\uC6A9 \uCEE8\uD14C\uC774\uB108). \uD55C \uCE78 \uD06C\uAE30. \uC5F4\uB9B0
       \uB4A4 \uBAA8\uC591\uC740 \uC5C6\uC74C(\uAC19\uC740 \uADF8\uB9BC)"
+  - slot: Floor_Concrete
+    category: 8
+    usedBy: "\uD544\uB4DC \uBC14\uB2E5 \uCF58\uD06C\uB9AC\uD2B8 (08.SO/Map/Floors/Floor_Concrete,
+      FloorDatabase Id 0). TerrainType.Floor \uCE78\uC5D0\uB9CC"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 199249360466117110, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
+    placeholderNote: "Floor \uD0C0\uC77C \xD7 \uC0C9(FloorDefSO._tint) + \uCE78 \uB178\uC774\uC988"
+    notes: "\uD0D1\uBDF0 \uBC14\uB2E5 \uD55C \uCE78, \uC774\uC5B4 \uBD99\uC5EC\uB3C4
+      \uC774\uC74C\uC0C8 \uC548 \uBCF4\uC774\uAC8C. \uBCC0\uD615 2~4\uC7A5 \uAD8C\uC7A5.
+      \uADF8\uB9BC\uC740 \uC9C0\uD615 \uBB36\uC74C(TileSet_Temp)\uACFC \uAC19\uC740
+      \uC2DC\uD2B8\uC5D0 \uB123\uC5B4 FloorDefSO._sprites\uB85C \uC787\uB294\uB2E4(\uCCAD\uD06C
+      \uBA54\uC2DC \uD558\uB098 = \uD14D\uC2A4\uCC98 \uD558\uB098). \uACBD\uACC4
+      \uD750\uB9AC\uAE30(M-2)\uAC00 \uC885\uB958\uB07C\uB9AC \uC11E\uB294\uB2E4"
+  - slot: Floor_Dirt
+    category: 8
+    usedBy: "\uD544\uB4DC \uBC14\uB2E5 \uD759 (08.SO/Map/Floors/Floor_Dirt, FloorDatabase
+      Id 1). TerrainType.Floor \uCE78\uC5D0\uB9CC"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 199249360466117110, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
+    placeholderNote: "Floor \uD0C0\uC77C \xD7 \uC0C9(FloorDefSO._tint) + \uCE78 \uB178\uC774\uC988"
+    notes: "\uD0D1\uBDF0 \uBC14\uB2E5 \uD55C \uCE78, \uC774\uC5B4 \uBD99\uC5EC\uB3C4
+      \uC774\uC74C\uC0C8 \uC548 \uBCF4\uC774\uAC8C. \uBCC0\uD615 2~4\uC7A5 \uAD8C\uC7A5.
+      \uADF8\uB9BC\uC740 \uC9C0\uD615 \uBB36\uC74C(TileSet_Temp)\uACFC \uAC19\uC740
+      \uC2DC\uD2B8\uC5D0 \uB123\uC5B4 FloorDefSO._sprites\uB85C \uC787\uB294\uB2E4(\uCCAD\uD06C
+      \uBA54\uC2DC \uD558\uB098 = \uD14D\uC2A4\uCC98 \uD558\uB098). \uACBD\uACC4
+      \uD750\uB9AC\uAE30(M-2)\uAC00 \uC885\uB958\uB07C\uB9AC \uC11E\uB294\uB2E4"
+  - slot: Floor_Metal
+    category: 8
+    usedBy: "\uD544\uB4DC \uBC14\uB2E5 \uAE08\uC18D\uD310 (08.SO/Map/Floors/Floor_Metal,
+      FloorDatabase Id 2). TerrainType.Floor \uCE78\uC5D0\uB9CC"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 199249360466117110, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
+    placeholderNote: "Floor \uD0C0\uC77C \xD7 \uC0C9(FloorDefSO._tint) + \uCE78 \uB178\uC774\uC988"
+    notes: "\uD0D1\uBDF0 \uBC14\uB2E5 \uD55C \uCE78, \uC774\uC5B4 \uBD99\uC5EC\uB3C4
+      \uC774\uC74C\uC0C8 \uC548 \uBCF4\uC774\uAC8C. \uBCC0\uD615 2~4\uC7A5 \uAD8C\uC7A5.
+      \uADF8\uB9BC\uC740 \uC9C0\uD615 \uBB36\uC74C(TileSet_Temp)\uACFC \uAC19\uC740
+      \uC2DC\uD2B8\uC5D0 \uB123\uC5B4 FloorDefSO._sprites\uB85C \uC787\uB294\uB2E4(\uCCAD\uD06C
+      \uBA54\uC2DC \uD558\uB098 = \uD14D\uC2A4\uCC98 \uD558\uB098). \uACBD\uACC4
+      \uD750\uB9AC\uAE30(M-2)\uAC00 \uC885\uB958\uB07C\uB9AC \uC11E\uB294\uB2E4"
+  - slot: Floor_Sand
+    category: 8
+    usedBy: "\uD544\uB4DC \uBC14\uB2E5 \uBAA8\uB798 (08.SO/Map/Floors/Floor_Sand,
+      FloorDatabase Id 3). TerrainType.Floor \uCE78\uC5D0\uB9CC"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 199249360466117110, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
+    placeholderNote: "Floor \uD0C0\uC77C \xD7 \uC0C9(FloorDefSO._tint) + \uCE78 \uB178\uC774\uC988"
+    notes: "\uD0D1\uBDF0 \uBC14\uB2E5 \uD55C \uCE78, \uC774\uC5B4 \uBD99\uC5EC\uB3C4
+      \uC774\uC74C\uC0C8 \uC548 \uBCF4\uC774\uAC8C. \uBCC0\uD615 2~4\uC7A5 \uAD8C\uC7A5.
+      \uADF8\uB9BC\uC740 \uC9C0\uD615 \uBB36\uC74C(TileSet_Temp)\uACFC \uAC19\uC740
+      \uC2DC\uD2B8\uC5D0 \uB123\uC5B4 FloorDefSO._sprites\uB85C \uC787\uB294\uB2E4(\uCCAD\uD06C
+      \uBA54\uC2DC \uD558\uB098 = \uD14D\uC2A4\uCC98 \uD558\uB098). \uACBD\uACC4
+      \uD750\uB9AC\uAE30(M-2)\uAC00 \uC885\uB958\uB07C\uB9AC \uC11E\uB294\uB2E4"
+  - slot: Floor_Moss
+    category: 8
+    usedBy: "\uD544\uB4DC \uBC14\uB2E5 \uC774\uB07C (08.SO/Map/Floors/Floor_Moss,
+      FloorDatabase Id 4). TerrainType.Floor \uCE78\uC5D0\uB9CC"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 199249360466117110, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
+    placeholderNote: "Floor \uD0C0\uC77C \xD7 \uC0C9(FloorDefSO._tint) + \uCE78 \uB178\uC774\uC988"
+    notes: "\uD0D1\uBDF0 \uBC14\uB2E5 \uD55C \uCE78, \uC774\uC5B4 \uBD99\uC5EC\uB3C4
+      \uC774\uC74C\uC0C8 \uC548 \uBCF4\uC774\uAC8C. \uBCC0\uD615 2~4\uC7A5 \uAD8C\uC7A5.
+      \uADF8\uB9BC\uC740 \uC9C0\uD615 \uBB36\uC74C(TileSet_Temp)\uACFC \uAC19\uC740
+      \uC2DC\uD2B8\uC5D0 \uB123\uC5B4 FloorDefSO._sprites\uB85C \uC787\uB294\uB2E4(\uCCAD\uD06C
+      \uBA54\uC2DC \uD558\uB098 = \uD14D\uC2A4\uCC98 \uD558\uB098). \uACBD\uACC4
+      \uD750\uB9AC\uAE30(M-2)\uAC00 \uC885\uB958\uB07C\uB9AC \uC11E\uB294\uB2E4"
+  - slot: Floor_Rubble
+    category: 8
+    usedBy: "\uD544\uB4DC \uBC14\uB2E5 \uC794\uD574 (08.SO/Map/Floors/Floor_Rubble,
+      FloorDatabase Id 5). TerrainType.Floor \uCE78\uC5D0\uB9CC"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 199249360466117110, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
+    placeholderNote: "Floor \uD0C0\uC77C \xD7 \uC0C9(FloorDefSO._tint) + \uCE78 \uB178\uC774\uC988"
+    notes: "\uD0D1\uBDF0 \uBC14\uB2E5 \uD55C \uCE78, \uC774\uC5B4 \uBD99\uC5EC\uB3C4
+      \uC774\uC74C\uC0C8 \uC548 \uBCF4\uC774\uAC8C. \uBCC0\uD615 2~4\uC7A5 \uAD8C\uC7A5.
+      \uADF8\uB9BC\uC740 \uC9C0\uD615 \uBB36\uC74C(TileSet_Temp)\uACFC \uAC19\uC740
+      \uC2DC\uD2B8\uC5D0 \uB123\uC5B4 FloorDefSO._sprites\uB85C \uC787\uB294\uB2E4(\uCCAD\uD06C
+      \uBA54\uC2DC \uD558\uB098 = \uD14D\uC2A4\uCC98 \uD558\uB098). \uACBD\uACC4
+      \uD750\uB9AC\uAE30(M-2)\uAC00 \uC885\uB958\uB07C\uB9AC \uC11E\uB294\uB2E4"

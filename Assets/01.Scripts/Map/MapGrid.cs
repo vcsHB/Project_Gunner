@@ -39,6 +39,7 @@ public sealed class MapGrid
     public event Action<Vector2Int, TerrainType, TerrainType> OnCellChangedEvent;
 
     private readonly byte[] _cells;
+    private readonly byte[] _floor; // 바닥 Id(FloorDefSO), 그림만 — 판정에 안 쓴다. 게임 중 안 바뀜
     private readonly System.Collections.Generic.Queue<int> _floodQueue = new(); // FloodWalkable 재사용 — 메인 스레드 전용
 
     public int Width { get; }
@@ -54,6 +55,7 @@ public sealed class MapGrid
         Height = data.Height;
         Origin = data.Origin;
         _cells = (byte[])data.Terrain.Clone();
+        _floor = data.HasFloor ? (byte[])data.Floor.Clone() : new byte[Width * Height];
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -84,6 +86,10 @@ public sealed class MapGrid
         => x < 0 || y < 0 || x >= Width || y >= Height ? TerrainType.OuterWall : (TerrainType)_cells[y * Width + x];
 
     public TerrainType Get(Vector2Int cell) => Get(cell.x, cell.y);
+
+    /// <summary>바닥 Id(<see cref="FloorDatabaseSO"/>, 그림만, 판정 없음). 맵 밖 = 0.</summary>
+    public byte GetFloor(int x, int y)
+        => x < 0 || y < 0 || x >= Width || y >= Height ? (byte)0 : _floor[y * Width + x];
     public TerrainType At(Vector2 world) => Get(WorldToCell(world));
 
     public bool IsWall(int x, int y) => Get(x, y).IsWall();

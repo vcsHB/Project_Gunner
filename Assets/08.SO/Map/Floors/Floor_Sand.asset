@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b702e174edc661244b0356b97019cf8d, type: 3}
+  m_Name: Floor_Sand
+  m_EditorClassIdentifier: Assembly-CSharp::FloorDefSO
+  _id: 3
+  _key: Sand
+  _displayName: "\uBAA8\uB798"
+  _sprites: []
+  _tint: {r: 1, g: 0.92, b: 0.7, a: 1}
+  _noise: 0.06
+  _mapColor: {r: 0.44, g: 0.4, b: 0.3, a: 1}

@@ -47,6 +47,9 @@ public class MapDataSO : ScriptableObject
     [SerializeField] private int _height;
     [SerializeField] private Vector2Int _origin;
     [SerializeField, HideInInspector] private byte[] _terrain = Array.Empty<byte>();
+
+    // 바닥 종류 Id(FloorDefSO, 그림만). 길이가 칸 수와 다르면(옛 맵) 전부 0으로 읽는다 — FloorAt.
+    [SerializeField, HideInInspector] private byte[] _floor = Array.Empty<byte>();
     [SerializeField] private List<Vector2Int> _spawns = new();
     [SerializeField] private List<Vector2Int> _extractions = new();
     [SerializeField] private List<EnemySpot> _enemies = new();
@@ -71,6 +74,16 @@ public class MapDataSO : ScriptableObject
     public int Height => _height;
     public Vector2Int Origin => _origin;
     public byte[] Terrain => _terrain;
+
+    /// <summary>바닥 종류 Id(<see cref="FloorDefSO.Id"/>) 행 우선. 길이가 칸 수와 다를 수 있다 — <see cref="HasFloor"/>를 먼저.</summary>
+    public byte[] Floor => _floor;
+
+    /// <summary>바닥 층이 칸 수만큼 있다. 없으면 <see cref="FloorAt"/>이 전부 0.</summary>
+    public bool HasFloor => _floor != null && _floor.Length == _width * _height && _floor.Length > 0;
+
+    /// <summary>칸 (x, y)의 바닥 Id. 맵 밖·바닥 층 없음 = 0(기본).</summary>
+    public byte FloorAt(int x, int y)
+        => HasFloor && x >= 0 && y >= 0 && x < _width && y < _height ? _floor[y * _width + x] : (byte)0;
     public IReadOnlyList<Vector2Int> Spawns => _spawns;
     public IReadOnlyList<Vector2Int> Extractions => _extractions;
     public IReadOnlyList<EnemySpot> Enemies => _enemies;
@@ -86,7 +99,8 @@ public class MapDataSO : ScriptableObject
     /// <summary>굽기·랜덤 시험 맵이 채운다.</summary>
     public void Write(string displayName, int width, int height, Vector2Int origin, byte[] terrain,
         List<Vector2Int> spawns, List<Vector2Int> extractions, List<EnemySpot> enemies, List<OreSpot> ores,
-        List<Vector2Int> strongholds = null, List<Vector2Int> interacts = null, List<CrateSpot> crates = null)
+        List<Vector2Int> strongholds = null, List<Vector2Int> interacts = null, List<CrateSpot> crates = null,
+        byte[] floor = null)
     {
         _displayName = displayName;
         _width = width;
@@ -100,5 +114,6 @@ public class MapDataSO : ScriptableObject
         _strongholds = strongholds ?? new List<Vector2Int>();
         _interacts = interacts ?? new List<Vector2Int>();
         _crates = crates ?? new List<CrateSpot>();
+        _floor = floor ?? Array.Empty<byte>();
     }
 }

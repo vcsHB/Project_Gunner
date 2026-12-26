@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c3489d426d9c0a4db9c92b050584cf3, type: 3}
+  m_Name: FloorDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::FloorDatabaseSO
+  _default: {fileID: 11400000, guid: 0e2131377c7529948963f058f68eb1e8, type: 2}
+  _floors:
+  - {fileID: 11400000, guid: b6e73646dbabf6b4aa646a75f4557eb8, type: 2}
+  - {fileID: 11400000, guid: f3ffedaaeaa0eee48bc80ef89c04fdcc, type: 2}
+  - {fileID: 11400000, guid: c3489a44221c67944a8ecd1345196d47, type: 2}
+  - {fileID: 11400000, guid: dbe5c69ddd4e9fb4bb49e00ebefa5373, type: 2}
+  - {fileID: 11400000, guid: e42504b119fbdef4d947a45f39490267, type: 2}
+  _nextId: 6
