@@ -2363,13 +2363,23 @@ MonoBehaviour:
     foot: {fileID: 4835099228509036743}
     bend: -1
     part: {fileID: 4405696985418944960}
-  _restReach: 1
-  _stepDistance: 1
-  _stepDuration: 0.22
-  _stepLead: 0.2
-  _dragStep: 0.3
+  _restReach: 0.77
+  _stepDistance: 0.4
+  _stepDistanceFast: 0.65
+  _stepDuration: 0.28
+  _stepDurationFast: 0.15
+  _speedRef: 3.5
+  _stepAhead: 0.7
+  _turnAngle: 20
+  _reachSoft: 0.85
+  _reachLimit: 0.97
+  _maxLifted: 3
   _liftScale: 0.15
   _teleportDistance: 4
+  _idleSpeed: 0.2
+  _settleDelay: 0.25
+  _settleDistance: 0.12
+  _footSwing: 8
   _boss: {fileID: 6132360025163075408}
   _brokenCurl: 0.72
   _follow: 5

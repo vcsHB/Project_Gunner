@@ -419,3 +419,9 @@ assets.Sort((a, b) => {
 - QA "결과 창 열고 ≈65KB/프레임" → `GC Allocated In Frame` 카운터(에디터 전체). 같은 때 PlayerLoop 계층 합 1.3KB
 - 재는 법: `ProfilerDriver.enabled = true` → 몇 프레임 → `ProfilerDriver.GetHierarchyFrameDataView(f, 0, MergeSamplesWithTheSameName, columnGcMemory, false)`로 항목별 자기 몫(자기 − 자식 합) 모으기. `GetComponentNullErrorMessage`는 에디터 전용
 - 찾은 것: `RaidDirector.Side`가 부를 때마다 `new SeededRandomSource`(System.Random ≈0.3KB) — HUD·지도가 매 프레임. 시드별 캐시로
+
+## 거미 보스 다리가 멈춰 있어도 계속 걷는다 (2026-12-27)
+- 원인 1(주): `SpiderLegRig` 재작성 때 필드 기본값만 바꿈 → 프리팹에 옛 직렬화 값 남음(`_restReach`=1, `_stepDistance`=1, `_stepDuration`=0.22). 쉼 자리 = 쭉 편 다리(닿는 비율 1.0) → `strained`(>0.97) 늘 참 → 멈춰도 모든 다리 매 걸음, 이웃 규칙도 건너뜀(3초 정지에 36걸음)
+- 원인 2: `lead` 크기가 속도와 무관(문턱×앞당김). `_idleSpeed` 아래 미세 속도면 정리 걸음이 집+0.28에 내려 다시 정리 대상(0.1 u/s 드리프트 4초 30걸음)
+- 고침: 프리팹 값을 새 기본값으로(`SerializedObject`), lead = InverseLerp(`_idleSpeed`, ×3) 비례
+- 교훈: 직렬화 필드의 **뜻**이 바뀌면 기본값만 고쳐선 안 된다 — 프리팹 값을 같이 고치거나 필드 이름을 바꾼다
