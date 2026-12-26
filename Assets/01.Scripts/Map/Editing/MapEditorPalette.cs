@@ -95,32 +95,39 @@ public static class MapEditorPalette
         if (db == null) return;
         for (int i = 0; i < db.All.Count; i++)
             if (db.All[i] is MaterialDataSO material && material.IsRegistered)
-                into.Add(new Entry { Name = material.DisplayName, Sub = "#" + material.Id, Icon = material.IconSprite, Swatch = Color.white, Paint = MapPaint.OreOf(material.Id) });
+                into.Add(new Entry { Name = material.DisplayName, Sub = "#" + material.Id, Icon = material.IconSprite, Swatch = MapEditorMarkers.OreColor(material.Id), Paint = MapPaint.OreOf(material.Id) });
     }
 
     private static void AddMarkers(List<Entry> into)
     {
-        AddMarker(into, "출격", "기체가 내리는 자리", MapMarker.Of(MapMarkerType.Spawn), new Color(0.4f, 0.85f, 1f));
-        AddMarker(into, "탈출", "귀환 지점", MapMarker.Of(MapMarkerType.Extraction), new Color(0.45f, 0.9f, 0.55f));
-        AddMarker(into, "거점", "적 거점", MapMarker.Of(MapMarkerType.Stronghold), new Color(1f, 0.45f, 0.4f));
-        AddMarker(into, "상호작용", "조사·장치", MapMarker.Of(MapMarkerType.Interact), new Color(1f, 0.82f, 0.3f));
+        AddMarker(into, "출격", "기체가 내리는 자리", MapMarker.Of(MapMarkerType.Spawn));
+        AddMarker(into, "탈출", "귀환 지점", MapMarker.Of(MapMarkerType.Extraction));
+        AddMarker(into, "거점", "적 거점", MapMarker.Of(MapMarkerType.Stronghold));
+        AddMarker(into, "상호작용", "조사·장치", MapMarker.Of(MapMarkerType.Interact));
 
         ItemDatabaseSO db = ItemDatabaseSO.Instance;
         if (db != null)
             for (int i = 0; i < db.All.Count; i++)
                 if (db.All[i] is UnitDataSO unit && unit.IsRegistered)
-                    into.Add(new Entry { Name = unit.DisplayName, Sub = "적", Icon = unit.IconSprite, Swatch = new Color(1f, 0.55f, 0.5f), Paint = MapPaint.MarkerOf(MapMarker.Enemy(unit.Id)) });
+                    into.Add(new Entry { Name = unit.DisplayName, Sub = "적", Icon = unit.IconSprite, Swatch = SwatchOf(MapMarker.Enemy(unit.Id)), Paint = MapPaint.MarkerOf(MapMarker.Enemy(unit.Id)) });
 
         MapRefCatalogSO catalog = MapRefCatalogSO.Instance;
         if (catalog == null) return;
         for (int i = 0; i < catalog.Squads.Count; i++)
             if (!string.IsNullOrEmpty(catalog.Squads[i].key))
-                AddMarker(into, catalog.Squads[i].key, "소대", MapMarker.SquadOf(catalog.Squads[i].key), new Color(1f, 0.4f, 0.6f));
+                AddMarker(into, catalog.Squads[i].key, "소대", MapMarker.SquadOf(catalog.Squads[i].key));
         for (int i = 0; i < catalog.Crates.Count; i++)
             if (!string.IsNullOrEmpty(catalog.Crates[i].key))
-                AddMarker(into, catalog.Crates[i].key, "상자", MapMarker.CrateOf(catalog.Crates[i].key), new Color(0.85f, 0.7f, 0.45f));
+                AddMarker(into, catalog.Crates[i].key, "상자", MapMarker.CrateOf(catalog.Crates[i].key));
     }
 
-    private static void AddMarker(List<Entry> into, string name, string sub, MapMarker marker, Color swatch) =>
-        into.Add(new Entry { Name = name, Sub = sub, Swatch = swatch, Paint = MapPaint.MarkerOf(marker) });
+    private static void AddMarker(List<Entry> into, string name, string sub, MapMarker marker) =>
+        into.Add(new Entry { Name = name, Sub = sub, Swatch = SwatchOf(marker), Paint = MapPaint.MarkerOf(marker) });
+
+    /// <summary>칸 위 임시 도형·미니맵 점과 같은 색.</summary>
+    private static Color SwatchOf(MapMarker marker)
+    {
+        MapEditorMarkers.ShapeOf(marker, out _, out _, out Color color);
+        return color;
+    }
 }

@@ -30,6 +30,9 @@ public class MapEditorCamera : MonoBehaviour
         cam.orthographicSize = Mathf.Clamp(size, _minSize, _maxSize);
     }
 
+    /// <summary>그 자리를 화면 가운데로(크기 유지) — 미니맵 클릭.</summary>
+    public void CenterOn(Vector2 world) => transform.position = new Vector3(world.x, world.y, transform.position.z);
+
     private void Update()
     {
         Camera cam = Camera;

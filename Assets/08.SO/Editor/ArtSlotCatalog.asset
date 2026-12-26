@@ -973,3 +973,128 @@ MonoBehaviour:
       \uC2DC\uD2B8\uC5D0 \uB123\uC5B4 FloorDefSO._sprites\uB85C \uC787\uB294\uB2E4(\uCCAD\uD06C
       \uBA54\uC2DC \uD558\uB098 = \uD14D\uC2A4\uCC98 \uD558\uB098). \uACBD\uACC4
       \uD750\uB9AC\uAE30(M-2)\uAC00 \uC885\uB958\uB07C\uB9AC \uC11E\uB294\uB2E4"
+  - slot: MapMarker_Spawn
+    category: 6
+    usedBy: "\uB9F5 \uC5D0\uB514\uD130 \uD45C\uC2DC \uCE35 \u2014 \uCD9C\uACA9 \uC9C0\uC810
+      (MapEditorMarkers)"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: "\uC784\uC2DC \uB3C4\uD615 \u2014 \uCD08\uB85D \uC704 \uC0BC\uAC01\uD615
+      + \uAC80\uC740 \uD14C\uB450\uB9AC (MapEditorMarkers.ShapeOf)"
+    notes: "\uC5D0\uB514\uD130 \uC804\uC6A9 \uC544\uC774\uCF58. \uCE78 \uD55C \uAC1C(16px)\uC5D0
+      \uB610\uB837\uC774, \uD0D1\uBDF0 \uAE30\uD638. \uC885\uB958\uB07C\uB9AC \uBAA8\uC591\uC73C\uB85C
+      \uAD6C\uBD84\uB418\uAC8C"
+  - slot: MapMarker_Extraction
+    category: 6
+    usedBy: "\uB9F5 \uC5D0\uB514\uD130 \uD45C\uC2DC \uCE35 \u2014 \uD0C8\uCD9C \uC9C0\uC810
+      (MapEditorMarkers)"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: "\uC784\uC2DC \uB3C4\uD615 \u2014 \uD558\uB298\uC0C9 \uB9C8\uB984\uBAA8
+      + \uAC80\uC740 \uD14C\uB450\uB9AC (MapEditorMarkers.ShapeOf)"
+    notes: "\uC5D0\uB514\uD130 \uC804\uC6A9 \uC544\uC774\uCF58. \uCE78 \uD55C \uAC1C(16px)\uC5D0
+      \uB610\uB837\uC774, \uD0D1\uBDF0 \uAE30\uD638. \uC885\uB958\uB07C\uB9AC \uBAA8\uC591\uC73C\uB85C
+      \uAD6C\uBD84\uB418\uAC8C"
+  - slot: MapMarker_Stronghold
+    category: 6
+    usedBy: "\uB9F5 \uC5D0\uB514\uD130 \uD45C\uC2DC \uCE35 \u2014 \uAC70\uC810 (MapEditorMarkers)"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: "\uC784\uC2DC \uB3C4\uD615 \u2014 \uC8FC\uD669 \uB124\uBAA8
+      + \uAC80\uC740 \uD14C\uB450\uB9AC (MapEditorMarkers.ShapeOf)"
+    notes: "\uC5D0\uB514\uD130 \uC804\uC6A9 \uC544\uC774\uCF58. \uCE78 \uD55C \uAC1C(16px)\uC5D0
+      \uB610\uB837\uC774, \uD0D1\uBDF0 \uAE30\uD638. \uC885\uB958\uB07C\uB9AC \uBAA8\uC591\uC73C\uB85C
+      \uAD6C\uBD84\uB418\uAC8C"
+  - slot: MapMarker_Interact
+    category: 6
+    usedBy: "\uB9F5 \uC5D0\uB514\uD130 \uD45C\uC2DC \uCE35 \u2014 \uC0C1\uD638\uC791\uC6A9
+      (MapEditorMarkers)"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: "\uC784\uC2DC \uB3C4\uD615 \u2014 \uB178\uB791 \uD314\uAC01\uD615
+      + \uAC80\uC740 \uD14C\uB450\uB9AC (MapEditorMarkers.ShapeOf)"
+    notes: "\uC5D0\uB514\uD130 \uC804\uC6A9 \uC544\uC774\uCF58. \uCE78 \uD55C \uAC1C(16px)\uC5D0
+      \uB610\uB837\uC774, \uD0D1\uBDF0 \uAE30\uD638. \uC885\uB958\uB07C\uB9AC \uBAA8\uC591\uC73C\uB85C
+      \uAD6C\uBD84\uB418\uAC8C"
+  - slot: MapMarker_Enemy
+    category: 6
+    usedBy: "\uB9F5 \uC5D0\uB514\uD130 \uD45C\uC2DC \uCE35 \u2014 \uC801(\uC720\uB2DB
+      \uD558\uB098 \uB610\uB294 \xD7\uC218) (MapEditorMarkers)"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: "\uC784\uC2DC \uB3C4\uD615 \u2014 \uBE68\uAC15 \uC6D0 + \uAC80\uC740
+      \uD14C\uB450\uB9AC (MapEditorMarkers.ShapeOf)"
+    notes: "\uC5D0\uB514\uD130 \uC804\uC6A9 \uC544\uC774\uCF58. \uCE78 \uD55C \uAC1C(16px)\uC5D0
+      \uB610\uB837\uC774, \uD0D1\uBDF0 \uAE30\uD638. \uC885\uB958\uB07C\uB9AC \uBAA8\uC591\uC73C\uB85C
+      \uAD6C\uBD84\uB418\uAC8C"
+  - slot: MapMarker_Squad
+    category: 6
+    usedBy: "\uB9F5 \uC5D0\uB514\uD130 \uD45C\uC2DC \uCE35 \u2014 \uC801 \uC18C\uB300
+      (MapEditorMarkers)"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: "\uC784\uC2DC \uB3C4\uD615 \u2014 \uBD84\uD64D \uC544\uB798
+      \uC0BC\uAC01\uD615 + \uAC80\uC740 \uD14C\uB450\uB9AC (MapEditorMarkers.ShapeOf)"
+    notes: "\uC5D0\uB514\uD130 \uC804\uC6A9 \uC544\uC774\uCF58. \uCE78 \uD55C \uAC1C(16px)\uC5D0
+      \uB610\uB837\uC774, \uD0D1\uBDF0 \uAE30\uD638. \uC885\uB958\uB07C\uB9AC \uBAA8\uC591\uC73C\uB85C
+      \uAD6C\uBD84\uB418\uAC8C"
+  - slot: MapMarker_Boss
+    category: 6
+    usedBy: "\uB9F5 \uC5D0\uB514\uD130 \uD45C\uC2DC \uCE35 \u2014 \uBCF4\uC2A4 \uACE0\uB9AC(\uC801
+      \uD45C\uC2DC \uB4A4\uC5D0 \uACB9\uCE68) (MapEditorMarkers)"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: "\uC784\uC2DC \uB3C4\uD615 \u2014 \uBCF4\uB77C \uACE0\uB9AC
+      + \uAC80\uC740 \uD14C\uB450\uB9AC (MapEditorMarkers.ShapeOf)"
+    notes: "\uC5D0\uB514\uD130 \uC804\uC6A9 \uC544\uC774\uCF58. \uCE78 \uD55C \uAC1C(16px)\uC5D0
+      \uB610\uB837\uC774, \uD0D1\uBDF0 \uAE30\uD638. \uC885\uB958\uB07C\uB9AC \uBAA8\uC591\uC73C\uB85C
+      \uAD6C\uBD84\uB418\uAC8C"
+  - slot: MapMarker_Crate
+    category: 6
+    usedBy: "\uB9F5 \uC5D0\uB514\uD130 \uD45C\uC2DC \uCE35 \u2014 \uC0C1\uC790 (MapEditorMarkers)"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: "\uC784\uC2DC \uB3C4\uD615 \u2014 \uAC08\uC0C9 \uB124\uBAA8
+      + \uAC80\uC740 \uD14C\uB450\uB9AC (MapEditorMarkers.ShapeOf)"
+    notes: "\uC5D0\uB514\uD130 \uC804\uC6A9 \uC544\uC774\uCF58. \uCE78 \uD55C \uAC1C(16px)\uC5D0
+      \uB610\uB837\uC774, \uD0D1\uBDF0 \uAE30\uD638. \uC885\uB958\uB07C\uB9AC \uBAA8\uC591\uC73C\uB85C
+      \uAD6C\uBD84\uB418\uAC8C"
+  - slot: MapMarker_Ore
+    category: 6
+    usedBy: "\uB9F5 \uC5D0\uB514\uD130 \uD45C\uC2DC \uCE35 \u2014 \uAD11\uC11D \uCE78(\uC7AC\uB8CC
+      \uC0C9\uC73C\uB85C \uBB3C\uB4E4\uC784 \u2014 \uD770 \uBC14\uD0D5 \uADF8\uB9BC)
+      (MapEditorMarkers)"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: "\uC784\uC2DC \uB3C4\uD615 \u2014 Id \uC0C9\uC870 \uC721\uAC01\uD615
+      + \uAC80\uC740 \uD14C\uB450\uB9AC (MapEditorMarkers.ShapeOf)"
+    notes: "\uC5D0\uB514\uD130 \uC804\uC6A9 \uC544\uC774\uCF58. \uCE78 \uD55C \uAC1C(16px)\uC5D0
+      \uB610\uB837\uC774, \uD0D1\uBDF0 \uAE30\uD638. \uC885\uB958\uB07C\uB9AC \uBAA8\uC591\uC73C\uB85C
+      \uAD6C\uBD84\uB418\uAC8C"

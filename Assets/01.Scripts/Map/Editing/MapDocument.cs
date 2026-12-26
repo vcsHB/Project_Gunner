@@ -85,6 +85,18 @@ public class MapDocument
     internal MapMarker MarkerAt(int i) => _markers.TryGetValue(i, out MapMarker m) ? m : MapMarker.Of(MapMarkerType.None);
 
     public int OreCount => _ores.Count;
+
+    /// <summary>놓인 표시 전부(순서 없음). 화면(표시 그림·미니맵)용.</summary>
+    public void ForEachMarker(Action<Vector2Int, MapMarker> visit)
+    {
+        foreach (KeyValuePair<int, MapMarker> kv in _markers) visit(new Vector2Int(kv.Key % Width, kv.Key / Width), kv.Value);
+    }
+
+    /// <summary>놓인 광석 전부(순서 없음). 값 = 재료 아이템 Id.</summary>
+    public void ForEachOre(Action<Vector2Int, uint> visit)
+    {
+        foreach (KeyValuePair<int, uint> kv in _ores) visit(new Vector2Int(kv.Key % Width, kv.Key / Width), kv.Value);
+    }
     public int CountOf(MapMarkerType kind) => _markerCounts[(int)kind];
 
     /// <summary>스포이트 — 그 칸의 그 층 값. 칠하면 같은 칸이 된다.</summary>

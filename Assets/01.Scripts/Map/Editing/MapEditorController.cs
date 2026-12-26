@@ -33,6 +33,8 @@ public class MapEditorController : MonoBehaviour
 
     public MapDocument Document { get; private set; }
     public MapGrid Grid { get; private set; }
+    public MapChunkView View => _view;
+    public MapEditorCamera EditorCamera => _camera;
 
     /// <summary>열었거나 마지막으로 저장한 파일. 새 맵 = null.</summary>
     public string FilePath { get; private set; }
@@ -65,6 +67,9 @@ public class MapEditorController : MonoBehaviour
 
     /// <summary>도구·층·값·문서·기록이 바뀌었다 — 화면이 다시 그린다.</summary>
     public event Action OnStateChangedEvent;
+
+    /// <summary>칸이 바뀐 범위(문서 교체·크기 변경이면 맵 전체). 표시 그림·미니맵이 받는다.</summary>
+    public event Action<RectInt> OnCellsChangedEvent;
 
     private readonly List<string> _warnings = new();
 
@@ -274,6 +279,7 @@ public class MapEditorController : MonoBehaviour
         Grid = new MapGrid(Document.Width, Document.Height, Vector2.zero);
         CopyCells(new RectInt(0, 0, Document.Width, Document.Height));
         if (_view != null) _view.Bind(Grid);
+        OnCellsChangedEvent?.Invoke(new RectInt(0, 0, Document.Width, Document.Height));
     }
 
     private void CopyCells(RectInt rect)
@@ -295,6 +301,7 @@ public class MapEditorController : MonoBehaviour
         if (Grid == null || Grid.Width != Document.Width || Grid.Height != Document.Height) return; // 크기 바뀜 — HandleResized가 통째로
         CopyCells(rect);
         if (_view != null) _view.RefreshCells(rect);
+        OnCellsChangedEvent?.Invoke(rect);
         Changed();
     }
 

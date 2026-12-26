@@ -8,6 +8,8 @@ using UnityEngine;
 public class MapEditorOverlay : MonoBehaviour
 {
     [SerializeField] private MapEditorController _controller;
+    [Tooltip("Default는 배경(Background) 뒤라 안 보인다")]
+    [SerializeField] private string _sortingLayer = "Effect_Front";
     [SerializeField] private int _sortingOrder = 100;
     [Tooltip("카메라 크기가 이보다 크면 칸 선은 감춘다(겹쳐 회색 판이 된다)")]
     [SerializeField] private float _cellGridMaxSize = 40f;
@@ -49,6 +51,7 @@ public class MapEditorOverlay : MonoBehaviour
         go.GetComponent<MeshFilter>().sharedMesh = mesh;
         var r = go.GetComponent<MeshRenderer>();
         r.sharedMaterial = _material;
+        r.sortingLayerName = _sortingLayer;
         r.sortingOrder = order;
         return r;
     }

@@ -97,7 +97,7 @@ MapDocument ─ToFileData(refs)→ MapFileData ─MapFile.Save→ 파일
 - `FromFileData` — 바닥 Id `MapFileConvert.ResolveFloor`(키 먼저, internal), Block → Floor·모르는 지형 → Empty(각각 경고), `CanPaint` 못 넘는 표시·한 칸 겹친 표시(출격·탈출·거점·상호작용·적·상자 순 앞 것)·광석 빼고 경고. `ToFileData` — 칸 색인 순, 바닥 전부 0이면 바닥 층 없음, 키는 refs
 - 테스트 `MapEditTests`(붓 모양·획 하나 되돌리기·겹친 칸·다시 비움·선/사각형·채우기 경계/상한·스포이트/지우개·Block/잘못된 표시·표시 상한·기록 상한·크기 바꾸기 앵커/되돌리기·파일 왕복·바닥 다시 찾기/겹침·원점 범위/floorFill·속성 되돌리기 순서·사각형 상한/먼 좌표·잘못된 표시/모르는 지형 경고·먼 끝 선 기울기·크기 되돌리기 속성 이벤트) 21
 
-## 맵 에디터 화면 (M-4a)
+## 맵 에디터 화면 (M-4)
 
 씬 `MapEditorScene`(빌드 4번째). 타이틀 "맵 에디터" 버튼 → `SceneFlow.OpenMapEditor`, 나가기 → `LeaveMapEditor`(타이틀). 판 상태·조종권 없음.
 
@@ -105,7 +105,8 @@ MapDocument ─ToFileData(refs)→ MapFileData ─MapFile.Save→ 파일
 MapEditorController ─문서 칸 복사→ 그림용 MapGrid(원점 0, 칸=월드) ─Bind/RefreshCells(rect)→ MapChunkView
   OnChangedEvent(rect) → CopyCells + RefreshCells (크기 바뀜 → 격자 새로·Bind 다시)
 PanelMapEditor ─OnStateChangedEvent→ 버튼 선택·팔레트 목록·상태 줄
-MapEditorOverlay(선 메시 둘) · MapEditorCamera(WASD/가운데 끌기/휠, 커서 고정 확대)
+MapEditorOverlay(선 메시 둘) · MapEditorCamera(WASD/가운데 끌기/휠, 커서 고정 확대, CenterOn)
+OnCellsChangedEvent(rect, 문서 교체·크기 = 전체) → MapEditorMarkers(다음 LateUpdate 통째) · MapEditorMinimap(rect만 칠함)
 ```
 
 - `MapGrid(w, h, origin)` + `WriteCell(i, terrain, floor)` = 에디터 전용(이벤트 없음). `MapGrid.Current` 안 건드림
@@ -117,6 +118,10 @@ MapEditorOverlay(선 메시 둘) · MapEditorCamera(WASD/가운데 끌기/휠, �
 - 저장 `MapLibrary.UserSavePath(Name)` — null(꼬리 32개 다 남의 맵) = 토스트·저장 안 함. 이름 빈칸 = 토스트. 나가기: 저장 안 한 변경 있으면 두 번 눌러야
 - 열기 = `MapLibrary.List` 상자. 실패/고친 경고 첫 줄 토스트. 새 맵 상자 = 이름·가로·세로(기본 Floor·바닥 0)
 - 격자: 칸 선은 카메라 크기 ≤ 40일 때만, 아니면 16칸 선. 테두리는 늘
+- 정렬층 `Effect_Front`(선 100·101, 표시 90·글자 92). `Default`는 Background 뒤라 안 보임(INCIDENTS)
+- `MapEditorMarkers` — `MapDocument.ForEachMarker/ForEachOre`로 정점 색 메시 하나 + 적 수>1 `×N` 월드 TMP(풀). 슬롯 `MapMarker_*`(9개, ArtSlotCatalog UI) 그림 있으면 SpriteRenderer(풀), 없으면 `ShapeOf` 임시 도형(검은 테두리). 보스 = 보라 고리. 지금 층 아니면 흐림(광석 0.45·표시 0.75)
+- `ShapeOf(marker)` 색 = 팔레트 견본 = 미니맵 점 색(한 곳). 광석 색 `OreColor(id)` = Id 황금비 색조(재료에 지도 색 없음, 에디터 표시 전용)
+- `MapEditorMinimap`(Content 오른쪽 아래 360) — 텍스처 한 변 ≤ 512(넘으면 `scale` 블록 왼쪽 아래 칸), 바닥 = FloorDef.MapColor, 그 밖 = TileSet mapColor, Empty 투명, 광석 픽셀. 표시 = `MapDots`. 카메라 틀(가장자리 Image 4). 누르기·끌기 → `CenterOn`
 - 씬 UI: Canvas 2304×1296(타이틀과 같음), 폰트 MonaS10 SDF(새 TMP 기본은 LiberationSans — 꼭 바꿀 것), ToastView는 MainCanvas 프리팹에서 복사
 
 ## TerrainType (byte, Id 재사용 금지)

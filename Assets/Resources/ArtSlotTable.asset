@@ -175,3 +175,21 @@ MonoBehaviour:
     art: {fileID: 0}
   - slot: Floor_Rubble
     art: {fileID: 0}
+  - slot: MapMarker_Spawn
+    art: {fileID: 0}
+  - slot: MapMarker_Extraction
+    art: {fileID: 0}
+  - slot: MapMarker_Stronghold
+    art: {fileID: 0}
+  - slot: MapMarker_Interact
+    art: {fileID: 0}
+  - slot: MapMarker_Enemy
+    art: {fileID: 0}
+  - slot: MapMarker_Squad
+    art: {fileID: 0}
+  - slot: MapMarker_Boss
+    art: {fileID: 0}
+  - slot: MapMarker_Crate
+    art: {fileID: 0}
+  - slot: MapMarker_Ore
+    art: {fileID: 0}
