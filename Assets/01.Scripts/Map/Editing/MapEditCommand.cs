@@ -10,6 +10,7 @@ public class MapEditCommand
 {
     internal readonly CellDiff<byte> Terrain = new();
     internal readonly CellDiff<byte> Floor = new();
+    internal readonly CellDiff<byte> Wall = new();
     internal readonly CellDiff<uint> Ores = new();
     internal readonly CellDiff<MapMarker> Markers = new();
 
@@ -25,12 +26,12 @@ public class MapEditCommand
     public RectInt Bounds { get; private set; }
 
     public bool IsResize => ResizeBefore != null;
-    public bool IsEmpty => !IsResize && !HasProps && Terrain.CountOf == 0 && Floor.CountOf == 0 && Ores.CountOf == 0 && Markers.CountOf == 0;
+    public bool IsEmpty => !IsResize && !HasProps && Terrain.CountOf == 0 && Floor.CountOf == 0 && Wall.CountOf == 0 && Ores.CountOf == 0 && Markers.CountOf == 0;
 
     /// <summary>기록 예산 계산용 — 든 칸 수.</summary>
     public long CellCost => IsResize
         ? ResizeBefore.CellCost + ResizeAfter.CellCost
-        : 1L + Terrain.CountOf + Floor.CountOf + Ores.CountOf + Markers.CountOf;
+        : 1L + Terrain.CountOf + Floor.CountOf + Wall.CountOf + Ores.CountOf + Markers.CountOf;
 
     internal void Close(MapDocument doc)
     {
@@ -39,6 +40,7 @@ public class MapEditCommand
 
         Terrain.Close(doc.RawTerrain);
         Floor.Close(doc.RawFloor);
+        Wall.Close(doc.RawWall);
         Ores.Close(doc.OreAt);
         Markers.Close(doc.MarkerAt);
 
@@ -56,6 +58,7 @@ public class MapEditCommand
         };
         grow(Terrain.Idx);
         grow(Floor.Idx);
+        grow(Wall.Idx);
         grow(Ores.Idx);
         grow(Markers.Idx);
         Bounds = minX == int.MaxValue ? new RectInt(0, 0, 0, 0) : new RectInt(minX, minY, maxX - minX + 1, maxY - minY + 1);
@@ -79,6 +82,7 @@ public class MapEditCommand
     {
         Terrain.Apply(before, doc.SetTerrainRaw);
         Floor.Apply(before, doc.SetFloorRaw);
+        Wall.Apply(before, doc.SetWallRaw);
         Ores.Apply(before, doc.SetOreRaw);
         Markers.Apply(before, doc.SetMarkerRaw);
     }

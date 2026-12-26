@@ -16,9 +16,15 @@ public interface IMapRefResolver
 
     bool TryFloorByKey(string key, out byte id);
     string FloorKey(byte id);
+
+    /// <summary>벽 모양 표에 이 Id가 있다(기본 0·1 포함) — 있으면 그 판정.</summary>
+    bool TryWall(byte id, out TerrainType terrain);
+
+    bool TryWallByKey(string key, out byte id, out TerrainType terrain);
+    string WallKey(byte id);
 }
 
-/// <summary>전역 표로 찾기 — 아이템(<see cref="ItemDatabaseSO"/>)·바닥(<see cref="FloorDatabaseSO"/>)·소대·상자(<see cref="MapRefCatalogSO"/>).</summary>
+/// <summary>전역 표로 찾기 — 아이템(<see cref="ItemDatabaseSO"/>)·바닥(<see cref="FloorDatabaseSO"/>)·벽 모양(<see cref="WallDatabaseSO"/>)·소대·상자(<see cref="MapRefCatalogSO"/>).</summary>
 public class MapRefs : IMapRefResolver
 {
     public static readonly MapRefs Default = new();
@@ -53,6 +59,36 @@ public class MapRefs : IMapRefResolver
         return def != null && def.Id == id ? def.Key : null;
     }
 
+    public bool TryWall(byte id, out TerrainType terrain)
+    {
+        WallDatabaseSO db = WallDatabaseSO.Instance;
+        WallDefSO def = db != null ? db.Find(id) : null;
+        if (def == null)
+        {
+            // 표가 없으면 기본 둘만 안다
+            bool known = db == null && id <= WallDatabaseSO.DefaultWeakId;
+            terrain = id == WallDatabaseSO.DefaultWeakId ? TerrainType.WeakWall : TerrainType.OuterWall;
+            return known;
+        }
+        terrain = def.Terrain;
+        return true;
+    }
+
+    public bool TryWallByKey(string key, out byte id, out TerrainType terrain)
+    {
+        WallDefSO def = WallDatabaseSO.Instance != null ? WallDatabaseSO.Instance.FindByKey(key) : null;
+        id = def != null ? def.Id : (byte)0;
+        terrain = def != null ? def.Terrain : TerrainType.OuterWall;
+        return def != null;
+    }
+
+    public string WallKey(byte id)
+    {
+        WallDatabaseSO db = WallDatabaseSO.Instance;
+        WallDefSO def = db != null ? db.Find(id) : null;
+        return def != null ? def.Key : null;
+    }
+
     private static ItemDataSO Item(uint id)
     {
         ItemDatabaseSO db = ItemDatabaseSO.Instance;
@@ -62,7 +98,7 @@ public class MapRefs : IMapRefResolver
 
 /// <summary>
 /// 맵 파일 데이터 ↔ 실행용 <see cref="MapDataSO"/>. 게임은 SO만 읽는다(<see cref="FieldMap.Load"/> 그대로) — 파일이 주인, SO는 그릇.
-/// 모르는 Id(지운 유닛·다른 판 바닥 등)는 빼거나 기본으로 바꾸고 경고.
+/// 모르는 Id(지운 유닛·다른 판 바닥 등)는 빼거나 기본으로 바꾸고 경고. 벽 모양 = 판정에 맞게(<see cref="ResolveWalls"/>).
 /// </summary>
 public static class MapFileConvert
 {
@@ -86,6 +122,8 @@ public static class MapFileConvert
                 floor[i] = (byte)remap[id];
             }
         }
+
+        byte[] wall = ResolveWalls(data, data.Terrain, refs, warnings);
 
         var enemies = new List<MapDataSO.EnemySpot>();
         foreach (MapFileData.EnemySpot e in data.Enemies)
@@ -124,7 +162,7 @@ public static class MapFileConvert
         map.name = string.IsNullOrEmpty(data.Name) ? "Map_File" : data.Name;
         map.Write(data.Name, data.Width, data.Height, data.Origin, (byte[])data.Terrain.Clone(),
             new List<Vector2Int>(data.Spawns), new List<Vector2Int>(data.Extractions), enemies, ores,
-            new List<Vector2Int>(data.Strongholds), new List<Vector2Int>(data.Interacts), crates, floor);
+            new List<Vector2Int>(data.Strongholds), new List<Vector2Int>(data.Interacts), crates, floor, wall);
         map.SetSquadPatrol(data.SquadPatrolShape, data.SquadPatrolRadius);
         return map;
     }
@@ -156,6 +194,20 @@ public static class MapFileConvert
                 if (!string.IsNullOrEmpty(key)) data.FloorKeys[(byte)id] = key;
                 else Warn(warnings, $"바닥 Id {id}가 표에 없다 — 키 없이 Id만 씀");
             }
+        }
+
+        if (map.HasWall)
+        {
+            data.Wall = new byte[map.Width * map.Height];
+            var used = new bool[256];
+            for (int y = 0; y < map.Height; y++)
+            for (int x = 0; x < map.Width; x++)
+            {
+                byte id = map.WallAt(x, y);
+                data.Wall[y * map.Width + x] = id;
+                if (WallDatabaseSO.IsStyled((TerrainType)map.Terrain[y * map.Width + x])) used[id] = true;
+            }
+            AddWallKeys(data, used, refs, warnings);
         }
 
         data.Spawns.AddRange(map.Spawns);
@@ -205,6 +257,74 @@ public static class MapFileConvert
         if (refs.HasFloor(id)) return id;
         Warn(warnings, $"모르는 바닥 Id {id} — 기본 바닥으로");
         return 0;
+    }
+
+    /// <summary>
+    /// 파일 벽 모양 층 → 이 판 Id(칸 수 배열, 벽 아닌 칸 0). 층 없음(판 1) = null(판정별 기본) — 다만 판정 기본만 쓰면 굳이 층을 만들지 않는다.
+    /// (Id, 칸 판정)마다 한 번: 키로 먼저 → 없으면 Id가 표에 있으면 그대로 → 아니면 판정 기본 + 경고. 찾은 모양의 판정이 칸과 다르면(외벽 칸에 약한 벽 모양) 판정 기본 + 경고.
+    /// terrain = 이미 고친 지형(Block → Floor 등). 실행 변환과 맵 문서가 같이 쓴다.
+    /// </summary>
+    internal static byte[] ResolveWalls(MapFileData data, byte[] terrain, IMapRefResolver refs, List<string> warnings)
+    {
+        int cells = data.CellCount;
+        if (data.Wall == null || data.Wall.Length != cells || cells == 0) return null;
+
+        var remap = new int[2 * 256]; // [판정 0 외벽 / 1 약한 벽][Id]
+        for (int i = 0; i < remap.Length; i++) remap[i] = -1;
+        var wall = new byte[cells];
+        bool anyCustom = false;
+        for (int i = 0; i < cells; i++)
+        {
+            var t = (TerrainType)terrain[i];
+            if (!WallDatabaseSO.IsStyled(t)) continue;
+            byte id = data.Wall[i];
+            int k = (t == TerrainType.WeakWall ? 256 : 0) + id;
+            if (remap[k] < 0) remap[k] = ResolveWall(id, t, data, refs, warnings);
+            wall[i] = (byte)remap[k];
+            anyCustom |= wall[i] != WallDatabaseSO.DefaultIdFor(t);
+        }
+        return anyCustom ? wall : null;
+    }
+
+    /// <summary>파일 벽 모양 Id 하나 + 칸 판정 → 이 판 Id. 규칙은 <see cref="ResolveWalls"/>.</summary>
+    internal static byte ResolveWall(byte id, TerrainType terrain, MapFileData data, IMapRefResolver refs, List<string> warnings)
+    {
+        byte fallback = WallDatabaseSO.DefaultIdFor(terrain);
+        byte found;
+        TerrainType judged;
+        if (data.WallKeys.TryGetValue(id, out string key))
+        {
+            if (!refs.TryWallByKey(key, out found, out judged))
+            {
+                Warn(warnings, $"모르는 벽 모양 키 '{key}'(Id {id}) — {terrain} 기본으로");
+                return fallback;
+            }
+        }
+        else if (refs.TryWall(id, out judged)) found = id;
+        else
+        {
+            Warn(warnings, $"모르는 벽 모양 Id {id} — {terrain} 기본으로");
+            return fallback;
+        }
+
+        if (judged != terrain)
+        {
+            Warn(warnings, $"벽 모양 Id {id}{(key != null ? $"('{key}')" : string.Empty)}의 판정 {judged} ≠ 칸 {terrain} — {terrain} 기본으로");
+            return fallback;
+        }
+        return found;
+    }
+
+    /// <summary>쓰인 벽 모양 Id → 키(파일 데이터). 표에 없으면 경고, Id만.</summary>
+    internal static void AddWallKeys(MapFileData data, bool[] used, IMapRefResolver refs, List<string> warnings)
+    {
+        for (int id = 0; id < 256; id++)
+        {
+            if (!used[id]) continue;
+            string key = refs.WallKey((byte)id);
+            if (!string.IsNullOrEmpty(key)) data.WallKeys[(byte)id] = key;
+            else Warn(warnings, $"벽 모양 Id {id}가 표에 없다 — 키 없이 Id만 씀");
+        }
     }
 
     private static void Warn(List<string> warnings, string message) => warnings?.Add(message);

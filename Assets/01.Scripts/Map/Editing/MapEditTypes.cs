@@ -83,6 +83,8 @@ public struct MapPaint
 
     /// <summary>바닥 Id 또는 <see cref="TerrainType"/>.</summary>
     public byte Value;
+    /// <summary>지형 층 — 벽 모양 Id(<see cref="WallDatabaseSO"/>). 외벽·약한 벽만 뜻 있음, 나머지 0.</summary>
+    public byte Wall;
 
     /// <summary>광석 재료 아이템 Id, 0 = 지움.</summary>
     public uint Ore;
@@ -90,7 +92,13 @@ public struct MapPaint
     public MapMarker Marker;
 
     public static MapPaint Floor(byte floorId) => new() { Layer = MapLayerType.Floor, Value = floorId };
-    public static MapPaint Terrain(TerrainType terrain) => new() { Layer = MapLayerType.Terrain, Value = (byte)terrain };
+    /// <summary>지형 + 벽 모양. wall 생략 = 판정 기본 모양. 벽 아닌 판정이면 모양 0.</summary>
+    public static MapPaint Terrain(TerrainType terrain, int wall = -1) => new()
+    {
+        Layer = MapLayerType.Terrain,
+        Value = (byte)terrain,
+        Wall = !WallDatabaseSO.IsStyled(terrain) ? (byte)0 : wall < 0 ? WallDatabaseSO.DefaultIdFor(terrain) : (byte)wall,
+    };
     public static MapPaint OreOf(uint ore) => new() { Layer = MapLayerType.Ore, Ore = ore };
     public static MapPaint MarkerOf(MapMarker marker) => new() { Layer = MapLayerType.Marker, Marker = marker };
 

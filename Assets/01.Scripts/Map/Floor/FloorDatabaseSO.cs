@@ -77,58 +77,7 @@ public class FloorDatabaseSO : ScriptableObject
     public void ReconcileIds(System.Func<FloorDefSO, string> guidOf)
     {
         _byId = null;
-        if (_default != null)
-        {
-            if (_default.Id != 0) Debug.LogWarning($"[FloorDatabase] 기본 바닥 {_default.name}의 Id가 0이 아니다({_default.Id})", this);
-            string g = guidOf(_default);
-            if (!string.IsNullOrEmpty(g) && _default.IdGuid != g) { _default.RecordGuid(g); UnityEditor.EditorUtility.SetDirty(_default); }
-        }
-
-        int max = 0;
-        foreach (FloorDefSO f in _floors)
-            if (f != null && f != _default && f.Id > max) max = f.Id;
-        if (_nextId <= max) { _nextId = max + 1; UnityEditor.EditorUtility.SetDirty(this); }
-
-        // 1) GUID가 맞는(또는 기록 없는) 항목이 먼저 자기 Id를 잡는다 — GUID 다른 쪽은 앞에 있어도 미룸
-        HashSet<byte> seen = new() { 0 };
-        HashSet<FloorDefSO> visited = new();
-        List<FloorDefSO> mismatched = new();
-        List<FloorDefSO> pending = new();
-        foreach (FloorDefSO f in _floors)
-        {
-            if (f == null || f == _default || !visited.Add(f)) continue;
-            string actual = guidOf(f) ?? string.Empty;
-            if (!string.IsNullOrEmpty(f.IdGuid) && actual.Length > 0 && f.IdGuid != actual) { mismatched.Add(f); continue; }
-            if (f.Id != 0 && seen.Add(f.Id))
-            {
-                if (actual.Length > 0 && f.IdGuid != actual) { f.RecordGuid(actual); UnityEditor.EditorUtility.SetDirty(f); }
-                continue;
-            }
-            pending.Add(f);
-        }
-
-        // 1b) GUID가 다른 쪽: 같은 Id가 이미 있으면 복제본 → 새 Id. 안 겹치면(.meta 재생성 등) Id 그대로 GUID만 다시 적는다
-        foreach (FloorDefSO f in mismatched)
-        {
-            if (f.Id != 0 && seen.Add(f.Id))
-            {
-                f.RecordGuid(guidOf(f));
-                UnityEditor.EditorUtility.SetDirty(f);
-                continue;
-            }
-            pending.Add(f);
-        }
-
-        // 2) 복제본·새 항목·겹친 것에 커서 Id
-        foreach (FloorDefSO f in pending)
-        {
-            if (_nextId > byte.MaxValue) { Debug.LogError($"[FloorDatabase] Id 255까지 다 썼다 — {f.name}에 줄 수 없다", this); continue; }
-            if (f.Id != 0) Debug.LogWarning($"[FloorDatabase] 바닥 Id {f.Id}가 겹친다(복제본) — {f.name}에 새 Id {_nextId}", f);
-            f.AssignId((byte)_nextId++, guidOf(f) ?? string.Empty);
-            seen.Add(f.Id);
-            UnityEditor.EditorUtility.SetDirty(f);
-            UnityEditor.EditorUtility.SetDirty(this);
-        }
+        MapDefIds.Reconcile(new[] { _default }, _floors, ref _nextId, guidOf, this, "FloorDatabase");
     }
 #endif
 }

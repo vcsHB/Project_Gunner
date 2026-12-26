@@ -128,6 +128,7 @@ public class MapEditorMinimap : MonoBehaviour, IPointerDownHandler, IDragHandler
     {
         MapTileSetSO tiles = _controller.View != null ? _controller.View.TileSet : null;
         FloorDatabaseSO floors = FloorDatabaseSO.Instance;
+        WallDatabaseSO walls = WallDatabaseSO.Instance;
 
         int px0 = Mathf.Max(0, rect.xMin) / _scale, py0 = Mathf.Max(0, rect.yMin) / _scale;
         int px1 = Mathf.Min(_texWidth - 1, (Mathf.Min(doc.Width, rect.xMax) - 1) / _scale);
@@ -137,7 +138,7 @@ public class MapEditorMinimap : MonoBehaviour, IPointerDownHandler, IDragHandler
         for (int px = px0; px <= px1; px++)
         {
             var cell = new Vector2Int(px * _scale, py * _scale);
-            _pixels[py * _texWidth + px] = CellColor(doc, cell, tiles, floors);
+            _pixels[py * _texWidth + px] = CellColor(doc, cell, tiles, floors, walls);
         }
 
         int ox0 = px0 * _scale, oy0 = py0 * _scale, ox1 = (px1 + 1) * _scale, oy1 = (py1 + 1) * _scale;
@@ -162,7 +163,7 @@ public class MapEditorMinimap : MonoBehaviour, IPointerDownHandler, IDragHandler
         _dirty = new RectInt(ax, ay, Mathf.Max(_dirty.xMax, x1) - ax, Mathf.Max(_dirty.yMax, y1) - ay);
     }
 
-    private Color32 CellColor(MapDocument doc, Vector2Int cell, MapTileSetSO tiles, FloorDatabaseSO floors)
+    private Color32 CellColor(MapDocument doc, Vector2Int cell, MapTileSetSO tiles, FloorDatabaseSO floors, WallDatabaseSO walls)
     {
         TerrainType terrain = doc.TerrainAt(cell);
         if (terrain == TerrainType.Empty) return _empty;
@@ -170,6 +171,11 @@ public class MapEditorMinimap : MonoBehaviour, IPointerDownHandler, IDragHandler
         {
             FloorDefSO floor = floors.Find(doc.FloorAt(cell));
             if (floor != null) return floor.MapColor;
+        }
+        if (WallDatabaseSO.IsStyled(terrain) && walls != null)
+        {
+            WallDefSO wall = walls.Resolve(doc.WallAt(cell), terrain);
+            if (wall != null) return wall.MapColor;
         }
         MapTileSetSO.Entry e = tiles != null ? tiles.Find(terrain) : null;
         return e != null ? e.mapColor : Color.gray;

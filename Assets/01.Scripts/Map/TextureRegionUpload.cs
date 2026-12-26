@@ -2,7 +2,7 @@ using Unity.Collections;
 using UnityEngine;
 
 /// <summary>
-/// 텍스처의 바뀐 사각형만 GPU로 — <see cref="Texture2D.Apply(bool)"/>는 늘 통째로 올려서(2048² RG16 = 8MB) 끄는 중 프레임마다 쓰면 무겁다.
+/// 텍스처의 바뀐 사각형만 GPU로 — <see cref="Texture2D.Apply(bool)"/>는 늘 통째로 올려서(2048² RGBA32 = 16MB) 끄는 중 프레임마다 쓰면 무겁다.
 /// 128² 조각 텍스처(staging)에 그 사각형을 채워 올리고 <see cref="Graphics.CopyTexture(Texture,int,int,int,int,int,int,Texture,int,int,int,int)"/>로 붙인다.
 /// 조각은 블록마다 따로(최대 <see cref="MaxBlocks"/>) — 하나를 덮어쓰며 돌리면 대기 중인 복사와 섞일 수 있다.
 /// 블록이 그보다 많거나 사각형이 절반을 넘거나 CopyTexture가 안 되는 기기면 통째로. 픽셀 배열 = 텍스처 mip 0과 같은 배치(<see cref="Texture2D.SetPixelData{T}(T[],int,int)"/>).
@@ -13,7 +13,7 @@ public static class TextureRegionUpload
     public const int StagingSide = 128;
     public const int MaxBlocks = 4;
 
-    /// <summary>올린 텍셀 수(통째 = 전체, 범위가 비면 0). stride = 텍셀 하나의 원소 수(RG16 byte[] = 2, Color32[] = 1).</summary>
+    /// <summary>올린 텍셀 수(통째 = 전체, 범위가 비면 0). stride = 텍셀 하나의 원소 수(RGBA32 byte[] = 4, Color32[] = 1).</summary>
     public static int Upload<T>(Texture2D dst, T[] pixels, int stride, RectInt rect, ref Texture2D[] staging) where T : struct
     {
         int w = dst.width, h = dst.height;

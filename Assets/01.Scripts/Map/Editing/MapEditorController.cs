@@ -430,7 +430,7 @@ public class MapEditorController : MonoBehaviour
         for (int x = x0; x < x1; x++)
         {
             var c = new Vector2Int(x, y);
-            Grid.WriteCell(y * w + x, (byte)Document.TerrainAt(c), Document.FloorAt(c));
+            Grid.WriteCell(y * w + x, (byte)Document.TerrainAt(c), Document.FloorAt(c), Document.WallAt(c));
         }
     }
 

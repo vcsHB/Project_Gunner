@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b90e55b7598ed04aa916d20ba6cafea, type: 3}
+  m_Name: Wall_Outer
+  m_EditorClassIdentifier: Assembly-CSharp::WallDefSO
+  _id: 0
+  _idGuid: 8d60d34adecdc40449e2f2568f17ae98
+  _key: Outer
+  _displayName: "\uC678\uBCBD"
+  _terrain: 2
+  _sprites: []
+  _tint: {r: 1, g: 1, b: 1, a: 1}
+  _noise: 0
+  _mapColor: {r: 0.6039216, g: 0.6509804, b: 0.72156864, a: 1}

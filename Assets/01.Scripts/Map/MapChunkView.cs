@@ -6,8 +6,8 @@ using UnityEngine.Rendering;
 /// 지형 그림. 16×16칸마다 메시 하나 — 칸마다 오브젝트를 두지 않는다. 카메라 둘레의 청크만 켜고, 메시는 처음 켤 때 만든다.
 /// 칸이 바뀌면 그 청크(와 그림자가 걸치는 옆 청크)만 다시 만든다.
 /// 충돌체는 없다 — 막기는 전부 <see cref="MapGrid"/>가 한다.
-/// 바닥 종류·경계 흐리기·바닥 그림자는 셰이더(<c>Gunner/MapTerrain</c>)가 픽셀마다 — 칸 텍스처 <see cref="CellTexture"/>(RG16 채널당 8비트, 칸 하나 = 텍셀 하나, R 바닥 Id·G 지형)와
-/// <see cref="FloorAtlas"/>(바닥 그림 배열·Id 표)를 블록으로 넘긴다(<c>_MapCells</c>·<c>_MapCellsRect</c>·<c>_FloorArray</c>·<c>_FloorInfo</c>). 메시는 칸마다 사각형 + 지형 스프라이트 UV(벽·구렁용)만.
+/// 바닥 종류·벽 모양·경계 흐리기·바닥 그림자는 셰이더(<c>Gunner/MapTerrain</c>)가 픽셀마다 — 칸 텍스처 <see cref="CellTexture"/>(RGBA32 채널당 8비트, 칸 하나 = 텍셀 하나, R 바닥 Id·G 지형·B 벽 모양 Id)와
+/// <see cref="FloorAtlas"/>(바닥·벽 그림 배열·Id 표)를 블록으로 넘긴다(<c>_MapCells</c>·<c>_MapCellsRect</c>·<c>_FloorArray</c>·<c>_FloorInfo</c>). 메시는 칸마다 사각형 + 지형 스프라이트 UV(그림 없는 벽 모양·구렁용)만.
 /// 칸이 바뀌면 칸 텍스처는 그 텍셀만 고쳐 프레임에 한 번 올리고, 메시는 그 청크(+옆)만.
 /// </summary>
 public class MapChunkView : MonoBehaviour
@@ -34,8 +34,11 @@ public class MapChunkView : MonoBehaviour
     private readonly List<int> _triangles = new();
     private readonly Dictionary<Sprite, Vector4> _uvRects = new();
 
+    private const int CellStride = 4; // RGBA32: R 바닥, G 지형, B 벽 모양, A 안 씀
+
     private MapGrid _grid;
     private FloorAtlas _atlas;
+    private WallDatabaseSO _walls;
     private Chunk[] _chunks;
     private int _columns;
     private int _rows;
@@ -59,7 +62,7 @@ public class MapChunkView : MonoBehaviour
     public int ChunkCount => _chunks != null ? _chunks.Length : 0;
     public int ActiveCount { get; private set; }
 
-    /// <summary>칸 텍스처(R = 바닥 Id, G = TerrainType, 바이트 그대로). Point·Clamp. 맵 없으면 null.</summary>
+    /// <summary>칸 텍스처(R = 바닥 Id, G = TerrainType, B = 벽 모양 Id(판정에 맞게 고친 것, 벽 아니면 0), 바이트 그대로). Point·Clamp. 맵 없으면 null.</summary>
     public Texture2D CellTexture => _cellTexture;
 
     /// <summary>마지막으로 올린 칸 수(통째 = 맵 전체). 확인용.</summary>
@@ -74,7 +77,8 @@ public class MapChunkView : MonoBehaviour
         Clear(false);
         _grid = grid;
         if (_grid == null || _tileSet == null) return;
-        _atlas ??= FloorAtlas.Build(FloorDatabaseSO.Instance, _tileSet);
+        _walls = WallDatabaseSO.Instance;
+        _atlas ??= FloorAtlas.Build(FloorDatabaseSO.Instance, _tileSet, _walls);
 
         _columns = (_grid.Width + ChunkSize - 1) / ChunkSize;
         _rows = (_grid.Height + ChunkSize - 1) / ChunkSize;
@@ -119,16 +123,12 @@ public class MapChunkView : MonoBehaviour
     private void BuildCellTexture()
     {
         int w = _grid.Width, h = _grid.Height;
-        _cellPixels = new byte[w * h * 2];
+        _cellPixels = new byte[w * h * CellStride];
         for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++)
-        {
-            int i = (y * w + x) * 2;
-            _cellPixels[i] = _grid.GetFloor(x, y);
-            _cellPixels[i + 1] = (byte)_grid.Get(x, y);
-        }
+            ReadCell(x, y);
 
-        _cellTexture = new Texture2D(w, h, TextureFormat.RG16, false, true)
+        _cellTexture = new Texture2D(w, h, TextureFormat.RGBA32, false, true)
         {
             name = "MapCells",
             filterMode = FilterMode.Point,
@@ -143,7 +143,7 @@ public class MapChunkView : MonoBehaviour
     {
         if (_cellPixels != null)
         {
-            _cellPixels[(cell.y * _grid.Width + cell.x) * 2 + 1] = (byte)after;
+            ReadCell(cell.x, cell.y);
             MarkTexels(cell.x, cell.y, cell.x + 1, cell.y + 1);
         }
 
@@ -159,7 +159,7 @@ public class MapChunkView : MonoBehaviour
     }
 
     /// <summary>
-    /// 맵 에디터 — rect 칸(바닥·지형)을 격자에서 다시 읽고 걸친 청크(+그림자 옆 한 칸)를 다시 만들게 한다.
+    /// 맵 에디터 — rect 칸(바닥·지형·벽 모양)을 격자에서 다시 읽고 걸친 청크(+그림자 옆 한 칸)를 다시 만들게 한다.
     /// 칸 텍스처는 바뀐 사각형만 프레임에 한 번 올린다(<see cref="UploadCells"/>).
     /// </summary>
     public void RefreshCells(RectInt rect)
@@ -171,11 +171,7 @@ public class MapChunkView : MonoBehaviour
 
         for (int y = y0; y < y1; y++)
         for (int x = x0; x < x1; x++)
-        {
-            int i = (y * _grid.Width + x) * 2;
-            _cellPixels[i] = _grid.GetFloor(x, y);
-            _cellPixels[i + 1] = (byte)_grid.Get(x, y);
-        }
+            ReadCell(x, y);
         MarkTexels(x0, y0, x1, y1);
 
         int cx0 = Mathf.Max(0, x0 - 1) / ChunkSize, cy0 = Mathf.Max(0, y0 - 1) / ChunkSize;
@@ -186,6 +182,17 @@ public class MapChunkView : MonoBehaviour
             Chunk chunk = _chunks[cy * _columns + cx];
             if (chunk != null) chunk.Dirty = true;
         }
+    }
+
+    // 격자 칸 하나 → 칸 텍스처 바이트. 벽 모양은 판정에 맞게(모르는 Id·판정 다른 Id = 판정 기본) — 셰이더는 고친 Id만 본다.
+    private void ReadCell(int x, int y)
+    {
+        int i = (y * _grid.Width + x) * CellStride;
+        TerrainType t = _grid.Get(x, y);
+        _cellPixels[i] = _grid.GetFloor(x, y);
+        _cellPixels[i + 1] = (byte)t;
+        _cellPixels[i + 2] = WallDatabaseSO.ResolveId(_walls, _grid.GetWall(x, y), t);
+        _cellPixels[i + 3] = 0;
     }
 
     // 올릴 범위에 [x0,x1)×[y0,y1)을 더한다.
@@ -205,7 +212,7 @@ public class MapChunkView : MonoBehaviour
     private void UploadCells()
     {
         _cellTextureDirty = false;
-        LastUploadCells = TextureRegionUpload.Upload(_cellTexture, _cellPixels, 2, _cellDirty, ref _staging);
+        LastUploadCells = TextureRegionUpload.Upload(_cellTexture, _cellPixels, CellStride, _cellDirty, ref _staging);
     }
 
     private void LateUpdate() => Refresh();

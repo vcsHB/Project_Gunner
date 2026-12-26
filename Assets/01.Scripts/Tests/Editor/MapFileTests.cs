@@ -43,6 +43,36 @@ public class MapFileTests
                 if (kv.Value == id) return kv.Key;
             return null;
         }
+
+        // 벽 모양 — 기본 0·1 + "Rust"(2, 외벽)·"Crumble"(5, 약한 벽)
+        public readonly Dictionary<string, (byte Id, TerrainType Terrain)> Walls = new()
+        {
+            { "Outer", (0, TerrainType.OuterWall) }, { "Weak", (1, TerrainType.WeakWall) },
+            { "Rust", (2, TerrainType.OuterWall) }, { "Crumble", (5, TerrainType.WeakWall) },
+        };
+
+        public bool TryWall(byte id, out TerrainType terrain)
+        {
+            foreach (KeyValuePair<string, (byte Id, TerrainType Terrain)> kv in Walls)
+                if (kv.Value.Id == id) { terrain = kv.Value.Terrain; return true; }
+            terrain = TerrainType.OuterWall;
+            return false;
+        }
+
+        public bool TryWallByKey(string key, out byte id, out TerrainType terrain)
+        {
+            bool ok = Walls.TryGetValue(key, out (byte Id, TerrainType Terrain) w);
+            id = w.Id;
+            terrain = ok ? w.Terrain : TerrainType.OuterWall;
+            return ok;
+        }
+
+        public string WallKey(byte id)
+        {
+            foreach (KeyValuePair<string, (byte Id, TerrainType Terrain)> kv in Walls)
+                if (kv.Value.Id == id) return kv.Key;
+            return null;
+        }
     }
 
     private string _dir;
@@ -124,6 +154,7 @@ public class MapFileTests
         Assert.AreEqual(a.SquadPatrolRadius, b.SquadPatrolRadius);
         CollectionAssert.AreEqual(a.Terrain, b.Terrain);
         CollectionAssert.AreEqual(a.Floor, b.Floor);
+        CollectionAssert.AreEqual(a.Wall, b.Wall);
         CollectionAssert.AreEqual(a.Spawns, b.Spawns);
         CollectionAssert.AreEqual(a.Extractions, b.Extractions);
         CollectionAssert.AreEqual(a.Strongholds, b.Strongholds);
@@ -188,7 +219,7 @@ public class MapFileTests
     public void Read_RejectsNotMapAndVersionZero()
     {
         string text = MapFile.Write(Sample());
-        Assert.IsNull(MapFile.Read(Regex.Replace(text, "\"version\":\\s*1", "\"version\": 0"), null, out string e1));
+        Assert.IsNull(MapFile.Read(Regex.Replace(text, "\"version\":\\s*\\d+", "\"version\": 0"), null, out string e1));
         Assert.IsNotNull(e1);
         Assert.IsNull(MapFile.Read(text.Replace(MapFile.FormatTag, "other"), null, out string e2));
         Assert.IsNotNull(e2);
@@ -201,7 +232,7 @@ public class MapFileTests
     public void Read_NewerVersion_SkipsUnknownSections()
     {
         string text = MapFile.Write(Sample());
-        text = Regex.Replace(text, "\"version\":\\s*1", "\"version\": 99, \"triggers\": [{\"kind\": \"wave\", \"at\": 30}], \"weather\": {\"rain\": true}");
+        text = Regex.Replace(text, "\"version\":\\s*\\d+", "\"version\": 99, \"triggers\": [{\"kind\": \"wave\", \"at\": 30}], \"weather\": {\"rain\": true}");
         var warnings = new List<string>();
         MapFileData d = ReadOk(text, warnings);
         AssertSame(Sample(), d);
@@ -459,5 +490,131 @@ public class MapFileTests
             Assert.IsTrue(MapFile.Save(Path.Combine(dir, (n == 1 ? "full" : "full_" + n) + MapFile.Extension), other, out _));
         Assert.IsNull(MapLibrary.SavePathIn(dir, "full"));
         Assert.IsNotNull(MapLibrary.SavePathIn(dir, "other"));
+    }
+
+    // Sample + 벽 모양: (2,0) 외벽 "Rust"(2), (2,2) 약한 벽 "Crumble"(5), (4,2) 약한 벽 기본(1). 나머지 외벽 기본 0.
+    private static MapFileData WallSample()
+    {
+        MapFileData d = Sample();
+        d.Crates.Clear();
+        d.Terrain[2 * 6 + 2] = (byte)TerrainType.WeakWall;
+        d.Terrain[2 * 6 + 4] = (byte)TerrainType.WeakWall;
+        d.Wall = new byte[30];
+        for (int i = 0; i < 30; i++) d.Wall[i] = d.Terrain[i] == (byte)TerrainType.WeakWall ? (byte)1 : (byte)0;
+        d.Wall[2] = 2;
+        d.Wall[2 * 6 + 2] = 5;
+        d.WallKeys[0] = "Outer";
+        d.WallKeys[1] = "Weak";
+        d.WallKeys[2] = "Rust";
+        d.WallKeys[5] = "Crumble";
+        return d;
+    }
+
+    [Test]
+    public void Wall_RoundTrip_FileAndMapData()
+    {
+        MapFileData a = WallSample();
+        var warnings = new List<string>();
+        MapFileData b = ReadOk(MapFile.Write(a), warnings);
+        AssertSame(a, b);
+        CollectionAssert.AreEquivalent(a.WallKeys, b.WallKeys);
+        CollectionAssert.IsEmpty(warnings);
+
+        FakeRefs refs = Refs();
+        MapDataSO map = Made(MapFileConvert.ToMap(b, refs, warnings));
+        CollectionAssert.IsEmpty(warnings);
+        Assert.IsTrue(map.HasWall);
+        Assert.AreEqual(2, map.WallAt(2, 0));
+        Assert.AreEqual(5, map.WallAt(2, 2));
+        Assert.AreEqual(1, map.WallAt(4, 2));
+        Assert.AreEqual(0, map.WallAt(0, 0));
+        Assert.AreEqual(0, map.WallAt(1, 1)); // 바닥 칸
+
+        MapFileData c = MapFileConvert.FromMap(map, refs, warnings);
+        CollectionAssert.IsEmpty(warnings);
+        CollectionAssert.AreEqual(a.Wall, c.Wall);
+        Assert.AreEqual("Rust", c.WallKeys[2]);
+        Assert.AreEqual("Crumble", c.WallKeys[5]);
+    }
+
+    [Test]
+    public void Wall_Version1File_JudgmentDefaults()
+    {
+        MapFileData a = Sample();
+        a.Terrain[2 * 6 + 2] = (byte)TerrainType.WeakWall;
+        string text = Regex.Replace(MapFile.Write(a), "\"version\":\\s*\\d+", "\"version\": 1");
+        var warnings = new List<string>();
+        MapFileData d = ReadOk(text, warnings);
+        CollectionAssert.IsEmpty(warnings);
+        Assert.AreEqual(0, d.Wall.Length);
+
+        MapDataSO map = Made(MapFileConvert.ToMap(d, Refs()));
+        Assert.IsFalse(map.HasWall);
+        Assert.AreEqual(WallDatabaseSO.DefaultOuterId, map.WallAt(0, 0));
+        Assert.AreEqual(WallDatabaseSO.DefaultWeakId, map.WallAt(2, 2));
+        Assert.AreEqual(0, map.WallAt(1, 1));
+
+        MapDocument doc = MapDocument.FromFileData(d, Refs());
+        Assert.AreEqual(WallDatabaseSO.DefaultOuterId, doc.WallAt(new Vector2Int(0, 0)));
+        Assert.AreEqual(WallDatabaseSO.DefaultWeakId, doc.WallAt(new Vector2Int(2, 2)));
+        Assert.AreEqual(0, doc.ToFileData(Refs()).Wall.Length); // 다시 써도 층 없음
+    }
+
+    [Test]
+    public void Wall_UnknownAndMismatch_DefaultWithWarnings()
+    {
+        MapFileData a = WallSample();
+        a.Wall[3] = 5;                 // 외벽 칸에 약한 벽 모양("Crumble") → 외벽 기본 + 경고
+        a.Wall[2 * 6 + 4] = 6;         // 약한 벽 칸, 키 "Gone" → 약한 벽 기본 + 경고
+        a.WallKeys[6] = "Gone";
+        a.Wall[6] = 9;                 // 외벽 칸, 키 없고 표에 없는 Id → 외벽 기본 + 경고
+        a.Wall[7] = 2;                 // 바닥 칸 — 뜻 없음, 경고 없이 0
+
+        var warnings = new List<string>();
+        MapDataSO map = Made(MapFileConvert.ToMap(ReadOk(MapFile.Write(a)), Refs(), warnings));
+        Assert.AreEqual(3, warnings.Count, string.Join(" / ", warnings));
+        Assert.AreEqual(0, map.WallAt(3, 0));
+        Assert.AreEqual(1, map.WallAt(4, 2));
+        Assert.AreEqual(0, map.WallAt(0, 1));
+        Assert.AreEqual(0, map.WallAt(1, 1));
+        Assert.AreEqual(2, map.WallAt(2, 0)); // 맞는 건 그대로
+        Assert.AreEqual(5, map.WallAt(2, 2));
+
+        // 키가 이 판에서 다른 Id면 키로(파일 Id 7 = "Rust" → 2)
+        MapFileData k = WallSample();
+        k.Wall[4] = 7;
+        k.WallKeys[7] = "Rust";
+        var w2 = new List<string>();
+        MapDataSO map2 = Made(MapFileConvert.ToMap(k, Refs(), w2));
+        CollectionAssert.IsEmpty(w2);
+        Assert.AreEqual(2, map2.WallAt(4, 0));
+
+        // 맵 문서도 같은 규칙
+        var w3 = new List<string>();
+        MapDocument doc = MapDocument.FromFileData(ReadOk(MapFile.Write(a)), Refs(), w3);
+        Assert.AreEqual(3, w3.Count, string.Join(" / ", w3));
+        Assert.AreEqual(0, doc.WallAt(new Vector2Int(3, 0)));
+        Assert.AreEqual(5, doc.WallAt(new Vector2Int(2, 2)));
+        Assert.AreEqual(0, doc.WallAt(new Vector2Int(1, 1)));
+    }
+
+    [Test]
+    public void Read_WallLengthWrong_DropsWallOnly()
+    {
+        // 6×5 벽 모양 층(30칸)을 7×5(35칸) 파일에 끼운다.
+        string wallLayer = Regex.Match(MapFile.Write(WallSample()), "\"wall\":\\s*\"[^\"]+\"").Value;
+        Assert.IsNotEmpty(wallLayer);
+
+        MapFileData big = Sample(floor: false);
+        big.Width = 7;
+        big.Terrain = new byte[35];
+        for (int i = 0; i < 35; i++) big.Terrain[i] = (byte)TerrainType.OuterWall;
+        string text = Regex.Replace(MapFile.Write(big), "\"wall\":\\s*\"\"", wallLayer);
+
+        var warnings = new List<string>();
+        MapFileData d = ReadOk(text, warnings);
+        Assert.AreEqual(35, d.Terrain.Length);
+        Assert.AreEqual(0, d.Wall.Length);
+        Assert.AreEqual(1, warnings.Count);
     }
 }

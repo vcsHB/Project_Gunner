@@ -3,12 +3,13 @@ using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 
 /// <summary>
-/// 바닥 그림을 셰이더(<c>Gunner/MapTerrain</c>)용으로 묶는다 — 맵을 깔 때 한 번(<see cref="MapChunkView.Bind"/>).
-/// <see cref="Array"/>: 바닥 스프라이트 한 장 = 한 층(RGBA32 sRGB). 0층부터 = 지형 묶음 Floor 스프라이트(그림 없는 바닥이 쓴다).
+/// 바닥·벽 모양 그림을 셰이더(<c>Gunner/MapTerrain</c>)용으로 묶는다 — 맵을 깔 때 한 번(<see cref="MapChunkView.Bind"/>).
+/// <see cref="Array"/>: 스프라이트 한 장 = 한 층(RGBA32 sRGB). 0층부터 = 지형 묶음 Floor 스프라이트(그림 없는 바닥이 쓴다), 뒤로 바닥 정의·벽 정의 그림.
 /// 옮겨 담기: 형식이 같으면 <see cref="Graphics.CopyTexture(Texture, int, int, int, int, int, int, Texture, int, int, int, int)"/>, 다르면 임시 RT에 Blit 뒤 복사.
 /// GPU 복사가 안 되는 기기면 그림 없이 흰 한 층(색·노이즈만) + 경고 한 번.
-/// <see cref="Info"/>: 256×2 — 0줄 (색 rgb, 노이즈/0.3), 1줄 (첫 층, 장 수). 모르는 Id = 기본 바닥 값.
-/// 새 바닥 = <see cref="FloorDefSO"/> 하나 — 여기 코드는 안 바뀐다. 스프라이트는 Floor 스프라이트와 같은 크기여야 한다(아니면 경고 후 Floor 것).
+/// <see cref="Info"/>: 256×4 — 0줄 바닥 (색 rgb, 노이즈/0.3), 1줄 바닥 (첫 층, 장 수), 2줄 벽 모양 (색, 노이즈), 3줄 벽 모양 (첫 층, 장 수 — 0 = 그림 없음, 메시의 지형 스프라이트 × 색).
+/// 모르는 바닥 Id = 기본 바닥 값. 벽 칸 Id는 칸 텍스처가 이미 판정에 맞게 고쳐 넣는다(<see cref="WallDatabaseSO.ResolveId"/>) — 모르는 Id 줄은 기본 외벽 값.
+/// 새 바닥·벽 = <see cref="FloorDefSO"/>·<see cref="WallDefSO"/> 하나 — 여기 코드는 안 바뀐다. 스프라이트는 Floor 스프라이트와 같은 크기여야 한다(아니면 경고 후 뺌).
 /// </summary>
 public sealed class FloorAtlas
 {
@@ -28,7 +29,9 @@ public sealed class FloorAtlas
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetOnPlay() => s_warnedCopy = false;
 
-    public static FloorAtlas Build(FloorDatabaseSO db, MapTileSetSO set)
+    public const int InfoRows = 4;
+
+    public static FloorAtlas Build(FloorDatabaseSO db, MapTileSetSO set, WallDatabaseSO walls = null)
     {
         MapTileSetSO.Entry floorEntry = set != null ? set.Find(TerrainType.Floor) : null;
         Sprite[] floorSprites = floorEntry != null ? floorEntry.sprites : System.Array.Empty<Sprite>();
@@ -42,18 +45,18 @@ public sealed class FloorAtlas
             if (s == null) return false;
             if ((int)s.rect.width != size || (int)s.rect.height != size)
             {
-                Debug.LogWarning($"[FloorAtlas] {owner.name}: 스프라이트 {s.name}가 {s.rect.width}×{s.rect.height} — 바닥은 {size}×{size}만, 빠진다", owner);
+                Debug.LogWarning($"[FloorAtlas] {owner.name}: 스프라이트 {s.name}가 {s.rect.width}×{s.rect.height} — 칸 그림은 {size}×{size}만, 빠진다", owner);
                 return false;
             }
             // 복사는 textureRect로 한다 — Tight 패킹이면 textureRect가 던지고, 알파 트림이면 rect와 크기가 달라 옆 조각이 섞인다
             if (!HasFullTextureRect(s))
             {
-                Debug.LogWarning($"[FloorAtlas] {owner.name}: 스프라이트 {s.name}가 Tight 패킹·알파 트림 — 바닥은 Full Rect만, 빠진다", owner);
+                Debug.LogWarning($"[FloorAtlas] {owner.name}: 스프라이트 {s.name}가 Tight 패킹·알파 트림 — 칸 그림은 Full Rect만, 빠진다", owner);
                 return false;
             }
             if (slices.Count >= MaxSlices)
             {
-                if (!slicesFull) Debug.LogWarning($"[FloorAtlas] 바닥 그림이 {MaxSlices}장을 넘는다 — {owner.name}의 {s.name}부터 빠진다(Floor 그림으로 그림)", owner);
+                if (!slicesFull) Debug.LogWarning($"[FloorAtlas] 칸 그림이 {MaxSlices}장을 넘는다 — {owner.name}의 {s.name}부터 빠진다(지형 묶음 그림으로 그림)", owner);
                 slicesFull = true;
                 return false;
             }
@@ -80,21 +83,39 @@ public sealed class FloorAtlas
             foreach (FloorDefSO def in db.Floors) AddGroup(def);
         }
 
+        // 벽 모양 — 그림 넣은 것만 배열에. 없으면 (0, 0) = 셰이더가 메시의 지형 스프라이트(_MainTex) × 색(지금 그림 그대로).
+        Dictionary<WallDefSO, Vector2Int> wallGroups = new();
+        void AddWall(WallDefSO def)
+        {
+            if (def == null || wallGroups.ContainsKey(def)) return;
+            int start = slices.Count;
+            foreach (Sprite s in def.Sprites) TryAdd(s, def);
+            wallGroups[def] = slices.Count > start ? new Vector2Int(start, slices.Count - start) : Vector2Int.zero;
+        }
+
+        if (walls != null)
+        {
+            AddWall(walls.DefaultOuter);
+            AddWall(walls.DefaultWeak);
+            foreach (WallDefSO def in walls.Walls) AddWall(def);
+        }
+
         var atlas = new FloorAtlas { TileSize = size };
         if (!atlas.FillArray(slices, size))
         {
             atlas.ColorOnly = true;
             groups.Clear(); // 전부 0층(흰색)
+            wallGroups.Clear(); // 벽은 메시 스프라이트
             fallbackCount = 1;
         }
 
-        atlas.Info = new Texture2D(256, 2, TextureFormat.RGBA32, false, true)
+        atlas.Info = new Texture2D(256, InfoRows, TextureFormat.RGBA32, false, true)
         {
             name = "FloorInfo",
             filterMode = FilterMode.Point,
             wrapMode = TextureWrapMode.Clamp,
         };
-        Color32[] info = new Color32[512];
+        Color32[] info = new Color32[256 * InfoRows];
         for (int id = 0; id < 256; id++)
         {
             FloorDefSO def = db != null ? db.Find((byte)id) : null;
@@ -103,6 +124,14 @@ public sealed class FloorAtlas
             float noise = def != null ? def.Noise : 0f;
             info[id] = new Color32(ToByte(tint.r), ToByte(tint.g), ToByte(tint.b), ToByte(noise / NoiseScale));
             info[256 + id] = new Color32((byte)group.x, (byte)group.y, 0, 255);
+
+            WallDefSO wall = walls != null ? walls.Find((byte)id) : null;
+            if (wall == null && walls != null) wall = walls.DefaultOuter;
+            Vector2Int wg = wall != null && wallGroups.TryGetValue(wall, out Vector2Int w) ? w : Vector2Int.zero;
+            Color wTint = wall != null ? wall.Tint : Color.white;
+            float wNoise = wall != null ? wall.Noise : 0f;
+            info[512 + id] = new Color32(ToByte(wTint.r), ToByte(wTint.g), ToByte(wTint.b), ToByte(wNoise / NoiseScale));
+            info[768 + id] = new Color32((byte)wg.x, (byte)wg.y, 0, 255);
         }
 
         atlas.Info.SetPixels32(info);

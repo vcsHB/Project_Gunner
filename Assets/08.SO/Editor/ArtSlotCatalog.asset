@@ -973,6 +973,40 @@ MonoBehaviour:
       \uC2DC\uD2B8\uC5D0 \uB123\uC5B4 FloorDefSO._sprites\uB85C \uC787\uB294\uB2E4(\uCCAD\uD06C
       \uBA54\uC2DC \uD558\uB098 = \uD14D\uC2A4\uCC98 \uD558\uB098). \uACBD\uACC4
       \uD750\uB9AC\uAE30(M-2)\uAC00 \uC885\uB958\uB07C\uB9AC \uC11E\uB294\uB2E4"
+  - slot: Wall_Outer
+    category: 8
+    usedBy: "\uD544\uB4DC \uC678\uBCBD \uAE30\uBCF8 (08.SO/Map/Walls/Wall_Outer,
+      WallDatabase Id 0). TerrainType.OuterWall \uCE78"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 8029585359778987943, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
+    placeholderNote: "\uC9C0\uD615 \uBB36\uC74C(TileSet_Temp) OuterWall \uD0C0\uC77C
+      \uADF8\uB300\uB85C \u2014 WallDefSO._sprites \uBE44\uBA74 \uC774 \uADF8\uB9BC"
+    notes: "\uD0D1\uBDF0 \uBCBD \uD55C \uCE78, \uC774\uC5B4 \uBD99\uC5EC\uB3C4 \uC774\uC74C\uC0C8
+      \uC548 \uBCF4\uC774\uAC8C. \uBCC0\uD615 2~4\uC7A5 \uAD8C\uC7A5. \uADF8\uB9BC\uC740
+      \uC9C0\uD615 \uBB36\uC74C(TileSet_Temp)\uACFC \uAC19\uC740 \uC2DC\uD2B8\uC5D0
+      \uB123\uC5B4 WallDefSO._sprites\uB85C \uC787\uB294\uB2E4(\uCCAD\uD06C \uBA54\uC2DC
+      \uD558\uB098 = \uD14D\uC2A4\uCC98 \uD558\uB098). \uC0C8 \uBCBD \uBAA8\uC591
+      = Wall_* \uC2AC\uB86F \uD558\uB098 + WallDefSO \uD558\uB098"
+  - slot: Wall_Weak
+    category: 8
+    usedBy: "\uD544\uB4DC \uC57D\uD55C \uBCBD \uAE30\uBCF8 (08.SO/Map/Walls/Wall_Weak,
+      WallDatabase Id 1). TerrainType.WeakWall \uCE78 \u2014 \uB4DC\uB9B4\uB85C \uBD80\uC228"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: -1249906204144320838, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
+    placeholderNote: "\uC9C0\uD615 \uBB36\uC74C(TileSet_Temp) WeakWall \uD0C0\uC77C
+      \uADF8\uB300\uB85C \u2014 WallDefSO._sprites \uBE44\uBA74 \uC774 \uADF8\uB9BC"
+    notes: "\uD0D1\uBDF0 \uBCBD \uD55C \uCE78, \uC774\uC5B4 \uBD99\uC5EC\uB3C4 \uC774\uC74C\uC0C8
+      \uC548 \uBCF4\uC774\uAC8C. \uBCC0\uD615 2~4\uC7A5 \uAD8C\uC7A5. \uADF8\uB9BC\uC740
+      \uC9C0\uD615 \uBB36\uC74C(TileSet_Temp)\uACFC \uAC19\uC740 \uC2DC\uD2B8\uC5D0
+      \uB123\uC5B4 WallDefSO._sprites\uB85C \uC787\uB294\uB2E4(\uCCAD\uD06C \uBA54\uC2DC
+      \uD558\uB098 = \uD14D\uC2A4\uCC98 \uD558\uB098). \uC0C8 \uBCBD \uBAA8\uC591
+      = Wall_* \uC2AC\uB86F \uD558\uB098 + WallDefSO \uD558\uB098"
   - slot: MapMarker_Spawn
     category: 6
     usedBy: "\uB9F5 \uC5D0\uB514\uD130 \uD45C\uC2DC \uCE35 \u2014 \uCD9C\uACA9 \uC9C0\uC810

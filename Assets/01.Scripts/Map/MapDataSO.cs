@@ -49,6 +49,9 @@ public class MapDataSO : ScriptableObject
 
     // 바닥 종류 Id(FloorDefSO, 그림만). 길이가 칸 수와 다르면(옛 맵) 전부 0으로 읽는다 — FloorAt.
     [SerializeField, HideInInspector] private byte[] _floor = Array.Empty<byte>();
+
+    // 벽 모양 Id(WallDefSO, 그림만). 길이가 칸 수와 다르면(벽 층 없음) 판정별 기본 — WallAt.
+    [SerializeField, HideInInspector] private byte[] _wall = Array.Empty<byte>();
     [SerializeField] private List<Vector2Int> _spawns = new();
     [SerializeField] private List<Vector2Int> _extractions = new();
     [SerializeField] private List<EnemySpot> _enemies = new();
@@ -83,6 +86,22 @@ public class MapDataSO : ScriptableObject
     /// <summary>칸 (x, y)의 바닥 Id. 맵 밖·바닥 층 없음 = 0(기본).</summary>
     public byte FloorAt(int x, int y)
         => HasFloor && x >= 0 && y >= 0 && x < _width && y < _height ? _floor[y * _width + x] : (byte)0;
+
+    /// <summary>벽 모양 Id(<see cref="WallDefSO.Id"/>) 행 우선. 길이가 칸 수와 다를 수 있다 — <see cref="HasWall"/>를 먼저.</summary>
+    public byte[] Wall => _wall;
+
+    /// <summary>벽 층이 칸 수만큼 있다. 없으면 <see cref="WallAt"/>이 판정별 기본.</summary>
+    public bool HasWall => _wall != null && _wall.Length == _width * _height && _wall.Length > 0;
+
+    /// <summary>칸 (x, y)의 벽 모양 Id. 벽 층 없음 = 판정 기본(<see cref="WallDatabaseSO.DefaultIdFor"/>), 벽 아닌 칸·맵 밖 = 0.</summary>
+    public byte WallAt(int x, int y)
+    {
+        if (x < 0 || y < 0 || x >= _width || y >= _height || !IsValid) return 0;
+        int i = y * _width + x;
+        TerrainType t = (TerrainType)_terrain[i];
+        if (!WallDatabaseSO.IsStyled(t)) return 0;
+        return HasWall ? _wall[i] : WallDatabaseSO.DefaultIdFor(t);
+    }
     public IReadOnlyList<Vector2Int> Spawns => _spawns;
     public IReadOnlyList<Vector2Int> Extractions => _extractions;
     public IReadOnlyList<EnemySpot> Enemies => _enemies;
@@ -120,11 +139,12 @@ public class MapDataSO : ScriptableObject
         }
     }
 
-    /// <summary>맵 파일 변환·랜덤 시험 맵이 채운다. floor = null이면 크기가 같을 때 기존 바닥 층을 남기고, 크기가 바뀌면 비운다(전부 0).</summary>
+    /// <summary>맵 파일 변환·랜덤 시험 맵이 채운다. floor = null이면 크기가 같을 때 기존 바닥 층을 남기고, 크기가 바뀌면 비운다(전부 0).
+    /// wall = null이면 벽 층 없음(판정별 기본).</summary>
     public void Write(string displayName, int width, int height, Vector2Int origin, byte[] terrain,
         List<Vector2Int> spawns, List<Vector2Int> extractions, List<EnemySpot> enemies, List<OreSpot> ores,
         List<Vector2Int> strongholds = null, List<Vector2Int> interacts = null, List<CrateSpot> crates = null,
-        byte[] floor = null)
+        byte[] floor = null, byte[] wall = null)
     {
         bool keepFloor = floor == null && _floor != null && _floor.Length > 0 && width == _width && height == _height;
         _displayName = displayName;
@@ -140,6 +160,7 @@ public class MapDataSO : ScriptableObject
         _interacts = interacts ?? new List<Vector2Int>();
         _crates = crates ?? new List<CrateSpot>();
         _floor = floor ?? (keepFloor ? _floor : Array.Empty<byte>());
+        _wall = wall ?? Array.Empty<byte>();
         _layoutHash = 0;
     }
 

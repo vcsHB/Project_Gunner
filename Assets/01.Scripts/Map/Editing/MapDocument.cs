@@ -41,6 +41,7 @@ public class MapDocument
 
     private byte[] _terrain;
     private byte[] _floor;
+    private byte[] _wall; // 벽 모양 Id(WallDatabaseSO) — 외벽·약한 벽 칸만 뜻 있음, 나머지 0
     private readonly Dictionary<int, uint> _ores = new();
     private readonly Dictionary<int, MapMarker> _markers = new();
     private readonly int[] _markerCounts = new int[Enum.GetValues(typeof(MapMarkerType)).Length];
@@ -67,8 +68,11 @@ public class MapDocument
         Height = height;
         _terrain = new byte[width * height];
         _floor = new byte[width * height];
+        _wall = new byte[width * height];
         if (fill != TerrainType.Empty) Array.Fill(_terrain, (byte)fill);
         if (floor != 0) Array.Fill(_floor, floor);
+        byte wall = WallDatabaseSO.DefaultIdFor(fill);
+        if (WallDatabaseSO.IsStyled(fill) && wall != 0) Array.Fill(_wall, wall);
     }
 
     public static bool ValidSize(int width, int height) => width >= 1 && height >= 1 && width <= MapFile.MaxSide && height <= MapFile.MaxSide;
@@ -80,11 +84,14 @@ public class MapDocument
 
     public TerrainType TerrainAt(Vector2Int c) => (TerrainType)_terrain[Index(c)];
     public byte FloorAt(Vector2Int c) => _floor[Index(c)];
+    /// <summary>벽 모양 Id — 벽 아닌 칸 0.</summary>
+    public byte WallAt(Vector2Int c) => _wall[Index(c)];
     public uint OreAt(Vector2Int c) => OreAt(Index(c));
     public MapMarker MarkerAt(Vector2Int c) => MarkerAt(Index(c));
 
     internal byte RawTerrain(int i) => _terrain[i];
     internal byte RawFloor(int i) => _floor[i];
+    internal byte RawWall(int i) => _wall[i];
     internal uint OreAt(int i) => _ores.TryGetValue(i, out uint ore) ? ore : 0;
     internal MapMarker MarkerAt(int i) => _markers.TryGetValue(i, out MapMarker m) ? m : MapMarker.Of(MapMarkerType.None);
 
@@ -110,7 +117,7 @@ public class MapDocument
         return layer switch
         {
             MapLayerType.Floor => MapPaint.Floor(FloorAt(c)),
-            MapLayerType.Terrain => MapPaint.Terrain(TerrainAt(c)),
+            MapLayerType.Terrain => MapPaint.Terrain(TerrainAt(c), WallAt(c)),
             MapLayerType.Ore => MapPaint.OreOf(OreAt(c)),
             _ => MapPaint.MarkerOf(MarkerAt(c)),
         };
@@ -258,10 +265,11 @@ public class MapDocument
         if (!CanPaint(paint) || (paint.Layer != MapLayerType.Floor && paint.Layer != MapLayerType.Terrain)) return MapEditResult.NotSupported;
         if (!Contains(c)) return MapEditResult.NoChange;
 
-        byte[] layer = paint.Layer == MapLayerType.Floor ? _floor : _terrain;
+        // 지형 층은 (판정, 벽 모양) 묶음으로 비교 — 같은 외벽이라도 모양이 다르면 다른 영역
+        bool terrainLayer = paint.Layer == MapLayerType.Terrain;
         int start = Index(c);
-        byte target = layer[start];
-        if (target == paint.Value) return MapEditResult.NoChange;
+        int target = CellKey(start);
+        if (target == (terrainLayer ? paint.Value | (paint.Wall << 8) : paint.Value)) return MapEditResult.NoChange;
 
         // 먼저 모으고(상한 넘으면 포기) 그다음 칠한다 — 반만 칠한 영역이 남지 않게.
         var seen = new bool[CellCount];
@@ -287,10 +295,12 @@ public class MapDocument
 
         void Visit(int n)
         {
-            if (seen[n] || layer[n] != target) return;
+            if (seen[n] || CellKey(n) != target) return;
             seen[n] = true;
             stack.Push(n);
         }
+
+        int CellKey(int i) => terrainLayer ? _terrain[i] | (_wall[i] << 8) : _floor[i];
     }
 
     /// <summary>
@@ -317,8 +327,11 @@ public class MapDocument
 
         var terrain = new byte[width * height];
         var floor = new byte[width * height];
+        var wall = new byte[width * height];
         if (fill != TerrainType.Empty) Array.Fill(terrain, (byte)fill);
         if (floorFill != 0) Array.Fill(floor, floorFill);
+        byte wallFill = WallDatabaseSO.IsStyled(fill) ? WallDatabaseSO.DefaultIdFor(fill) : (byte)0;
+        if (wallFill != 0) Array.Fill(wall, wallFill);
         for (int y = 0; y < Height; y++)
         {
             int ny = y + oy;
@@ -329,6 +342,7 @@ public class MapDocument
                 if (nx < 0 || nx >= width) continue;
                 terrain[ny * width + nx] = _terrain[y * Width + x];
                 floor[ny * width + nx] = _floor[y * Width + x];
+                wall[ny * width + nx] = _wall[y * Width + x];
             }
         }
 
@@ -339,6 +353,7 @@ public class MapDocument
             Properties = Properties.WithOrigin(origin),
             Terrain = terrain,
             Floor = floor,
+            Wall = wall,
         };
         foreach (KeyValuePair<int, uint> kv in _ores)
             if (Moved(kv.Key, ox, oy, width, height, out int ni)) after.Ores[ni] = kv.Value;
@@ -495,11 +510,15 @@ public class MapDocument
                 return;
 
             case MapLayerType.Terrain:
-                if (_terrain[i] == paint.Value) return;
-                _open.Terrain.Record(i, _terrain[i], unique);
-                _terrain[i] = paint.Value;
+            {
+                // 지형과 벽 모양은 같이 — 벽 아닌 판정이면 모양 0
+                byte wall = WallDatabaseSO.IsStyled((TerrainType)paint.Value) ? paint.Wall : (byte)0;
+                if (_terrain[i] == paint.Value && _wall[i] == wall) return;
+                if (_terrain[i] != paint.Value) { _open.Terrain.Record(i, _terrain[i], unique); _terrain[i] = paint.Value; }
+                if (_wall[i] != wall) { _open.Wall.Record(i, _wall[i], unique); _wall[i] = wall; }
                 Touch(i);
                 return;
+            }
 
             case MapLayerType.Ore:
             {
@@ -530,6 +549,7 @@ public class MapDocument
     // 되돌리기·불러오기가 쓰는 기록 없는 쓰기. 광석 0·표시 None = 지움, 표시 수 세기는 여기서만.
     internal void SetTerrainRaw(int i, byte v) => _terrain[i] = v;
     internal void SetFloorRaw(int i, byte v) => _floor[i] = v;
+    internal void SetWallRaw(int i, byte v) => _wall[i] = v;
 
     internal void SetOreRaw(int i, uint ore)
     {
@@ -564,6 +584,7 @@ public class MapDocument
         public MapDocProperties Properties;
         public byte[] Terrain;
         public byte[] Floor;
+        public byte[] Wall;
         public readonly Dictionary<int, uint> Ores = new();
         public readonly Dictionary<int, MapMarker> Markers = new();
 
@@ -572,7 +593,7 @@ public class MapDocument
 
     private Snapshot Take()
     {
-        var s = new Snapshot { Width = Width, Height = Height, Properties = Properties, Terrain = (byte[])_terrain.Clone(), Floor = (byte[])_floor.Clone() };
+        var s = new Snapshot { Width = Width, Height = Height, Properties = Properties, Terrain = (byte[])_terrain.Clone(), Floor = (byte[])_floor.Clone(), Wall = (byte[])_wall.Clone() };
         foreach (KeyValuePair<int, uint> kv in _ores) s.Ores[kv.Key] = kv.Value;
         foreach (KeyValuePair<int, MapMarker> kv in _markers) s.Markers[kv.Key] = kv.Value;
         return s;
@@ -585,6 +606,7 @@ public class MapDocument
         Properties = s.Properties;
         _terrain = (byte[])s.Terrain.Clone();
         _floor = (byte[])s.Floor.Clone();
+        _wall = (byte[])s.Wall.Clone();
         _ores.Clear();
         foreach (KeyValuePair<int, uint> kv in s.Ores) _ores[kv.Key] = kv.Value;
         _markers.Clear();
@@ -639,6 +661,16 @@ public class MapDocument
             }
         }
 
+        // 벽 모양 — 층 없음(판 1)·전부 기본이면 판정별 기본. refs 있으면 실행 변환과 같은 규칙(모르는 것·판정 안 맞는 것 → 기본 + 경고)
+        byte[] wall = null;
+        if (refs != null) wall = MapFileConvert.ResolveWalls(data, doc._terrain, refs, warnings);
+        else if (data.Wall != null && data.Wall.Length == data.CellCount) wall = data.Wall;
+        for (int i = 0; i < doc._wall.Length; i++)
+        {
+            var t = (TerrainType)doc._terrain[i];
+            doc._wall[i] = !WallDatabaseSO.IsStyled(t) ? (byte)0 : wall != null ? wall[i] : WallDatabaseSO.DefaultIdFor(t);
+        }
+
         int dropped = 0;
         Action<Vector2Int, MapMarker> put = (c, m) =>
         {
@@ -668,7 +700,7 @@ public class MapDocument
     }
 
     /// <summary>
-    /// 문서 → 파일 데이터. 목록은 칸 색인 순(같은 문서 = 같은 파일). 바닥이 전부 0이면 바닥 층 없음.
+    /// 문서 → 파일 데이터. 목록은 칸 색인 순(같은 문서 = 같은 파일). 바닥이 전부 0이면 바닥 층 없음, 벽 모양이 전부 판정 기본이면 벽 모양 층 없음.
     /// 바닥 키는 refs 표에서(null이면 키 표 없음 — 읽는 쪽이 Id로 찾는다).
     /// </summary>
     public MapFileData ToFileData(IMapRefResolver refs = null)
@@ -699,6 +731,25 @@ public class MapDocument
                     string key = refs.FloorKey((byte)id);
                     if (!string.IsNullOrEmpty(key)) d.FloorKeys[(byte)id] = key;
                 }
+            }
+        }
+
+        // 벽 모양 — 전부 판정 기본이면 층 없음(판 1 파일과 같은 뜻)
+        bool customWall = false;
+        for (int i = 0; i < _wall.Length && !customWall; i++)
+        {
+            var t = (TerrainType)_terrain[i];
+            customWall = WallDatabaseSO.IsStyled(t) && _wall[i] != WallDatabaseSO.DefaultIdFor(t);
+        }
+        if (customWall)
+        {
+            d.Wall = (byte[])_wall.Clone();
+            if (refs != null)
+            {
+                var used = new bool[256];
+                for (int i = 0; i < _wall.Length; i++)
+                    if (WallDatabaseSO.IsStyled((TerrainType)_terrain[i])) used[_wall[i]] = true;
+                MapFileConvert.AddWallKeys(d, used, refs, null);
             }
         }
 

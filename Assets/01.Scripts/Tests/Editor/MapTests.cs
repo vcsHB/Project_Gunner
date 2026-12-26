@@ -494,6 +494,85 @@ public class MapTests
         Assert.AreEqual(10, new SerializedObject(db).FindProperty("_nextId").intValue);
     }
 
+    // 벽 모양 표 — 바닥과 같은 Id 규칙, 고정 Id 0(외벽)·1(약한 벽), 커서 2부터.
+    [Test]
+    public void WallDatabase_DuplicateAndCopy_GetNewIds_DefaultsFixed()
+    {
+        var outer = ScriptableObject.CreateInstance<WallDefSO>();
+        var weak = ScriptableObject.CreateInstance<WallDefSO>();
+        var rust = ScriptableObject.CreateInstance<WallDefSO>();
+        var copy = ScriptableObject.CreateInstance<WallDefSO>();
+        var clash = ScriptableObject.CreateInstance<WallDefSO>();
+        var db = ScriptableObject.CreateInstance<WallDatabaseSO>();
+        _made.Add(outer); _made.Add(weak); _made.Add(rust); _made.Add(copy); _made.Add(clash); _made.Add(db);
+        System.Action<WallDefSO, int, string, TerrainType> set = (w, id, guid, t) =>
+        {
+            var s = new SerializedObject(w);
+            s.FindProperty("_id").intValue = id;
+            s.FindProperty("_idGuid").stringValue = guid;
+            s.FindProperty("_terrain").intValue = (int)t;
+            s.ApplyModifiedPropertiesWithoutUndo();
+        };
+        set(outer, 0, "g0", TerrainType.OuterWall);
+        set(weak, 1, "g1", TerrainType.WeakWall);
+        set(rust, 2, "gR", TerrainType.OuterWall);
+        set(copy, 2, "gR", TerrainType.OuterWall);   // 복사된 기록
+        set(clash, 1, "gC", TerrainType.WeakWall);   // 기본 Id와 겹침
+
+        var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        typeof(WallDatabaseSO).GetField("_defaultOuter", flags).SetValue(db, outer);
+        typeof(WallDatabaseSO).GetField("_defaultWeak", flags).SetValue(db, weak);
+        typeof(WallDatabaseSO).GetField("_walls", flags).SetValue(db, new List<WallDefSO> { copy, rust, clash });
+        typeof(WallDatabaseSO).GetField("_nextId", flags).SetValue(db, 2);
+
+        var guids = new Dictionary<WallDefSO, string> { { outer, "g0" }, { weak, "g1" }, { rust, "gR" }, { copy, "gCopy" }, { clash, "gC" } };
+        db.ReconcileIds(w => guids[w]);
+
+        Assert.AreEqual(0, outer.Id);
+        Assert.AreEqual(1, weak.Id);
+        Assert.AreEqual(2, rust.Id, "원본 Id 유지");
+        Assert.AreNotEqual(2, copy.Id, "복제본은 새 Id");
+        Assert.Greater(clash.Id, 1, "기본 Id와 겹친 것은 새 Id");
+        Assert.AreNotEqual(copy.Id, clash.Id);
+        Assert.AreSame(rust, db.Find(2));
+        Assert.AreSame(copy, db.Find(copy.Id));
+        Assert.AreSame(weak, db.Find(1));
+
+        // 모르는 Id·판정 다른 Id → 판정 기본, 벽 아닌 칸 0
+        Assert.IsNull(db.Find(200));
+        Assert.AreSame(outer, db.Resolve(200, TerrainType.OuterWall));
+        Assert.AreSame(weak, db.Resolve(2, TerrainType.WeakWall), "외벽 모양을 약한 벽 칸에");
+        Assert.AreEqual(1, WallDatabaseSO.ResolveId(db, 2, TerrainType.WeakWall));
+        Assert.AreEqual(2, WallDatabaseSO.ResolveId(db, 2, TerrainType.OuterWall));
+        Assert.AreEqual(0, WallDatabaseSO.ResolveId(db, 2, TerrainType.Floor));
+        Assert.AreEqual(1, WallDatabaseSO.ResolveId(null, 9, TerrainType.WeakWall));
+
+        int max = Mathf.Max(copy.Id, clash.Id);
+        Assert.AreEqual(max + 1, new SerializedObject(db).FindProperty("_nextId").intValue);
+        db.ReconcileIds(w => guids[w]); // 두 번 돌려도 그대로
+        Assert.AreEqual(2, rust.Id);
+        Assert.AreEqual(max + 1, new SerializedObject(db).FindProperty("_nextId").intValue);
+    }
+
+    // 지형을 바꾸면 모양은 판정 기본(부서진 약한 벽 → 바닥 0, Set으로 다시 벽 = 기본)
+    [Test]
+    public void MapGrid_WallStyle_FromData_ResetBySet()
+    {
+        var map = ScriptableObject.CreateInstance<MapDataSO>();
+        _made.Add(map);
+        var terrain = new byte[] { (byte)TerrainType.OuterWall, (byte)TerrainType.WeakWall, (byte)TerrainType.Floor, (byte)TerrainType.OuterWall };
+        map.Write("w", 2, 2, Vector2Int.zero, terrain, new List<Vector2Int>(), new List<Vector2Int>(), new List<MapDataSO.EnemySpot>(),
+            new List<MapDataSO.OreSpot>(), new List<Vector2Int>(), new List<Vector2Int>(), new List<MapDataSO.CrateSpot>(), null, new byte[] { 7, 9, 3, 0 });
+        var grid = new MapGrid(map);
+        Assert.AreEqual(7, grid.GetWall(0, 0));
+        Assert.AreEqual(9, grid.GetWall(1, 0));
+        Assert.AreEqual(0, grid.GetWall(0, 1), "벽 아닌 칸 0");
+        grid.Set(new Vector2Int(1, 0), TerrainType.Floor);
+        Assert.AreEqual(0, grid.GetWall(1, 0));
+        grid.Set(new Vector2Int(0, 0), TerrainType.WeakWall);
+        Assert.AreEqual(WallDatabaseSO.DefaultWeakId, grid.GetWall(0, 0));
+    }
+
     [Test]
     public void Validator_CleanMapPasses()
     {

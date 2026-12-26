@@ -34,15 +34,23 @@ FieldMap.Load(map) → Lay(): MapGrid 새로 + MapBlocks 새로 + MapChunkView.B
 
 - `Map/Floor/`. 에셋 `08.SO/Map/Floors/Floor_<키>`, 표 `Resources/Map/FloorDatabase`(`FloorDatabaseSO.Instance`)
 - `FloorDefSO`: `_id` byte · `_key`(맵 파일용, 불변) · `_displayName` · `_sprites`(선택, Floor 타일과 같은 크기·형식) · `_tint` · `_noise`(칸 해시 밝기 ±) · `_mapColor`(아직 미니맵 안 씀). 칸별 고르기·색은 셰이더가
-- 표: `_default`(Id 0) + `_floors` + `_nextId` 커서. OnValidate → `ReconcileIds(guidOf)`(테스트는 guidOf 대신 넣음): 커서 ≥ 목록 최대 Id + 1로 올림(Undo·git 되돌리기 대비) → GUID 다른 것(`FloorDefSO._idGuid` ≠ 실제 GUID — Ctrl+D는 기록까지 복사) 미루고 맞는 것이 먼저 Id 잡음 → GUID 다른 것 중 Id 안 겹치면(.meta 재생성) Id 유지·GUID만 다시 적음, 겹치면 복제본 → 복제본·Id 0·겹친 것(GUID 기록 없는 것끼리는 뒤쪽)에 커서 Id + GUID 기록. 기록 없는 원본은 Id 그대로 GUID만 적음. 테스트에서 SerializedObject.Apply는 OnValidate를 부르니(에셋 GUID 없음) 표 필드는 리플렉션으로 채움. `_id`는 `[ReadOnly]`. `Find(byte)` 모르는 Id → 기본. `FindByKey`. `s_instance` SubsystemRegistration에서 비움
+- 표: `_default`(Id 0) + `_floors` + `_nextId` 커서. OnValidate → `ReconcileIds(guidOf)` = `MapDefIds.Reconcile<T>`(바닥·벽 공용, `IMapDefId`)(테스트는 guidOf 대신 넣음): 커서 ≥ 목록 최대 Id + 1로 올림(Undo·git 되돌리기 대비) → GUID 다른 것(`FloorDefSO._idGuid` ≠ 실제 GUID — Ctrl+D는 기록까지 복사) 미루고 맞는 것이 먼저 Id 잡음 → GUID 다른 것 중 Id 안 겹치면(.meta 재생성) Id 유지·GUID만 다시 적음, 겹치면 복제본 → 복제본·Id 0·겹친 것(GUID 기록 없는 것끼리는 뒤쪽)에 커서 Id + GUID 기록. 기록 없는 원본은 Id 그대로 GUID만 적음. 테스트에서 SerializedObject.Apply는 OnValidate를 부르니(에셋 GUID 없음) 표 필드는 리플렉션으로 채움. `_id`는 `[ReadOnly]`. `Find(byte)` 모르는 Id → 기본. `FindByKey`. `s_instance` SubsystemRegistration에서 비움
 - Id: 0 Concrete · 1 Dirt · 2 Metal · 3 Sand · 4 Moss · 5 Rubble, 커서 6
 - `MapGrid.GetFloor(x,y)` byte(맵 밖 0). 게임 중 안 바뀜
-- `FloorAtlas.Build(db, tileSet)`(Bind에서, Clear에서 Destroy, null 안 줌): `Texture2DArray` R8G8B8A8_SRGB(조각 0.. = TileSet Floor 스프라이트(기본·대체), 뒤로 def별 스프라이트). CopyTexture는 실패해도 안 던짐 → 미리 검사(`CanCopyDirect`: 형식 = ArrayFormat·정수 좌표·텍스처 안쪽) 맞으면 `Graphics.CopyTexture`, 아니면 임시 RT Blit → CopyTexture(RTToTexture 필요). RT 형식은 원본 sRGB 여부 따라 SRGB/UNorm(바이트 그대로 — linear 원본 감마 이중 방지). Blit 전후 `RenderTexture.active` 복원. 크기 다르면 경고 후 뺌, 255장 넘으면 경고 후 뺌. Basic 없음·Blit 필요한데 RTToTexture 없음·예외 = `ColorOnly`(흰 한 층, 색·노이즈만) + 경고 한 번(static) + `Info` 256×2 RGBA32 linear(줄0 색 rgb(0~1 clamp)·노이즈/0.3, 줄1 첫 조각·개수 — 모르는 Id는 기본 def). 첫 조각 byte라 조각 합 ≤ 255. Info는 읽기 불가(Apply makeNoLongerReadable). Destroy = 플레이 중 Destroy, 에디터 DestroyImmediate. 경고 플래그 SubsystemRegistration 리셋. 셰이더 `_PixelsPerCell`은 max(1) — 블록 없이 그려도 NaN 없음
-- 칸 텍스처 `MapChunkView.CellTexture` RG16(R 바닥 Id, G TerrainType, Point·Clamp, w×h) → 블록 `_MapCells`·`_MapCellsRect`(원점 xy·폭·높이) + `_FloorArray`·`_FloorInfo`·`_PixelsPerCell`·`_WallShade`. `OnCellChangedEvent`면 G 고치고 프레임에 한 번 통째 Apply. 블록은 맵이 바뀌어도 재사용 — Create마다 바닥 값 전부 다시 넣음
-- 셰이더 `05.Materials/Shader/MapTerrain.shader`(`Gunner/MapTerrain`, 머티리얼 `World_Terrain`): 위치를 그림 픽셀(1/`_PixelsPerCell`) 가운데로 끊고 2채널 값 노이즈(`_WarpScale`)로 흔듦. Floor 칸 = `_FloorWarp`(0.42)만큼 흔든 칸이 바닥이면 그 칸 Id·좌표로 색(바닥끼리 섞임) × 그림자 하나(`_EdgeWarp`(0.2) 흔든 칸이 벽 = `_WallShade`, 아니면 3×3 벽 거리 그림자 `_ShadeWidth`), 구렁이면 `_ChasmColor` 쪽. 벽·구렁 칸 = 흔든 칸이 바닥이면 바닥이 파고듦(× 정점 색), 아니면 `_MainTex` × 정점 색. 판정 영향 없음. `_MapCellsRect`·`_PixelsPerCell`·`_WallShade`·텍스처는 블록 전용이라 Properties·UnityPerMaterial 밖
+- `FloorAtlas.Build(db, tileSet)`(Bind에서, Clear에서 Destroy, null 안 줌): `Texture2DArray` R8G8B8A8_SRGB(조각 0.. = TileSet Floor 스프라이트(기본·대체), 뒤로 def별 스프라이트). CopyTexture는 실패해도 안 던짐 → 미리 검사(`CanCopyDirect`: 형식 = ArrayFormat·정수 좌표·텍스처 안쪽) 맞으면 `Graphics.CopyTexture`, 아니면 임시 RT Blit → CopyTexture(RTToTexture 필요). RT 형식은 원본 sRGB 여부 따라 SRGB/UNorm(바이트 그대로 — linear 원본 감마 이중 방지). Blit 전후 `RenderTexture.active` 복원. 크기 다르면 경고 후 뺌, 255장 넘으면 경고 후 뺌. Basic 없음·Blit 필요한데 RTToTexture 없음·예외 = `ColorOnly`(흰 한 층, 색·노이즈만) + 경고 한 번(static) + `Info` 256×4 RGBA32 linear(줄0 바닥 색 rgb(0~1 clamp)·노이즈/0.3, 줄1 첫 조각·개수 — 모르는 Id는 기본 def, 줄2·3 = 벽 같은 꼴 — 개수 0 = 메시 `_MainTex` × 색). 첫 조각 byte라 조각 합 ≤ 255. Info는 읽기 불가(Apply makeNoLongerReadable). Destroy = 플레이 중 Destroy, 에디터 DestroyImmediate. 경고 플래그 SubsystemRegistration 리셋. 셰이더 `_PixelsPerCell`은 max(1) — 블록 없이 그려도 NaN 없음
+- 칸 텍스처 `MapChunkView.CellTexture` RGBA32(stride 4: R 바닥 Id, G TerrainType, B 벽 Id(풀린 값, 벽 아니면 0), A 0, Point·Clamp, w×h) → 블록 `_MapCells`·`_MapCellsRect`(원점 xy·폭·높이) + `_FloorArray`·`_FloorInfo`·`_PixelsPerCell`·`_WallShade`. `OnCellChangedEvent`면 G·B 고치고 프레임에 한 번 통째 Apply. 블록은 맵이 바뀌어도 재사용 — Create마다 바닥 값 전부 다시 넣음
+- 셰이더 `05.Materials/Shader/MapTerrain.shader`(`Gunner/MapTerrain`, 머티리얼 `World_Terrain`): 위치를 그림 픽셀(1/`_PixelsPerCell`) 가운데로 끊고 2채널 값 노이즈(`_WarpScale`)로 흔듦. Floor 칸 = `_FloorWarp`(0.42)만큼 흔든 칸이 바닥이면 그 칸 Id·좌표로 색(바닥끼리 섞임) × 그림자 하나(`_EdgeWarp`(0.2) 흔든 칸이 벽 = `_WallShade`, 아니면 3×3 벽 거리 그림자 `_ShadeWidth`), 구렁이면 `_ChasmColor` 쪽. 벽·구렁 칸 = 흔든 칸이 바닥이면 바닥이 파고듦(× 정점 색), 아니면 벽 = `WallColor`(B Id 줄2·3: 조각 있으면 배열, 없으면 `_MainTex` × 색·노이즈) × 정점 색, 구렁 `_MainTex`. 판정 영향 없음. `_MapCellsRect`·`_PixelsPerCell`·`_WallShade`·텍스처는 블록 전용이라 Properties·UnityPerMaterial 밖
 - 메시: 칸 사각형 + TileSet 스프라이트 UV, 정점 그림자는 구렁만(바닥 그림자는 셰이더). 청크 한 번 다시 만들기 ≈ 0.26ms(16×16)
 - 아트 슬롯 `Floor_<키>` 6줄(임시 = Floor 타일 × 색)
-- 벽 계열 데이터화는 나중(판정은 TerrainType 그대로, 그림만 def로)
+
+## 벽 종류 — WallDefSO / WallDatabaseSO (판정은 TerrainType)
+
+- `Map/Wall/`. 에셋 `08.SO/Map/Walls/Wall_<키>`, 표 `Resources/Map/WallDatabase`(`WallDatabaseSO.Instance`, `ResourcePath`)
+- `WallDefSO`: `_id`·`_idGuid`·`_key`(불변)·`_displayName`·`_terrain`(OuterWall/WeakWall만)·`_sprites`(선택)·`_tint`·`_noise`·`_mapColor`(미니맵)
+- 표: `_defaultOuter`(Id 0 `DefaultOuterId`, 키 Outer)·`_defaultWeak`(Id 1 `DefaultWeakId`, 키 Weak) 고정 + `_walls` + `_nextId`(지금 2). `IsStyled(t)` 벽 판정만 · `DefaultIdFor(t)` · `ResolveId(id, t)`(모르는·판정 다름 → 기본) · `Find`·`Resolve`·`DefaultFor`·`FindByKey` · `ReconcileIds(guidOf)` = MapDefIds
+- 칸 값: 벽 칸 = 벽 Id, 바닥·구렁·빈 칸 = 0. `MapDataSO._wall`(`HasWall`·`WallAt`, 없으면 기본) · `MapGrid._wall`(`WriteCell(i, t, floor, wall)`·`GetWall`). `MapGrid.Set`(부숨·설치) = 그 판정 기본 Id로 되돌림
+- 기본 둘 = 그림 없음·흰 색·노이즈 0 → 전과 같게 그림(OuterRuins 확인)
+- 아트 슬롯 `Wall_Outer`·`Wall_Weak`(임시 = OuterWall_0·WeakWall_0)
 
 ## 맵 파일 — .gmap
 
@@ -56,13 +64,15 @@ MapDataSO ─FromMap(refs)→ MapFileData ─MapFile.Write/Save→ 파일
 | 키 | 값 | 읽기 |
 |---|---|---|
 | `format` | `"gunner-map"` | 다르면 실패 |
-| `version` | int, 지금 1(`MapFile.CurrentVersion`) | <1 실패 · >지금 = 경고, 아는 것만 · 옛 판 `Upgrade(JMap)` |
+| `version` | int, 지금 2(`MapFile.CurrentVersion`, v1 = 벽 층 없음 → 판정 기본) | <1 실패 · >지금 = 경고, 아는 것만 · 옛 판 `Upgrade(JMap)` |
 | `name`·`width`·`height`·`origin{x,y}` | 표시 이름·칸 수·월드 원점 | 크기 1~2048 밖 실패 · 원점 ±100000(`MaxOrigin`)로 자름 · 이름 `SanitizeName`(제어·`<`·`>` 뺌, 48자, 서로게이트 안 쪼갬) + 경고 |
 | `squadPatrolShape`·`squadPatrolRadius` | `PatrolShapeType` int·칸 | 모르는 값 Ring + 경고 |
 | `layers.encoding` | `"deflate-base64"` | 다르면 실패 |
 | `layers.terrain` | `TerrainType` 행 우선 | 길이 ≠ 칸 수 실패 · 모르는 값 → Empty + 경고 · Block(5) → Floor + 경고(내구도 없는 블록 방지) |
 | `layers.floor` | 바닥 Id 행 우선, ""= 없음 | 길이 틀림 → 바닥 없이 + 경고 |
 | `floors[{id,key}]` | 쓰인 바닥 Id의 `FloorDefSO.Key` | ToMap: 키로 먼저 찾음 → 없으면 Id가 표에 있으면 그대로 → 아니면 0 + 경고 |
+| `layers.wall` | 벽 Id 행 우선, ""= 없음(전부 판정 기본이면 안 씀) | 길이 틀림 → 벽 층 없이 + 경고 |
+| `walls[{id,key}]` | 쓰인 벽 Id의 `WallDefSO.Key` | `ResolveWalls`: (판정, Id)마다 한 번 — 키 → Id → 아니면 판정 기본 + 경고 · 판정 다른 종류 → 기본 + 경고 · 벽 아닌 칸 0 · 전부 기본이면 null |
 | `spawns`·`extractions`·`strongholds`·`interacts` | `[{x,y}]` | 맵 밖 뺌 + 경고 · 목록마다 1024(`MaxSpots`) 넘침 자름 |
 | `enemies[{x,y,unit,count,squad,boss}]` | unit = 유닛 아이템 Id(소대면 0), squad = 카탈로그 키 | 모르는 Id/키 뺌 + 경고 · count 1~50(`ClampEnemyCount`, ToMap/FromMap도) · 1024 |
 | `ores[{x,y,item}]` | 재료 아이템 Id | 〃 |
@@ -72,11 +82,11 @@ MapDataSO ─FromMap(refs)→ MapFileData ─MapFile.Write/Save→ 파일
 - 층 풀기는 칸 수 + 1바이트에서 멈춤(압축 폭탄·큰 덩어리 방지)
 - 신뢰 못 하는 입력(유즈맵) — 위 상한들 + `Load` 파일 32MB(`MaxFileBytes`) 넘으면 실패. 2048² 비용(에디터 Mono): 검사 ≈ 960ms(160×120 = 3ms), 필드 씬 로드 ≈ 600ms(씬 로드가 대부분), 소대 길 36개 ≈ 327ms, `FieldPathMap.Build` 7~9ms(맵 크기 무관 — 창)
 - `Save(path, data, out error)` → bool. `.tmp` 쓰고 `File.Replace`(없으면 Move), 예외 = false + `.tmp` 지움. `PeekName(path)` 이름만 — 앞 4KB 정규식(format·name, JsonUtility 필드 순서 의존) + 작은 JSON으로 이스케이프 풂
-- `IMapRefResolver` — 기본 `MapRefs.Default`(ItemDatabase `TryGet`·FloorDatabase·`MapRefCatalogSO`), 테스트는 가짜
+- `IMapRefResolver` — 기본 `MapRefs.Default`(ItemDatabase `TryGet`·FloorDatabase·WallDatabase(`TryWall`·`TryWallByKey`·`WallKey`, 표 없으면 0·1만)·`MapRefCatalogSO`), 테스트는 가짜
 - `MapRefCatalogSO` `Resources/Map/MapRefCatalog` — 아이템 Id 없는 것: 소대(Nurse·Scout·ShieldLine), 상자(FieldCrate). 키 불변, 비면 에셋 이름으로, 겹치면 경고
 - `MapLibrary`: `BuiltInDir` = StreamingAssets/Maps(읽기만, File로 읽음 = PC 전용) · `UserDir` = persistentDataPath/Maps · `List(results)` 내장 먼저·이름순 · `UserPath(name)` · `UserSavePath`/`SavePathIn(dir, name)` = 같은 파일 이름에 다른 맵 이름이면 `_2`…`_32`(`MaxSuffix`, 64자 안), 같은 맵이면 그 자리, 다 남의 맵 = null(덮지 않음) · `SafeFileName`(금지·제어·짝 없는 서로게이트 '_', 앞뒤 공백·점 제거, CON 등 앞 '_', 64자 서로게이트 안 쪼갬, 비면 "Map")
-- 내장 `StreamingAssets/Maps/OuterRuins.gmap`(9.5KB) — 옛 `Map_OuterRuins.asset`과 Write 결과 같음 확인 후 에셋 지움
-- 테스트 `MapFileTests`(왕복·변환 왕복·바닥 없음·판 0/형식 틀림·새 판 모르는 절·지형/바닥 길이·모르는 지형·맵 밖·모르는 Id·바닥 키 다시 찾기·파일 이름 + 상한: 적 수·목록·Block·원점·이름·파일 크기·원자 저장·서로게이트·저장 경로 꼬리). 파일은 `Path.GetTempPath()` 임시 폴더
+- 내장 `StreamingAssets/Maps/OuterRuins.gmap`(9.5KB, v1 그대로 — 벽 전부 기본) — 옛 `Map_OuterRuins.asset`과 Write 결과 같음 확인 후 에셋 지움
+- 테스트 `MapFileTests`(왕복·변환 왕복·바닥 없음·판 0/형식 틀림·새 판 모르는 절·지형/바닥 길이·모르는 지형·맵 밖·모르는 Id·바닥 키 다시 찾기·벽 왕복/v1 기본/모르는·판정 다른 벽/벽 길이·파일 이름 + 상한: 적 수·목록·Block·원점·이름·파일 크기·원자 저장·서로게이트·저장 경로 꼬리). 파일은 `Path.GetTempPath()` 임시 폴더
 
 ## 맵 편집 — MapDocument
 
@@ -90,25 +100,25 @@ MapDocument ─ToFileData(refs)→ MapFileData ─MapFile.Save→ 파일
 | 층 `MapLayerType` | 저장 | 지우개 값 |
 |---|---|---|
 | Floor 0 | `byte[]` 칸 수, 바닥 Id(표를 모름 — 팔레트가 고름, 새 바닥 = 에셋만) | 0 |
-| Terrain 1 | `byte[]` `TerrainType` — Block·모르는 값 칠 불가 | Floor |
+| Terrain 1 | `byte[]` `TerrainType` + `byte[]` 벽 Id(벽 아니면 0) — Block·모르는 값 칠 불가 | Floor(벽 0) |
 | Ore 2 | `Dictionary<int, uint>` 칸 색인 → 재료 Id | 0(지움) |
 | Marker 3 | `Dictionary<int, MapMarker>` 칸 하나 표시 하나 — `MapMarkerType` None·Spawn·Extraction·Stronghold·Interact·Enemy(유닛 Id 또는 소대 키, 수 1~50, 보스)·Crate(키) | None |
 
-- 칠 값 `MapPaint`(층 + 값), `CanPaint` — Enemy는 유닛 Id나 소대 키, Crate는 키 필수
+- 칠 값 `MapPaint`(층 + 값 + `Wall`), `MapPaint.Terrain(t, wall=-1)`(-1 = 판정 기본, 벽 아니면 0), `CanPaint` — Enemy는 유닛 Id나 소대 키, Crate는 키 필수
 - 붓 `MapBrush.Disc(1~7)` 두 배 좌표 원 → 1·4·9·12·21·32·37칸. `Line` 브레젠험
 - 획 `BeginStroke(paint, size)` → `StrokeTo(cell)`(앞 칸부터 선으로 메움) → `EndStroke()` = 명령 하나. 표시 놓기(`PlacesMarker`)는 크기 무시·지나간 칸만, 선·사각형·채우기로는 NotSupported
 - 새 맵 `new MapDocument(w, h, fill, floor)` = 맵 전체 칠(상한 없음). 칠 불가 지형 = 예외
 - 획·`Line`은 선분을 `ClipStroke`(Liang-Barsky, 맵 ± `MapBrush.MaxSize`)로 잘라 기울기 유지 — 먼 좌표 넘침·긴 선 없음. 획 앞 칸은 안 자른 채 보관
 - `Line`·`Rect(filled)`·`Fill`·`Resize` = 부를 때 명령 하나. 결과 `MapEditResult` Done·NoChange(기록 안 남김)·NotSupported·TooLarge·LimitReached(일부만, 기록됨)
-- 채우기 = 4방향, 그 층 값 기준(바닥 채우기는 벽에 안 막힘), 바닥·지형만. 먼저 모으고 `AreaLimit`(기본 1024²) 넘으면 아무것도 안 함(TooLarge). 채운 사각형도 같은 상한(테두리는 없음). 영역에 중복 없음 → `Record(unique)`로 `_touched` 건너뜀
+- 채우기 = 4방향, 그 층 값 기준(바닥 채우기는 벽에 안 막힘, 지형은 `terrain | wall<<8` — 벽 종류 다르면 경계), 바닥·지형만. 먼저 모으고 `AreaLimit`(기본 1024²) 넘으면 아무것도 안 함(TooLarge). 채운 사각형도 같은 상한(테두리는 없음). 영역에 중복 없음 → `Record(unique)`로 `_touched` 건너뜀
 - 상한 = 파일과 같음 — 광석·표시 종류마다 `MapFile.MaxSpots`, 적 수 `ClampEnemyCount`
-- `MapEditCommand` — 층마다 `CellDiff<T>`(색인·전·후, 같은 칸 여러 번 = 처음 전 값만, 닫을 때 전=후 뺌). 크기 바꾸기는 `Snapshot` 전후 통째(복사, 문서와 배열 공유 안 함, 속성 포함). 속성 명령 = `HasProps` 전후 `MapDocProperties`
+- `MapEditCommand` — 층마다 `CellDiff<T>`(지형·벽 따로 `Wall`)(색인·전·후, 같은 칸 여러 번 = 처음 전 값만, 닫을 때 전=후 뺌). 크기 바꾸기는 `Snapshot` 전후 통째(복사, 문서와 배열 공유 안 함, 속성 포함). 속성 명령 = `HasProps` 전후 `MapDocProperties`
 - `MapEditHistory` 200개·`MaxCells` 3200만 칸 넘으면 오래된 것부터 버림(마지막 하나는 남김). 새 명령 = 다시 쌓기 비움
 - `Resize(w, h, anchor 0~2×0~2, fill, floorFill)` — 기존 (0,0)이 (ox, oy)로, 가운데는 C# 나눗셈. 원점 -= (ox, oy)(월드 자리 그대로). 크기 밖·칠 불가 fill·원점 ±MaxOrigin 밖 = NotSupported(자르지 않음). 밖으로 나간 광석·표시 빠짐
 - 속성 `MapDocProperties`(Name·Origin·SquadPatrolShape·SquadPatrolRadius) 읽기 전용 — 바꾸기는 `SetProperties`(명령 하나, 이름 SanitizeName, 원점 범위 밖·모양 모름·반경<0 = NotSupported, `OnPropertiesChangedEvent`). 크기 되돌리기가 고친 원점을 조용히 되돌리지 않게
 - 이벤트 `OnChangedEvent(RectInt)` 바뀐 칸 사각형(크기 바꾸면 전체) · `OnResizedEvent`
-- `FromFileData` — 바닥 Id `MapFileConvert.ResolveFloor`(키 먼저, internal), Block → Floor·모르는 지형 → Empty(각각 경고), `CanPaint` 못 넘는 표시·한 칸 겹친 표시(출격·탈출·거점·상호작용·적·상자 순 앞 것)·광석 빼고 경고. `ToFileData` — 칸 색인 순, 바닥 전부 0이면 바닥 층 없음, 키는 refs
-- 테스트 `MapEditTests`(붓 모양·획 하나 되돌리기·겹친 칸·다시 비움·선/사각형·채우기 경계/상한·스포이트/지우개·Block/잘못된 표시·표시 상한·기록 상한·크기 바꾸기 앵커/되돌리기·파일 왕복·바닥 다시 찾기/겹침·원점 범위/floorFill·속성 되돌리기 순서·사각형 상한/먼 좌표·잘못된 표시/모르는 지형 경고·먼 끝 선 기울기·크기 되돌리기 속성 이벤트) 21
+- `FromFileData` — 바닥 Id `MapFileConvert.ResolveFloor`(키 먼저, internal), Block → Floor·모르는 지형 → Empty(각각 경고), `CanPaint` 못 넘는 표시·한 칸 겹친 표시(출격·탈출·거점·상호작용·적·상자 순 앞 것)·광석 빼고 경고. 벽 = refs 있으면 `ResolveWalls`, null refs = 층 그대로, 층 없음 = 기본. `ToFileData` — 칸 색인 순, 바닥 전부 0이면 바닥 층 없음, 벽 전부 기본이면 벽 층 없음(`AddWallKeys`), 키는 refs. 스포이트 = 지형 + 벽 Id
+- 테스트 `MapEditTests`(붓 모양·획 하나 되돌리기·겹친 칸·다시 비움·선/사각형·채우기 경계/상한·스포이트/지우개·Block/잘못된 표시·표시 상한·기록 상한·크기 바꾸기 앵커/되돌리기·파일 왕복·바닥 다시 찾기/겹침·원점 범위/floorFill·속성 되돌리기 순서·사각형 상한/먼 좌표·잘못된 표시/모르는 지형 경고·먼 끝 선 기울기·크기 되돌리기 속성 이벤트·벽 칠/되돌리기·벽 채우기 경계/크기 바꿈·벽 파일 왕복) 24
 
 ## 맵 에디터 화면 (M-4)
 
@@ -130,14 +140,14 @@ OnCellsChangedEvent(rect, 문서 교체·크기 = 전체) → MapEditorMarkers(�
 - 도구 `MapToolType`(화면 상태, 저장 안 함) Brush·Fill·Line·Rect·FilledRect·Picker·Eraser. 선·사각형 = 누른 칸 → 뗀 칸. 스포이트 → 그 값 고르고 붓으로(빈 광석·표시 칸 무시, 적은 수·보스도 가져옴). 결과 NotSupported/TooLarge/LimitReached = 토스트
 - 입력 테스트 길 `Press(cell)`/`Release(cell)` public. UI 위(`EventSystem.IsPointerOverGameObject`)면 누르기·휠·가운데 끌기 안 받음, 글 입력 중(`IsTyping`)이면 키 안 받음
 - 단축키 Ctrl+Z / Ctrl+Y·Ctrl+Shift+Z / Ctrl+S, G 격자, [ ] · 1~7 붓 크기, 오른쪽 클릭·Esc = 끌기 취소
-- 팔레트 `MapEditorPalette.Build(layer)` — 바닥 = FloorDatabase(기본+목록, Id 겹치면 앞), 벽 = 칠할 수 있는 TerrainType, 광석 = `MaterialDataSO` 전부, 표시 = 출격·탈출·거점·상호작용 + `UnitDataSO`마다 적 + 카탈로그 소대·상자. 적 수(1~50)·보스는 화면 값, 소대 수 = 1. 그림 없으면 아이콘 자리에 색 칸
+- 팔레트 `MapEditorPalette.Build(layer)` — 바닥 = FloorDatabase(기본+목록, Id 겹치면 앞), 벽 = 칠할 수 있는 TerrainType(벽은 판정 기본) + 약한 벽 뒤에 WallDatabase 목록 Id>1(Sub = 판정 이름, 견본 MapColor, `Matches` = 값+Wall), 상태 줄 = 기본 아닌 벽 이름 덧붙임(`WallSuffix`), 광석 = `MaterialDataSO` 전부, 표시 = 출격·탈출·거점·상호작용 + `UnitDataSO`마다 적 + 카탈로그 소대·상자. 적 수(1~50)·보스는 화면 값, 소대 수 = 1. 그림 없으면 아이콘 자리에 색 칸
 - 저장 `MapLibrary.UserSavePath(Name)` — null(꼬리 32개 다 남의 맵) = 토스트·저장 안 함. 이름 빈칸 = 토스트. 나가기·새 맵·열기: 저장 안 한 변경 있으면 같은 버튼 두 번(`ConfirmDiscard`, 상태 바뀌면 풀림)
 - 열기 = `MapLibrary.List` 상자. 실패/고친 경고 첫 줄 토스트. 새 맵 상자 = 이름·가로·세로(기본 Floor·바닥 0)
 - 격자: 칸 선은 카메라 크기 ≤ 40일 때만, 아니면 16칸 선. 테두리는 늘
 - 정렬층 `Effect_Front`(선 100·101, 표시 90·글자 92). `Default`는 Background 뒤라 안 보임(INCIDENTS)
 - `MapEditorMarkers` — `MapDocument.ForEachMarker/ForEachOre`로 정점 색 메시 하나 + 적 수>1 `×N` 월드 TMP(풀). 슬롯 `MapMarker_*`(9개, ArtSlotCatalog UI) 그림 있으면 SpriteRenderer(풀), 없으면 `ShapeOf` 임시 도형(검은 테두리). 보스 = 보라 고리. 지금 층 아니면 흐림(광석 0.45·표시 0.75)
 - `ShapeOf(marker)` 색 = 팔레트 견본 = 미니맵 점 색(한 곳). 광석 색 `OreColor(id)` = Id 황금비 색조(재료에 지도 색 없음, 에디터 표시 전용)
-- `MapEditorMinimap`(Content 오른쪽 아래 360) — 텍스처 한 변 ≤ 512(넘으면 `scale` 블록 왼쪽 아래 칸), 바닥 = FloorDef.MapColor, 그 밖 = TileSet mapColor, Empty 투명, 광석 픽셀. 표시 = `MapDots`. 카메라 틀(가장자리 Image 4). 누르기·끌기 → `CenterOn`
+- `MapEditorMinimap`(Content 오른쪽 아래 360) — 텍스처 한 변 ≤ 512(넘으면 `scale` 블록 왼쪽 아래 칸), 바닥 = FloorDef.MapColor, 벽 = WallDef.MapColor(`Resolve`), 그 밖 = TileSet mapColor, Empty 투명, 광석 픽셀. 표시 = `MapDots`. 카메라 틀(가장자리 Image 4). 누르기·끌기 → `CenterOn`
 - 검사 버튼 → `Validate()` → `MapValidator.Validate(map, List<MapIssue>)`(`MapIssue{Error, Message, HasCell, Cell}`). 목록 상자(`_issueBox`, 오른쪽 위, 오류 먼저, 줄 Payload = 인덱스) → `FocusIssue` 카메라 CenterOn. 칸 표시 `MapEditorOverlay.AddIssues` 빨강(오류)·노랑(경고) 이중 상자 256개까지. 다음 검사까지 남음, 문서 바뀌면 비움. 저장은 안 막음. 검사·시험 출격은 "검사 중…" 한 프레임 그린 뒤 돈다(2048² ~1초). 그동안 InputBlocked·상태 줄 안 덮음, OnDisable에서 풀림
 - 시험 출격 버튼 → `BuildMap`(doc → ToFileData → ToMap) → 오류면 토스트·막음 → `SceneFlow.TestSortie`
 - 씬 UI: Canvas 2304×1296(타이틀과 같음), 폰트 MonaS10 SDF(새 TMP 기본은 LiberationSans — 꼭 바꿀 것), ToastView는 MainCanvas 프리팹에서 복사

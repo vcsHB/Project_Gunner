@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b90e55b7598ed04aa916d20ba6cafea, type: 3}
+  m_Name: Wall_Weak
+  m_EditorClassIdentifier: Assembly-CSharp::WallDefSO
+  _id: 1
+  _idGuid: 08cb3831dcf47754b933099711447d03
+  _key: Weak
+  _displayName: "\uC57D\uD55C \uBCBD"
+  _terrain: 3
+  _sprites: []
+  _tint: {r: 1, g: 1, b: 1, a: 1}
+  _noise: 0
+  _mapColor: {r: 0.627451, g: 0.48235294, b: 0.32156864, a: 1}

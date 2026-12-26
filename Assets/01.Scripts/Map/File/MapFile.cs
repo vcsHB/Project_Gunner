@@ -6,7 +6,7 @@ using UnityEngine;
 
 /// <summary>
 /// 맵 파일 형식(<c>.gmap</c>) — 맵의 주인. JSON 글(JsonUtility) + 층은 Deflate → base64.
-/// 머리: <c>format</c>·<c>version</c>·이름·크기·원점·소대 순찰. 층: 지형·바닥. 목록: 바닥 키 표·출격·탈출·거점·상호작용·적·광석·상자.
+/// 머리: <c>format</c>·<c>version</c>·이름·크기·원점·소대 순찰. 층: 지형·바닥·벽 모양(판 2). 목록: 바닥·벽 키 표·출격·탈출·거점·상호작용·적·광석·상자.
 ///
 /// 확장 — 모르는 필드는 JsonUtility가 건너뛴다. 새 절은 필드를 더하고 <see cref="CurrentVersion"/>을 올린다.
 /// 더 새 판 파일 = 경고하고 아는 것만 읽음. 옛 판 = <see cref="Upgrade"/>에서 옮긴다.
@@ -17,7 +17,7 @@ public static class MapFile
 {
     public const string Extension = ".gmap";
     public const string FormatTag = "gunner-map";
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     /// <summary>한 변 최대 칸. 손상·악성 파일이 메모리를 터뜨리지 않게.</summary>
     public const int MaxSide = 2048;
@@ -52,7 +52,7 @@ public static class MapFile
 
     [Serializable] private class JFloorKey { public int id; public string key; }
 
-    [Serializable] private class JLayers { public string encoding; public string terrain; public string floor; }
+    [Serializable] private class JLayers { public string encoding; public string terrain; public string floor; public string wall; }
 
     [Serializable]
     private class JMap
@@ -67,6 +67,7 @@ public static class MapFile
         public int squadPatrolRadius = 12;
         public JLayers layers = new();
         public List<JFloorKey> floors = new();
+        public List<JFloorKey> walls = new();
         public List<JCell> spawns = new();
         public List<JCell> extractions = new();
         public List<JCell> strongholds = new();
@@ -88,6 +89,7 @@ public static class MapFile
             throw new ArgumentException($"[MapFile] 지형 층 길이 {data.Terrain?.Length ?? 0} ≠ 칸 수 {data.CellCount}");
 
         bool hasFloor = data.Floor != null && data.Floor.Length == data.CellCount && data.CellCount > 0;
+        bool hasWall = data.Wall != null && data.Wall.Length == data.CellCount && data.CellCount > 0;
         var j = new JMap
         {
             format = FormatTag,
@@ -103,6 +105,7 @@ public static class MapFile
                 encoding = EncodingDeflate,
                 terrain = Pack(data.Terrain),
                 floor = hasFloor ? Pack(data.Floor) : string.Empty,
+                wall = hasWall ? Pack(data.Wall) : string.Empty,
             },
         };
 
@@ -114,6 +117,16 @@ public static class MapFile
             for (int id = 0; id < 256; id++)
                 if (used[id] && data.FloorKeys.TryGetValue((byte)id, out string key) && !string.IsNullOrEmpty(key))
                     j.floors.Add(new JFloorKey { id = id, key = key });
+        }
+
+        if (hasWall)
+        {
+            var used = new bool[256];
+            for (int i = 0; i < data.Wall.Length; i++)
+                if (IsStyledByte(data.Terrain[i])) used[data.Wall[i]] = true;
+            for (int id = 0; id < 256; id++)
+                if (used[id] && data.WallKeys.TryGetValue((byte)id, out string key) && !string.IsNullOrEmpty(key))
+                    j.walls.Add(new JFloorKey { id = id, key = key });
         }
 
         AddCells(j.spawns, data.Spawns);
@@ -203,6 +216,17 @@ public static class MapFile
             foreach (JFloorKey f in j.floors)
                 if (f != null && f.id >= 0 && f.id <= byte.MaxValue && !string.IsNullOrEmpty(f.key)) data.FloorKeys[(byte)f.id] = f.key;
 
+        // 벽 모양(판 2). 판 1·층 없음 = 판정별 기본. 모양 ↔ 판정 맞추기는 표를 아는 MapFileConvert.ResolveWall
+        if (!string.IsNullOrEmpty(layers.wall))
+        {
+            if (TryUnpack(layers.wall, cells, out byte[] wall) && wall.Length == cells) data.Wall = wall;
+            else Warn(warnings, "벽 모양 층 길이가 칸 수와 다르다 — 벽 모양 층 없이(판정별 기본)");
+        }
+
+        if (j.walls != null)
+            foreach (JFloorKey w in j.walls)
+                if (w != null && w.id >= 0 && w.id <= byte.MaxValue && !string.IsNullOrEmpty(w.key)) data.WallKeys[(byte)w.id] = w.key;
+
         ReadCells(j.spawns, data.Spawns, data, "출격", warnings);
         ReadCells(j.extractions, data.Extractions, data, "탈출", warnings);
         ReadCells(j.strongholds, data.Strongholds, data, "거점", warnings);
@@ -241,8 +265,10 @@ public static class MapFile
     // 옛 판 → 지금 판. 판을 올릴 때 여기에 case를 더한다(필드 이름 바꾸기·기본값 채우기).
     private static void Upgrade(JMap j)
     {
-        // 판 1이 첫 판 — 옮길 것 없음.
+        // 판 1 → 2: 벽 모양 층(layers.wall)·키 표(walls)가 생김. 없으면 빈 값 = 판정별 기본 — 옮길 것 없음.
     }
+
+    private static bool IsStyledByte(byte terrain) => terrain == (byte)TerrainType.OuterWall || terrain == (byte)TerrainType.WeakWall;
 
     #endregion
 

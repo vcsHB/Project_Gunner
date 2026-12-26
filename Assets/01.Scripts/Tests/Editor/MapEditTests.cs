@@ -24,6 +24,22 @@ public class MapEditTests
                 if (kv.Value == id) return kv.Key;
             return null;
         }
+
+        // 벽 모양 — 기본 0·1 + "Rust"(2, 외벽)
+        public bool TryWall(byte id, out TerrainType terrain)
+        {
+            terrain = id == 1 ? TerrainType.WeakWall : TerrainType.OuterWall;
+            return id <= 2;
+        }
+
+        public bool TryWallByKey(string key, out byte id, out TerrainType terrain)
+        {
+            id = key == "Outer" ? (byte)0 : key == "Weak" ? (byte)1 : key == "Rust" ? (byte)2 : (byte)0;
+            terrain = id == 1 ? TerrainType.WeakWall : TerrainType.OuterWall;
+            return key == "Outer" || key == "Weak" || key == "Rust";
+        }
+
+        public string WallKey(byte id) => id == 0 ? "Outer" : id == 1 ? "Weak" : id == 2 ? "Rust" : null;
     }
 
     private static int CountTerrain(MapDocument d, TerrainType t)
@@ -531,5 +547,91 @@ public class MapEditTests
         // 바닥이 전부 0이면 바닥 층 없이.
         var empty = new MapDocument(3, 3);
         Assert.AreEqual(0, empty.ToFileData().Floor.Length);
+    }
+
+    [Test]
+    public void Wall_PaintSetsStyle_UndoRestoresBoth()
+    {
+        var d = new MapDocument(6, 6);
+        Assert.AreEqual(0, d.WallAt(new Vector2Int(1, 1)));
+
+        // 모양 붓 = 판정도 그 모양을 따른다
+        d.BeginStroke(MapPaint.Terrain(TerrainType.OuterWall, 2), 1);
+        d.StrokeTo(new Vector2Int(1, 1));
+        d.StrokeTo(new Vector2Int(3, 1));
+        Assert.AreEqual(MapEditResult.Done, d.EndStroke());
+        Assert.AreEqual(TerrainType.OuterWall, d.TerrainAt(new Vector2Int(2, 1)));
+        Assert.AreEqual(2, d.WallAt(new Vector2Int(2, 1)));
+
+        // 같은 판정·다른 모양도 한 번의 편집
+        d.BeginStroke(MapPaint.Terrain(TerrainType.OuterWall), 1);
+        d.StrokeTo(new Vector2Int(2, 1));
+        Assert.AreEqual(MapEditResult.Done, d.EndStroke());
+        Assert.AreEqual(0, d.WallAt(new Vector2Int(2, 1)));
+        Assert.IsTrue(d.Undo());
+        Assert.AreEqual(2, d.WallAt(new Vector2Int(2, 1)));
+
+        // 바닥으로 지우면 모양 0, 되돌리면 판정·모양 둘 다
+        d.BeginStroke(MapPaint.Erase(MapLayerType.Terrain), 1);
+        d.StrokeTo(new Vector2Int(1, 1));
+        d.EndStroke();
+        Assert.AreEqual(TerrainType.Floor, d.TerrainAt(new Vector2Int(1, 1)));
+        Assert.AreEqual(0, d.WallAt(new Vector2Int(1, 1)));
+        Assert.IsTrue(d.Undo());
+        Assert.AreEqual(TerrainType.OuterWall, d.TerrainAt(new Vector2Int(1, 1)));
+        Assert.AreEqual(2, d.WallAt(new Vector2Int(1, 1)));
+
+        // 스포이트 = 판정 + 모양
+        MapPaint picked = d.Pick(MapLayerType.Terrain, new Vector2Int(1, 1));
+        Assert.AreEqual(2, picked.Wall);
+
+        // 약한 벽 기본 = 1, 벽 아닌 판정에 모양을 줘도 0
+        Assert.AreEqual(1, MapPaint.Terrain(TerrainType.WeakWall).Wall);
+        Assert.AreEqual(0, MapPaint.Terrain(TerrainType.Chasm, 2).Wall);
+    }
+
+    [Test]
+    public void Wall_FillSeparatesStyles_ResizeKeeps()
+    {
+        var d = new MapDocument(5, 1, TerrainType.OuterWall);
+        d.BeginStroke(MapPaint.Terrain(TerrainType.OuterWall, 2), 1);
+        d.StrokeTo(new Vector2Int(2, 0));
+        d.EndStroke();
+
+        // 왼쪽 기본 외벽 영역만 — 가운데 Rust에서 멈춘다
+        Assert.AreEqual(MapEditResult.Done, d.Fill(new Vector2Int(0, 0), MapPaint.Terrain(TerrainType.WeakWall)));
+        Assert.AreEqual(TerrainType.WeakWall, d.TerrainAt(new Vector2Int(1, 0)));
+        Assert.AreEqual(1, d.WallAt(new Vector2Int(1, 0)));
+        Assert.AreEqual(2, d.WallAt(new Vector2Int(2, 0)));
+        Assert.AreEqual(TerrainType.OuterWall, d.TerrainAt(new Vector2Int(3, 0)));
+        Assert.AreEqual(MapEditResult.NoChange, d.Fill(new Vector2Int(2, 0), MapPaint.Terrain(TerrainType.OuterWall, 2)));
+
+        Assert.AreEqual(MapEditResult.Done, d.Resize(6, 1, Vector2Int.zero, TerrainType.WeakWall));
+        Assert.AreEqual(2, d.WallAt(new Vector2Int(2, 0)));
+        Assert.AreEqual(1, d.WallAt(new Vector2Int(5, 0)), "새 칸 = 채울 판정의 기본");
+        Assert.IsTrue(d.Undo());
+        Assert.AreEqual(5, d.Width);
+        Assert.AreEqual(2, d.WallAt(new Vector2Int(2, 0)));
+    }
+
+    [Test]
+    public void Wall_FileData_RoundTrip_OmitsLayerWhenDefault()
+    {
+        var refs = new FloorRefs();
+        var d = new MapDocument(4, 3, TerrainType.OuterWall);
+        Assert.AreEqual(0, d.ToFileData(refs).Wall.Length, "전부 기본이면 층 없음");
+
+        d.BeginStroke(MapPaint.Terrain(TerrainType.OuterWall, 2), 1);
+        d.StrokeTo(new Vector2Int(1, 1));
+        d.EndStroke();
+        MapFileData f = d.ToFileData(refs);
+        Assert.AreEqual(12, f.Wall.Length);
+        Assert.AreEqual("Rust", f.WallKeys[2]);
+
+        var warnings = new List<string>();
+        MapDocument back = MapDocument.FromFileData(MapFile.Read(MapFile.Write(f), warnings, out _), refs, warnings);
+        CollectionAssert.IsEmpty(warnings);
+        Assert.AreEqual(2, back.WallAt(new Vector2Int(1, 1)));
+        Assert.AreEqual(0, back.WallAt(new Vector2Int(0, 0)));
     }
 }

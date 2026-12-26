@@ -1,9 +1,10 @@
 // 필드 지형 청크(MapChunkView) — 바닥 종류·경계 흐리기. 그림만, 판정(MapGrid)은 격자 그대로.
-// 칸 텍스처 _MapCells(R 바닥 Id, G TerrainType, 칸 하나 = 텍셀 하나)를 읽어
+// 칸 텍스처 _MapCells(R 바닥 Id, G TerrainType, B 벽 모양 Id, 칸 하나 = 텍셀 하나)를 읽어
 //  - 바닥 칸: 노이즈로 흔든 위치의 칸이 바닥이면 그 칸의 바닥 종류로 그린다 → 바닥끼리 경계가 격자가 아니다
 //  - 바닥↔벽·구렁: 작게 흔든 위치가 벽이면 그림자 턱, 구렁이면 어둡게. 벽 칸 쪽은 흔든 위치가 바닥이면 바닥이 파고든다
 //  - 벽 그림자: 3×3 이웃 벽까지 거리(픽셀 단위로 끊음)로 어둡게 — 예전 정점 색 그림자 대신
-// 바닥 그림 = _FloorArray(Texture2DArray, 칸 크기 한 장 = 한 층), _FloorInfo(256×2: 0줄 색·노이즈, 1줄 첫 층·장 수) — FloorAtlas가 만든다.
+//  - 외벽·약한 벽 칸: 벽 모양(B)의 그림 × 색. 그림 없는 모양(장 수 0) = 메시의 지형 스프라이트(_MainTex) × 색
+// 그림 = _FloorArray(Texture2DArray, 칸 크기 한 장 = 한 층), _FloorInfo(256×4: 0줄 바닥 색·노이즈, 1줄 바닥 첫 층·장 수, 2·3줄 벽 모양 같은 것) — FloorAtlas가 만든다.
 // 위치는 텍셀(_PixelsPerCell)로 끊어서 경계가 픽셀아트처럼 계단진다.
 Shader "Gunner/MapTerrain"
 {
@@ -54,6 +55,7 @@ Shader "Gunner/MapTerrain"
         #define TERRAIN_FLOOR 1
         #define TERRAIN_CHASM 4
         #define TERRAIN_OUTER 2
+        #define TERRAIN_WEAK 3
 
         struct Attributes
         {
@@ -80,12 +82,12 @@ Shader "Gunner/MapTerrain"
             return o;
         }
 
-        // 맵 밖 = 외벽.
-        uint2 CellAt(int2 c)
+        // (바닥 Id, 지형, 벽 모양 Id). 맵 밖 = 기본 외벽.
+        uint3 CellAt(int2 c)
         {
-            if (c.x < 0 || c.y < 0 || c.x >= (int)_MapCellsRect.z || c.y >= (int)_MapCellsRect.w) return uint2(0, TERRAIN_OUTER);
-            float2 v = LOAD_TEXTURE2D(_MapCells, c).rg;
-            return (uint2)round(v * 255.0);
+            if (c.x < 0 || c.y < 0 || c.x >= (int)_MapCellsRect.z || c.y >= (int)_MapCellsRect.w) return uint3(0, TERRAIN_OUTER, 0);
+            float3 v = LOAD_TEXTURE2D(_MapCells, c).rgb;
+            return (uint3)round(v * 255.0);
         }
 
         // 블록 없이 그려도(0) NaN 안 나게
@@ -120,22 +122,42 @@ Shader "Gunner/MapTerrain"
             return h ^ (h >> 13);
         }
 
+        // 칸 해시 밝기 흔들기(노이즈 0 = 1).
+        half Jitter(half infoA, uint h)
+        {
+            half noise = infoA * 0.3;
+            return 1.0 + noise * ((half)((h >> 3) & 1023u) / 511.5 - 1.0);
+        }
+
+        // 배열 층에서 칸 좌표 p(텍셀로 끊은 것)의 픽셀. slices = (첫 층, 장 수), 칸 해시로 고름.
+        half4 ArrayTile(uint2 slices, uint h, float2 p)
+        {
+            uint slice = slices.x + (slices.y > 0 ? h % slices.y : 0);
+            float ppcf = PixelsPerCell();
+            int ppc = (int)ppcf;
+            int2 texel = clamp((int2)floor(frac(p) * ppcf), 0, ppc - 1);
+            return LOAD_TEXTURE2D_ARRAY(_FloorArray, texel, slice);
+        }
+
         // 칸 c의 바닥 종류 id로, 칸 좌표 p(텍셀로 끊은 것)의 색.
         half3 FloorColor(uint id, int2 c, float2 p)
         {
             half4 info = LOAD_TEXTURE2D(_FloorInfo, int2(id, 0));
             uint2 slices = (uint2)round(LOAD_TEXTURE2D(_FloorInfo, int2(id, 1)).rg * 255.0);
             uint h = CellHash(c);
-            uint slice = slices.x + (slices.y > 0 ? h % slices.y : 0);
+            return ArrayTile(slices, h, p).rgb * info.rgb * Jitter(info.a, h);
+        }
 
-            float ppcf = PixelsPerCell();
-            int ppc = (int)ppcf;
-            int2 texel = clamp((int2)floor(frac(p) * ppcf), 0, ppc - 1);
-            half3 tile = LOAD_TEXTURE2D_ARRAY(_FloorArray, texel, slice).rgb;
-
-            half noise = info.a * 0.3;
-            half jitter = 1.0 + noise * ((half)((h >> 3) & 1023u) / 511.5 - 1.0);
-            return tile * info.rgb * jitter;
+        // 벽 칸 c(모양 id)의 색. 그림 없는 모양 = 메시 스프라이트(_MainTex, 칸 해시가 MapTileSetSO.Pick과 같다) × 색.
+        half4 WallColor(uint id, int2 c, float2 p, float2 uv)
+        {
+            half4 info = LOAD_TEXTURE2D(_FloorInfo, int2(id, 2));
+            uint2 slices = (uint2)round(LOAD_TEXTURE2D(_FloorInfo, int2(id, 3)).rg * 255.0);
+            uint h = CellHash(c);
+            half4 sprite = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv); // 분기 밖에서(미분)
+            half4 tile = sprite;
+            if (slices.y > 0) tile = ArrayTile(slices, h, p);
+            return half4(tile.rgb * info.rgb * Jitter(info.a, h), tile.a);
         }
 
         // 3×3 이웃 벽까지 거리(칸) → 그림자.
@@ -160,16 +182,16 @@ Shader "Gunner/MapTerrain"
             float ppc = PixelsPerCell();
             float2 pq = (floor(p * ppc) + 0.5) / ppc; // 텍셀 가운데로 끊음
             int2 cell = (int2)floor(p);
-            uint2 own = CellAt(cell);
+            uint3 own = CellAt(cell);
             float2 w = Warp(pq);
 
             int2 edgeCell = (int2)floor(pq + w * _EdgeWarp);
-            uint2 edge = CellAt(edgeCell);
+            uint3 edge = CellAt(edgeCell);
 
             if (own.y == TERRAIN_FLOOR)
             {
                 int2 blendCell = (int2)floor(pq + w * _FloorWarp);
-                uint2 blend = CellAt(blendCell);
+                uint3 blend = CellAt(blendCell);
                 int2 src = blend.y == TERRAIN_FLOOR ? blendCell : cell;
                 uint id = blend.y == TERRAIN_FLOOR ? blend.x : own.x;
 
@@ -187,6 +209,7 @@ Shader "Gunner/MapTerrain"
                 return half4(col, 1) * input.color;
             }
 
+            if (own.y == TERRAIN_OUTER || own.y == TERRAIN_WEAK) return WallColor(own.z, cell, pq, input.uv) * input.color;
             return SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
         }
         ENDHLSL

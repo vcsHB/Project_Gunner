@@ -175,6 +175,10 @@ MonoBehaviour:
     art: {fileID: 0}
   - slot: Floor_Rubble
     art: {fileID: 0}
+  - slot: Wall_Outer
+    art: {fileID: 0}
+  - slot: Wall_Weak
+    art: {fileID: 0}
   - slot: MapMarker_Spawn
     art: {fileID: 0}
   - slot: MapMarker_Extraction

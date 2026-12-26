@@ -40,6 +40,7 @@ public sealed class MapGrid
 
     private readonly byte[] _cells;
     private readonly byte[] _floor; // 바닥 Id(FloorDefSO), 그림만 — 판정에 안 쓴다. 필드에선 안 바뀜(맵 에디터만 WriteCell)
+    private readonly byte[] _wall; // 벽 모양 Id(WallDefSO), 그림만. 벽 아닌 칸 0. Set이 지형을 바꾸면 그 판정 기본으로
     private readonly System.Collections.Generic.Queue<int> _floodQueue = new(); // FloodWalkable 재사용 — 메인 스레드 전용
 
     public int Width { get; }
@@ -56,6 +57,10 @@ public sealed class MapGrid
         Origin = data.Origin;
         _cells = (byte[])data.Terrain.Clone();
         _floor = data.HasFloor ? (byte[])data.Floor.Clone() : new byte[Width * Height];
+        _wall = new byte[Width * Height];
+        for (int y = 0; y < Height; y++)
+        for (int x = 0; x < Width; x++)
+            _wall[y * Width + x] = data.WallAt(x, y);
     }
 
     /// <summary>맵 에디터 그림용 — SO 없이 크기만. 칸은 <see cref="WriteCell"/>로 채운다(처음엔 전부 Empty·바닥 0).</summary>
@@ -66,16 +71,18 @@ public sealed class MapGrid
         Origin = origin;
         _cells = new byte[width * height];
         _floor = new byte[width * height];
+        _wall = new byte[width * height];
     }
 
     /// <summary>
     /// 맵 에디터 — 문서 칸을 옮겨 적는다. 이벤트 없음(채우기 한 번에 칸 100만 개) — 부른 쪽이 <see cref="MapChunkView.RefreshCells"/>.
     /// 필드(판정·길 지도)에선 쓰지 않는다.
     /// </summary>
-    public void WriteCell(int index, byte terrain, byte floor)
+    public void WriteCell(int index, byte terrain, byte floor, byte wall = 0)
     {
         _cells[index] = terrain;
         _floor[index] = floor;
+        _wall[index] = wall;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -106,6 +113,10 @@ public sealed class MapGrid
         => x < 0 || y < 0 || x >= Width || y >= Height ? TerrainType.OuterWall : (TerrainType)_cells[y * Width + x];
 
     public TerrainType Get(Vector2Int cell) => Get(cell.x, cell.y);
+
+    /// <summary>벽 모양 Id(<see cref="WallDatabaseSO"/>, 그림만). 벽 아닌 칸·맵 밖 = 0 — 읽는 쪽이 <see cref="WallDatabaseSO.ResolveId"/>.</summary>
+    public byte GetWall(int x, int y)
+        => x < 0 || y < 0 || x >= Width || y >= Height ? (byte)0 : _wall[y * Width + x];
 
     /// <summary>바닥 Id(<see cref="FloorDatabaseSO"/>, 그림만, 판정 없음). 맵 밖 = 0.</summary>
     public byte GetFloor(int x, int y)
@@ -168,6 +179,7 @@ public sealed class MapGrid
         if (before == type) return;
 
         _cells[index] = (byte)type;
+        _wall[index] = WallDatabaseSO.DefaultIdFor(type);
         Version++;
         OnCellChangedEvent?.Invoke(cell, before, type);
     }

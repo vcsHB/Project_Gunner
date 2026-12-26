@@ -7,7 +7,7 @@ using UnityEngine;
 /// <see cref="Key"/> = 맵 파일 형식에서 쓸 이름 키(바꾸지 않는다).
 /// </summary>
 [CreateAssetMenu(fileName = "Floor_", menuName = "SO/Map/Floor Def")]
-public class FloorDefSO : ScriptableObject
+public class FloorDefSO : ScriptableObject, IMapDefId
 {
     [Tooltip("맵 칸 바이트. 0 = 기본 바닥(모르는 Id도 이걸로 그린다). 표가 준다 — 손으로 바꾸지 않는다.")]
     [SerializeField, ReadOnly] private byte _id;
@@ -41,16 +41,16 @@ public class FloorDefSO : ScriptableObject
     public Color MapColor => _mapColor;
 
 #if UNITY_EDITOR
-    internal string IdGuid => _idGuid;
+    string IMapDefId.IdGuid => _idGuid;
 
-    /// <summary><see cref="FloorDatabaseSO"/>만 부른다. guid = 지금 이 에셋의 GUID.</summary>
-    internal void AssignId(byte id, string guid)
+    /// <summary>표만 부른다(<see cref="MapDefIds"/>). guid = 지금 이 에셋의 GUID.</summary>
+    void IMapDefId.AssignId(byte id, string guid)
     {
         _id = id;
         _idGuid = guid;
     }
 
     /// <summary>Id는 그대로, GUID만 적는다(GUID 기록 전 에셋).</summary>
-    internal void RecordGuid(string guid) => _idGuid = guid;
+    void IMapDefId.RecordGuid(string guid) => _idGuid = guid;
 #endif
 }

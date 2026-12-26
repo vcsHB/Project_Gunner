@@ -233,6 +233,16 @@ public class PanelMapEditor : MonoBehaviour
     }
 
     // 커서 칸·상태·칸이 바뀐 프레임에만 다시 만든다.
+    // 벽 칸 — 기본 아닌 모양이면 그 이름
+    private static string WallSuffix(MapDocument doc, Vector2Int c)
+    {
+        TerrainType t = doc.TerrainAt(c);
+        byte id = doc.WallAt(c);
+        if (!WallDatabaseSO.IsStyled(t) || id == WallDatabaseSO.DefaultIdFor(t)) return string.Empty;
+        WallDefSO def = WallDatabaseSO.Instance != null ? WallDatabaseSO.Instance.Find(id) : null;
+        return " · " + (def != null && !string.IsNullOrEmpty(def.DisplayName) ? def.DisplayName : "#" + id);
+    }
+
     private void RefreshStatus()
     {
         if (_status == null || _controller == null || _validating) return; // "검사 중…"을 덮지 않는다
@@ -251,6 +261,7 @@ public class PanelMapEditor : MonoBehaviour
             MapMarker m = doc.MarkerAt(c);
             uint ore = doc.OreAt(c);
             cell = Localization.Format("ui.mapEditor.statusCell", "({0}, {1}) {2} · 바닥 {3}", c.x, c.y, MapEditorPalette.TerrainName(doc.TerrainAt(c)), doc.FloorAt(c))
+                   + WallSuffix(doc, c)
                    + (ore != 0 ? Localization.Format("ui.mapEditor.statusOre", " · 광석 #{0}", ore) : string.Empty)
                    + (m.Kind != MapMarkerType.None ? " · " + MapEditorPalette.MarkerKindName(m.Kind) : string.Empty);
         }

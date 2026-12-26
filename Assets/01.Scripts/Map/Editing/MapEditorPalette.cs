@@ -42,8 +42,8 @@ public static class MapEditorPalette
         if (entry.Paint.Layer != paint.Layer) return false;
         switch (paint.Layer)
         {
-            case MapLayerType.Floor:
-            case MapLayerType.Terrain: return entry.Paint.Value == paint.Value;
+            case MapLayerType.Floor: return entry.Paint.Value == paint.Value;
+            case MapLayerType.Terrain: return entry.Paint.Value == paint.Value && entry.Paint.Wall == paint.Wall;
             case MapLayerType.Ore: return entry.Paint.Ore == paint.Ore;
             default:
                 MapMarker a = entry.Paint.Marker, b = paint.Marker;
@@ -107,6 +107,23 @@ public static class MapEditorPalette
             if (!MapDocument.CanPaint(paint)) continue;
             string key = "ui.mapEditor.terrain." + Terrains[i].Type;
             into.Add(new Entry { Name = Localization.Get(key, Terrains[i].Name), Sub = Localization.Get(key + ".sub", Terrains[i].Sub), Swatch = Terrains[i].Swatch, Paint = paint });
+            if (Terrains[i].Type == TerrainType.WeakWall) AddWalls(into); // 기본 벽 둘 뒤에 표의 벽 모양
+        }
+    }
+
+    /// <summary>벽 모양 표(<see cref="WallDatabaseSO"/>)의 기본 아닌 것 — 칠하면 그 판정 + 그 모양. 기본 둘(Id 0·1)은 위 외벽·약한 벽 줄.</summary>
+    private static void AddWalls(List<Entry> into)
+    {
+        WallDatabaseSO db = WallDatabaseSO.Instance;
+        if (db == null) return;
+        var seen = new HashSet<byte> { WallDatabaseSO.DefaultOuterId, WallDatabaseSO.DefaultWeakId };
+        for (int i = 0; i < db.Walls.Count; i++)
+        {
+            WallDefSO wall = db.Walls[i];
+            if (wall == null || !seen.Add(wall.Id)) continue;
+            Sprite icon = wall.Sprites != null && wall.Sprites.Length > 0 ? wall.Sprites[0] : null;
+            string name = string.IsNullOrEmpty(wall.DisplayName) ? wall.name : wall.DisplayName;
+            into.Add(new Entry { Name = name, Sub = TerrainName(wall.Terrain), Icon = icon, Swatch = wall.MapColor, Paint = MapPaint.Terrain(wall.Terrain, wall.Id) });
         }
     }
 
