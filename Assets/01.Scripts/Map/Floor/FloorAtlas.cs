@@ -45,6 +45,12 @@ public sealed class FloorAtlas
                 Debug.LogWarning($"[FloorAtlas] {owner.name}: 스프라이트 {s.name}가 {s.rect.width}×{s.rect.height} — 바닥은 {size}×{size}만, 빠진다", owner);
                 return false;
             }
+            // 복사는 textureRect로 한다 — Tight 패킹이면 textureRect가 던지고, 알파 트림이면 rect와 크기가 달라 옆 조각이 섞인다
+            if (!HasFullTextureRect(s))
+            {
+                Debug.LogWarning($"[FloorAtlas] {owner.name}: 스프라이트 {s.name}가 Tight 패킹·알파 트림 — 바닥은 Full Rect만, 빠진다", owner);
+                return false;
+            }
             if (slices.Count >= MaxSlices)
             {
                 if (!slicesFull) Debug.LogWarning($"[FloorAtlas] 바닥 그림이 {MaxSlices}장을 넘는다 — {owner.name}의 {s.name}부터 빠진다(Floor 그림으로 그림)", owner);
@@ -116,10 +122,18 @@ public sealed class FloorAtlas
 
         bool[] direct = new bool[slices.Count];
         bool needBlit = false;
-        for (int i = 0; i < slices.Count; i++)
+        try
         {
-            direct[i] = CanCopyDirect(slices[i], size);
-            needBlit |= !direct[i];
+            for (int i = 0; i < slices.Count; i++)
+            {
+                direct[i] = CanCopyDirect(slices[i], size);
+                needBlit |= !direct[i];
+            }
+        }
+        catch (System.Exception e)
+        {
+            WarnOnce($"바닥 스프라이트 영역을 못 읽는다({e.Message})");
+            return FillWhite(size);
         }
 
         if (!canCopy || (needBlit && !canBlit))
@@ -177,6 +191,14 @@ public sealed class FloorAtlas
         Rect r = s.textureRect;
         int x = (int)r.x, y = (int)r.y;
         return x == r.x && y == r.y && x >= 0 && y >= 0 && x + size <= t.width && y + size <= t.height;
+    }
+
+    // Tight 패킹이 아니고 textureRect가 rect와 같은 크기(알파 트림 없음)인가. textureRect가 던지면 false.
+    private static bool HasFullTextureRect(Sprite s)
+    {
+        if (s.packed && s.packingMode == SpritePackingMode.Tight) return false;
+        try { return s.textureRect.size == s.rect.size; }
+        catch (System.Exception) { return false; }
     }
 
     private bool FillWhite(int size)
