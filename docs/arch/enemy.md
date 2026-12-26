@@ -158,7 +158,7 @@ MechaPartController.ApplyEntries
 
 ### 소대 — 엘리트 + 호위 (단계 7-1)
 
-`SquadDataSO`(`08.SO/Squad/Squad_*`) = 편성. 맵 `SquadTile`(`Tile_Squad_<이름>`) → `MapBaker` → `EnemySpot.squad` → `FieldEnemySpawner.Spawn` → `EnemyManager.SpawnSquad`. 규모는 편성 표, `RegionThreat.EnemyCount` 배율 안 씀(`EnemySpot.CountAt`).
+`SquadDataSO`(`08.SO/Squad/Squad_*`) = 편성. 맵 파일 `enemies[].squad`(카탈로그 키, `MapRefCatalogSO`) → `EnemySpot.squad` → `FieldEnemySpawner.Spawn` → `EnemyManager.SpawnSquad`. 규모는 편성 표, `RegionThreat.EnemyCount` 배율 안 씀(`EnemySpot.CountAt`).
 
 | 위협 | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
@@ -171,7 +171,7 @@ MechaPartController.ApplyEntries
 `EnemySquad(members, home, data)` — data 있으면 소대:
 - 대장 고정 = 첫 멤버. `Leader`는 대장 죽으면 null(편대처럼 승계 안 함)
 - 대열 간격 = 편성 값(`SpacingFor`). 순찰 = **자동 고리** `SquadPatrolRoute`(답 A, 경로 타일 없음):
-  - 맵 `MapDataSO._squadPatrolShape`(`PatrolShapeType` Ring 0 8점 / Square 1 모서리+변 가운데 8점 / FigureEight 2 렘니스케이트 10점) · `_squadPatrolRadius`(칸, 기본 12, 0 = 고리 없음 → 옛 방식 `PatrolRadiusFor` 안 아무 데나). 굽기(`Write`)가 안 덮음
+  - 맵 `MapDataSO._squadPatrolShape`(`PatrolShapeType` Ring 0 8점 / Square 1 모서리+변 가운데 8점 / FigureEight 2 렘니스케이트 10점) · `_squadPatrolRadius`(칸, 기본 12, 0 = 고리 없음 → 옛 방식 `PatrolRadiusFor` 안 아무 데나). 맵 파일 속성
   - `EnemyManager.SpawnSquad(…, map, seedCell)` → `EnemySquad.SetRoute`. 회전·방향 = 소대 자리 칸 정수 해시(난수 X). 위협 5 둘째 소대 = 같은 seedCell, 옆 집 → 나란한 고리
   - 지점 스냅: 벽(`OverlapsWall` 몸 반경)·구렁(걷기) → 집 쪽으로 최대 반까지 당김 → 둘레 3칸 빈 칸. 집에서 `FieldPathMap` 거리 없음(45칸 상한) = 뺌. 2점 미만 = 고리 없음
   - 대장 Idle `TickRoute`: `RouteIndex`(소대에 남음) 차례로, 닿거나 구간 시간 초과 → 다음. 구간 시간 = `RouteLegTimeout` 거리 / (MaxSpeed × PatrolSpeed) × 2 + 2, 최소 8초(엘리트 1.2/s, 9.2칸 → 17.3초). 편대 고정 8초를 쓰면 한 변을 못 가 점을 건너뜀. `PauseEvery`(4, 8자 5)마다 `RollPatrolPause`. 곧장 막히면 고리 전용 `FieldPathMap`. Idle `Enter` = `NearestIndex`(곧장 갈 수 있는 것 먼저) → 놓친 뒤 가까운 지점 복귀. 호위 대열·교전은 그대로
@@ -181,7 +181,7 @@ MechaPartController.ApplyEntries
 
 기체: `Item_Unit_Elite`(9011, `Enemy_Test` 프리팹 재사용, 체력 120) · `Item_Unit_Escort`(9012, `Enemy_Escort` = `Enemy_Drone_Gun` 복제 → Walk·고도 0·Ground·추락 끔·호버 끔, 체력 80). 엘리트 드롭 = `UnitDataSO._guaranteedSalvageTier`(1) — `RollLoot(results, threat)`가 계열 굴림 + `RegionThreat.SalvageTier`로 특수 부품 하나 확정. `WreckLoot`·`Enemy`가 `Threat`을 넘긴다.
 
-배치: `Map_OuterRuins` (-28,-12) 셀 `Tile_Squad_Scout`(옛 TestEnemy_x1 자리).
+배치: `OuterRuins.gmap` (-28,-12) 셀 소대 Scout(옛 TestEnemy_x1 자리).
 
 ### 시험 상대 (단계 11-4)
 
@@ -191,7 +191,7 @@ MechaPartController.ApplyEntries
 | 버즈 `Item_Unit_Gnat` | 9015 | `Enemy_Hive_Gnat` (`Enemy_Drone_Bomb`) | 체력 14·속도 9·무리 5~7, 가속 40, 탐지 22, 자폭 22/반경 1.1/퓨즈 0.35/발동 0.7. VisualGroup ×0.45 연두 + Head 밑 `Wing_L/R`(임시 날개, 탄처럼 안 보이게) · Base 콜라이더 반경 0.355(월드 0.16 유지) | 시커 락온(Active·Enemy 편), 토치 원뿔 |
 
 - 드롭 = 복제 원본 표(장갑병 0.6·최대 2, 버즈 0.15)
-- 타일 `Tile_Enemy_Pillbug_x1`·`Tile_Enemy_Gnat_x6`(팔레트 적 줄 끝). 배치 지역 셀 장갑병 (40,30)·(110,90), 버즈 (35,59)·(85,84)
+- 배치 지역 셀 장갑병 (40,30)·(110,90), 버즈 (35,59)·(85,84)
 - 치트 "전투 > 시험 상대 소환 (갑각·떼)" (`EnemyCheats.SpawnTestFoes`)
 - 아트 슬롯 `Unit_Pillbug`·`Unit_Gnat`(`ArtSlotSprite` 연결)
 
@@ -209,7 +209,7 @@ MechaPartController.ApplyEntries
 - `MapBlocks.CanPlace`는 숨은 트랩도어도 막는다(일부러 그대로) — 무시하면 블록 안에서 솟아 끼임. 대신 숨은 자리에 블록이 안 놓여 위치가 드러난다
 - 드롭·구성 = Pillbug 복제
 - 소대 `Squad_ShieldLine`(대장 Bombardier, 호위 Shieldbug ×2, screen 3.5, 대장 잃으면 Scatter, 드론 = Bombardier ×1 offset −4) · `Squad_Nurse`(대장 Aphid, 호위 Pillbug ×2, screen 2.5, Berserk, 드론 Gnat ×4). 순찰 10. 위협 2부터 드론 줄
-- 타일 `Tile_Enemy_{Shieldbug,Bombardier,Aphid,Antlion}_x1`·`Tile_Squad_{ShieldLine,Nurse}` — 팔레트 y=−4 줄
+- 맵 에디터 팔레트 = `UnitDataSO`마다 적 + 카탈로그 소대(ShieldLine·Nurse·Scout)
 - 배치 지역 셀: 방패 (30,22) · 포병 (60,38) · 트랩도어 (50,70)·(103,50) · 멘더 (113,90)(장갑병 옆) · Nurse (130,30) · ShieldLine (128,88). 적 자리 34
 - 하이브 경계 증원 `_units`(IngameScene)에 방패·포병·트랩도어 더함(멘더·소대 아님)
 - 치트 "전투 > 새 적 소환 (방패·포병·수선·매복)" (`EnemyCheats.SpawnRoleFoes`)
@@ -220,7 +220,7 @@ MechaPartController.ApplyEntries
 
 `Combat/Enemy/Boss/`. 보스 = 보통 `Enemy` 프리팹 + `BossController`(IAgentComponent) + 자식 `BossPart`들. 몸 구성은 프리팹마다.
 
-- 맵: `BossTile : MarkerTile`(`MarkerType.Boss` = 4, `boss` = UnitDataSO) → `MapBaker` → `EnemySpot.boss` → `FieldEnemySpawner.Spawn` → `EnemyManager.SpawnAt` 1기(위협 배율 없음)
+- 맵: 파일 `enemies[].boss` true(unit = 보스 유닛 Id) → `EnemySpot.boss` → `FieldEnemySpawner.Spawn` → `EnemyManager.SpawnAt` 1기(위협 배율 없음)
 - 피해 경로: `HitBox.BossPart`(GetComponentInParent, 지연) → `DamageCastEffector`가 `DamageData.bossPart`(실드 HitBox면 null) → `Health.ApplyDamage`가 `_parts.TryAbsorb` 앞에서 `bossPart.TryAbsorb` → 흡수하면 몸 피해 없음. 부서진 부위는 흡수 안 함 → 몸으로 감
 - `BossPart`: 자기 체력, 부서지면 자식 Collider2D 끔 + `_visuals` 색 `_brokenTint`. `OnBrokenEvent`. 인스턴스화라 풀 리셋 없음(`ResetPart`만)
 - 부위 파괴 → 이동속도 Percent modifier(origin = 부위, `_slowPerBrokenPart` -0.12) + `FX_Explosion_Small` + `PartBreakFeedback.RaiseBroken`(멈칫). `_collapseEvery`(2)개마다 주저앉음: Stun(`_collapseDuration` 3) + 무기 `FireGate` 닫힘·`Stop` + `_weakPoints` 켜짐 + 몸 `_bodyVisual` y × `_collapseSquash`
@@ -237,7 +237,7 @@ MechaPartController.ApplyEntries
 - 기록(J): `MarkBossKill` → `PendingBossKills`(안 저장). 처음 = BossKills·Pending 둘 다 없음(한 판 두 번 = 두 번째는 처음 아님). `EndRunBossKills(extracted)` — `PlayerPilot.LeaveScene`(recordResult, 로컬만, `carried`) · 출격 시작(`startsRun`) · `RunController.StartNewRun`에서 false. 탈출 = BossKills로, 파괴 = 버림 → 다음 판 다시 처음. 출격 중 종료 = 버림
 - 다리 보상: `HandlePartBroken` → `DropPartReward` — `GameRandom.World.Value`(늘 한 번) < `_partDropChance`(0.35) → `_partDrop`(자이로 7011) `WorldItemSpawner.Spawn` 다리 자리. 6개 기대 ≈ 2.1
 
-거미 `Enemy_Boss_Spider`(`Item_Unit_Boss_Spider` 9013, 표시 이름 "직조자", 체력 1500, 속도 2.2) = `Enemy_Escort` 복제. 몸 `Base` HitBox ×0.35(반경 1.6), 다리 `Legs/Leg_0~5`(BoxCollider2D + HitBox + BossPart 160, 그림 없음 — 판정만), 약점 `WeakPoint` HitBox ×2(꺼져 있음). 주무기 기관총(`GunSocket`), 포(`CannonSocket`, 앞다리 Leg_0 달림), 미사일(`MissileSocket`, 페이즈 1부터). 소환 = 사격 드론. 배치 `Map_OuterRuins` 지역 셀 (120,48) `Tile_Boss_Spider`.
+거미 `Enemy_Boss_Spider`(`Item_Unit_Boss_Spider` 9013, 표시 이름 "직조자", 체력 1500, 속도 2.2) = `Enemy_Escort` 복제. 몸 `Base` HitBox ×0.35(반경 1.6), 다리 `Legs/Leg_0~5`(BoxCollider2D + HitBox + BossPart 160, 그림 없음 — 판정만), 약점 `WeakPoint` HitBox ×2(꺼져 있음). 주무기 기관총(`GunSocket`), 포(`CannonSocket`, 앞다리 Leg_0 달림), 미사일(`MissileSocket`, 페이즈 1부터). 소환 = 사격 드론. 배치 `OuterRuins.gmap` 지역 셀 (120,48) 보스.
 - 그림(다듬기 2-4) = 사용자 배치(GarrisonScene `Boss_Spider_Visual`, 기준)를 그대로 옮김. 스프라이트 `Unit_SpiderType_*`, 재질 `Unit_Common`
   - `VisualGroup/LegRoot`(`SpiderLegRig`) → `Leg_Right/Left_Front/Middle/Back`(엉덩이, s0.8, 회전 = 다리 방향) → `Leg_0_1`(윗마디 `Leg_1_0`, o2) → `Leg_0_1 (1)`(아랫마디 `Leg_1_2`, o1, (0,3.1)) → `Foot`(`Leg_1_1`, o1, (0,0.91), s2, rz45). 다리 길이 ≈3.21(월드)
   - Base 그림 = `Base/Visual`(s1.7, o4, 안 돎 — 판정 `Base` 밑). 몸 = `Head/Visual`(Body, s1.3, rz34.7, o5, Head와 같이 돎). 약점 o7. 몸·다리 ArtSlotSprite 없음(슬롯은 카탈로그에 남음)

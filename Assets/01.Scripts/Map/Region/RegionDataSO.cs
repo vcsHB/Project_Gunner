@@ -14,8 +14,8 @@ public class RegionDataSO : ScriptableObject
     [SerializeField] private string _displayName;
     [SerializeField, TextArea] private string _description;
 
-    [Tooltip("이 지역의 맵. 비면 잠긴 지역.")]
-    [SerializeField] private MapDataSO _map;
+    [Tooltip("이 지역의 맵 파일 이름(StreamingAssets/Maps/<이름>.gmap, 확장자 없이). 비거나 못 읽으면 잠긴 지역.")]
+    [SerializeField] private string _mapFile;
 
     [Header("행성 위 자리")]
     [Tooltip("위도·경도(도). 지역 모양은 이 점에서 자란다.")]
@@ -36,10 +36,13 @@ public class RegionDataSO : ScriptableObject
     public int Id => _id;
     public string DisplayName => Localization.Get(_nameKey, string.IsNullOrEmpty(_displayName) ? name : _displayName);
     public string Description => string.IsNullOrEmpty(_nameKey) ? _description : Localization.Get(_nameKey + ".desc", _description);
-    public MapDataSO Map => _map;
+    /// <summary>내장 맵 파일 이름(확장자 없이).</summary>
+    public string MapFileName => _mapFile;
+    /// <summary>지역 맵 — 내장 파일을 처음 볼 때 읽어 검사까지(<see cref="SortieMap.BuiltIn"/>, 캐시). 못 읽거나 검사 오류면 null.</summary>
+    public MapDataSO Map => SortieMap.BuiltIn(_mapFile);
     /// <summary>출격할 수 있다 — 맵이 있고, 전진 게이트로 잠겼으면 밝혔다.</summary>
     public bool IsOpen => HasMap && ProjectService.IsReachable(_id);
-    public bool HasMap => _map != null && _map.IsValid;
+    public bool HasMap => Map != null;
     public Vector2 LatLon => _latLon;
     public float Size => _size;
     public Color Color => _color;

@@ -5,9 +5,8 @@ using UnityEngine;
 /// <summary>
 /// 실행용 맵. 게임은 이것만 읽는다. 주인은 맵 파일(<see cref="MapFile"/>) — <see cref="MapFileConvert.ToMap"/>이 런타임에 만든다.
 /// 한 칸 = 1유닛. 칸 좌표는 0부터(왼쪽 아래), 월드 = 원점 + 칸. 지형은 행 우선 바이트(<see cref="TerrainType"/>).
-/// 게임 중에 고치지 않는다 — 판마다 <see cref="MapGrid"/>가 복사해 쓴다.
+/// 게임 중에 고치지 않는다 — 판마다 <see cref="MapGrid"/>가 복사해 쓴다. 에셋으로 두지 않는다(런타임 그릇 — <see cref="SortieMap"/>).
 /// </summary>
-[CreateAssetMenu(fileName = "Map_", menuName = "SO/Map/Map Data")]
 public class MapDataSO : ScriptableObject
 {
     [Serializable]
@@ -17,10 +16,10 @@ public class MapDataSO : ScriptableObject
         public UnitDataSO unit;
         [Min(1)] public int count;
 
-        [Tooltip("소대 자리면 편성(unit·count 대신). SquadTile이 굽는다.")]
+        [Tooltip("소대 자리면 편성(unit·count 대신). 맵 파일의 소대 표시.")]
         public SquadDataSO squad;
 
-        [Tooltip("보스 자리 — 위협과 상관없이 하나. BossTile이 굽는다.")]
+        [Tooltip("보스 자리 — 위협과 상관없이 하나. 맵 파일의 보스 표시.")]
         public bool boss;
 
         /// <summary>이 위협에서 나오는 기체 수. 보스는 하나, 소대는 편성 표, 그 밖엔 위협 배율.</summary>
@@ -59,11 +58,11 @@ public class MapDataSO : ScriptableObject
     [SerializeField] private List<Vector2Int> _strongholds = new();
     [SerializeField] private List<Vector2Int> _interacts = new();
 
-    [Tooltip("필드 상자(CrateTile이 굽는다).")]
+    [Tooltip("필드 상자(맵 파일의 상자 표시).")]
     [SerializeField] private List<CrateSpot> _crates = new();
 
     [Header("소대 순찰")]
-    [Tooltip("소대 자리 둘레에 자동으로 만드는 순찰 고리 모양. 굽기가 덮어쓰지 않는다.")]
+    [Tooltip("소대 자리 둘레에 자동으로 만드는 순찰 고리 모양. 맵 파일 속성.")]
     [SerializeField] private PatrolShapeType _squadPatrolShape = PatrolShapeType.Ring;
 
     [Tooltip("순찰 고리 반경(칸). 0이면 고리 없이 편성의 순찰 반경 안을 아무 데나.")]
@@ -96,7 +95,7 @@ public class MapDataSO : ScriptableObject
 
     public bool IsValid => _width > 0 && _height > 0 && _terrain != null && _terrain.Length == _width * _height;
 
-    /// <summary>굽기·랜덤 시험 맵이 채운다. floor = null이면 크기가 같을 때 기존 바닥 층을 남기고, 크기가 바뀌면 비운다(전부 0).</summary>
+    /// <summary>맵 파일 변환·랜덤 시험 맵이 채운다. floor = null이면 크기가 같을 때 기존 바닥 층을 남기고, 크기가 바뀌면 비운다(전부 0).</summary>
     public void Write(string displayName, int width, int height, Vector2Int origin, byte[] terrain,
         List<Vector2Int> spawns, List<Vector2Int> extractions, List<EnemySpot> enemies, List<OreSpot> ores,
         List<Vector2Int> strongholds = null, List<Vector2Int> interacts = null, List<CrateSpot> crates = null,
@@ -118,7 +117,7 @@ public class MapDataSO : ScriptableObject
         _floor = floor ?? (keepFloor ? _floor : Array.Empty<byte>());
     }
 
-    /// <summary>맵 파일에서 만든 SO가 채운다(<see cref="MapFileConvert.ToMap"/>). 굽기는 덮어쓰지 않는다.</summary>
+    /// <summary>맵 파일에서 만든 SO가 채운다(<see cref="MapFileConvert.ToMap"/>).</summary>
     public void SetSquadPatrol(PatrolShapeType shape, int radius)
     {
         _squadPatrolShape = shape;

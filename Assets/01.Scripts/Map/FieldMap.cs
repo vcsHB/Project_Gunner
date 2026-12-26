@@ -9,7 +9,8 @@ using UnityEngine;
 [DefaultExecutionOrder(-200)]
 public class FieldMap : MonoBehaviour
 {
-    [SerializeField] private MapDataSO _map;
+    [Tooltip("지역이 없을 때(필드 씬을 바로 연 시험) 깔 내장 맵 파일 이름.")]
+    [SerializeField] private string _fallbackMapFile = "OuterRuins";
     [SerializeField] private MapChunkView _view;
     [SerializeField] private ExtractionZone _extractionPrefab;
     [SerializeField] private RunController _run;
@@ -40,6 +41,7 @@ public class FieldMap : MonoBehaviour
     private Transform _zones;
     private Transform _crates;
     private MapBlockView _blockView;
+    private MapDataSO _map;
 
     // 고른 파일·시험 출격 맵(SortieMap) — 이 판이 끝나면 지운다. 내장 맵(캐시)은 지우지 않는다.
     private MapDataSO _owned;
@@ -49,6 +51,7 @@ public class FieldMap : MonoBehaviour
         Current = this;
         PickRegion();
         PickChosen();
+        if (_map == null) _map = SortieMap.BuiltIn(_fallbackMapFile);
         if (_map == null || !_map.IsValid)
         {
             Debug.LogError("[FieldMap] 맵 데이터가 비었습니다 — 지역의 맵 파일을 확인하세요.", this);
@@ -112,7 +115,7 @@ public class FieldMap : MonoBehaviour
         if (follow != null) follow.SnapToTarget();
     }
 
-    // 목적지 = 기지의 고른 지역(BaseState.SelectedRegion). 지역 맵이 없으면 씬에 박힌 맵 그대로.
+    // 목적지 = 기지의 고른 지역(BaseState.SelectedRegion). 지역 맵이 없으면 대체 맵(_fallbackMapFile) 그대로.
     private void PickRegion()
     {
         RegionDataSO region = BaseState.Current.SelectedRegion;

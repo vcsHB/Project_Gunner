@@ -503,20 +503,6 @@ public class MapTests
     }
 
     [Test]
-    public void ShippedMaps_PassValidator()
-    {
-        string[] guids = AssetDatabase.FindAssets("t:MapDataSO", new[] { "Assets/08.SO/Map" });
-        Assert.IsNotEmpty(guids);
-        foreach (string guid in guids)
-        {
-            var map = AssetDatabase.LoadAssetAtPath<MapDataSO>(AssetDatabase.GUIDToAssetPath(guid));
-            var errors = new List<string>();
-            MapValidator.Validate(map, errors, new List<string>());
-            CollectionAssert.IsEmpty(errors, map.name);
-        }
-    }
-
-    [Test]
     public void BuiltInMapFiles_PassValidator()
     {
         string[] files = System.IO.Directory.GetFiles(MapLibrary.BuiltInDir, "*" + MapFile.Extension);

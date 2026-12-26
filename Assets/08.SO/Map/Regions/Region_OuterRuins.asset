@@ -18,7 +18,7 @@ MonoBehaviour:
   _description: "\uADA4\uB3C4 \uD3ED\uACA9\uC5D0 \uBB34\uB108\uC9C4 \uAC1C\uCC99
     \uB3C4\uC2DC\uC758 \uBC14\uAE65. \uD558\uC774\uBE0C \uC815\uCC30\uAE30\uAC00
     \uAC00\uC7A5 \uC605\uAC8C \uAE54\uB9B0 \uACF3."
-  _map: {fileID: 11400000, guid: f983cb435bf9cbd4385f916776305bcc, type: 2}
+  _mapFile: OuterRuins
   _latLon: {x: 12, y: 0}
   _size: 1.1
   _color: {r: 0.55, g: 0.52, b: 0.42, a: 1}

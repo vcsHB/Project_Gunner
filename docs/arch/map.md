@@ -1,21 +1,30 @@
 # 맵 (필드, 단계 8)
 
-필드 = 손으로 그린 고정 맵. 저장 없음 — 출격마다 `MapDataSO`에서 처음 상태로.
+필드 = 손으로 그린 고정 맵(`.gmap` 파일). 저장 없음 — 출격마다 파일에서 만든 `MapDataSO`에서 처음 상태로.
 
 ## 데이터 흐름
 
 ```
-03.Prefabs/Map/<맵>.prefab (MapAuthoring, Tilemap 층 셋: 지형·자원·표시)
-  └─ 굽기(인스펙터 버튼 / Tools/Map/Bake → MapBaker, MapValidator 검사·오류면 안 구움)
-       → 08.SO/Map/Map_<이름>.asset (MapDataSO: 크기·Origin·byte[] terrain·출격·탈출·EnemySpot·OreSpot·CrateSpot)
+맵 에디터(MapEditorScene) ─저장→ persistentDataPath/Maps/<이름>.gmap   내장 = StreamingAssets/Maps/<이름>.gmap
+RegionDataSO._mapFile("OuterRuins") ─SortieMap.BuiltIn→ MapFile.Load → ToMap → MapValidator(오류면 null) → MapDataSO(캐시)
+FieldMap.Awake: PickRegion(지역 맵) → PickChosen(고른 파일·시험 출격, 한 번) → 없으면 _fallbackMapFile
 FieldMap.Load(map) → Lay(): MapGrid 새로 + MapBlocks 새로 + MapChunkView.Bind + 탈출 지점 + 상자(FieldCrate, 굴림) + OnLoadedEvent
   구독: FieldEnemySpawner(적 자리), ResourceFieldGenerator.PlaceFromMap(광석), HudFieldMinimap(안개)
 ```
 
-- 타일: `08.SO/Map/Tiles/Tile_Terrain_*`·`Tile_Marker_*`·`Tile_Crate_*`(`CrateTile`, 상자 프리팹을 든다)·`Tile_Ore_*`·`Tile_Enemy_<유닛>_x<수>` (`TerrainTile`·`MarkerTile`·`ResourceTile`·`EnemyTile`). 팔레트 `08.SO/Map/Palette/MapPalette.prefab`(줄: 지형/표시/광석/적)
+- 옛 타일맵 저작(MapAuthoring·MapBaker·*Tile·팔레트·맵 프리팹·`Map_OuterRuins.asset`) M-5b에서 지움. `MapDataSO`는 에셋 메뉴 없음 — 런타임 그릇만
 - 그림: `MapTileSetSO`(`TileSet_Temp`) — 지형별 스프라이트 묶음·mapColor(미니맵)
-- 바닥 종류: `MapDataSO._floor` byte[](칸 Id, 행 우선, 길이 ≠ 칸 수면 `HasFloor` false → 전부 0). `Write(..., floor:)` 선택 인자 — null이면 같은 크기일 때 기존 바닥 유지, 크기 바뀌면 비움. 옛 타일맵 굽기는 바닥을 안 칠하고 기존 것(같은 크기)을 넘김(M-5에서 지울 경로)
-- 시험 맵 `Map_OuterRuins`(외곽 폐허, 160×120). 실제 맵은 사용자가 그림
+- 바닥 종류: `MapDataSO._floor` byte[](칸 Id, 행 우선, 길이 ≠ 칸 수면 `HasFloor` false → 전부 0). `Write(..., floor:)` 선택 인자 — null이면 같은 크기일 때 기존 바닥 유지, 크기 바뀌면 비움
+- 시험 맵 `OuterRuins.gmap`(외곽 폐허, 160×120, 지역 `Region_OuterRuins`·IngameScene 대체 맵). 실제 맵은 사용자가 그림
+
+### 출격 맵 — SortieMap (`Map/File/SortieMap.cs`, static)
+
+- `BuiltIn(fileName)` 내장 파일 → 검사 통과 맵, 이름별 캐시(`DontUnloadUnusedAsset`, 지우지 않음). 실패 = 경고 + null(캐시) → `RegionDataSO.HasMap` false = 잠긴 지역
+- `LoadChecked(path, out error)`/`Check(map, out error)` — 오류면 맵 버림
+- `ChooseFile(path)` 다음 출격 한 번(치트 "다음 출격 맵"). 실패 = 토스트. 고른 맵은 지역 비움(탐사·의뢰 기록 안 섞임)·위협은 지역 것
+- 시험 출격 `SetTest(map)`/`EndTest()`/`IsTest` — `SceneFlow.TestSortie` → FieldScene, 위협 1, 저장 꺼짐(에디터 시작이라 SaveSystem.Enabled false), 안내 끔(`TutorialDirector`), 일시정지 "에디터로". `ReturnToGarrison`(탈출·파괴) → `ReturnToMapEditor`(기체 버림, `CloseSession`, MapEditorScene). 에디터 문서·경로·dirty·카메라는 `MapEditorController` static 보관 → Start에서 복원
+- 고른/시험 맵 = FieldMap `_owned` → OnDestroy·Load에서 `Discard`. 내장 캐시는 안 지움
+- 실제 출격 맵 고르기 UI 없음(PanelPlanetMap = GarrisonScene 프리팹) — 치트만
 
 ## 바닥 — FloorDefSO / FloorDatabaseSO (그림만, 판정 없음)
 
@@ -33,7 +42,7 @@ FieldMap.Load(map) → Lay(): MapGrid 새로 + MapBlocks 새로 + MapChunkView.B
 
 ## 맵 파일 — .gmap
 
-맵의 주인 = 파일, `MapDataSO` = 실행 그릇. `Map/File/`. 출격은 아직 SO 에셋(파일로 도는 전환 M-5).
+맵의 주인 = 파일, `MapDataSO` = 실행 그릇. `Map/File/`. 출격도 파일(위 SortieMap).
 
 ```
 파일 ─MapFile.Read→ MapFileData(안정 Id만) ─MapFileConvert.ToMap(refs)→ MapDataSO(CreateInstance, 부른 쪽 Destroy) → FieldMap.Load 그대로
@@ -57,12 +66,12 @@ MapDataSO ─FromMap(refs)→ MapFileData ─MapFile.Write/Save→ 파일
 
 - JSON = JsonUtility(pretty) — 모르는 필드 건너뜀 → 새 절(트리거 등)은 필드 더하고 판 올림. 필드 이름 = 형식, 바꾸지 말 것
 - 층 풀기는 칸 수 + 1바이트에서 멈춤(압축 폭탄·큰 덩어리 방지)
-- 신뢰 못 하는 입력(유즈맵) — 위 상한들 + `Load` 파일 32MB(`MaxFileBytes`) 넘으면 실패. 2048² 큰 맵 비용·MapValidator 검사는 M-5
+- 신뢰 못 하는 입력(유즈맵) — 위 상한들 + `Load` 파일 32MB(`MaxFileBytes`) 넘으면 실패. 2048² 비용(에디터 Mono): 검사 ≈ 960ms(160×120 = 3ms), 필드 씬 로드 ≈ 600ms(씬 로드가 대부분), 소대 길 36개 ≈ 327ms, `FieldPathMap.Build` 7~9ms(맵 크기 무관 — 창)
 - `Save(path, data, out error)` → bool. `.tmp` 쓰고 `File.Replace`(없으면 Move), 예외 = false + `.tmp` 지움. `PeekName(path)` 이름만 — 앞 4KB 정규식(format·name, JsonUtility 필드 순서 의존) + 작은 JSON으로 이스케이프 풂
 - `IMapRefResolver` — 기본 `MapRefs.Default`(ItemDatabase `TryGet`·FloorDatabase·`MapRefCatalogSO`), 테스트는 가짜
 - `MapRefCatalogSO` `Resources/Map/MapRefCatalog` — 아이템 Id 없는 것: 소대(Nurse·Scout·ShieldLine), 상자(FieldCrate). 키 불변, 비면 에셋 이름으로, 겹치면 경고
 - `MapLibrary`: `BuiltInDir` = StreamingAssets/Maps(읽기만, File로 읽음 = PC 전용) · `UserDir` = persistentDataPath/Maps · `List(results)` 내장 먼저·이름순 · `UserPath(name)` · `UserSavePath`/`SavePathIn(dir, name)` = 같은 파일 이름에 다른 맵 이름이면 `_2`…`_32`(`MaxSuffix`, 64자 안), 같은 맵이면 그 자리, 다 남의 맵 = null(덮지 않음) · `SafeFileName`(금지·제어·짝 없는 서로게이트 '_', 앞뒤 공백·점 제거, CON 등 앞 '_', 64자 서로게이트 안 쪼갬, 비면 "Map")
-- 내장 `StreamingAssets/Maps/OuterRuins.gmap`(9.5KB) — Map_OuterRuins에서 내보냄. 되읽어 칸·바닥·표시 전부 같음
+- 내장 `StreamingAssets/Maps/OuterRuins.gmap`(9.5KB) — 옛 `Map_OuterRuins.asset`과 Write 결과 같음 확인 후 에셋 지움
 - 테스트 `MapFileTests`(왕복·변환 왕복·바닥 없음·판 0/형식 틀림·새 판 모르는 절·지형/바닥 길이·모르는 지형·맵 밖·모르는 Id·바닥 키 다시 찾기·파일 이름 + 상한: 적 수·목록·Block·원점·이름·파일 크기·원자 저장·서로게이트·저장 경로 꼬리). 파일은 `Path.GetTempPath()` 임시 폴더
 
 ## 맵 편집 — MapDocument
@@ -122,6 +131,8 @@ OnCellsChangedEvent(rect, 문서 교체·크기 = 전체) → MapEditorMarkers(�
 - `MapEditorMarkers` — `MapDocument.ForEachMarker/ForEachOre`로 정점 색 메시 하나 + 적 수>1 `×N` 월드 TMP(풀). 슬롯 `MapMarker_*`(9개, ArtSlotCatalog UI) 그림 있으면 SpriteRenderer(풀), 없으면 `ShapeOf` 임시 도형(검은 테두리). 보스 = 보라 고리. 지금 층 아니면 흐림(광석 0.45·표시 0.75)
 - `ShapeOf(marker)` 색 = 팔레트 견본 = 미니맵 점 색(한 곳). 광석 색 `OreColor(id)` = Id 황금비 색조(재료에 지도 색 없음, 에디터 표시 전용)
 - `MapEditorMinimap`(Content 오른쪽 아래 360) — 텍스처 한 변 ≤ 512(넘으면 `scale` 블록 왼쪽 아래 칸), 바닥 = FloorDef.MapColor, 그 밖 = TileSet mapColor, Empty 투명, 광석 픽셀. 표시 = `MapDots`. 카메라 틀(가장자리 Image 4). 누르기·끌기 → `CenterOn`
+- 검사 버튼 → `Validate()` → `MapValidator.Validate(map, List<MapIssue>)`(`MapIssue{Error, Message, HasCell, Cell}`). 목록 상자(`_issueBox`, 오른쪽 위, 오류 먼저, 줄 Payload = 인덱스) → `FocusIssue` 카메라 CenterOn. 칸 표시 `MapEditorOverlay.AddIssues` 빨강(오류)·노랑(경고) 이중 상자 256개까지. 다음 검사까지 남음, 문서 바뀌면 비움. 저장은 안 막음
+- 시험 출격 버튼 → `BuildMap`(doc → ToFileData → ToMap) → 오류면 토스트·막음 → `SceneFlow.TestSortie`
 - 씬 UI: Canvas 2304×1296(타이틀과 같음), 폰트 MonaS10 SDF(새 TMP 기본은 LiberationSans — 꼭 바꿀 것), ToastView는 MainCanvas 프리팹에서 복사
 
 ## TerrainType (byte, Id 재사용 금지)
@@ -153,6 +164,7 @@ OnCellsChangedEvent(rect, 문서 교체·크기 = 전체) → MapEditorMarkers(�
 - `EnemySpot{cell,unit,count}` → 기체가 가까워지면 채움, 멀면 끔(상태 유지). 출격마다 다시. `SpawnAll()` = 치트
 - 잠재움 `SetHold(center, radius)`/`ReleaseHold()` — 원 안 자리 안 나옴·나온 무리 SetActive(false), 풀면 다음 검사부터 평소. `HeldSiteCount`. 안내 훈련용(`TutorialFieldSession`)
 - 길: `FieldPaths` → 대상별 `FieldPathMap`(정수 거리장) 걷기·비행 한 장씩, 대상 칸 이동·`Version` 변경 시만. 맵 없으면 직진. 습격 `RaidFlowField`와 같은 방식
+- `FieldPathMap` = 대상 둘레 창(`WindowRadius` 56 = SeedRadius + MaxDistance/Step + 3, 배열 113² 고정, 지역 인덱스 `_ox,_oy,_ww,_wh`) — 큰 맵도 비용 같음. 창 밖 DistanceAt = MaxValue·TryNext false. 버전·창 바뀌면 다시 읽음. `SquadPatrolRoute.Build`는 static 공용 `Scratch(grid, flying)`(SubsystemRegistration 리셋)
 - 위협: `Spawn`이 `HiveAlert.ThreatFor(map)`(하이브 경계 반영, 없으면 `map.Threat`). `TotalEnemies`(처치율 분모) = 깬 자리 `Site.spawnedCount`(실제 나온 수, 경계 위협 반영) + 안 깬 자리 `spot.CountAt(HiveAlert.ThreatFor(map))`(Spawn과 같은 위협 — 맵 위협이면 경계 뒤 분모가 작아 처치율 래치가 일찍 닫힘)
 - 시야: `EnemyAIController.SeesTarget` → `MapGrid.IsSightBlocked`. 블록 너머는 보고 쏨 → 탄이 블록을 깎음
 
@@ -196,4 +208,4 @@ OnCellsChangedEvent(rect, 문서 교체·크기 = 전체) → MapEditorMarkers(�
 
 ## 치트 "맵" (`Core/Cheat/MapCheats.cs`)
 
-맵 전부 밝히기 · 탈출 지점으로 이동(index) · 적 자리 전부 깨우기 · 조준점 칸의 지형 바꾸기(0~5) · 랜덤 시험 맵(seed, 80×60, `SeededRandomSource`, 적·광석 없음)
+맵 전부 밝히기 · 탈출 지점으로 이동(index) · 적 자리 전부 깨우기 · 조준점 칸의 지형 바꾸기(0~5) · 랜덤 시험 맵(seed, 80×60, `SeededRandomSource`, 적·광석 없음) · 맵 파일 목록 · 다음 출격 맵(index, -1 = 비움)

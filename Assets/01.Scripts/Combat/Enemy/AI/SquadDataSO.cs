@@ -15,7 +15,7 @@ public enum SquadLeaderLostType
 }
 
 /// <summary>
-/// 소대 편성 하나 — 엘리트(대장) + 호위 + 위협별 덧붙임. 맵의 소대 타일(<see cref="SquadTile"/>)이 가리킨다.
+/// 소대 편성 하나 — 엘리트(대장) + 호위 + 위협별 덧붙임. 맵 파일의 소대 표시가 안정 Id로 가리킨다(<see cref="MapRefCatalogSO"/>).
 /// 찍어내는 일은 <see cref="EnemyManager.SpawnSquad"/>, 함께 움직이는 일은 <see cref="EnemySquad"/>.
 ///
 /// | 위협 | 덧붙는 것 |

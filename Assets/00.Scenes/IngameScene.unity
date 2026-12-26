@@ -472,7 +472,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d3f56751204b534c922ac38869414a1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FieldMap
-  _map: {fileID: 11400000, guid: f983cb435bf9cbd4385f916776305bcc, type: 2}
+  _fallbackMapFile: OuterRuins
   _view: {fileID: 71793118}
   _extractionPrefab: {fileID: 3907882557394305575, guid: 5b5aca5a925fbd74e8adc09fd791e469, type: 3}
   _run: {fileID: 253598720}
@@ -2455,29 +2455,8 @@ MonoBehaviour:
     Melee:
       icon: {fileID: 223421162893300612, guid: 07733814868eed9429641d6a8182c7d2, type: 3}
       visualOffset: {x: 0, y: 0}
-    GunDefault:
+    CoreStandard:
       icon: {fileID: 1099873021518683665, guid: 4367118793a2c6742ab0b6f02594e264, type: 3}
-      visualOffset: {x: 0, y: 0}
-    GunHg:
-      icon: {fileID: -852903687149374523, guid: 4367118793a2c6742ab0b6f02594e264, type: 3}
-      visualOffset: {x: 0, y: 0}
-    GunAr:
-      icon: {fileID: -473034081689460488, guid: 4367118793a2c6742ab0b6f02594e264, type: 3}
-      visualOffset: {x: 0, y: 0}
-    GunSr:
-      icon: {fileID: -627918021398851913, guid: 4367118793a2c6742ab0b6f02594e264, type: 3}
-      visualOffset: {x: 0, y: 0}
-    GunSg:
-      icon: {fileID: 3906328305333136984, guid: 4367118793a2c6742ab0b6f02594e264, type: 3}
-      visualOffset: {x: 0, y: 0}
-    Scope_Reddot:
-      icon: {fileID: -6787235472885251816, guid: 775b7817fa0a18a4f8e8294e6d20dff4, type: 3}
-      visualOffset: {x: 0, y: 0}
-    Scope_Hologram:
-      icon: {fileID: 4266509176181562372, guid: 775b7817fa0a18a4f8e8294e6d20dff4, type: 3}
-      visualOffset: {x: 0, y: 0}
-    Scope_Optical1:
-      icon: {fileID: 7553124425281246811, guid: 775b7817fa0a18a4f8e8294e6d20dff4, type: 3}
       visualOffset: {x: 0, y: 0}
   _aimPointVisualGroup: {fileID: 1673327624}
   _aimPointVisualTrm: {fileID: 1673327625}

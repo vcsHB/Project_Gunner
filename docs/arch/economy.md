@@ -33,7 +33,7 @@
 - 고정 드롭표의 등급은 위협과 무관. 위협이 올리는 건 `gSalvT`·부위 잔해 등급, 적 수·체력·피해
 - 부위 잔해 가정: 처치당 파츠 1개가 부서지고, 슬롯 4개에 고르게(코어 ¼ 추진 ¼ 무기 ½). **실측 필요**
 
-### 필드 — 맵 (Map_OuterRuins, 지역 1, 유일한 맵)
+### 필드 — 맵 (OuterRuins.gmap, 지역 1, 유일한 맵)
 
 적 자리 23곳. 위협별 수 = `RegionThreat.EnemyCount`.
 
@@ -298,4 +298,4 @@ L1 S10 C4 60s · L2 S20 C10 WpnT1×2 120s · L3 S30 C20 P10 WpnT2×2 240s. FireP
 | 9 | EnergyCell이 WpnT1을 분당 2개 먹음 — IronSpear 쓰기가 무기 부품 소비처(좋은 쪽) 지만 숨겨진 비용 | 3절 |
 | 10 | 소비처 없음: Rusty 탄(제작법·용도 없음, 테스트). 그 밖에 소비처 없는 자원은 없음 — Sn(Polymer·채굴기 L2), Au(Circuit·게이트), U(FuelCell) 모두 있음 | 3절 |
 
-근거 SO: `Assets/08.SO/Items/**`(Id·구성·드롭표), 제작법·건물·테크·개량·프로젝트·지원·의뢰·습격 SO, `Map_OuterRuins`, 프리팹 `PlayerMecha`(`AgentStatus`)·`AutoMiner`·`Building_CenterTower`·`Enemy_Boss_Spider`.
+근거 SO: `Assets/08.SO/Items/**`(Id·구성·드롭표), 제작법·건물·테크·개량·프로젝트·지원·의뢰·습격 SO, `StreamingAssets/Maps/OuterRuins.gmap`, 프리팹 `PlayerMecha`(`AgentStatus`)·`AutoMiner`·`Building_CenterTower`·`Enemy_Boss_Spider`.
