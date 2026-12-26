@@ -4,45 +4,64 @@ using UnityEngine.Experimental.Rendering;
 
 /// <summary>
 /// 바닥 그림을 셰이더(<c>Gunner/MapTerrain</c>)용으로 묶는다 — 맵을 깔 때 한 번(<see cref="MapChunkView.Bind"/>).
-/// <see cref="Array"/>: 바닥 스프라이트 한 장 = 한 층(GPU 복사, 읽기 가능 불필요). 0층부터 = 지형 묶음 Floor 스프라이트(그림 없는 바닥이 쓴다).
+/// <see cref="Array"/>: 바닥 스프라이트 한 장 = 한 층(RGBA32 sRGB). 0층부터 = 지형 묶음 Floor 스프라이트(그림 없는 바닥이 쓴다).
+/// 옮겨 담기: 형식이 같으면 <see cref="Graphics.CopyTexture(Texture, int, int, int, int, int, int, Texture, int, int, int, int)"/>, 다르면 임시 RT에 Blit 뒤 복사.
+/// GPU 복사가 안 되는 기기면 그림 없이 흰 한 층(색·노이즈만) + 경고 한 번.
 /// <see cref="Info"/>: 256×2 — 0줄 (색 rgb, 노이즈/0.3), 1줄 (첫 층, 장 수). 모르는 Id = 기본 바닥 값.
-/// 새 바닥 = <see cref="FloorDefSO"/> 하나 — 여기 코드는 안 바뀐다. 스프라이트는 Floor 스프라이트와 같은 크기·형식이어야 한다(아니면 경고 후 Floor 것).
+/// 새 바닥 = <see cref="FloorDefSO"/> 하나 — 여기 코드는 안 바뀐다. 스프라이트는 Floor 스프라이트와 같은 크기여야 한다(아니면 경고 후 Floor 것).
 /// </summary>
 public sealed class FloorAtlas
 {
     public const float NoiseScale = 0.3f;
+    public const int MaxSlices = 255; // 첫 층 번호가 Info 한 바이트
+    private const int DefaultTileSize = 16;
+    private const GraphicsFormat ArrayFormat = GraphicsFormat.R8G8B8A8_SRGB;
 
     public Texture2DArray Array { get; private set; }
     public Texture2D Info { get; private set; }
     public int TileSize { get; private set; }
+    /// <summary>그림 없이 색만(GPU 복사 불가·실패).</summary>
+    public bool ColorOnly { get; private set; }
+
+    private static bool s_warnedCopy;
 
     public static FloorAtlas Build(FloorDatabaseSO db, MapTileSetSO set)
     {
         MapTileSetSO.Entry floorEntry = set != null ? set.Find(TerrainType.Floor) : null;
-        if (floorEntry == null || floorEntry.sprites.Length == 0 || floorEntry.sprites[0] == null) return null;
-
-        Sprite first = floorEntry.sprites[0];
-        int size = (int)first.rect.width;
-        GraphicsFormat format = first.texture.graphicsFormat;
+        Sprite[] floorSprites = floorEntry != null ? floorEntry.sprites : System.Array.Empty<Sprite>();
+        // Floor 스프라이트가 없어도 null을 주지 않는다 — 흰 한 층(색만)
+        int size = floorSprites.Length > 0 && floorSprites[0] != null ? (int)floorSprites[0].rect.width : DefaultTileSize;
+        bool slicesFull = false;
 
         List<Sprite> slices = new();
-        foreach (Sprite s in floorEntry.sprites)
-            if (Fits(s, size, format)) slices.Add(s);
-        int fallbackCount = slices.Count;
+        bool TryAdd(Sprite s, Object owner)
+        {
+            if (s == null) return false;
+            if ((int)s.rect.width != size || (int)s.rect.height != size)
+            {
+                Debug.LogWarning($"[FloorAtlas] {owner.name}: 스프라이트 {s.name}가 {s.rect.width}×{s.rect.height} — 바닥은 {size}×{size}만, 빠진다", owner);
+                return false;
+            }
+            if (slices.Count >= MaxSlices)
+            {
+                if (!slicesFull) Debug.LogWarning($"[FloorAtlas] 바닥 그림이 {MaxSlices}장을 넘는다 — {owner.name}의 {s.name}부터 빠진다(Floor 그림으로 그림)", owner);
+                slicesFull = true;
+                return false;
+            }
+            slices.Add(s);
+            return true;
+        }
 
-        // Id별 (첫 층, 장 수, 정의). 기본·목록 정의만 — 모르는 Id는 아래에서 기본으로.
+        foreach (Sprite s in floorSprites) TryAdd(s, set);
+        int fallbackCount = Mathf.Max(1, slices.Count);
+
+        // 정의별 (첫 층, 장 수). 기본·목록 정의만 — 모르는 Id는 아래에서 기본으로.
         Dictionary<FloorDefSO, Vector2Int> groups = new();
         void AddGroup(FloorDefSO def)
         {
             if (def == null || groups.ContainsKey(def)) return;
             int start = slices.Count;
-            foreach (Sprite s in def.Sprites)
-            {
-                if (s == null) continue;
-                if (Fits(s, size, format)) slices.Add(s);
-                else Debug.LogWarning($"[FloorAtlas] {def.name}: 스프라이트 {s.name}가 Floor 스프라이트({size}px, {format})와 크기·형식이 달라 빠진다", def);
-            }
-
+            foreach (Sprite s in def.Sprites) TryAdd(s, def);
             groups[def] = slices.Count > start ? new Vector2Int(start, slices.Count - start) : new Vector2Int(0, fallbackCount);
         }
 
@@ -53,16 +72,11 @@ public sealed class FloorAtlas
         }
 
         var atlas = new FloorAtlas { TileSize = size };
-        atlas.Array = new Texture2DArray(size, size, Mathf.Max(1, slices.Count), format, TextureCreationFlags.None)
+        if (!atlas.FillArray(slices, size))
         {
-            name = "FloorArray",
-            filterMode = FilterMode.Point,
-            wrapMode = TextureWrapMode.Clamp,
-        };
-        for (int i = 0; i < slices.Count; i++)
-        {
-            Rect r = slices[i].rect;
-            Graphics.CopyTexture(slices[i].texture, 0, 0, (int)r.x, (int)r.y, size, size, atlas.Array, i, 0, 0, 0);
+            atlas.ColorOnly = true;
+            groups.Clear(); // 전부 0층(흰색)
+            fallbackCount = 1;
         }
 
         atlas.Info = new Texture2D(256, 2, TextureFormat.RGBA32, false, true)
@@ -79,7 +93,7 @@ public sealed class FloorAtlas
             Color tint = def != null ? def.Tint : Color.white;
             float noise = def != null ? def.Noise : 0f;
             info[id] = new Color32(ToByte(tint.r), ToByte(tint.g), ToByte(tint.b), ToByte(noise / NoiseScale));
-            info[256 + id] = new Color32((byte)Mathf.Min(group.x, 255), (byte)Mathf.Min(group.y, 255), 0, 255);
+            info[256 + id] = new Color32((byte)group.x, (byte)group.y, 0, 255);
         }
 
         atlas.Info.SetPixels32(info);
@@ -87,8 +101,74 @@ public sealed class FloorAtlas
         return atlas;
     }
 
-    private static bool Fits(Sprite s, int size, GraphicsFormat format)
-        => s != null && (int)s.rect.width == size && (int)s.rect.height == size && s.texture.graphicsFormat == format;
+    // GPU로 층마다 옮겨 담는다. 안 되면 false — 흰 한 층 배열을 만들어 둔다.
+    private bool FillArray(List<Sprite> slices, int size)
+    {
+        UnityEngine.Rendering.CopyTextureSupport support = SystemInfo.copyTextureSupport;
+        bool canCopy = slices.Count > 0 && (support & UnityEngine.Rendering.CopyTextureSupport.Basic) != 0;
+        bool canBlit = canCopy && (support & UnityEngine.Rendering.CopyTextureSupport.RTToTexture) != 0;
+
+        if (canCopy)
+        {
+            Array = NewArray(size, slices.Count);
+            RenderTexture rt = null;
+            try
+            {
+                for (int i = 0; i < slices.Count; i++)
+                {
+                    Sprite s = slices[i];
+                    Rect r = s.rect;
+                    if (s.texture.graphicsFormat == ArrayFormat)
+                    {
+                        Graphics.CopyTexture(s.texture, 0, 0, (int)r.x, (int)r.y, size, size, Array, i, 0, 0, 0);
+                        continue;
+                    }
+                    if (!canBlit) throw new System.NotSupportedException($"형식이 다른 {s.name}({s.texture.graphicsFormat})을 옮길 RT 복사가 안 된다");
+
+                    // 형식이 다르면(따로 들어온 PNG·압축) RT에 그려 같은 형식으로
+                    if (rt == null) rt = RenderTexture.GetTemporary(new RenderTextureDescriptor(size, size, ArrayFormat, 0));
+                    Vector2 texSize = new(s.texture.width, s.texture.height);
+                    Graphics.Blit(s.texture, rt, r.size / texSize, r.position / texSize);
+                    Graphics.CopyTexture(rt, 0, 0, Array, i, 0);
+                }
+                return true;
+            }
+            catch (System.Exception e)
+            {
+                WarnOnce($"GPU 복사 실패({e.Message})");
+                Object.Destroy(Array);
+            }
+            finally
+            {
+                if (rt != null) RenderTexture.ReleaseTemporary(rt);
+            }
+        }
+        else if (slices.Count > 0)
+        {
+            WarnOnce($"이 기기는 텍스처 복사가 안 된다(copyTextureSupport {support})");
+        }
+
+        Array = NewArray(size, 1); // 셰이더가 칸 안 픽셀(0..size-1)로 읽으니 크기는 그대로
+        Color32[] white = new Color32[size * size];
+        for (int i = 0; i < white.Length; i++) white[i] = new Color32(255, 255, 255, 255);
+        Array.SetPixels32(white, 0);
+        Array.Apply(false, true);
+        return false;
+    }
+
+    private static Texture2DArray NewArray(int size, int depth) => new(size, size, depth, ArrayFormat, TextureCreationFlags.None)
+    {
+        name = "FloorArray",
+        filterMode = FilterMode.Point,
+        wrapMode = TextureWrapMode.Clamp,
+    };
+
+    private static void WarnOnce(string why)
+    {
+        if (s_warnedCopy) return;
+        s_warnedCopy = true;
+        Debug.LogWarning($"[FloorAtlas] {why} — 바닥은 그림 없이 색·노이즈로만 그린다");
+    }
 
     // 색은 0~1로 자른다(셰이더 텍스처 한 바이트). 1보다 밝게는 못 한다.
     private static byte ToByte(float v) => (byte)Mathf.RoundToInt(Mathf.Clamp01(v) * 255f);

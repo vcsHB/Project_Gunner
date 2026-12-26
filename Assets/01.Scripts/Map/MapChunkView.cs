@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 /// 지형 그림. 16×16칸마다 메시 하나 — 칸마다 오브젝트를 두지 않는다. 카메라 둘레의 청크만 켜고, 메시는 처음 켤 때 만든다.
 /// 칸이 바뀌면 그 청크(와 그림자가 걸치는 옆 청크)만 다시 만든다.
 /// 충돌체는 없다 — 막기는 전부 <see cref="MapGrid"/>가 한다.
-/// 바닥 종류·경계 흐리기·바닥 그림자는 셰이더(<c>Gunner/MapTerrain</c>)가 픽셀마다 — 칸 텍스처 <see cref="CellTexture"/>(RG8, 칸 하나 = 텍셀 하나, R 바닥 Id·G 지형)와
+/// 바닥 종류·경계 흐리기·바닥 그림자는 셰이더(<c>Gunner/MapTerrain</c>)가 픽셀마다 — 칸 텍스처 <see cref="CellTexture"/>(RG16 채널당 8비트, 칸 하나 = 텍셀 하나, R 바닥 Id·G 지형)와
 /// <see cref="FloorAtlas"/>(바닥 그림 배열·Id 표)를 블록으로 넘긴다(<c>_MapCells</c>·<c>_MapCellsRect</c>·<c>_FloorArray</c>·<c>_FloorInfo</c>). 메시는 칸마다 사각형 + 지형 스프라이트 UV(벽·구렁용)만.
 /// 칸이 바뀌면 칸 텍스처는 그 텍셀만 고쳐 프레임에 한 번 올리고, 메시는 그 청크(+옆)만.
 /// </summary>
@@ -205,12 +205,10 @@ public class MapChunkView : MonoBehaviour
         _block.SetTexture(MapCellsId, _cellTexture);
         _block.SetVector(MapCellsRectId, new Vector4(_grid.Origin.x, _grid.Origin.y, _grid.Width, _grid.Height));
         _block.SetFloat(WallShadeId, _tileSet.WallShade);
-        if (_atlas != null)
-        {
-            _block.SetTexture(FloorArrayId, _atlas.Array);
-            _block.SetTexture(FloorInfoId, _atlas.Info);
-            _block.SetFloat(PixelsPerCellId, _atlas.TileSize);
-        }
+        // 블록은 맵이 바뀌어도 재사용 — 바닥 값은 늘 다시 넣는다(FloorAtlas.Build는 null을 안 준다)
+        _block.SetTexture(FloorArrayId, _atlas.Array);
+        _block.SetTexture(FloorInfoId, _atlas.Info);
+        _block.SetFloat(PixelsPerCellId, _atlas.TileSize);
         view.SetPropertyBlock(_block);
 
         return new Chunk { Root = go, Mesh = mesh };

@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Floor_Concrete
   m_EditorClassIdentifier: Assembly-CSharp::FloorDefSO
   _id: 0
+  _idGuid: 0e2131377c7529948963f058f68eb1e8
   _key: Concrete
   _displayName: "\uCF58\uD06C\uB9AC\uD2B8"
   _sprites: []

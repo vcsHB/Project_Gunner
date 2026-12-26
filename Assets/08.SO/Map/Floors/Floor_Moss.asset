@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Floor_Moss
   m_EditorClassIdentifier: Assembly-CSharp::FloorDefSO
   _id: 4
+  _idGuid: dbe5c69ddd4e9fb4bb49e00ebefa5373
   _key: Moss
   _displayName: "\uC774\uB07C"
   _sprites: []

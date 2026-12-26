@@ -10,17 +10,14 @@ Shader "Gunner/MapTerrain"
     Properties
     {
         [MainTexture] _MainTex("Sheet", 2D) = "white" {}
-        _PixelsPerCell("Pixels Per Cell", Float) = 16
         _WarpScale("Warp Noise Scale (per cell)", Float) = 1.6
         _FloorWarp("Floor-Floor Warp (cells)", Range(0, 0.5)) = 0.42
         _EdgeWarp("Floor-Wall Warp (cells)", Range(0, 0.5)) = 0.2
-        _WallShade("Wall Shade", Range(0, 1)) = 0.55
         _ShadeWidth("Wall Shade Width (cells)", Range(0.05, 1)) = 0.45
         _ChasmColor("Chasm Edge", Color) = (0.02, 0.027, 0.047, 1)
 
-        [HideInInspector] _MapCellsRect("Map Cells Rect", Vector) = (0, 0, 1, 1)
         [HideInInspector] _Color("Tint", Color) = (1,1,1,1)
-        [HideInInspector] _RendererColor("RendererColor", Color) = (1,1,1,1)
+        // _MapCellsRect·_PixelsPerCell·_WallShade·_MapCells·_FloorArray·_FloorInfo = MapChunkView가 블록(MPB)으로만 — 머티리얼 속성 아님(SRP Batcher)
     }
 
     SubShader
@@ -40,13 +37,15 @@ Shader "Gunner/MapTerrain"
         TEXTURE2D(_FloorInfo);
         TEXTURE2D_ARRAY(_FloorArray);
 
+        // 블록으로만 덮는 값 — UnityPerMaterial 밖
+        float4 _MapCellsRect;
+        float _PixelsPerCell;
+        float _WallShade;
+
         CBUFFER_START(UnityPerMaterial)
-            float4 _MapCellsRect;
-            float _PixelsPerCell;
             float _WarpScale;
             float _FloorWarp;
             float _EdgeWarp;
-            float _WallShade;
             float _ShadeWidth;
             half4 _ChasmColor;
             half4 _Color;
@@ -169,9 +168,10 @@ Shader "Gunner/MapTerrain"
                 int2 src = blend.y == TERRAIN_FLOOR ? blendCell : cell;
                 uint id = blend.y == TERRAIN_FLOOR ? blend.x : own.x;
 
-                half3 col = FloorColor(id, src, pq) * WallShadeAt(pq + w * _EdgeWarp * 0.5, cell);
-                if (IsWallType(edge.y)) col *= _WallShade;
-                else if (edge.y == TERRAIN_CHASM) col = lerp(col, _ChasmColor.rgb, 0.8);
+                // 흔든 위치가 벽 = 벽 턱(그림자 한 번만 — 거리 그림자와 겹쳐 곱하지 않는다)
+                half shade = IsWallType(edge.y) ? (half)_WallShade : WallShadeAt(pq + w * _EdgeWarp * 0.5, cell);
+                half3 col = FloorColor(id, src, pq) * shade;
+                if (edge.y == TERRAIN_CHASM) col = lerp(col, _ChasmColor.rgb, 0.8);
                 return half4(col, 1) * input.color;
             }
 
@@ -179,7 +179,7 @@ Shader "Gunner/MapTerrain"
             if (edge.y == TERRAIN_FLOOR)
             {
                 half3 col = FloorColor(edge.x, edgeCell, pq) * WallShadeAt(pq, edgeCell);
-                return half4(col, 1);
+                return half4(col, 1) * input.color;
             }
 
             return SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;

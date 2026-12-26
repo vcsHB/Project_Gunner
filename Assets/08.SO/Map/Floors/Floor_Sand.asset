@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Floor_Sand
   m_EditorClassIdentifier: Assembly-CSharp::FloorDefSO
   _id: 3
+  _idGuid: c3489a44221c67944a8ecd1345196d47
   _key: Sand
   _displayName: "\uBAA8\uB798"
   _sprites: []

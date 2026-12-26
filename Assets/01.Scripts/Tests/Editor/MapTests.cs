@@ -303,6 +303,50 @@ public class MapTests
         Assert.AreEqual(9, new SerializedObject(db).FindProperty("_nextId").intValue);
     }
 
+    // 복제본(Ctrl+D)은 GUID 기록까지 복사된다 → 기록 ≠ 실제 GUID인 쪽만 새 Id. 목록에서 원본보다 앞에 있어도.
+    [Test]
+    public void FloorDatabase_CopyByGuid_GetsNewId_OriginalKeepsId()
+    {
+        var concrete = ScriptableObject.CreateInstance<FloorDefSO>();
+        var original = ScriptableObject.CreateInstance<FloorDefSO>();
+        var copy = ScriptableObject.CreateInstance<FloorDefSO>();
+        var legacy = ScriptableObject.CreateInstance<FloorDefSO>();
+        var db = ScriptableObject.CreateInstance<FloorDatabaseSO>();
+        _made.Add(concrete); _made.Add(original); _made.Add(copy); _made.Add(legacy); _made.Add(db);
+        System.Action<FloorDefSO, int, string> set = (f, id, guid) =>
+        {
+            var s = new SerializedObject(f);
+            s.FindProperty("_id").intValue = id;
+            s.FindProperty("_idGuid").stringValue = guid;
+            s.ApplyModifiedPropertiesWithoutUndo();
+        };
+        set(original, 3, "guidA");
+        set(copy, 3, "guidA");   // 복사된 기록
+        set(legacy, 4, "");      // 기록 전 에셋
+
+        // SerializedObject.Apply는 OnValidate(에셋 GUID 없음 → 목록 순서 규칙)를 부르므로 리플렉션으로 채운다
+        var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        typeof(FloorDatabaseSO).GetField("_default", flags).SetValue(db, concrete);
+        typeof(FloorDatabaseSO).GetField("_floors", flags).SetValue(db, new List<FloorDefSO> { copy, original, legacy });
+        typeof(FloorDatabaseSO).GetField("_nextId", flags).SetValue(db, 6);
+
+        var guids = new Dictionary<FloorDefSO, string> { { concrete, "guid0" }, { original, "guidA" }, { copy, "guidB" }, { legacy, "guidL" } };
+        db.ReconcileIds(f => guids[f]);
+
+        Assert.AreEqual(3, original.Id, "원본 Id가 바뀌면 안 된다");
+        Assert.AreEqual(6, copy.Id, "복제본이 커서에서 새 Id");
+        Assert.AreEqual("guidB", new SerializedObject(copy).FindProperty("_idGuid").stringValue);
+        Assert.AreEqual(4, legacy.Id);
+        Assert.AreEqual("guidL", new SerializedObject(legacy).FindProperty("_idGuid").stringValue, "기록 없던 에셋은 Id 그대로 GUID만 적는다");
+        Assert.AreSame(copy, db.Find(6));
+        Assert.AreSame(original, db.Find(3));
+
+        db.ReconcileIds(f => guids[f]); // 두 번 돌려도 그대로
+        Assert.AreEqual(3, original.Id);
+        Assert.AreEqual(6, copy.Id);
+        Assert.AreEqual(7, new SerializedObject(db).FindProperty("_nextId").intValue);
+    }
+
     // 새 바닥 = 에셋 하나 넣기 → 커서에서 Id. 모르는 Id = 기본.
     [Test]
     public void FloorDatabase_AssignsFromCursor_AndUnknownIdIsDefault()

@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Floor_Dirt
   m_EditorClassIdentifier: Assembly-CSharp::FloorDefSO
   _id: 1
+  _idGuid: b6e73646dbabf6b4aa646a75f4557eb8
   _key: Dirt
   _displayName: "\uD759"
   _sprites: []

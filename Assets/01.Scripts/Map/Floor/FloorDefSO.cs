@@ -12,6 +12,9 @@ public class FloorDefSO : ScriptableObject
     [Tooltip("맵 칸 바이트. 0 = 기본 바닥(모르는 Id도 이걸로 그린다). 표가 준다 — 손으로 바꾸지 않는다.")]
     [SerializeField, ReadOnly] private byte _id;
 
+    [Tooltip("Id를 받을 때의 이 에셋 GUID. 실제 GUID와 다르면 복제본(Ctrl+D) — 표가 새 Id를 준다.")]
+    [SerializeField, HideInInspector] private string _idGuid;
+
     [Tooltip("이름 키(영문, 맵 파일용). 바꾸지 않는다.")]
     [SerializeField] private string _key;
 
@@ -38,7 +41,16 @@ public class FloorDefSO : ScriptableObject
     public Color MapColor => _mapColor;
 
 #if UNITY_EDITOR
-    /// <summary><see cref="FloorDatabaseSO"/>만 부른다.</summary>
-    internal void AssignId(byte id) => _id = id;
+    internal string IdGuid => _idGuid;
+
+    /// <summary><see cref="FloorDatabaseSO"/>만 부른다. guid = 지금 이 에셋의 GUID.</summary>
+    internal void AssignId(byte id, string guid)
+    {
+        _id = id;
+        _idGuid = guid;
+    }
+
+    /// <summary>Id는 그대로, GUID만 적는다(GUID 기록 전 에셋).</summary>
+    internal void RecordGuid(string guid) => _idGuid = guid;
 #endif
 }

@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Floor_Rubble
   m_EditorClassIdentifier: Assembly-CSharp::FloorDefSO
   _id: 5
+  _idGuid: e42504b119fbdef4d947a45f39490267
   _key: Rubble
   _displayName: "\uC794\uD574"
   _sprites: []

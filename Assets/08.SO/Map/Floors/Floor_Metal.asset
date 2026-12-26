@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Floor_Metal
   m_EditorClassIdentifier: Assembly-CSharp::FloorDefSO
   _id: 2
+  _idGuid: f3ffedaaeaa0eee48bc80ef89c04fdcc
   _key: Metal
   _displayName: "\uAE08\uC18D\uD310"
   _sprites: []
