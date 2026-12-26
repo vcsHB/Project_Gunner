@@ -17,5 +17,5 @@ MonoBehaviour:
   _displayName: "\uCF58\uD06C\uB9AC\uD2B8"
   _sprites: []
   _tint: {r: 1, g: 1, b: 1, a: 1}
-  _noise: 0.04
+  _noise: 0
   _mapColor: {r: 0.29, g: 0.325, b: 0.38, a: 1}

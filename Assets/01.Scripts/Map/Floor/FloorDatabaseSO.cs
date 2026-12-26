@@ -26,6 +26,9 @@ public class FloorDatabaseSO : ScriptableObject
 
     private static FloorDatabaseSO s_instance;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() => s_instance = null;
+
     public static FloorDatabaseSO Instance => s_instance != null ? s_instance : s_instance = Resources.Load<FloorDatabaseSO>(ResourcePath);
 
     /// <summary>Id의 바닥. 모르는 Id = 기본. 표가 없으면 null.</summary>
@@ -58,25 +61,30 @@ public class FloorDatabaseSO : ScriptableObject
     private void OnEnable() => _byId = null;
 
 #if UNITY_EDITOR
+    // 새 항목(Id 0)·겹친 Id(에셋 복제 Ctrl+D)는 뒤에 온 쪽에 커서에서 새 Id. 커서는 목록 최대 Id + 1 아래로 안 내려간다(Undo·git 되돌리기·손으로 줄인 경우).
     private void OnValidate()
     {
         _byId = null;
         if (_default != null && _default.Id != 0) Debug.LogWarning($"[FloorDatabase] 기본 바닥 {_default.name}의 Id가 0이 아니다({_default.Id})", this);
 
+        int max = 0;
+        foreach (FloorDefSO f in _floors)
+            if (f != null && f != _default && f.Id > max) max = f.Id;
+        if (_nextId <= max) { _nextId = max + 1; UnityEditor.EditorUtility.SetDirty(this); }
+
         HashSet<byte> seen = new() { 0 };
+        HashSet<FloorDefSO> visited = new();
         foreach (FloorDefSO f in _floors)
         {
-            if (f == null || f == _default) continue;
-            if (f.Id == 0)
-            {
-                if (_nextId > byte.MaxValue) { Debug.LogError("[FloorDatabase] Id 255까지 다 썼다 — 줄 수 없다", this); continue; }
-                f.AssignId((byte)_nextId++);
-                UnityEditor.EditorUtility.SetDirty(f);
-                UnityEditor.EditorUtility.SetDirty(this);
-            }
+            if (f == null || f == _default || !visited.Add(f)) continue;
+            if (f.Id != 0 && seen.Add(f.Id)) continue;
 
-            if (!seen.Add(f.Id)) Debug.LogWarning($"[FloorDatabase] 바닥 Id {f.Id}가 겹친다 ({f.name})", this);
-            if (f.Id >= _nextId) { _nextId = f.Id + 1; UnityEditor.EditorUtility.SetDirty(this); }
+            if (_nextId > byte.MaxValue) { Debug.LogError($"[FloorDatabase] Id 255까지 다 썼다 — {f.name}에 줄 수 없다", this); continue; }
+            if (f.Id != 0) Debug.LogWarning($"[FloorDatabase] 바닥 Id {f.Id}가 겹친다 — {f.name}에 새 Id {_nextId}", f);
+            f.AssignId((byte)_nextId++);
+            seen.Add(f.Id);
+            UnityEditor.EditorUtility.SetDirty(f);
+            UnityEditor.EditorUtility.SetDirty(this);
         }
     }
 #endif

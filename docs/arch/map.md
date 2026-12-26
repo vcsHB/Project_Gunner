@@ -14,14 +14,14 @@ FieldMap.Load(map) → Lay(): MapGrid 새로 + MapBlocks 새로 + MapChunkView.B
 
 - 타일: `08.SO/Map/Tiles/Tile_Terrain_*`·`Tile_Marker_*`·`Tile_Crate_*`(`CrateTile`, 상자 프리팹을 든다)·`Tile_Ore_*`·`Tile_Enemy_<유닛>_x<수>` (`TerrainTile`·`MarkerTile`·`ResourceTile`·`EnemyTile`). 팔레트 `08.SO/Map/Palette/MapPalette.prefab`(줄: 지형/표시/광석/적)
 - 그림: `MapTileSetSO`(`TileSet_Temp`) — 지형별 스프라이트 묶음·mapColor(미니맵)
-- 바닥 종류: `MapDataSO._floor` byte[](칸 Id, 행 우선, 길이 ≠ 칸 수면 `HasFloor` false → 전부 0). `Write(..., floor:)` 선택 인자. 옛 타일맵 굽기는 안 채움(M-5에서 지울 경로)
+- 바닥 종류: `MapDataSO._floor` byte[](칸 Id, 행 우선, 길이 ≠ 칸 수면 `HasFloor` false → 전부 0). `Write(..., floor:)` 선택 인자 — null이면 같은 크기일 때 기존 바닥 유지, 크기 바뀌면 비움. 옛 타일맵 굽기는 바닥을 안 칠하고 기존 것(같은 크기)을 넘김(M-5에서 지울 경로)
 - 시험 맵 `Map_OuterRuins`(외곽 폐허, 160×120). 실제 맵은 사용자가 그림
 
 ## 바닥 — FloorDefSO / FloorDatabaseSO (그림만, 판정 없음)
 
 - `Map/Floor/`. 에셋 `08.SO/Map/Floors/Floor_<키>`, 표 `Resources/Map/FloorDatabase`(`FloorDatabaseSO.Instance`)
 - `FloorDefSO`: `_id` byte · `_key`(맵 파일용, 불변) · `_displayName` · `_sprites`(선택, TileSet과 같은 텍스처일 때만) · `_tint` · `_noise`(칸 해시 밝기 ±) · `_mapColor`(아직 미니맵 안 씀). `TintAt(x,y)`·`Pick(x,y)`
-- 표: `_default`(Id 0) + `_floors` + `_nextId` 커서. OnValidate가 Id 0인 목록 항목에 커서 Id 부여(커서 안 줄어듦 = 재사용 금지), 겹침 경고. `Find(byte)` 모르는 Id → 기본. `FindByKey`
+- 표: `_default`(Id 0) + `_floors` + `_nextId` 커서. OnValidate: 커서 ≥ 목록 최대 Id + 1로 올림(Undo·git 되돌리기 대비) → Id 0 항목·겹친 Id(Ctrl+D 복제)의 뒤쪽에 커서 Id. `_id`는 `[ReadOnly]`. `Find(byte)` 모르는 Id → 기본. `FindByKey`. `s_instance` SubsystemRegistration에서 비움
 - Id: 0 Concrete · 1 Dirt · 2 Metal · 3 Sand · 4 Moss · 5 Rubble, 커서 6
 - `MapGrid.GetFloor(x,y)` byte(맵 밖 0). 게임 중 안 바뀜
 - 그림: `MapChunkView` Floor 지형 칸만 — 바닥 스프라이트(없으면 TileSet Floor) × `TintAt` × 벽 그림자. 아트 슬롯 `Floor_<키>` 6줄(임시 = Floor 타일 × 색)

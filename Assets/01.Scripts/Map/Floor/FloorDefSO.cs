@@ -10,7 +10,7 @@ using UnityEngine;
 public class FloorDefSO : ScriptableObject
 {
     [Tooltip("맵 칸 바이트. 0 = 기본 바닥(모르는 Id도 이걸로 그린다). 표가 준다 — 손으로 바꾸지 않는다.")]
-    [SerializeField] private byte _id;
+    [SerializeField, ReadOnly] private byte _id;
 
     [Tooltip("이름 키(영문, 맵 파일용). 바꾸지 않는다.")]
     [SerializeField] private string _key;

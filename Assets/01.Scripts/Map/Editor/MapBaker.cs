@@ -116,7 +116,10 @@ public static class MapBaker
                 }
             }
 
-        target.Write(source.DisplayName, w, h, origin, cells, spawns, extractions, enemies, ores, strongholds, interacts, crates);
+        // 타일맵에는 바닥 층이 없다 — 이미 있는 바닥(같은 크기)을 넘겨 굽기가 지우지 않게.
+        MapDataSO old = source.Output;
+        byte[] floor = old != null && old.HasFloor && old.Width == w && old.Height == h ? (byte[])old.Floor.Clone() : null;
+        target.Write(source.DisplayName, w, h, origin, cells, spawns, extractions, enemies, ores, strongholds, interacts, crates, floor);
     }
 }
 

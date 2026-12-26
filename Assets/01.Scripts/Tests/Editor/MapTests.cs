@@ -258,6 +258,51 @@ public class MapTests
         Assert.AreEqual(TerrainType.Floor, grid.Get(6, 5));
     }
 
+    [Test]
+    public void Floor_WriteWithoutFloor_KeepsSameSize_ClearsOnResize()
+    {
+        var map = Make(20, 10);
+        var floor = new byte[20 * 10];
+        floor[0] = 3;
+        var spawns = new List<Vector2Int> { new(3, 5) };
+        var exits = new List<Vector2Int> { new(16, 5) };
+        map.Write("a", 20, 10, Vector2Int.zero, (byte[])map.Terrain.Clone(), spawns, exits,
+            new List<MapDataSO.EnemySpot>(), new List<MapDataSO.OreSpot>(), floor: floor);
+        map.Write("b", 20, 10, Vector2Int.zero, (byte[])map.Terrain.Clone(), spawns, exits,
+            new List<MapDataSO.EnemySpot>(), new List<MapDataSO.OreSpot>());
+        Assert.AreEqual((byte)3, map.FloorAt(0, 0), "같은 크기 다시 쓰기가 바닥을 지웠다");
+
+        map.Write("c", 10, 20, Vector2Int.zero, new byte[200], spawns, exits,
+            new List<MapDataSO.EnemySpot>(), new List<MapDataSO.OreSpot>());
+        Assert.IsFalse(map.HasFloor, "크기가 바뀌었는데 옛 바닥이 남았다");
+    }
+
+    [Test]
+    public void FloorDatabase_DuplicateId_LaterGetsNewId_CursorNotBelowMax()
+    {
+        var concrete = ScriptableObject.CreateInstance<FloorDefSO>();
+        var a = ScriptableObject.CreateInstance<FloorDefSO>();
+        var copy = ScriptableObject.CreateInstance<FloorDefSO>();
+        var db = ScriptableObject.CreateInstance<FloorDatabaseSO>();
+        _made.Add(concrete); _made.Add(a); _made.Add(copy); _made.Add(db);
+        var sa = new SerializedObject(a); sa.FindProperty("_id").intValue = 7; sa.ApplyModifiedPropertiesWithoutUndo();
+        var sc = new SerializedObject(copy); sc.FindProperty("_id").intValue = 7; sc.ApplyModifiedPropertiesWithoutUndo();
+
+        var so = new SerializedObject(db);
+        so.FindProperty("_default").objectReferenceValue = concrete;
+        var list = so.FindProperty("_floors");
+        list.arraySize = 2;
+        list.GetArrayElementAtIndex(0).objectReferenceValue = a;
+        list.GetArrayElementAtIndex(1).objectReferenceValue = copy;
+        so.FindProperty("_nextId").intValue = 2; // 되감긴 커서
+        so.ApplyModifiedPropertiesWithoutUndo();
+        typeof(FloorDatabaseSO).GetMethod("OnValidate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(db, null);
+
+        Assert.AreEqual(7, a.Id);
+        Assert.AreEqual(8, copy.Id, "복제본이 새 Id를 받아야 한다(커서는 최대 + 1부터)");
+        Assert.AreEqual(9, new SerializedObject(db).FindProperty("_nextId").intValue);
+    }
+
     // 새 바닥 = 에셋 하나 넣기 → 커서에서 Id. 모르는 Id = 기본.
     [Test]
     public void FloorDatabase_AssignsFromCursor_AndUnknownIdIsDefault()

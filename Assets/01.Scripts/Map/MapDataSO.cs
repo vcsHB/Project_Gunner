@@ -96,12 +96,13 @@ public class MapDataSO : ScriptableObject
 
     public bool IsValid => _width > 0 && _height > 0 && _terrain != null && _terrain.Length == _width * _height;
 
-    /// <summary>굽기·랜덤 시험 맵이 채운다.</summary>
+    /// <summary>굽기·랜덤 시험 맵이 채운다. floor = null이면 크기가 같을 때 기존 바닥 층을 남기고, 크기가 바뀌면 비운다(전부 0).</summary>
     public void Write(string displayName, int width, int height, Vector2Int origin, byte[] terrain,
         List<Vector2Int> spawns, List<Vector2Int> extractions, List<EnemySpot> enemies, List<OreSpot> ores,
         List<Vector2Int> strongholds = null, List<Vector2Int> interacts = null, List<CrateSpot> crates = null,
         byte[] floor = null)
     {
+        bool keepFloor = floor == null && _floor != null && _floor.Length > 0 && width == _width && height == _height;
         _displayName = displayName;
         _width = width;
         _height = height;
@@ -114,6 +115,6 @@ public class MapDataSO : ScriptableObject
         _strongholds = strongholds ?? new List<Vector2Int>();
         _interacts = interacts ?? new List<Vector2Int>();
         _crates = crates ?? new List<CrateSpot>();
-        _floor = floor ?? Array.Empty<byte>();
+        _floor = floor ?? (keepFloor ? _floor : Array.Empty<byte>());
     }
 }
