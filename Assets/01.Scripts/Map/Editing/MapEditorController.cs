@@ -1,0 +1,461 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+
+/// <summary>
+/// 맵 에디터 씬(<see cref="SceneFlow.MapEditorScene"/>)의 중심 — 문서(<see cref="MapDocument"/>)·그림·도구·마우스 칠하기·단축키·파일.
+///
+/// 그림: 문서 → 그림용 <see cref="MapGrid"/>(원점 0, 칸 = 월드 좌표)에 옮겨 적고 <see cref="MapChunkView.RefreshCells"/>(바뀐 청크만).
+/// 크기가 바뀌면 격자를 새로 만들어 다시 묶는다. <see cref="MapGrid.Current"/>는 건드리지 않는다(필드 판정용).
+///
+/// | 입력 | 하는 일 |
+/// |---|---|
+/// | 왼쪽 누르기 | 도구 — 붓·지우개는 끄는 동안 한 획, 선·사각형은 뗀 칸까지, 채우기·스포이트는 누른 칸 |
+/// | Ctrl+Z / Ctrl+Y(Ctrl+Shift+Z) | 되돌리기 / 다시 |
+/// | Ctrl+S | 저장 |
+/// | G · [ ] · 1~7 | 격자 · 붓 크기 ±1 · 붓 크기 |
+///
+/// 저장 = <see cref="MapLibrary.UserSavePath"/>(같은 이름이면 덮어쓰기, null = 자리 없음 → 토스트, 저장 안 함). 실패는 전부 토스트.
+/// </summary>
+public class MapEditorController : MonoBehaviour
+{
+    [SerializeField] private MapChunkView _view;
+    [SerializeField] private MapEditorCamera _camera;
+    [SerializeField] private MapEditorOverlay _overlay;
+
+    [Header("새 맵 기본")]
+    [SerializeField] private int _defaultWidth = 96;
+    [SerializeField] private int _defaultHeight = 64;
+
+    public const int MaxEnemyCount = MapFile.MaxEnemyCount;
+
+    public MapDocument Document { get; private set; }
+    public MapGrid Grid { get; private set; }
+
+    /// <summary>열었거나 마지막으로 저장한 파일. 새 맵 = null.</summary>
+    public string FilePath { get; private set; }
+
+    /// <summary>저장 뒤 바뀐 것이 있나.</summary>
+    public bool IsDirty { get; private set; }
+
+    public MapLayerType Layer { get; private set; } = MapLayerType.Terrain;
+    public MapToolType Tool { get; private set; } = MapToolType.Brush;
+    public int BrushSize { get; private set; } = 1;
+    public bool ShowGrid { get; private set; } = true;
+
+    /// <summary>적 표시에 붙는 수(1~50) — 소대는 1.</summary>
+    public int EnemyCount { get; private set; } = 1;
+    public bool Boss { get; private set; }
+
+    /// <summary>층마다 고른 값(팔레트 줄). 적 수·보스는 <see cref="CurrentPaint"/>에서 붙인다.</summary>
+    private readonly MapPaint[] _layerPaint =
+    {
+        MapPaint.Floor(0), MapPaint.Terrain(TerrainType.OuterWall), MapPaint.OreOf(0), MapPaint.MarkerOf(MapMarker.Of(MapMarkerType.Spawn)),
+    };
+
+    public bool HasCursor { get; private set; }
+    public Vector2Int CursorCell { get; private set; }
+
+    /// <summary>선·사각형 끌기 시작 칸. 끌고 있지 않으면 null.</summary>
+    public Vector2Int? DragStart { get; private set; }
+
+    public bool UsesBrushSize => Tool is MapToolType.Brush or MapToolType.Eraser or MapToolType.Line && !CurrentPaint.PlacesMarker;
+
+    /// <summary>도구·층·값·문서·기록이 바뀌었다 — 화면이 다시 그린다.</summary>
+    public event Action OnStateChangedEvent;
+
+    private readonly List<string> _warnings = new();
+
+    #region 상태
+
+    /// <summary>지금 칠할 값 — 지우개면 그 층의 지운 값.</summary>
+    public MapPaint CurrentPaint
+    {
+        get
+        {
+            if (Tool == MapToolType.Eraser) return MapPaint.Erase(Layer);
+            MapPaint paint = _layerPaint[(int)Layer];
+            if (paint.Layer == MapLayerType.Marker && paint.Marker.Kind == MapMarkerType.Enemy)
+            {
+                paint.Marker.Boss = Boss;
+                paint.Marker.Count = string.IsNullOrEmpty(paint.Marker.Squad) ? EnemyCount : 1;
+            }
+            return paint;
+        }
+    }
+
+    public MapPaint LayerPaint(MapLayerType layer) => _layerPaint[(int)layer];
+
+    public void SetLayer(MapLayerType layer)
+    {
+        if (Layer == layer) return;
+        CancelDrag();
+        Layer = layer;
+        Changed();
+    }
+
+    public void SetTool(MapToolType tool)
+    {
+        if (Tool == tool) return;
+        CancelDrag();
+        Tool = tool;
+        Changed();
+    }
+
+    public void SetBrushSize(int size)
+    {
+        size = MapBrush.ClampSize(size);
+        if (BrushSize == size) return;
+        BrushSize = size;
+        Changed();
+    }
+
+    /// <summary>팔레트 줄 고르기 — 그 층의 값. 지우개·스포이트였으면 붓으로.</summary>
+    public void SetPaint(MapPaint paint)
+    {
+        _layerPaint[(int)paint.Layer] = paint;
+        Layer = paint.Layer;
+        if (Tool is MapToolType.Eraser or MapToolType.Picker) Tool = MapToolType.Brush;
+        Changed();
+    }
+
+    public void SetEnemyCount(int count)
+    {
+        count = Mathf.Clamp(count, 1, MaxEnemyCount);
+        if (EnemyCount == count) return;
+        EnemyCount = count;
+        Changed();
+    }
+
+    public void SetBoss(bool boss)
+    {
+        if (Boss == boss) return;
+        Boss = boss;
+        Changed();
+    }
+
+    public void ToggleGrid()
+    {
+        ShowGrid = !ShowGrid;
+        if (_overlay != null) _overlay.MarkGridDirty();
+        Changed();
+    }
+
+    private void Changed() => OnStateChangedEvent?.Invoke();
+
+    #endregion
+
+    #region 시작·문서
+
+    private void Start()
+    {
+        if (Document == null) NewMap("새 맵", _defaultWidth, _defaultHeight);
+    }
+
+    private void OnDestroy() => Unbind();
+
+    /// <summary>새 맵 — 이름·크기. 기본 지형 Floor·바닥 0.</summary>
+    public bool NewMap(string name, int width, int height)
+    {
+        if (!MapDocument.ValidSize(width, height))
+        {
+            Toast.Warn($"크기는 1~{MapFile.MaxSide}칸입니다");
+            return false;
+        }
+
+        var doc = new MapDocument(width, height);
+        MapDocProperties props = MapDocProperties.Default;
+        props.Name = MapFile.SanitizeName(name);
+        doc.SetProperties(props);
+        doc.History.Clear();
+        SetDocument(doc, null);
+        return true;
+    }
+
+    /// <summary>파일 열기. 실패 = 토스트, 지금 문서 그대로. 고친 것이 있으면 첫 경고를 토스트로.</summary>
+    public bool Open(string path)
+    {
+        _warnings.Clear();
+        MapFileData data = MapFile.Load(path, _warnings);
+        MapDocument doc = data != null ? MapDocument.FromFileData(data, MapRefs.Default, _warnings) : null;
+        if (doc == null)
+        {
+            Toast.Warn(_warnings.Count > 0 ? "열 수 없습니다: " + _warnings[0] : "열 수 없는 맵 파일입니다");
+            return false;
+        }
+
+        SetDocument(doc, path);
+        if (_warnings.Count > 0) Toast.Warn($"고쳐 읽음({_warnings.Count}): {_warnings[0]}");
+        else Toast.Show($"{doc.Name} 열기");
+        return true;
+    }
+
+    /// <summary>저장 — 사용자 맵 폴더. 이름 없음·자리 없음·쓰기 실패는 토스트, 저장 안 함.</summary>
+    public bool Save()
+    {
+        if (Document == null) return false;
+        if (string.IsNullOrWhiteSpace(Document.Name))
+        {
+            Toast.Warn("맵 이름을 먼저 정하세요");
+            return false;
+        }
+
+        string path = MapLibrary.UserSavePath(Document.Name);
+        if (path == null)
+        {
+            Toast.Warn("같은 파일 이름의 다른 맵이 너무 많습니다 — 이름을 바꿔 주세요");
+            return false;
+        }
+
+        if (!MapFile.Save(path, Document.ToFileData(MapRefs.Default), out string error))
+        {
+            Toast.Warn("저장 실패: " + error);
+            return false;
+        }
+
+        FilePath = path;
+        IsDirty = false;
+        Toast.Show($"{Document.Name} 저장");
+        Changed();
+        return true;
+    }
+
+    /// <summary>이름 바꾸기 — 되돌리기 기록에 남는다.</summary>
+    public void Rename(string name)
+    {
+        if (Document == null) return;
+        MapDocProperties props = Document.Properties;
+        props.Name = MapFile.SanitizeName(name);
+        if (props.Name == Document.Name) return;
+        Document.SetProperties(props);
+    }
+
+    public void Undo()
+    {
+        if (Document == null || Document.IsStroking) return;
+        CancelDrag();
+        if (!Document.Undo()) Toast.Show("되돌릴 것이 없습니다");
+    }
+
+    public void Redo()
+    {
+        if (Document == null || Document.IsStroking) return;
+        CancelDrag();
+        if (!Document.Redo()) Toast.Show("다시 할 것이 없습니다");
+    }
+
+    private void SetDocument(MapDocument doc, string path)
+    {
+        Unbind();
+        Document = doc;
+        FilePath = path;
+        IsDirty = false;
+        Document.OnChangedEvent += HandleChanged;
+        Document.OnResizedEvent += HandleResized;
+        Document.OnPropertiesChangedEvent += HandlePropertiesChanged;
+        RebuildGrid();
+        if (_camera != null) _camera.Frame(doc.Width, doc.Height);
+        Changed();
+    }
+
+    private void Unbind()
+    {
+        if (Document == null) return;
+        if (Document.IsStroking) Document.EndStroke();
+        Document.OnChangedEvent -= HandleChanged;
+        Document.OnResizedEvent -= HandleResized;
+        Document.OnPropertiesChangedEvent -= HandlePropertiesChanged;
+    }
+
+    private void RebuildGrid()
+    {
+        Grid = new MapGrid(Document.Width, Document.Height, Vector2.zero);
+        CopyCells(new RectInt(0, 0, Document.Width, Document.Height));
+        if (_view != null) _view.Bind(Grid);
+    }
+
+    private void CopyCells(RectInt rect)
+    {
+        int w = Document.Width;
+        int x0 = Mathf.Max(0, rect.xMin), y0 = Mathf.Max(0, rect.yMin);
+        int x1 = Mathf.Min(w, rect.xMax), y1 = Mathf.Min(Document.Height, rect.yMax);
+        for (int y = y0; y < y1; y++)
+        for (int x = x0; x < x1; x++)
+        {
+            var c = new Vector2Int(x, y);
+            Grid.WriteCell(y * w + x, (byte)Document.TerrainAt(c), Document.FloorAt(c));
+        }
+    }
+
+    private void HandleChanged(RectInt rect)
+    {
+        IsDirty = true;
+        if (Grid == null || Grid.Width != Document.Width || Grid.Height != Document.Height) return; // 크기 바뀜 — HandleResized가 통째로
+        CopyCells(rect);
+        if (_view != null) _view.RefreshCells(rect);
+        Changed();
+    }
+
+    private void HandleResized()
+    {
+        IsDirty = true;
+        RebuildGrid();
+        Changed();
+    }
+
+    private void HandlePropertiesChanged()
+    {
+        IsDirty = true;
+        Changed();
+    }
+
+    #endregion
+
+    #region 입력
+
+    /// <summary>글 입력 칸에 포커스가 있나 — 단축키·WASD를 안 받는다.</summary>
+    public static bool IsTyping
+    {
+        get
+        {
+            EventSystem es = EventSystem.current;
+            GameObject selected = es != null ? es.currentSelectedGameObject : null;
+            if (selected == null) return false;
+            var input = selected.GetComponent<TMPro.TMP_InputField>();
+            return input != null && input.isFocused;
+        }
+    }
+
+    public static bool PointerOverUI()
+    {
+        EventSystem es = EventSystem.current;
+        return es != null && es.IsPointerOverGameObject();
+    }
+
+    private bool _painting;
+
+    private void Update()
+    {
+        if (Document == null) return;
+        HandleKeys();
+        HandleMouse();
+    }
+
+    private void HandleKeys()
+    {
+        Keyboard k = Keyboard.current;
+        if (k == null || IsTyping) return;
+
+        bool ctrl = k.ctrlKey.isPressed;
+        if (ctrl && k.zKey.wasPressedThisFrame)
+        {
+            if (k.shiftKey.isPressed) Redo();
+            else Undo();
+            return;
+        }
+        if (ctrl && k.yKey.wasPressedThisFrame) { Redo(); return; }
+        if (ctrl && k.sKey.wasPressedThisFrame) { Save(); return; }
+        if (ctrl) return;
+
+        if (k.gKey.wasPressedThisFrame) ToggleGrid();
+        if (k.leftBracketKey.wasPressedThisFrame) SetBrushSize(BrushSize - 1);
+        if (k.rightBracketKey.wasPressedThisFrame) SetBrushSize(BrushSize + 1);
+        if (k.escapeKey.wasPressedThisFrame) CancelDrag();
+
+        for (int i = 1; i <= MapBrush.MaxSize; i++)
+            if (k[Key.Digit1 + (i - 1)].wasPressedThisFrame) SetBrushSize(i);
+    }
+
+    private void HandleMouse()
+    {
+        Mouse mouse = Mouse.current;
+        Camera cam = _camera != null ? _camera.Camera : Camera.main;
+        if (mouse == null || cam == null) { HasCursor = false; return; }
+
+        Vector2 world = cam.ScreenToWorldPoint(mouse.position.ReadValue());
+        Vector2Int cell = new(Mathf.FloorToInt(world.x), Mathf.FloorToInt(world.y));
+        bool overUI = PointerOverUI();
+        HasCursor = !overUI || _painting || DragStart.HasValue;
+        if (cell != CursorCell)
+        {
+            CursorCell = cell;
+            if (_painting) Document.StrokeTo(cell);
+        }
+
+        if (mouse.leftButton.wasPressedThisFrame && !overUI) Press(cell);
+        if (mouse.leftButton.wasReleasedThisFrame) Release(cell);
+        if (mouse.rightButton.wasPressedThisFrame) CancelDrag();
+    }
+
+    /// <summary>누른 칸 — 테스트·리플렉션에서도 이 길로.</summary>
+    public void Press(Vector2Int cell)
+    {
+        CursorCell = cell;
+        MapPaint paint = CurrentPaint;
+        switch (Tool)
+        {
+            case MapToolType.Brush:
+            case MapToolType.Eraser:
+                if (Report(Document.BeginStroke(paint, BrushSize)) != MapEditResult.Done) return;
+                _painting = true;
+                Document.StrokeTo(cell);
+                break;
+            case MapToolType.Fill:
+                if (!Document.Contains(cell)) return;
+                Report(Document.Fill(cell, paint));
+                break;
+            case MapToolType.Picker:
+                if (!Document.Contains(cell)) return;
+                SetPaint(Document.Pick(Layer, cell));
+                break;
+            default:
+                DragStart = cell;
+                break;
+        }
+    }
+
+    public void Release(Vector2Int cell)
+    {
+        if (_painting)
+        {
+            _painting = false;
+            Report(Document.EndStroke());
+            return;
+        }
+
+        if (DragStart is not Vector2Int start) return;
+        DragStart = null;
+        MapPaint paint = CurrentPaint;
+        switch (Tool)
+        {
+            case MapToolType.Line: Report(Document.Line(start, cell, paint, BrushSize)); break;
+            case MapToolType.Rect: Report(Document.Rect(start, cell, paint, false)); break;
+            case MapToolType.FilledRect: Report(Document.Rect(start, cell, paint, true)); break;
+        }
+    }
+
+    private void CancelDrag()
+    {
+        DragStart = null;
+        if (_painting)
+        {
+            _painting = false;
+            Report(Document.EndStroke());
+        }
+    }
+
+    private static MapEditResult Report(MapEditResult result)
+    {
+        switch (result)
+        {
+            case MapEditResult.NotSupported: Toast.Warn("이 층·값에는 이 도구를 쓸 수 없습니다"); break;
+            case MapEditResult.TooLarge: Toast.Warn($"영역이 너무 큽니다(최대 {MapDocument.DefaultAreaLimit}칸)"); break;
+            case MapEditResult.LimitReached: Toast.Warn($"자리 상한({MapFile.MaxSpots})에 걸려 일부만 칠했습니다"); break;
+        }
+        return result;
+    }
+
+    #endregion
+}

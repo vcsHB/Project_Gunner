@@ -39,7 +39,7 @@ public sealed class MapGrid
     public event Action<Vector2Int, TerrainType, TerrainType> OnCellChangedEvent;
 
     private readonly byte[] _cells;
-    private readonly byte[] _floor; // 바닥 Id(FloorDefSO), 그림만 — 판정에 안 쓴다. 게임 중 안 바뀜
+    private readonly byte[] _floor; // 바닥 Id(FloorDefSO), 그림만 — 판정에 안 쓴다. 필드에선 안 바뀜(맵 에디터만 WriteCell)
     private readonly System.Collections.Generic.Queue<int> _floodQueue = new(); // FloodWalkable 재사용 — 메인 스레드 전용
 
     public int Width { get; }
@@ -56,6 +56,26 @@ public sealed class MapGrid
         Origin = data.Origin;
         _cells = (byte[])data.Terrain.Clone();
         _floor = data.HasFloor ? (byte[])data.Floor.Clone() : new byte[Width * Height];
+    }
+
+    /// <summary>맵 에디터 그림용 — SO 없이 크기만. 칸은 <see cref="WriteCell"/>로 채운다(처음엔 전부 Empty·바닥 0).</summary>
+    public MapGrid(int width, int height, Vector2 origin)
+    {
+        Width = width;
+        Height = height;
+        Origin = origin;
+        _cells = new byte[width * height];
+        _floor = new byte[width * height];
+    }
+
+    /// <summary>
+    /// 맵 에디터 — 문서 칸을 옮겨 적는다. 이벤트 없음(채우기 한 번에 칸 100만 개) — 부른 쪽이 <see cref="MapChunkView.RefreshCells"/>.
+    /// 필드(판정·길 지도)에선 쓰지 않는다.
+    /// </summary>
+    public void WriteCell(int index, byte terrain, byte floor)
+    {
+        _cells[index] = terrain;
+        _floor[index] = floor;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

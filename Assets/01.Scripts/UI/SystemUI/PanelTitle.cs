@@ -8,6 +8,7 @@ using UnityEngine.InputSystem;
 /// |---|---|
 /// | 이어 하기 | 저장이 있을 때만 보인다 → <see cref="SaveSystem.Continue"/> |
 /// | 새 게임 | 저장이 있으면 확인 상자 → <see cref="BeginNewGame"/>(프롤로그 → 주둔지) |
+/// | 맵 에디터 | <see cref="SceneFlow.OpenMapEditor"/> — 판과 상관없음 |
 /// | 설정 | 자리만(소리·감도) — 아직 아무것도 바꾸지 않는다 |
 /// | 종료 | 에디터에서는 플레이 모드를 끝낸다 |
 ///
@@ -20,6 +21,7 @@ public class PanelTitle : MonoBehaviour
     [SerializeField] private UnityEngine.UI.Button _buttonContinue;
     [SerializeField] private UnityEngine.UI.Button _buttonNewGame;
     [SerializeField] private UnityEngine.UI.Button _buttonSettings;
+    [SerializeField] private UnityEngine.UI.Button _buttonMapEditor;
     [SerializeField] private UnityEngine.UI.Button _buttonQuit;
 
     [Header("새 게임 확인")]
@@ -44,6 +46,7 @@ public class PanelTitle : MonoBehaviour
         Bind(_buttonContinue, OnClickContinue);
         Bind(_buttonNewGame, OnClickNewGame);
         Bind(_buttonSettings, () => Open(_settings));
+        Bind(_buttonMapEditor, OnClickMapEditor);
         Bind(_buttonQuit, OnClickQuit);
         Bind(_buttonConfirmYes, BeginNewGame);
         Bind(_buttonConfirmNo, CloseBoxes);
@@ -91,6 +94,12 @@ public class PanelTitle : MonoBehaviour
         CloseBoxes();
         if (_prologue != null) _prologue.Play(SaveSystem.NewGame);
         else SaveSystem.NewGame();
+    }
+
+    private void OnClickMapEditor()
+    {
+        if (SceneFlow.IsLoading) return;
+        SceneFlow.OpenMapEditor();
     }
 
     private void OnClickQuit()

@@ -17,13 +17,16 @@ using UnityEngine.SceneManagement;
 /// 타이틀(<see cref="TitleScene"/>, 빌드 첫 씬)에서는 <see cref="SaveSystem.Continue"/>·<see cref="SaveSystem.NewGame"/>로 주둔지에 들어오고,
 /// 일시정지의 "타이틀로"가 <see cref="GoToTitle"/>로 나간다.
 ///
-/// 세 씬은 Build Settings에 있어야 한다.
+/// 맵 에디터(<see cref="MapEditorScene"/>)는 타이틀에서만 오간다(<see cref="OpenMapEditor"/>·<see cref="LeaveMapEditor"/>) — 판 상태 없음.
+///
+/// 네 씬은 Build Settings에 있어야 한다.
 /// </summary>
 public static class SceneFlow
 {
     public const string GarrisonScene = "GarrisonScene";
     public const string FieldScene = "IngameScene";
     public const string TitleScene = "TitleScene";
+    public const string MapEditorScene = "MapEditorScene";
 
     /// <summary>씬을 여는 중. 두 번 눌러 두 번 넘어가지 않게.</summary>
     public static bool IsLoading { get; private set; }
@@ -218,6 +221,27 @@ public static class SceneFlow
 
         IsLoading = true;
         SceneManager.LoadScene(GarrisonScene);
+    }
+
+    /// <summary>타이틀 → 맵 에디터. 판이 열려 있지 않은 타이틀에서만.</summary>
+    public static void OpenMapEditor() => LoadPlain(MapEditorScene);
+
+    /// <summary>맵 에디터 → 타이틀.</summary>
+    public static void LeaveMapEditor() => LoadPlain(TitleScene);
+
+    // 조종권·판 상태가 없는 씬 사이(타이틀 ↔ 맵 에디터).
+    private static void LoadPlain(string scene)
+    {
+        if (IsLoading) return;
+
+        if (!Application.CanStreamedLevelBeLoaded(scene))
+        {
+            Debug.LogError($"[SceneFlow] {scene}이 Build Settings에 없습니다.");
+            return;
+        }
+
+        IsLoading = true;
+        SceneManager.LoadScene(scene);
     }
 
     private static void Go(string scene, bool carryMecha)

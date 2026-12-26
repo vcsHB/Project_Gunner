@@ -116,6 +116,10 @@ MonoBehaviour:
     values:
     - "\uC124\uC815"
     - Settings
+  - key: ui.title.mapEditor
+    values:
+    - "\uB9F5 \uC5D0\uB514\uD130"
+    - Map Editor
   - key: ui.title.quit
     values:
     - "\uC885\uB8CC"

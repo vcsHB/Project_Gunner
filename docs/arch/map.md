@@ -67,7 +67,7 @@ MapDataSO ─FromMap(refs)→ MapFileData ─MapFile.Write/Save→ 파일
 
 ## 맵 편집 — MapDocument
 
-게임 안 맵 에디터의 데이터·도구. `Map/Editing/`(폴더 이름 Editor 피함 = 유니티 특수 폴더). 화면 없음(M-4).
+게임 안 맵 에디터의 데이터·도구. `Map/Editing/`(폴더 이름 Editor 피함 = 유니티 특수 폴더). 화면은 아래 "맵 에디터 화면".
 
 ```
 MapFileData ─FromFileData(refs)→ MapDocument ─도구→ MapEditCommand(diff) → MapEditHistory
@@ -85,7 +85,7 @@ MapDocument ─ToFileData(refs)→ MapFileData ─MapFile.Save→ 파일
 - 붓 `MapBrush.Disc(1~7)` 두 배 좌표 원 → 1·4·9·12·21·32·37칸. `Line` 브레젠험
 - 획 `BeginStroke(paint, size)` → `StrokeTo(cell)`(앞 칸부터 선으로 메움) → `EndStroke()` = 명령 하나. 표시 놓기(`PlacesMarker`)는 크기 무시·지나간 칸만, 선·사각형·채우기로는 NotSupported
 - 새 맵 `new MapDocument(w, h, fill, floor)` = 맵 전체 칠(상한 없음). 칠 불가 지형 = 예외
-- 획·`Line` 좌표는 `ClampStroke`(맵 ± `MapBrush.MaxSize`)로 먼저 — 먼 좌표 넘침·긴 선 없음
+- 획·`Line`은 선분을 `ClipStroke`(Liang-Barsky, 맵 ± `MapBrush.MaxSize`)로 잘라 기울기 유지 — 먼 좌표 넘침·긴 선 없음. 획 앞 칸은 안 자른 채 보관
 - `Line`·`Rect(filled)`·`Fill`·`Resize` = 부를 때 명령 하나. 결과 `MapEditResult` Done·NoChange(기록 안 남김)·NotSupported·TooLarge·LimitReached(일부만, 기록됨)
 - 채우기 = 4방향, 그 층 값 기준(바닥 채우기는 벽에 안 막힘), 바닥·지형만. 먼저 모으고 `AreaLimit`(기본 1024²) 넘으면 아무것도 안 함(TooLarge). 채운 사각형도 같은 상한(테두리는 없음). 영역에 중복 없음 → `Record(unique)`로 `_touched` 건너뜀
 - 상한 = 파일과 같음 — 광석·표시 종류마다 `MapFile.MaxSpots`, 적 수 `ClampEnemyCount`
@@ -95,7 +95,29 @@ MapDocument ─ToFileData(refs)→ MapFileData ─MapFile.Save→ 파일
 - 속성 `MapDocProperties`(Name·Origin·SquadPatrolShape·SquadPatrolRadius) 읽기 전용 — 바꾸기는 `SetProperties`(명령 하나, 이름 SanitizeName, 원점 범위 밖·모양 모름·반경<0 = NotSupported, `OnPropertiesChangedEvent`). 크기 되돌리기가 고친 원점을 조용히 되돌리지 않게
 - 이벤트 `OnChangedEvent(RectInt)` 바뀐 칸 사각형(크기 바꾸면 전체) · `OnResizedEvent`
 - `FromFileData` — 바닥 Id `MapFileConvert.ResolveFloor`(키 먼저, internal), Block → Floor·모르는 지형 → Empty(각각 경고), `CanPaint` 못 넘는 표시·한 칸 겹친 표시(출격·탈출·거점·상호작용·적·상자 순 앞 것)·광석 빼고 경고. `ToFileData` — 칸 색인 순, 바닥 전부 0이면 바닥 층 없음, 키는 refs
-- 테스트 `MapEditTests`(붓 모양·획 하나 되돌리기·겹친 칸·다시 비움·선/사각형·채우기 경계/상한·스포이트/지우개·Block/잘못된 표시·표시 상한·기록 상한·크기 바꾸기 앵커/되돌리기·파일 왕복·바닥 다시 찾기/겹침·원점 범위/floorFill·속성 되돌리기 순서·사각형 상한/먼 좌표·잘못된 표시/모르는 지형 경고) 19
+- 테스트 `MapEditTests`(붓 모양·획 하나 되돌리기·겹친 칸·다시 비움·선/사각형·채우기 경계/상한·스포이트/지우개·Block/잘못된 표시·표시 상한·기록 상한·크기 바꾸기 앵커/되돌리기·파일 왕복·바닥 다시 찾기/겹침·원점 범위/floorFill·속성 되돌리기 순서·사각형 상한/먼 좌표·잘못된 표시/모르는 지형 경고·먼 끝 선 기울기·크기 되돌리기 속성 이벤트) 21
+
+## 맵 에디터 화면 (M-4a)
+
+씬 `MapEditorScene`(빌드 4번째). 타이틀 "맵 에디터" 버튼 → `SceneFlow.OpenMapEditor`, 나가기 → `LeaveMapEditor`(타이틀). 판 상태·조종권 없음.
+
+```
+MapEditorController ─문서 칸 복사→ 그림용 MapGrid(원점 0, 칸=월드) ─Bind/RefreshCells(rect)→ MapChunkView
+  OnChangedEvent(rect) → CopyCells + RefreshCells (크기 바뀜 → 격자 새로·Bind 다시)
+PanelMapEditor ─OnStateChangedEvent→ 버튼 선택·팔레트 목록·상태 줄
+MapEditorOverlay(선 메시 둘) · MapEditorCamera(WASD/가운데 끌기/휠, 커서 고정 확대)
+```
+
+- `MapGrid(w, h, origin)` + `WriteCell(i, terrain, floor)` = 에디터 전용(이벤트 없음). `MapGrid.Current` 안 건드림
+- `MapChunkView.RefreshCells(rect)` — rect 칸 R/G 다시 읽기 + rect±1 청크 Dirty. 칸 텍스처는 프레임에 한 번
+- 도구 `MapToolType`(화면 상태, 저장 안 함) Brush·Fill·Line·Rect·FilledRect·Picker·Eraser. 선·사각형 = 누른 칸 → 뗀 칸. 스포이트 → 그 값 고르고 붓으로. 결과 NotSupported/TooLarge/LimitReached = 토스트
+- 입력 테스트 길 `Press(cell)`/`Release(cell)` public. UI 위(`EventSystem.IsPointerOverGameObject`)면 누르기·휠·가운데 끌기 안 받음, 글 입력 중(`IsTyping`)이면 키 안 받음
+- 단축키 Ctrl+Z / Ctrl+Y·Ctrl+Shift+Z / Ctrl+S, G 격자, [ ] · 1~7 붓 크기, 오른쪽 클릭·Esc = 끌기 취소
+- 팔레트 `MapEditorPalette.Build(layer)` — 바닥 = FloorDatabase(기본+목록, Id 겹치면 앞), 벽 = 칠할 수 있는 TerrainType, 광석 = `MaterialDataSO` 전부, 표시 = 출격·탈출·거점·상호작용 + `UnitDataSO`마다 적 + 카탈로그 소대·상자. 적 수(1~50)·보스는 화면 값, 소대 수 = 1. 그림 없으면 아이콘 자리에 색 칸
+- 저장 `MapLibrary.UserSavePath(Name)` — null(꼬리 32개 다 남의 맵) = 토스트·저장 안 함. 이름 빈칸 = 토스트. 나가기: 저장 안 한 변경 있으면 두 번 눌러야
+- 열기 = `MapLibrary.List` 상자. 실패/고친 경고 첫 줄 토스트. 새 맵 상자 = 이름·가로·세로(기본 Floor·바닥 0)
+- 격자: 칸 선은 카메라 크기 ≤ 40일 때만, 아니면 16칸 선. 테두리는 늘
+- 씬 UI: Canvas 2304×1296(타이틀과 같음), 폰트 MonaS10 SDF(새 TMP 기본은 LiberationSans — 꼭 바꿀 것), ToastView는 MainCanvas 프리팹에서 복사
 
 ## TerrainType (byte, Id 재사용 금지)
 

@@ -1,0 +1,126 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// 맵 에디터 팔레트 — 층마다 칠할 값 목록. 전부 데이터에서 만든다(새 바닥·유닛·재료·소대·상자 = 에셋만 더하면 뜬다).
+///
+/// | 층 | 항목 |
+/// |---|---|
+/// | 바닥 | <see cref="FloorDatabaseSO"/> 기본 + 목록(Id 겹치면 앞 것) |
+/// | 벽 | <see cref="TerrainType"/> 중 칠할 수 있는 것(Block 빼고) |
+/// | 광석 | 아이템 표의 <see cref="MaterialDataSO"/> 전부 |
+/// | 표시 | 출격·탈출·거점·상호작용 · 적(<see cref="UnitDataSO"/>마다) · 소대·상자(<see cref="MapRefCatalogSO"/>) |
+///
+/// 적 수·보스는 항목이 아니라 화면 값(<see cref="MapEditorController.EnemyCount"/>·<see cref="MapEditorController.Boss"/>)으로 붙인다.
+/// </summary>
+public static class MapEditorPalette
+{
+    public struct Entry
+    {
+        public string Name;
+        public string Sub;
+        public Sprite Icon;
+        public Color Swatch;
+        public MapPaint Paint;
+    }
+
+    public static void Build(MapLayerType layer, List<Entry> into)
+    {
+        into.Clear();
+        switch (layer)
+        {
+            case MapLayerType.Floor: AddFloors(into); break;
+            case MapLayerType.Terrain: AddTerrains(into); break;
+            case MapLayerType.Ore: AddOres(into); break;
+            case MapLayerType.Marker: AddMarkers(into); break;
+        }
+    }
+
+    /// <summary>칠 값이 이 항목인가 — 스포이트 뒤 팔레트 줄 고르기. 적 수·보스는 안 본다.</summary>
+    public static bool Matches(in Entry entry, in MapPaint paint)
+    {
+        if (entry.Paint.Layer != paint.Layer) return false;
+        switch (paint.Layer)
+        {
+            case MapLayerType.Floor:
+            case MapLayerType.Terrain: return entry.Paint.Value == paint.Value;
+            case MapLayerType.Ore: return entry.Paint.Ore == paint.Ore;
+            default:
+                MapMarker a = entry.Paint.Marker, b = paint.Marker;
+                return a.Kind == b.Kind && a.Unit == b.Unit
+                       && (a.Squad ?? string.Empty) == (b.Squad ?? string.Empty)
+                       && (a.Crate ?? string.Empty) == (b.Crate ?? string.Empty);
+        }
+    }
+
+    private static void AddFloors(List<Entry> into)
+    {
+        FloorDatabaseSO db = FloorDatabaseSO.Instance;
+        if (db == null) return;
+        var seen = new HashSet<byte>();
+        AddFloor(into, seen, db.Default);
+        for (int i = 0; i < db.Floors.Count; i++) AddFloor(into, seen, db.Floors[i]);
+    }
+
+    private static void AddFloor(List<Entry> into, HashSet<byte> seen, FloorDefSO floor)
+    {
+        if (floor == null || !seen.Add(floor.Id)) return;
+        Sprite icon = floor.Sprites != null && floor.Sprites.Length > 0 ? floor.Sprites[0] : null;
+        string name = string.IsNullOrEmpty(floor.DisplayName) ? floor.name : floor.DisplayName;
+        into.Add(new Entry { Name = name, Sub = floor.Key, Icon = icon, Swatch = floor.MapColor, Paint = MapPaint.Floor(floor.Id) });
+    }
+
+    private static readonly (TerrainType Type, string Name, string Sub, Color Swatch)[] Terrains =
+    {
+        (TerrainType.Floor, "바닥", "걸을 수 있음", new Color(0.42f, 0.42f, 0.4f)),
+        (TerrainType.OuterWall, "외벽", "안 부서짐", new Color(0.18f, 0.19f, 0.22f)),
+        (TerrainType.WeakWall, "약한 벽", "드릴로 부숨", new Color(0.45f, 0.33f, 0.22f)),
+        (TerrainType.Chasm, "구렁", "착지 불가", new Color(0.05f, 0.06f, 0.1f)),
+        (TerrainType.Empty, "빈칸", "막힘·안 그림", new Color(0f, 0f, 0f)),
+    };
+
+    private static void AddTerrains(List<Entry> into)
+    {
+        for (int i = 0; i < Terrains.Length; i++)
+        {
+            MapPaint paint = MapPaint.Terrain(Terrains[i].Type);
+            if (!MapDocument.CanPaint(paint)) continue;
+            into.Add(new Entry { Name = Terrains[i].Name, Sub = Terrains[i].Sub, Swatch = Terrains[i].Swatch, Paint = paint });
+        }
+    }
+
+    private static void AddOres(List<Entry> into)
+    {
+        ItemDatabaseSO db = ItemDatabaseSO.Instance;
+        if (db == null) return;
+        for (int i = 0; i < db.All.Count; i++)
+            if (db.All[i] is MaterialDataSO material && material.IsRegistered)
+                into.Add(new Entry { Name = material.DisplayName, Sub = "#" + material.Id, Icon = material.IconSprite, Swatch = Color.white, Paint = MapPaint.OreOf(material.Id) });
+    }
+
+    private static void AddMarkers(List<Entry> into)
+    {
+        AddMarker(into, "출격", "기체가 내리는 자리", MapMarker.Of(MapMarkerType.Spawn), new Color(0.4f, 0.85f, 1f));
+        AddMarker(into, "탈출", "귀환 지점", MapMarker.Of(MapMarkerType.Extraction), new Color(0.45f, 0.9f, 0.55f));
+        AddMarker(into, "거점", "적 거점", MapMarker.Of(MapMarkerType.Stronghold), new Color(1f, 0.45f, 0.4f));
+        AddMarker(into, "상호작용", "조사·장치", MapMarker.Of(MapMarkerType.Interact), new Color(1f, 0.82f, 0.3f));
+
+        ItemDatabaseSO db = ItemDatabaseSO.Instance;
+        if (db != null)
+            for (int i = 0; i < db.All.Count; i++)
+                if (db.All[i] is UnitDataSO unit && unit.IsRegistered)
+                    into.Add(new Entry { Name = unit.DisplayName, Sub = "적", Icon = unit.IconSprite, Swatch = new Color(1f, 0.55f, 0.5f), Paint = MapPaint.MarkerOf(MapMarker.Enemy(unit.Id)) });
+
+        MapRefCatalogSO catalog = MapRefCatalogSO.Instance;
+        if (catalog == null) return;
+        for (int i = 0; i < catalog.Squads.Count; i++)
+            if (!string.IsNullOrEmpty(catalog.Squads[i].key))
+                AddMarker(into, catalog.Squads[i].key, "소대", MapMarker.SquadOf(catalog.Squads[i].key), new Color(1f, 0.4f, 0.6f));
+        for (int i = 0; i < catalog.Crates.Count; i++)
+            if (!string.IsNullOrEmpty(catalog.Crates[i].key))
+                AddMarker(into, catalog.Crates[i].key, "상자", MapMarker.CrateOf(catalog.Crates[i].key), new Color(0.85f, 0.7f, 0.45f));
+    }
+
+    private static void AddMarker(List<Entry> into, string name, string sub, MapMarker marker, Color swatch) =>
+        into.Add(new Entry { Name = name, Sub = sub, Swatch = swatch, Paint = MapPaint.MarkerOf(marker) });
+}

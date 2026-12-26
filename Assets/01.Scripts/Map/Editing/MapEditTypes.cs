@@ -106,3 +106,28 @@ public struct MapPaint
     /// <summary>표시를 놓는 값(지우기 아님) — 칸 하나씩만 찍는다.</summary>
     public bool PlacesMarker => Layer == MapLayerType.Marker && Marker.Kind != MapMarkerType.None;
 }
+
+/// <summary>맵 에디터 화면의 도구(저장 안 함 — 화면 상태). 값 재사용 금지, 뒤에만 추가.</summary>
+public enum MapToolType : byte
+{
+    /// <summary>붓 1~7 — 끌면 한 획.</summary>
+    Brush = 0,
+
+    /// <summary>채우기 — 바닥·지형만.</summary>
+    Fill = 1,
+
+    /// <summary>선 — 누른 칸에서 뗀 칸까지, 붓 크기.</summary>
+    Line = 2,
+
+    /// <summary>사각형 테두리 한 칸.</summary>
+    Rect = 3,
+
+    /// <summary>채운 사각형.</summary>
+    FilledRect = 4,
+
+    /// <summary>스포이트 — 칸 값을 칠 값으로 고른다.</summary>
+    Picker = 5,
+
+    /// <summary>지우개 — 붓 크기로 그 층의 지운 값.</summary>
+    Eraser = 6,
+}

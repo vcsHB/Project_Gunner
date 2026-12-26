@@ -141,6 +141,36 @@ public class MapChunkView : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 맵 에디터 — rect 칸(바닥·지형)을 격자에서 다시 읽고 걸친 청크(+그림자 옆 한 칸)를 다시 만들게 한다.
+    /// 칸 텍스처는 프레임에 한 번 통째 올림(필드와 같은 길).
+    /// </summary>
+    public void RefreshCells(RectInt rect)
+    {
+        if (_grid == null || _chunks == null) return;
+        int x0 = Mathf.Max(0, rect.xMin), y0 = Mathf.Max(0, rect.yMin);
+        int x1 = Mathf.Min(_grid.Width, rect.xMax), y1 = Mathf.Min(_grid.Height, rect.yMax);
+        if (x0 >= x1 || y0 >= y1) return;
+
+        for (int y = y0; y < y1; y++)
+        for (int x = x0; x < x1; x++)
+        {
+            int i = (y * _grid.Width + x) * 2;
+            _cellPixels[i] = _grid.GetFloor(x, y);
+            _cellPixels[i + 1] = (byte)_grid.Get(x, y);
+        }
+        _cellTextureDirty = true;
+
+        int cx0 = Mathf.Max(0, x0 - 1) / ChunkSize, cy0 = Mathf.Max(0, y0 - 1) / ChunkSize;
+        int cx1 = Mathf.Min(_grid.Width - 1, x1) / ChunkSize, cy1 = Mathf.Min(_grid.Height - 1, y1) / ChunkSize;
+        for (int cy = cy0; cy <= cy1; cy++)
+        for (int cx = cx0; cx <= cx1; cx++)
+        {
+            Chunk chunk = _chunks[cy * _columns + cx];
+            if (chunk != null) chunk.Dirty = true;
+        }
+    }
+
     private void LateUpdate() => Refresh();
 
     private void Refresh()
