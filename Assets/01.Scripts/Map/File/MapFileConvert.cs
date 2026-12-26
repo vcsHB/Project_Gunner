@@ -192,7 +192,8 @@ public static class MapFileConvert
         return data;
     }
 
-    private static int ResolveFloor(byte id, MapFileData data, IMapRefResolver refs, List<string> warnings)
+    /// <summary>파일 바닥 Id → 이 판 바닥 Id. 키로 먼저, 없으면 Id가 표에 있으면 그대로, 아니면 0 + 경고. 실행 변환과 맵 문서가 같이 쓴다.</summary>
+    internal static int ResolveFloor(byte id, MapFileData data, IMapRefResolver refs, List<string> warnings)
     {
         if (data.FloorKeys.TryGetValue(id, out string key))
         {

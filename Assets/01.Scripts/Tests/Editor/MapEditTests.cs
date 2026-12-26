@@ -1,0 +1,355 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEngine;
+
+/// <summary>맵 편집 핵심 — <see cref="MapDocument"/> 도구·되돌리기·크기 바꾸기·파일 왕복, <see cref="MapBrush"/> 모양. 씬·에셋 없이.</summary>
+public class MapEditTests
+{
+    // 바닥 표만 있는 가짜 — 키 "Dirt"=1, "Moss"=4.
+    private class FloorRefs : IMapRefResolver
+    {
+        private readonly Dictionary<string, byte> _ids = new() { { "Concrete", 0 }, { "Dirt", 1 }, { "Moss", 4 } };
+        public UnitDataSO Unit(uint id) => null;
+        public MaterialDataSO Ore(uint id) => null;
+        public SquadDataSO Squad(string key) => null;
+        public FieldCrate Crate(string key) => null;
+        public string KeyOf(SquadDataSO squad) => null;
+        public string KeyOf(FieldCrate crate) => null;
+        public bool HasFloor(byte id) => FloorKey(id) != null;
+        public bool TryFloorByKey(string key, out byte id) => _ids.TryGetValue(key, out id);
+
+        public string FloorKey(byte id)
+        {
+            foreach (KeyValuePair<string, byte> kv in _ids)
+                if (kv.Value == id) return kv.Key;
+            return null;
+        }
+    }
+
+    private static int CountTerrain(MapDocument d, TerrainType t)
+    {
+        int n = 0;
+        for (int y = 0; y < d.Height; y++)
+        for (int x = 0; x < d.Width; x++)
+            if (d.TerrainAt(new Vector2Int(x, y)) == t) n++;
+        return n;
+    }
+
+    private static int CountFloor(MapDocument d, byte id)
+    {
+        int n = 0;
+        for (int y = 0; y < d.Height; y++)
+        for (int x = 0; x < d.Width; x++)
+            if (d.FloorAt(new Vector2Int(x, y)) == id) n++;
+        return n;
+    }
+
+    [Test]
+    public void BrushDisc_Sizes()
+    {
+        int[] expected = { 0, 1, 4, 9, 12, 21, 32, 37 };
+        for (int s = 1; s <= 7; s++) Assert.AreEqual(expected[s], MapBrush.Disc(s).Length, $"size {s}");
+        Assert.AreEqual(37, MapBrush.Disc(99).Length);
+        Assert.AreEqual(1, MapBrush.Disc(0).Length);
+    }
+
+    [Test]
+    public void Stroke_IsOneCommand_UndoRedo()
+    {
+        var d = new MapDocument(20, 20);
+        RectInt changed = default;
+        d.OnChangedEvent += r => changed = r;
+
+        Assert.AreEqual(MapEditResult.Done, d.BeginStroke(MapPaint.Wall(TerrainType.OuterWall), 1));
+        d.StrokeTo(new Vector2Int(2, 5));
+        d.StrokeTo(new Vector2Int(12, 5)); // 빠르게 끌어도 사이가 이어진다
+        Assert.AreEqual(MapEditResult.Done, d.EndStroke());
+
+        Assert.AreEqual(11, CountTerrain(d, TerrainType.OuterWall));
+        Assert.AreEqual(1, d.History.UndoCount);
+        Assert.AreEqual(new RectInt(2, 5, 11, 1), changed);
+
+        Assert.IsTrue(d.Undo());
+        Assert.AreEqual(0, CountTerrain(d, TerrainType.OuterWall));
+        Assert.IsTrue(d.Redo());
+        Assert.AreEqual(11, CountTerrain(d, TerrainType.OuterWall));
+
+        // 같은 값 획 = 기록 없음.
+        d.BeginStroke(MapPaint.Wall(TerrainType.OuterWall), 1);
+        d.StrokeTo(new Vector2Int(5, 5));
+        Assert.AreEqual(MapEditResult.NoChange, d.EndStroke());
+        Assert.AreEqual(1, d.History.UndoCount);
+    }
+
+    [Test]
+    public void Stroke_OverlapKeepsFirstBefore()
+    {
+        var d = new MapDocument(10, 10);
+        d.BeginStroke(MapPaint.Floor(3), 3);
+        d.StrokeTo(new Vector2Int(4, 4));
+        d.StrokeTo(new Vector2Int(5, 4));
+        d.StrokeTo(new Vector2Int(4, 4));
+        d.EndStroke();
+        Assert.AreEqual(12, CountFloor(d, 3));
+        d.Undo();
+        Assert.AreEqual(100, CountFloor(d, 0));
+    }
+
+    [Test]
+    public void NewEdit_ClearsRedo()
+    {
+        var d = new MapDocument(5, 5);
+        d.Rect(Vector2Int.zero, new Vector2Int(1, 1), MapPaint.Floor(1), true);
+        d.Undo();
+        Assert.IsTrue(d.CanRedo);
+        d.Rect(Vector2Int.zero, new Vector2Int(2, 2), MapPaint.Floor(2), true);
+        Assert.IsFalse(d.CanRedo);
+        Assert.IsFalse(d.Redo());
+    }
+
+    [Test]
+    public void LineAndRect()
+    {
+        var d = new MapDocument(10, 10);
+        Assert.AreEqual(MapEditResult.Done, d.Line(new Vector2Int(0, 0), new Vector2Int(9, 9), MapPaint.Wall(TerrainType.WeakWall), 1));
+        Assert.AreEqual(10, CountTerrain(d, TerrainType.WeakWall));
+        d.Undo();
+
+        Assert.AreEqual(MapEditResult.Done, d.Rect(new Vector2Int(7, 6), new Vector2Int(2, 2), MapPaint.Wall(TerrainType.OuterWall), false));
+        Assert.AreEqual(2 * 6 + 2 * 3, CountTerrain(d, TerrainType.OuterWall)); // 6×5 테두리
+        Assert.AreEqual(MapEditResult.Done, d.Rect(new Vector2Int(-5, -5), new Vector2Int(1, 1), MapPaint.Floor(2), true));
+        Assert.AreEqual(4, CountFloor(d, 2)); // 맵 밖은 잘림
+        Assert.AreEqual(2, d.History.UndoCount);
+    }
+
+    [Test]
+    public void Fill_StopsAtBoundary_AndLimit()
+    {
+        var d = new MapDocument(10, 10);
+        d.Rect(new Vector2Int(2, 2), new Vector2Int(6, 6), MapPaint.Wall(TerrainType.OuterWall), false);
+
+        // 안쪽 3×3만.
+        Assert.AreEqual(MapEditResult.Done, d.Fill(new Vector2Int(4, 4), MapPaint.Wall(TerrainType.Chasm)));
+        Assert.AreEqual(9, CountTerrain(d, TerrainType.Chasm));
+        Assert.AreEqual(MapEditResult.NoChange, d.Fill(new Vector2Int(4, 4), MapPaint.Wall(TerrainType.Chasm)));
+
+        // 바닥 층은 지형과 따로 — 벽에 막히지 않는다.
+        Assert.AreEqual(MapEditResult.Done, d.Fill(new Vector2Int(0, 0), MapPaint.Floor(5)));
+        Assert.AreEqual(100, CountFloor(d, 5));
+
+        d.FillLimit = 50;
+        Assert.AreEqual(MapEditResult.TooLarge, d.Fill(new Vector2Int(0, 0), MapPaint.Floor(1)));
+        Assert.AreEqual(100, CountFloor(d, 5));
+        Assert.AreEqual(3, d.History.UndoCount);
+
+        Assert.AreEqual(MapEditResult.NotSupported, d.Fill(new Vector2Int(0, 0), MapPaint.OreOf(7003)));
+        Assert.AreEqual(MapEditResult.NotSupported, d.Fill(new Vector2Int(0, 0), MapPaint.MarkerOf(MapMarker.Of(MapMarkerType.Spawn))));
+    }
+
+    [Test]
+    public void Eyedropper_And_Eraser()
+    {
+        var d = new MapDocument(8, 8);
+        var c = new Vector2Int(3, 3);
+        d.Rect(c, c, MapPaint.Floor(4), true);
+        d.Rect(c, c, MapPaint.Wall(TerrainType.WeakWall), true);
+        d.Rect(c, c, MapPaint.OreOf(7003), true);
+        d.BeginStroke(MapPaint.MarkerOf(MapMarker.Enemy(9001, 3, true)), 7);
+        d.StrokeTo(c);
+        d.EndStroke();
+
+        Assert.AreEqual(4, d.Pick(MapLayerType.Floor, c).Value);
+        Assert.AreEqual((byte)TerrainType.WeakWall, d.Pick(MapLayerType.Wall, c).Value);
+        Assert.AreEqual(7003u, d.Pick(MapLayerType.Ore, c).Ore);
+        MapMarker m = d.Pick(MapLayerType.Marker, c).Marker;
+        Assert.AreEqual(MapMarkerType.Enemy, m.Kind);
+        Assert.AreEqual(3, m.Count);
+        Assert.IsTrue(m.Boss);
+        Assert.AreEqual(1, d.CountOf(MapMarkerType.Enemy)); // 표시 찍기는 크기 무시
+
+        foreach (MapLayerType layer in new[] { MapLayerType.Floor, MapLayerType.Wall, MapLayerType.Ore, MapLayerType.Marker })
+        {
+            d.BeginStroke(MapPaint.Erase(layer), 3);
+            d.StrokeTo(c);
+            Assert.AreEqual(MapEditResult.Done, d.EndStroke());
+        }
+
+        Assert.AreEqual(0, d.FloorAt(c));
+        Assert.AreEqual(TerrainType.Floor, d.TerrainAt(c));
+        Assert.AreEqual(0, d.OreCount);
+        Assert.AreEqual(0, d.CountOf(MapMarkerType.Enemy));
+    }
+
+    [Test]
+    public void Paint_RejectsBlockAndBadMarkers_ClampsCount()
+    {
+        var d = new MapDocument(4, 4);
+        Assert.AreEqual(MapEditResult.NotSupported, d.BeginStroke(MapPaint.Wall(TerrainType.Block), 1));
+        Assert.AreEqual(MapEditResult.NotSupported, d.BeginStroke(MapPaint.Wall((TerrainType)77), 1));
+        Assert.AreEqual(MapEditResult.NotSupported, d.BeginStroke(MapPaint.MarkerOf(MapMarker.Of(MapMarkerType.Enemy)), 1));
+        Assert.AreEqual(MapEditResult.NotSupported, d.BeginStroke(MapPaint.MarkerOf(MapMarker.CrateOf("")), 1));
+        Assert.AreEqual(MapEditResult.NotSupported, d.Rect(Vector2Int.zero, Vector2Int.one, MapPaint.MarkerOf(MapMarker.Of(MapMarkerType.Spawn)), true));
+
+        d.BeginStroke(MapPaint.MarkerOf(MapMarker.Enemy(9001, 999)), 1);
+        d.StrokeTo(Vector2Int.one);
+        d.EndStroke();
+        Assert.AreEqual(MapFile.MaxEnemyCount, d.MarkerAt(Vector2Int.one).Count);
+    }
+
+    [Test]
+    public void Markers_CappedPerKind()
+    {
+        var d = new MapDocument(64, 64);
+        d.BeginStroke(MapPaint.MarkerOf(MapMarker.Of(MapMarkerType.Spawn)), 1);
+        for (int i = 0; i < MapFile.MaxSpots + 5; i++) d.StrokeTo(new Vector2Int(i % 64, i / 64));
+        Assert.AreEqual(MapEditResult.LimitReached, d.EndStroke());
+        Assert.AreEqual(MapFile.MaxSpots, d.CountOf(MapMarkerType.Spawn));
+
+        // 다른 종류는 따로 센다, 같은 칸 바꿔 놓기도 된다.
+        d.BeginStroke(MapPaint.MarkerOf(MapMarker.Of(MapMarkerType.Extraction)), 1);
+        d.StrokeTo(Vector2Int.zero);
+        Assert.AreEqual(MapEditResult.Done, d.EndStroke());
+        Assert.AreEqual(MapFile.MaxSpots - 1, d.CountOf(MapMarkerType.Spawn));
+        Assert.AreEqual(1, d.CountOf(MapMarkerType.Extraction));
+
+        d.Undo();
+        Assert.AreEqual(MapFile.MaxSpots, d.CountOf(MapMarkerType.Spawn));
+        Assert.AreEqual(0, d.CountOf(MapMarkerType.Extraction));
+    }
+
+    [Test]
+    public void History_CapsCommands()
+    {
+        var d = new MapDocument(30, 30);
+        for (int i = 0; i < MapEditHistory.MaxCommands + 20; i++)
+            d.Rect(new Vector2Int(i % 30, i / 30), new Vector2Int(i % 30, i / 30), MapPaint.Floor((byte)(1 + i % 2)), true);
+        Assert.AreEqual(MapEditHistory.MaxCommands, d.History.UndoCount);
+        int undone = 0;
+        for (int g = 0; g < 1000 && d.Undo(); g++) undone++;
+        Assert.AreEqual(MapEditHistory.MaxCommands, undone);
+        Assert.AreEqual(20, 900 - CountFloor(d, 0)); // 버려진 앞 20개는 남는다
+    }
+
+    [Test]
+    public void Resize_AnchorsShiftContent_UndoRestores()
+    {
+        var d = new MapDocument(4, 4) { Origin = new Vector2Int(10, 20) };
+        d.Rect(Vector2Int.zero, Vector2Int.zero, MapPaint.Wall(TerrainType.OuterWall), true);
+        d.Rect(new Vector2Int(3, 3), new Vector2Int(3, 3), MapPaint.OreOf(7003), true);
+        d.BeginStroke(MapPaint.MarkerOf(MapMarker.Of(MapMarkerType.Spawn)), 1);
+        d.StrokeTo(new Vector2Int(3, 0));
+        d.EndStroke();
+
+        bool resized = false;
+        d.OnResizedEvent += () => resized = true;
+
+        // 가운데 기준으로 8×6 — 기존 (0,0)은 (2,1)로, 원점은 그만큼 반대로.
+        Assert.AreEqual(MapEditResult.Done, d.Resize(8, 6, new Vector2Int(1, 1), TerrainType.Chasm));
+        Assert.IsTrue(resized);
+        Assert.AreEqual(8, d.Width);
+        Assert.AreEqual(TerrainType.OuterWall, d.TerrainAt(new Vector2Int(2, 1)));
+        Assert.AreEqual(7003u, d.OreAt(new Vector2Int(5, 4)));
+        Assert.AreEqual(MapMarkerType.Spawn, d.MarkerAt(new Vector2Int(5, 1)).Kind);
+        Assert.AreEqual(new Vector2Int(8, 19), d.Origin);
+        Assert.AreEqual(48 - 16, CountTerrain(d, TerrainType.Chasm));
+
+        // 오른쪽 위 기준으로 2×2 — 왼쪽 아래가 잘려 벽·출격이 빠진다.
+        Assert.AreEqual(MapEditResult.Done, d.Resize(2, 2, new Vector2Int(2, 2)));
+        Assert.AreEqual(0, d.CountOf(MapMarkerType.Spawn));
+        Assert.AreEqual(0, d.OreCount); // 남는 칸 = 옛 (6..7, 4..5) — 광석 (5,4)는 밖
+        Assert.AreEqual(MapEditResult.NoChange, d.Resize(2, 2, Vector2Int.zero));
+
+        d.Undo();
+        d.Undo();
+        Assert.AreEqual(4, d.Width);
+        Assert.AreEqual(new Vector2Int(10, 20), d.Origin);
+        Assert.AreEqual(TerrainType.OuterWall, d.TerrainAt(Vector2Int.zero));
+        Assert.AreEqual(7003u, d.OreAt(new Vector2Int(3, 3)));
+        Assert.AreEqual(1, d.CountOf(MapMarkerType.Spawn));
+
+        // 크기 바꾼 뒤 칸 편집도 순서대로 되돌아간다.
+        d.Redo();
+        d.Rect(new Vector2Int(7, 5), new Vector2Int(7, 5), MapPaint.Floor(4), true);
+        d.Undo();
+        d.Undo();
+        Assert.AreEqual(4, d.Height);
+        Assert.Throws<System.ArgumentOutOfRangeException>(() => d.Resize(0, 5, Vector2Int.zero));
+    }
+
+    private static MapFileData Sample()
+    {
+        var f = new MapFileData { Name = "편집 시험", Width = 6, Height = 5, Origin = new Vector2Int(-3, 7), SquadPatrolShape = PatrolShapeType.FigureEight, SquadPatrolRadius = 9 };
+        f.Terrain = new byte[30];
+        f.Floor = new byte[30];
+        for (int i = 0; i < 30; i++)
+        {
+            f.Terrain[i] = (byte)(i % 7 == 0 ? TerrainType.OuterWall : TerrainType.Floor);
+            f.Floor[i] = (byte)(i % 3 == 0 ? 1 : i % 3 == 1 ? 4 : 0);
+        }
+        f.FloorKeys[0] = "Concrete";
+        f.FloorKeys[1] = "Dirt";
+        f.FloorKeys[4] = "Moss";
+        f.Spawns.Add(new Vector2Int(1, 1));
+        f.Extractions.Add(new Vector2Int(4, 3));
+        f.Strongholds.Add(new Vector2Int(2, 2));
+        f.Interacts.Add(new Vector2Int(4, 1));
+        f.Enemies.Add(new MapFileData.EnemySpot { Cell = new Vector2Int(2, 3), Unit = 9001, Count = 3, Squad = string.Empty });
+        f.Enemies.Add(new MapFileData.EnemySpot { Cell = new Vector2Int(1, 3), Count = 1, Squad = "Scout", Boss = true });
+        f.Ores.Add(new MapFileData.OreSpot { Cell = new Vector2Int(1, 2), Ore = 7003 });
+        f.Crates.Add(new MapFileData.CrateSpot { Cell = new Vector2Int(2, 1), Crate = "FieldCrate" });
+        return f;
+    }
+
+    [Test]
+    public void FileData_RoundTrip()
+    {
+        var refs = new FloorRefs();
+        MapFileData a = Sample();
+        MapDocument d = MapDocument.FromFileData(a, refs);
+        Assert.IsFalse(d.CanUndo);
+        MapFileData b = d.ToFileData(refs);
+
+        Assert.AreEqual(a.Name, b.Name);
+        Assert.AreEqual(a.Origin, b.Origin);
+        Assert.AreEqual(a.SquadPatrolShape, b.SquadPatrolShape);
+        Assert.AreEqual(a.SquadPatrolRadius, b.SquadPatrolRadius);
+        CollectionAssert.AreEqual(a.Terrain, b.Terrain);
+        CollectionAssert.AreEqual(a.Floor, b.Floor);
+        CollectionAssert.AreEquivalent(a.FloorKeys, b.FloorKeys);
+        CollectionAssert.AreEquivalent(a.Spawns, b.Spawns);
+        CollectionAssert.AreEquivalent(a.Extractions, b.Extractions);
+        CollectionAssert.AreEquivalent(a.Strongholds, b.Strongholds);
+        CollectionAssert.AreEquivalent(a.Interacts, b.Interacts);
+        CollectionAssert.AreEquivalent(a.Enemies, b.Enemies);
+        CollectionAssert.AreEquivalent(a.Ores, b.Ores);
+        CollectionAssert.AreEquivalent(a.Crates, b.Crates);
+
+        // 파일 글로도 — 쓰고 읽어 같은 문서.
+        MapFileData c = MapFile.Read(MapFile.Write(b), null, out string error);
+        Assert.IsNotNull(c, error);
+        CollectionAssert.AreEqual(b.Terrain, MapDocument.FromFileData(c, refs).ToFileData(refs).Terrain);
+    }
+
+    [Test]
+    public void FileData_FloorRemapAndOverlaps()
+    {
+        MapFileData a = Sample();
+        a.Floor[0] = 9;
+        a.FloorKeys[9] = "Moss"; // 다른 판에서 Moss가 9였던 파일 → 이 판 4
+        a.Terrain[5] = (byte)TerrainType.Block;
+        a.Enemies.Add(new MapFileData.EnemySpot { Cell = new Vector2Int(1, 1), Unit = 9001, Count = 1, Squad = string.Empty }); // 출격 칸과 겹침
+        a.Ores.Add(new MapFileData.OreSpot { Cell = new Vector2Int(1, 2), Ore = 7004 });
+
+        var warnings = new List<string>();
+        MapDocument d = MapDocument.FromFileData(a, new FloorRefs(), warnings);
+        Assert.AreEqual(4, d.FloorAt(Vector2Int.zero));
+        Assert.AreEqual(TerrainType.Floor, d.TerrainAt(new Vector2Int(5, 0)));
+        Assert.AreEqual(MapMarkerType.Spawn, d.MarkerAt(new Vector2Int(1, 1)).Kind);
+        Assert.AreEqual(7003u, d.OreAt(new Vector2Int(1, 2)));
+        Assert.AreEqual(2, warnings.Count);
+
+        // 바닥이 전부 0이면 바닥 층 없이.
+        var empty = new MapDocument(3, 3);
+        Assert.AreEqual(0, empty.ToFileData().Floor.Length);
+    }
+}

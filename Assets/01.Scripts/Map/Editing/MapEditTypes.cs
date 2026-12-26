@@ -1,0 +1,108 @@
+using System;
+
+/// <summary>맵 문서의 층. 값 재사용 금지, 뒤에만 추가.</summary>
+public enum MapLayerType : byte
+{
+    /// <summary>바닥 Id(<see cref="FloorDatabaseSO"/>) — 그림만.</summary>
+    Floor = 0,
+
+    /// <summary>지형(<see cref="TerrainType"/>) — 판정. Block은 칠할 수 없다.</summary>
+    Wall = 1,
+
+    /// <summary>광석 자리 — 재료 아이템 Id, 0 = 없음.</summary>
+    Ore = 2,
+
+    /// <summary>표시 — 칸마다 하나(<see cref="MapMarkerType"/>).</summary>
+    Marker = 3,
+}
+
+/// <summary>표시 층 한 칸의 종류. 값 재사용 금지, 뒤에만 추가.</summary>
+public enum MapMarkerType : byte
+{
+    None = 0,
+    Spawn = 1,
+    Extraction = 2,
+    Stronghold = 3,
+    Interact = 4,
+    Enemy = 5,
+    Crate = 6,
+}
+
+/// <summary>편집 한 번의 결과 — 화면이 토스트를 고른다.</summary>
+public enum MapEditResult : byte
+{
+    /// <summary>바뀌었다(기록 하나).</summary>
+    Done = 0,
+
+    /// <summary>바뀐 칸 없음 — 기록 안 남김.</summary>
+    NoChange = 1,
+
+    /// <summary>이 층·값에 이 도구는 안 된다(표시 찍기는 붓만, 채우기는 바닥·지형만, Block 칠하기).</summary>
+    NotSupported = 2,
+
+    /// <summary>채우기 영역이 <see cref="MapDocument.FillLimit"/>보다 크다 — 아무것도 안 바뀜.</summary>
+    TooLarge = 3,
+
+    /// <summary>자리 상한(<see cref="MapFile.MaxSpots"/>)에 걸려 일부만 — 바뀐 것은 기록됨.</summary>
+    LimitReached = 4,
+}
+
+/// <summary>표시 한 칸. 적이면 유닛 Id 또는 소대 키, 상자면 카탈로그 키.</summary>
+public struct MapMarker : IEquatable<MapMarker>
+{
+    public MapMarkerType Kind;
+    public uint Unit;
+    public int Count;
+    public string Squad;
+    public bool Boss;
+    public string Crate;
+
+    public static MapMarker Of(MapMarkerType kind) => new() { Kind = kind };
+
+    public static MapMarker Enemy(uint unit, int count = 1, bool boss = false) =>
+        new() { Kind = MapMarkerType.Enemy, Unit = unit, Count = count, Boss = boss };
+
+    public static MapMarker SquadOf(string squad, bool boss = false) =>
+        new() { Kind = MapMarkerType.Enemy, Squad = squad, Count = 1, Boss = boss };
+
+    public static MapMarker CrateOf(string crate) => new() { Kind = MapMarkerType.Crate, Crate = crate };
+
+    public bool Equals(MapMarker o) =>
+        Kind == o.Kind && Unit == o.Unit && Count == o.Count && Boss == o.Boss
+        && (Squad ?? string.Empty) == (o.Squad ?? string.Empty) && (Crate ?? string.Empty) == (o.Crate ?? string.Empty);
+
+    public override bool Equals(object obj) => obj is MapMarker m && Equals(m);
+
+    public override int GetHashCode() => ((int)Kind * 397) ^ (int)Unit ^ (Count << 8);
+}
+
+/// <summary>칠할 값 — 층 하나와 그 층의 값. 지우개 = <see cref="Erase"/>.</summary>
+public struct MapPaint
+{
+    public MapLayerType Layer;
+
+    /// <summary>바닥 Id 또는 <see cref="TerrainType"/>.</summary>
+    public byte Value;
+
+    /// <summary>광석 재료 아이템 Id, 0 = 지움.</summary>
+    public uint Ore;
+
+    public MapMarker Marker;
+
+    public static MapPaint Floor(byte floorId) => new() { Layer = MapLayerType.Floor, Value = floorId };
+    public static MapPaint Wall(TerrainType terrain) => new() { Layer = MapLayerType.Wall, Value = (byte)terrain };
+    public static MapPaint OreOf(uint ore) => new() { Layer = MapLayerType.Ore, Ore = ore };
+    public static MapPaint MarkerOf(MapMarker marker) => new() { Layer = MapLayerType.Marker, Marker = marker };
+
+    /// <summary>층의 지운 값 — 바닥 0(기본), 지형 Floor(벽 걷기), 광석·표시 없음.</summary>
+    public static MapPaint Erase(MapLayerType layer) => layer switch
+    {
+        MapLayerType.Floor => Floor(0),
+        MapLayerType.Wall => Wall(TerrainType.Floor),
+        MapLayerType.Ore => OreOf(0),
+        _ => MarkerOf(MapMarker.Of(MapMarkerType.None)),
+    };
+
+    /// <summary>표시를 놓는 값(지우기 아님) — 칸 하나씩만 찍는다.</summary>
+    public bool PlacesMarker => Layer == MapLayerType.Marker && Marker.Kind != MapMarkerType.None;
+}

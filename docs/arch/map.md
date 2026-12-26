@@ -65,6 +65,35 @@ MapDataSO ─FromMap(refs)→ MapFileData ─MapFile.Write/Save→ 파일
 - 내장 `StreamingAssets/Maps/OuterRuins.gmap`(9.5KB) — Map_OuterRuins에서 내보냄. 되읽어 칸·바닥·표시 전부 같음
 - 테스트 `MapFileTests`(왕복·변환 왕복·바닥 없음·판 0/형식 틀림·새 판 모르는 절·지형/바닥 길이·모르는 지형·맵 밖·모르는 Id·바닥 키 다시 찾기·파일 이름 + 상한: 적 수·목록·Block·원점·이름·파일 크기·원자 저장·서로게이트·저장 경로 꼬리). 파일은 `Path.GetTempPath()` 임시 폴더
 
+## 맵 편집 — MapDocument
+
+게임 안 맵 에디터의 데이터·도구. `Map/Editing/`(폴더 이름 Editor 피함 = 유니티 특수 폴더). 화면 없음(M-4).
+
+```
+MapFileData ─FromFileData(refs)→ MapDocument ─도구→ MapEditCommand(diff) → MapEditHistory
+MapDocument ─ToFileData(refs)→ MapFileData ─MapFile.Save→ 파일
+```
+
+| 층 `MapLayerType` | 저장 | 지우개 값 |
+|---|---|---|
+| Floor 0 | `byte[]` 칸 수, 바닥 Id(표를 모름 — 팔레트가 고름, 새 바닥 = 에셋만) | 0 |
+| Wall 1 | `byte[]` `TerrainType` — Block·모르는 값 칠 불가 | Floor |
+| Ore 2 | `Dictionary<int, uint>` 칸 색인 → 재료 Id | 0(지움) |
+| Marker 3 | `Dictionary<int, MapMarker>` 칸 하나 표시 하나 — `MapMarkerType` None·Spawn·Extraction·Stronghold·Interact·Enemy(유닛 Id 또는 소대 키, 수 1~50, 보스)·Crate(키) | None |
+
+- 칠 값 `MapPaint`(층 + 값), `CanPaint` — Enemy는 유닛 Id나 소대 키, Crate는 키 필수
+- 붓 `MapBrush.Disc(1~7)` 두 배 좌표 원 → 1·4·9·12·21·32·37칸. `Line` 브레젠험
+- 획 `BeginStroke(paint, size)` → `StrokeTo(cell)`(앞 칸부터 선으로 메움) → `EndStroke()` = 명령 하나. 표시 놓기(`PlacesMarker`)는 크기 무시·지나간 칸만, 선·사각형·채우기로는 NotSupported
+- `Line`·`Rect(filled)`·`Fill`·`Resize` = 부를 때 명령 하나. 결과 `MapEditResult` Done·NoChange(기록 안 남김)·NotSupported·TooLarge·LimitReached(일부만, 기록됨)
+- 채우기 = 4방향, 그 층 값 기준(바닥 채우기는 벽에 안 막힘), 바닥·지형만. 먼저 모으고 `FillLimit`(기본 1024²) 넘으면 아무것도 안 함
+- 상한 = 파일과 같음 — 광석·표시 종류마다 `MapFile.MaxSpots`, 적 수 `ClampEnemyCount`
+- `MapEditCommand` — 층마다 `CellDiff<T>`(색인·전·후, 같은 칸 여러 번 = 처음 전 값만, 닫을 때 전=후 뺌). 크기 바꾸기는 `Snapshot` 전후 통째(복사, 문서와 배열 공유 안 함)
+- `MapEditHistory` 200개·`MaxCells` 3200만 칸 넘으면 오래된 것부터 버림(마지막 하나는 남김). 새 명령 = 다시 쌓기 비움
+- `Resize(w, h, anchor 0~2×0~2, fill)` — 기존 (0,0)이 (ox, oy)로, 가운데는 C# 나눗셈. 원점 -= (ox, oy)(월드 자리 그대로, ±MaxOrigin). 밖으로 나간 광석·표시 빠짐
+- 이벤트 `OnChangedEvent(RectInt)` 바뀐 칸 사각형(크기 바꾸면 전체) · `OnResizedEvent`
+- `FromFileData` — 바닥 Id `MapFileConvert.ResolveFloor`(키 먼저, internal), Block → Floor, 한 칸 겹친 표시(출격·탈출·거점·상호작용·적·상자 순 앞 것)·광석 빼고 경고. `ToFileData` — 칸 색인 순, 바닥 전부 0이면 바닥 층 없음, 키는 refs
+- 테스트 `MapEditTests`(붓 모양·획 하나 되돌리기·겹친 칸·다시 비움·선/사각형·채우기 경계/상한·스포이트/지우개·Block/잘못된 표시·표시 상한·기록 상한·크기 바꾸기 앵커/되돌리기·파일 왕복·바닥 다시 찾기/겹침)
+
 ## TerrainType (byte, Id 재사용 금지)
 
 | 값 | 이름 | 이동 | 탄·조준 | 적 시야 | 부서짐 |
