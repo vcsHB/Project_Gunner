@@ -241,9 +241,9 @@ MechaPartController.ApplyEntries
 - 그림(다듬기 2-4) = 사용자 배치(GarrisonScene `Boss_Spider_Visual`, 기준)를 그대로 옮김. 스프라이트 `Unit_SpiderType_*`, 재질 `Unit_Common`
   - `VisualGroup/LegRoot`(`SpiderLegRig`) → `Leg_Right/Left_Front/Middle/Back`(엉덩이, s0.8, 회전 = 다리 방향) → `Leg_0_1`(윗마디 `Leg_1_0`, o2) → `Leg_0_1 (1)`(아랫마디 `Leg_1_2`, o1, (0,3.1)) → `Foot`(`Leg_1_1`, o1, (0,0.91), s2, rz45). 다리 길이 ≈3.21(월드)
   - Base 그림 = `Base/Visual`(s1.7, o4, 안 돎 — 판정 `Base` 밑). 몸 = `Head/Visual`(Body, s1.3, rz34.7, o5, Head와 같이 돎). 약점 o7. 몸·다리 ArtSlotSprite 없음(슬롯은 카탈로그에 남음)
-  - `_legs` 순서 = RF·RM·RB·LB·LM·LF = `Legs/Leg_0~5`(BossPart·콜라이더). 삼각 보행 무리 i&1 → {RF,RB,LM}·{RM,LB,LF}. Leg_0 = 오른 앞(포 달림). bend {1,1,-1,1,-1,-1}
-  - 쉼 자세 = 놓인 자세(Awake에서 발 자리·마디 길이·회전 오프셋 읽음, `_restReach` 1 = 쭉 편 다리). IK는 엉덩이 회전(윗마디)·아랫마디 회전만 — 위치·크기 안 건드림(들림 = 아랫마디 크기)
-  - 걸음: 벗어남 > `_stepDistance` 1 또는 끌려감(다 펴짐 + 0.3) → 옮김, 다른 무리 걷는 중이면 대기(2배 넘으면 예외). 부서진 다리 = 0.72로 오그라들어 끌려옴. 주저앉음 = 발이 쉼 자리로
+  - `_legs` 순서 = RF·RM·RB·LB·LM·LF = `Legs/Leg_0~5`(BossPart·콜라이더). 이웃 비트(`BuildNeighbors`: 같은 쪽 y순 앞뒤 + 맞은편 같은 순번) → 삼각 보행 {RF,RB,LM}·{RM,LB,LF}가 저절로. Leg_0 = 오른 앞(포 달림). bend {1,1,-1,1,-1,-1}
+  - 쉼 자세 = 놓인 자세(Awake에서 발 자리·마디 길이·회전 오프셋 읽음). 발 쉼 자리 = 엉덩이 + 놓인 거리 × `_restRea  - 걸음: 발은 월드에 박힘. 듦 = 집에서 문턱(`_stepDistance` 0.4 → 빠를 때 0.65, `_speedRef` 3.5) / 몸 회전 > `_turnAngle` 20 / 닿는 범위 비율 밖 `_reachSoft` 0.85(이웃 지킴)·`_reachLimit` 0.97(이웃 무시) / 멈춤(< `_idleSpeed` 0.2) `_settleDelay` 0.25 지나 > `_settleDistance` 0.12. 이웃이 들려 있으면 대기, 동시 `_maxLifted` 3. 목표 = 집 + 진행 방향 × 문턱 × `_stepAhead` 0.7 × 속도 비(`_idleSpeed`→×3에서 0→1, 멈춤 반복 막음). 걸음 시간 0.28 → 0.15. 발 그림 = 몸 방향 + 놓인 각 ± `_footSwing` 8. 부서진 다리 = 0.72로 오그라들어 끌려옴. 주저앉음 = 발이 쉼 자리로
+  - 한계: 이웃 비트 int → 다리 32개까지. 빈 다리 슬롯도 이웃 순위에 (0,0)으로 들어감(지금 6다리 다 참)벗어남 > `_stepDistance` 1 또는 끌려감(다 펴짐 + 0.3) → 옮김, 다른 무리 걷는 중이면 대기(2배 넘으면 예외). 부서진 다리 = 0.72로 오그라들어 끌려옴. 주저앉음 = 발이 쉼 자리로
   - 판정 상자 `Leg_i` = 엉덩이 + 방향×1.8, 회전 = 다리 방향, 크기 (2.4, 0.6) — 다리 위로 맞춤. 발 끝(≈3.0~3.2)은 거의 밖
 
 공성자 `Enemy_Boss_Siege`(11-6, `Item_Unit_Boss_Siege` 9020 "공성자", 체력 1800, 속도 0.8, `_turnSpeed` 40, AI `_detectRange` 26 `_fireRange` 12 `_attackMove` Stand) = 거미 프리팹 복제 후 수정. 거의 안 움직이는 포격 기체.
