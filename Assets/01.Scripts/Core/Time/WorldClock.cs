@@ -106,14 +106,16 @@ public static class WorldClock
         s_source = () => SystemUtc() + s_follow;
     }
 
-    /// <summary>호스트 따라가기를 그만둔다 — 이 PC 시각으로. 단조 기준(마지막 읽은 값)도 놓는다: 호스트가 앞서 있었으면 그만큼 멈추지 않게(기지는 곧 자기 저장으로 다시 읽는다).</summary>
+    /// <summary>
+    /// 호스트 따라가기를 그만둔다 — 이 PC 시각으로. 단조는 지킨다: 호스트가 앞서 있었으면 이 PC 시각이 따라잡을 때까지 멈춰 있다
+    /// (1초 넘게 어긋났을 때만 따라가므로 보통 몇 초). 뒤로 가면 걸린 타이머 끝 시각이 어긋난다.
+    /// </summary>
     public static void StopFollowing()
     {
         if (!s_following) return;
         s_following = false;
         s_follow = 0;
         s_source = SystemUtc;
-        s_last = 0;
     }
 
     /// <summary>

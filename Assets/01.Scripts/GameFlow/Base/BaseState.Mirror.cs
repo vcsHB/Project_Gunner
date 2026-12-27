@@ -14,8 +14,8 @@ public sealed partial class BaseState
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetMirrorStatics() => ClearMirrorMaps(release: false);
 
-    /// <summary>비춘 개체 번호표를 버린다(개체는 그대로) — 새 판·자기 기지 다시 읽기·시험.</summary>
-    public static void ClearMirror() => ClearMirrorMaps(release: false);
+    /// <summary>비춘 개체 번호표를 버리고 그 개체를 레지스트리에서 놓는다 — 새 판·자기 기지 다시 읽기·시험.</summary>
+    public static void ClearMirror() => ClearMirrorMaps(release: true);
 
     private static void ClearMirrorMaps(bool release)
     {
@@ -165,6 +165,13 @@ public sealed partial class BaseState
         foreach (BuildingRecord from in records)
         {
             from.repairPaid ??= new List<ItemStack>();
+            for (int i = from.repairPaid.Count - 1; i >= 0; i--)
+            {
+                // 호스트 개체 번호를 그대로 두면 여기 레지스트리의 남의 개체를 가리킨다
+                ItemStack mapped = MirrorStack(from.repairPaid[i]);
+                if (mapped.IsEmpty) from.repairPaid.RemoveAt(i);
+                else from.repairPaid[i] = mapped;
+            }
             seen.Add(from.id);
             string json = JsonUtility.ToJson(from);
             bool differs = PartChanged("b:" + from.id, json);

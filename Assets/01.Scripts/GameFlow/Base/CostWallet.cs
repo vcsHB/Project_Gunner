@@ -47,14 +47,20 @@ public sealed class CostWallet
     public int Remove(uint itemId, int count)
     {
         Inventory from = For(itemId);
-        return from != null ? from.Remove(itemId, count) : count;
+        if (from == null) return count;
+        int left = from.Remove(itemId, count);
+        BaseCommands.MirrorSpent(from, itemId, count - left); // 게스트면 호스트 창고에서도
+        return left;
     }
 
     /// <summary>넣는다. 못 넣은 개수를 돌려준다.</summary>
     public int Add(uint itemId, int count)
     {
         Inventory into = For(itemId);
-        return into != null ? into.Add(itemId, count) : count;
+        if (into == null) return count;
+        int left = into.Add(itemId, count);
+        BaseCommands.MirrorStored(into, itemId, count - left); // 게스트면 호스트 창고로도
+        return left;
     }
 
     public bool CanAfford(IReadOnlyList<ItemAmount> cost)
@@ -94,6 +100,14 @@ public sealed class CostWallet
         if (left <= 0) return ItemStack.Empty;
 
         ItemStack rest = new(itemId, left);
+
+        // 게스트의 출고함은 거울이라 덮인다 — 넘친 것도 호스트로 보내 호스트 쪽 Refund가 출고함에 둔다.
+        if (BaseCommands.IsRemote && For(itemId) == Shared && BaseState.Current != null && Shared == BaseState.Current.Storage)
+        {
+            BaseCommands.MirrorStored(Shared, itemId, left);
+            return ItemStack.Empty;
+        }
+
         CenterTower core = CenterTower.Current;
         if (core != null && core.Building != null && core.Building.Record != null && BaseState.Current != null)
         {

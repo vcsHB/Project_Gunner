@@ -276,6 +276,7 @@ public sealed partial class BaseState
         s_current = null;
         s_pendingPersonal = null;
         ClearMirror();
+        BaseAuthority.EndMirror(); // 비춘 기지를 버리면 비춤도 끝 — 세션 밖에서 남으면 혼자 하기가 계산을 안 돌린다
     }
 
     /// <summary>걸어 둔 타이머(공사·수리·제작)를 전부 거둔다 — 갈아 끼우기 전에.</summary>

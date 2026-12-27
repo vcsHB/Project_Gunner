@@ -407,19 +407,20 @@ public class PopupBuildingInfo : UIPanelBase
 
     private void Upgrade()
     {
-        if (!BaseCommands.Run(BaseCommands.On(BaseCommandType.Upgrade, _record), out string reason)) Toast.Warn(_message = reason);
+        if (!BaseCommands.Run(BaseCommands.On(BaseCommandType.Upgrade, _record), out string reason) && reason != null) Toast.Warn(_message = reason);
         else _message = null;
     }
 
     private void Demolish()
     {
-        if (!BaseCommands.Run(BaseCommands.On(BaseCommandType.Demolish, _record), out string reason)) Toast.Warn(_message = reason);
+        if (!BaseCommands.Run(BaseCommands.On(BaseCommandType.Demolish, _record), out string reason) && reason != null) Toast.Warn(_message = reason);
         else _message = null;
     }
 
     private void CancelPlan()
     {
-        BaseCommands.Run(BaseCommands.On(BaseCommandType.CancelPlan, _record), out _);
+        // 혼자면 예전처럼 조용히. 함께 하는 중엔 남이 건 계획을 못 거둔 까닭을 알린다.
+        if (!BaseCommands.Run(BaseCommands.On(BaseCommandType.CancelPlan, _record), out string reason) && reason != null && NetSession.IsOnline) Toast.Warn(reason);
         _message = null;
     }
 

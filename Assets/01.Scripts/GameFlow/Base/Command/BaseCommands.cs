@@ -40,8 +40,37 @@ public static class BaseCommands
             return false;
         }
 
-        return Execute(cmd, LocalProfile, out reason);
+        bool ok = Execute(cmd, LocalProfile, out reason);
+        // 혼자일 때 주둔지 밖(씬 없음)은 예전처럼 조용히 — 까닭은 게스트에게만 의미가 있다.
+        if (!ok && reason == NotInGarrison) reason = null;
+        return ok;
     }
+
+    /// <summary>
+    /// 게스트가 자기 쪽에서 기지 창고(거울)에 넣은 것 — 적재함 내리기·남은 것 넣기·돌려받기. 거울은 다음 스냅샷이 덮으니 호스트로 옮긴다.
+    /// 혼자·호스트면 아무것도 안 한다. <see cref="StorageRoute.Store"/>·<see cref="CostWallet"/>가 부른다.
+    /// </summary>
+    public static void MirrorStored(Inventory into, uint itemId, int count)
+    {
+        if (count <= 0 || !IsMirrorStorage(into)) return;
+        Run(new BaseCommand { type = BaseCommandType.Deposit, data = (int)itemId, arg = count, quiet = true }, out _);
+    }
+
+    /// <summary>게스트가 자기 쪽에서 기지 창고(거울)에서 뺀 것 — 즉시 수리·모듈·지원 비용. 호스트 창고에서도 뺀다.</summary>
+    public static void MirrorSpent(Inventory from, uint itemId, int count)
+    {
+        if (count <= 0 || !IsMirrorStorage(from)) return;
+        Run(new BaseCommand { type = BaseCommandType.Pay, data = (int)itemId, arg = count, quiet = true }, out _);
+    }
+
+    private static bool IsMirrorStorage(Inventory inv)
+        => IsRemote && inv != null && BaseState.Current != null && inv == BaseState.Current.Storage;
+
+    // 작업·계획을 건 사람만 취소한다(RepairBay.Cancel과 같은 규칙). 0 = 기지 것, 건 사람이 자리에 없으면 누구나(혼자 이어 한 저장 등).
+    private static bool CanTouch(int ownerId, PlayerProfile who)
+        => ownerId == 0 || (who != null && who.Id == ownerId) || PlayerDirectory.Find(ownerId) == null;
+
+    private static string NotOwner => Localization.Get("ui.base.notOwner", "건 사람만 취소할 수 있습니다");
 
     /// <summary>호스트 답을 받았다(게스트).</summary>
     public static void HandleReply(BaseCommandReply reply)
@@ -116,10 +145,30 @@ public static class BaseCommands
             case BaseCommandType.OutputTake:
             {
                 OutputBin bin = state.FindOutput(cmd.building);
-                if (bin == null || bin.IsEmpty) { reason = Unavailable; return false; }
+                if (bin == null) { reason = Unavailable; return false; }
+                BuildingRecord binOwner = state.Find(cmd.building);
+                if (binOwner != null && !CanTouch(binOwner.ownerId, who)) { reason = Localization.Get("ui.base.notYours", "다른 사람의 출고함입니다"); return false; }
+                if (bin.IsEmpty) return true; // 빈 함 받기는 예전처럼 아무 일 없음
                 if (bin.TakeInto(who, cmd.index)) return true;
                 reason = Localization.Get("ui.storage.full", "창고가 가득 찼습니다");
                 return false;
+            }
+            case BaseCommandType.Deposit:
+            {
+                // 게스트 쪽에서 이미 일어난 일을 옮기는 것 — 기지 물자만, 넘치면 센터타워 출고함(Refund).
+                uint itemId = (uint)cmd.data;
+                if (cmd.arg <= 0 || !StorageRoute.IsBaseStock(itemId)) { reason = Unavailable; return false; }
+                ItemStack lost = wallet.Refund(itemId, cmd.arg);
+                if (!lost.IsEmpty) Debug.LogWarning($"[BaseCommands] 게스트 입고 {lost.count}개를 둘 곳이 없다(센터타워 없음).");
+                return true;
+            }
+            case BaseCommandType.Pay:
+            {
+                uint itemId = (uint)cmd.data;
+                if (cmd.arg <= 0 || !StorageRoute.IsBaseStock(itemId)) { reason = Unavailable; return false; }
+                int shortfall = wallet.Shared.Remove(itemId, cmd.arg);
+                if (shortfall > 0) Debug.LogWarning($"[BaseCommands] 게스트 지출 {shortfall}개가 호스트 창고에 없었다(스냅샷 사이에 먼저 쓰였다).");
+                return true;
             }
         }
 
@@ -141,9 +190,11 @@ public static class BaseCommands
             case BaseCommandType.Demolish:
                 return builder.PlanDemolish(record, out reason) || Default(ref reason);
             case BaseCommandType.CancelPlan:
+                if (record != null && !CanTouch(record.ownerId, who)) { reason = NotOwner; return false; }
                 return Fail(builder.CancelPlan(record, wallet), ref reason);
             case BaseCommandType.Remove:
                 if (record == null) { reason = Unavailable; return false; }
+                if (record.level == 0 && !CanTouch(record.ownerId, who)) { reason = NotOwner; return false; }
                 if (record.level == 0) return Fail(builder.CancelPlan(record, wallet), ref reason);
                 return builder.PlanDemolish(record, out reason) || Default(ref reason);
             case BaseCommandType.Rotate:
@@ -173,6 +224,7 @@ public static class BaseCommands
                 ResearchState research = ResearchLab.State;
                 ResearchJob job = cmd.index >= 0 && cmd.index < research.Jobs.Count ? research.Jobs[cmd.index] : null;
                 if (lab == null || job == null || job.nodeId != cmd.data) { reason = Unavailable; return false; }
+                if (!CanTouch(job.ownerId, who)) { reason = NotOwner; return false; }
                 return Fail(lab.Cancel(job, wallet), ref reason);
             }
             case BaseCommandType.FabEnqueue:
@@ -189,6 +241,7 @@ public static class BaseCommands
             {
                 Fabricator fab = building.GetComponent<Fabricator>();
                 FabricationJob job = fab != null && fab.State != null ? fab.State.Queue.Find(j => j.order == cmd.job) : null;
+                if (job != null && !CanTouch(job.ownerId, who)) { reason = NotOwner; return false; }
                 return Fail(job != null && fab.Cancel(job, wallet), ref reason);
             }
             case BaseCommandType.WorkshopStart:
@@ -196,6 +249,8 @@ public static class BaseCommands
                 Workshop shop = building.GetComponent<Workshop>();
                 UpgradeSO upgrade = UpgradeSO.Find(cmd.data);
                 if (shop == null || upgrade == null || who == null) { reason = Unavailable; return false; }
+                // 칸 번호만 믿지 않는다 — 보낸 뒤 개인 창고가 바뀌었으면 다른 장비를 개량하게 된다.
+                if (cmd.job != 0 && (cmd.index < 0 || cmd.index >= who.Storage.Capacity || who.Storage[cmd.index].itemId != (uint)cmd.job)) { reason = Unavailable; return false; }
                 return shop.StartUpgrade(who.Storage, cmd.index, upgrade, wallet, out reason);
             }
             case BaseCommandType.WorkshopCancel:
@@ -204,6 +259,7 @@ public static class BaseCommands
                 WorkshopState ws = shop != null ? shop.State : null;
                 UpgradeJob job = ws != null && cmd.index >= 0 && cmd.index < ws.Jobs.Count ? ws.Jobs[cmd.index] : null;
                 if (job == null || job.upgradeId != cmd.data) { reason = Unavailable; return false; }
+                if (!CanTouch(job.ownerId, who)) { reason = NotOwner; return false; }
                 return Fail(shop.Cancel(job, wallet), ref reason);
             }
         }

@@ -66,7 +66,8 @@
 - 호스트 사본이 바뀜(호스트가 게스트 명령 실행 등) → `TakeChanged`가 rev++ → Update
 - 게스트 받음 → `s_guestRev = rev` → 주둔지면 `ApplyPersonalTo` + `s_guestKnown` = 지금 캡처 정규형 + `SaveSystem.QueueGuestProfile`. 씬 여는 중이면 `s_guestPending`(다음 `TakeLocalEdit`에서 입힘). 필드면 버림(판 번호만 따라감)
 - 게스트 자기 편집(모듈·지원 선택·개인 창고 정리) → 1초 틱 또는 명령 직전(`NetBaseTransport.SendCommand` → `PushEdit`) `TakeLocalEdit` = 정규형 ≠ `s_guestKnown`이면 Edit {s_guestRev, 캡처}
-- 호스트 `AcceptEdit` = rev 같을 때만 사본 갈아 끼움(옛 개체 Release) + `s_sent` 갱신(되돌려 보내지 않음). 다르면 버림 + 로그 → 다음 Update가 게스트를 덮음(동시 편집은 호스트 쪽이 이김)
+- 호스트 `AcceptEdit` = `CanAcceptEdit`(rev 같음 **and** 지금 사본 정규형 == `s_sent`)일 때만 사본 갈아 끼움(옛 개체 Release) + `s_sent` 갱신(되돌려 보내지 않음). 다르면 버림 + 로그 → 다음 Update가 게스트를 덮음(동시 편집은 호스트 쪽이 이김)
+- 게스트 명령 성공 → `NetBaseTransport.ExecuteRemote`가 `NetProfileTransport.SendChangedNow`(틱 안 기다리고 rev++·Update) — 틱 사이 옛 rev 고침이 명령 결과(받은 물건)를 덮던 경쟁 막음
 
 흐름 (`NetSession`이 부름, 혼자 하기는 안 지남)
 - `CreateManager` → `Attach(nm)` → 처리기 등록 + Tick
@@ -84,29 +85,36 @@
 | `Base/BaseAuthority.cs` | 정적, 넷코드 모름. `IsMirror`/`CanSimulate`, `BeginMirror`/`EndMirror`, `OnChangedEvent`. 막는 곳: `BaseState.ResumeTimers`·Settle·`SetBeltLines`·`ResearchState.NotifyJobs`, `BaseBuilder`(자동 수리·처음 건물), `Fabricator.Refill`, `ProjectService.Settle`, `RaidDirector.Update`, 기지 창고 `IsReadOnly` |
 | `Base/BaseState.Mirror.cs` | `CaptureSyncJson`(호스트), `BeginMirror(snap)`(게스트 첫 판 — 씬 다시 열기), `ApplyMirror(snap)`(제자리 덮기, 건물 추가·삭제·값), `ClearMirror` |
 | `Net/NetBaseTransport.cs` | `gunner.base` kind 1 Snapshot(호스트 ms + "\n" + JSON) · 2 Command · 3 Reply. 호스트 틱 1초·글 바뀜(또는 `MarkDirty`) 때만, 새 게스트는 바로, 10초 keep-alive. 게스트는 주둔지에서만 첫 판 적용(아니면 보류) |
-| `Core/Time/WorldClock.cs` | `FollowHost(hostMs)` — 1초 넘게 어긋나면 맞춤, `StopFollowing` |
+| `Core/Time/WorldClock.cs` | `FollowHost(hostMs)` — 1초 넘게 어긋나면 맞춤. 게스트가 주둔지(로딩 아님)일 때만 따름(필드는 자기 시계). `StopFollowing`은 `s_last` 유지 = 단조(로컬이 따라잡을 때까지 멈춘 듯) |
 
 - 카메라·선택·창은 로컬. 게스트 저장에 기지 안 씀(D-2 그대로) — 나가면 자기 기지 되읽기
 - 혼자 하기 = NM 없음, `IsMirror` false → 전부 예전 경로
+- `IsMirror` 끄는 곳: `NetSession` Detach, `ResetForNewGame`(→ `ReloadOwnGarrison`도), `NetBaseTransport.ResetStatics`. `BeginMirror` 씬 다시 열기 콜백은 맨 위에서 게스트 세션 재확인(그새 끊겼으면 자기 기지 그대로)
+- `ClearMirror` = 비춘 개체 레지스트리 Release. `BuildingRecord.repairPaid`도 `MirrorStack` 거침
+- `GarrisonBootstrap`(새 게임 구성)은 비춤 중 안 입힘
 
 ## 기지 명령 — `BaseCommands` (`GameFlow/Base/Command/`)
 
-- `BaseCommand`(값만: type·seq·building·data·x·y·arg·index·job·quiet) · `BaseCommandType`(0 None … 17 ProjectBegin, **값 고정·재사용 금지**) · `BaseCommandReply`(seq·type·ok·reason·quiet)
+- `BaseCommand`(값만: type·seq·building·data·x·y·arg·index·job·quiet) · `BaseCommandType`(0 None … 17 ProjectBegin, 18 Deposit, 19 Pay, **값 고정·재사용 금지**) · `BaseCommandReply`(seq·type·ok·reason·quiet)
 - `BaseCommands.Run(cmd)` — 비춤이면 `NetBaseTransport.SendCommand`(true = 보냄, 결과는 Reply), 아니면 `Execute(cmd, 로컬 프로필)`. 실패 토스트 = `HandleReply`(같은 사유 1초 스로틀), quiet는 토스트 없음
 - `Execute(cmd, who, out reason)` — 지갑 `StorageRoute.WalletOf(who)`(기지 창고 + who 개인 창고). 씬 없는 것(계약·게이트 공사·출고함 꺼내기) / 씬 것은 `BaseBuilder.Current` 필요(없으면 `ui.net.hostAway`)
-- 대상 찾기: 건물 = id(`FindSpawned`), 회전은 칸(`RotateAt`, building 0). 제작 취소 = job order, 연구·작업장 = index + id 확인(어긋나면 거절)
+- 대상 찾기: 건물 = id(`FindSpawned`), 회전은 칸(`RotateAt`, building 0). 제작 취소 = job order, 연구·작업장 = index + id 확인(어긋나면 거절). `WorkshopStart` job = 그 칸 itemId(호스트가 확인)
+- 주인 확인 `CanTouch(ownerId, who)` = 0 / who.Id / 주인 없음(`PlayerDirectory.Find` null — 혼자 이어 하기). 걸리는 것: ResearchCancel·FabCancel·WorkshopCancel(job.ownerId), CancelPlan·Remove(계획, record.ownerId), OutputTake(출고함 건물 ownerId). 사유 `ui.base.notOwner`/`ui.base.notYours`. 호스트도 남의 것 못 취소(RepairBay.Cancel과 같음)
+- 혼자일 때 `Run`이 `NotInGarrison` 사유는 null로(예전처럼 조용). UI는 `IsRemote`(또는 `NetSession.IsOnline`)일 때만 실패 토스트 — 혼자 하기 문구·로그는 D-3 전 그대로
+- **Deposit·Pay** — 게스트가 로컬에서 비춘 기지 창고에 넣고 뺀 것을 호스트로(quiet). 거는 곳 `BaseCommands.MirrorStored/MirrorSpent` ← `StorageRoute.Store`(개수형)·`CostWallet.Add/Remove/Refund`(넘친 것도 Deposit → 호스트 Refund가 출고함). 덮는 것: 적재함 내리기·남은 것 넣기(GarrisonZone·PlayerPilot·SupplyMecha)·즉시 수리·지원 비용/환불·부품 상호작용. 호스트는 믿고 받음(기지 물자만, 개수 > 0)
 - 호스트가 게스트 명령 실행 → `FindRemote(sender)` 프로필로 → Reply + `MarkDirty`
 - 부르는 곳: `BuildPlacementController`(짓기·끌기·회전·제거, 끌기 회전 quiet), `PopupBuildingInfo`·`PopupCenterTower`(개량·철거·계획 취소·꺼내기), `PanelFabricator`·`PanelResearch`·`PanelWorkshop`·`PanelPlanetMap`(계약)·`PlanetGateTab`(게이트), `CenterTower`·`AutoMiner` Interact(꺼내기)
 - 게스트 수리 = 막음(`RepairBay.GuestBlockedText`, D-4)
 
 주의
 - 게스트 토스트 중 성공 표시는 낙관적(실패면 Reply 토스트가 뒤따름)
-- 게스트 로컬 소비 경로(아이템 수리·부품 상호작용·지원·모듈 장착 중 기지 창고 쓰는 것)는 명령 아님 → 비춘 창고에서 빠졌다가 다음 스냅샷이 덮음 = 기지 재료가 사실상 공짜(D-4)
+- Deposit은 게스트 말을 믿는다(협동 전제). 스냅샷 사이 Pay가 호스트 창고보다 많으면 모자란 만큼 로그만
+- `Inventory.Add/Remove` 직접 부르는 기지 창고 쓰기는 안 걸림: `DefenseTurret.TakeAmmo`(게스트 주둔지에 적이 없어 안 쏨), `BaseCheats`. 개체형 기지 물자는 없다고 봄(Store 개체 갈래는 안 거름)
+- `ContractService` 보상 Store가 게스트에서 돌면 Deposit으로 호스트에 들어감 — 호스트도 같은 보상을 주면 둘(D-4에서 확인)
 - `ContractTracker`는 비춤에서 안 막음(진행 집계가 게스트에서도 돎 — 결과는 스냅샷이 덮음)
 - PerPlayer 건물(게스트 몫)은 호스트 기지에 없음(D-4)
 - 계약·게이트 UI는 스냅샷 덮기 뒤 새로 고침 안 될 수 있음
 - 호스트가 필드면 씬 명령 거절(`ui.net.hostAway`)
-- 게스트가 연결된 채 필드에서 돌아오면 기지 전리품이 스냅샷에 덮임(D-7 같이 출격에서)
 - 대역폭 = 1초마다 통째(바뀔 때만). 건물 수백이면 차이 보내기로
 - `savedMs`는 참가 시점 그대로 — 되읽으면 자리 비움 알림이 세션 길이만큼 뜰 수 있음
 - 호스트 타이틀(`SceneFlow` Keep)·새 게임(`SaveSystem` Discard) = `RequestLeave` 먼저 → 세션 끊김 → 게스트 나감

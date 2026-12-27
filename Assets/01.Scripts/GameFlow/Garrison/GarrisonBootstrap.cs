@@ -40,6 +40,8 @@ public class GarrisonBootstrap : MonoBehaviour
     {
         // 저장을 이어 하는 중이면 입히지 않는다 — 비어 보여도(다 써 버린 기지) 그게 진행 상태다.
         if (!_enabled || s_applied || SaveSystem.Continued) return;
+        // 남의 주둔지(거울)에는 입히지 않는다 — 시작 물자가 호스트 창고로 넘어가고 건물이 겹친다.
+        if (BaseAuthority.IsMirror) return;
 
         _loadout = s_once != null ? s_once : GarrisonLoadoutSO.NewGame;
         if (_loadout == null)

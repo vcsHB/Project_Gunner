@@ -21,6 +21,8 @@ public enum BaseCommandType
     ContractAccept = 15,
     ContractAbandon = 16,
     ProjectBegin = 17,
+    Deposit = 18,
+    Pay = 19,
 }
 
 /// <summary>
@@ -35,10 +37,11 @@ public enum BaseCommandType
 /// | ResearchCancel | 연구소 번호 | 기술 Id(확인용) | index = 작업 칸 |
 /// | FabEnqueue·FabRepeat | 제작소 번호 | 제작법 Id | |
 /// | FabCancel | 제작소 번호 | — | job = 작업 order |
-/// | WorkshopStart | 작업장 번호 | 개량 Id | index = 개인 창고 칸 |
+/// | WorkshopStart | 작업장 번호 | 개량 Id | index = 개인 창고 칸, job = 그 칸의 아이템 Id(확인용) |
 /// | WorkshopCancel | 작업장 번호 | 개량 Id(확인용) | index = 작업 칸 |
 /// | OutputTake | 출고함 건물 번호 | — | index(&lt;0 전부) |
 /// | ContractAccept·Abandon·ProjectBegin | — | 의뢰·공사 Id | |
+/// | Deposit·Pay | — | 아이템 Id(기지 물자) | arg = 개수. 게스트가 자기 쪽에서 기지 창고에 넣고 뺀 것(적재함 내리기·즉시 수리 등)을 호스트에 옮긴다 |
 /// </summary>
 [Serializable]
 public sealed class BaseCommand

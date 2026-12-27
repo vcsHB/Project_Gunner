@@ -161,7 +161,9 @@ public static class ProfileService
     public static bool AcceptEdit(ulong clientId, int rev, ProfileSnapshot snapshot)
     {
         if (snapshot == null || !s_remote.TryGetValue(clientId, out PlayerProfile profile)) return false;
-        if (!s_rev.TryGetValue(clientId, out int current) || current != rev) return false;
+        if (!s_rev.TryGetValue(clientId, out int current)) return false;
+        s_sent.TryGetValue(clientId, out string sent);
+        if (!CanAcceptEdit(current, rev, sent, ProfileSnapshot.Capture(profile, null).ToCanonicalJson())) return false;
 
         HashSet<uint> old = new();
         profile.CollectInstanceIds(old);
@@ -171,6 +173,13 @@ public static class ProfileService
         s_sent[clientId] = ProfileSnapshot.Capture(profile, null).ToCanonicalJson();
         return true;
     }
+
+    /// <summary>
+    /// 게스트 고침을 받아도 되나 — 판 번호가 지금 것이고, 호스트 사본이 마지막으로 보낸 것(<paramref name="sentJson"/>) 그대로일 때만.
+    /// 사본이 그 뒤 바뀌었으면(호스트가 명령·시뮬로 넣고 아직 안 보냄) 받으면 그 변화가 사라진다 — 버리고 다음 Update로 맞춘다.
+    /// </summary>
+    public static bool CanAcceptEdit(int currentRev, int editRev, string sentJson, string nowJson)
+        => currentRev == editRev && sentJson != null && sentJson == nowJson;
 
     /// <summary>게스트 프로필을 보낼 모양으로 담는다. 없으면 null.</summary>
     public static ProfileSnapshot CaptureRemote(ulong clientId)

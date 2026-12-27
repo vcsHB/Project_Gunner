@@ -53,6 +53,7 @@ public static class NetBaseTransport
         s_dirty = false;
         s_fresh.Clear();
         s_pending = null;
+        BaseAuthority.EndMirror();
     }
 
     /// <summary>NM을 만들었을 때(<see cref="NetSession"/>).</summary>
@@ -188,7 +189,11 @@ public static class NetBaseTransport
         else if (SceneFlow.IsLoading) { ok = false; reason = Localization.Get("ui.net.hostAway", "호스트가 주둔지에 없습니다"); }
         else ok = BaseCommands.Execute(cmd, who, out reason);
 
-        if (ok) MarkDirty();
+        if (ok)
+        {
+            MarkDirty();
+            NetProfileTransport.SendChangedNow(); // 그 사람 사본이 바뀌었으면 판 번호를 바로 올린다 — 옛 판의 고침이 덮지 못하게
+        }
         BaseCommandReply reply = new() { seq = cmd.seq, type = cmd.type, ok = ok, reason = ok ? null : reason, quiet = cmd.quiet };
         s_channel.Send(nm, sender, KindReply, JsonUtility.ToJson(reply));
     }
@@ -223,7 +228,8 @@ public static class NetBaseTransport
         }
         if (snapshot == null) return;
 
-        WorldClock.FollowHost(hostMs);
+        // 시계는 주둔지에서만 맞춘다 — 필드의 타이머·연출이 출격 중에 튀지 않게
+        if (SceneFlow.IsInGarrison && !SceneFlow.IsLoading) WorldClock.FollowHost(hostMs);
         s_pending = snapshot; // 밀린 것은 버린다 — 늘 한 벌 전체라 마지막 것만 입히면 된다
         TryApplyPending();
     }
@@ -253,6 +259,14 @@ public static class NetBaseTransport
     {
         SceneFlow.ReloadGarrison(() =>
         {
+            // 씬을 여는 사이 세션이 끝났으면 자기 기지 그대로 — 비춤을 켜면 혼자 하기에 남는다
+            NetworkManager nm = s_manager;
+            if (nm == null || nm.IsServer || !nm.IsConnectedClient || !ProfileService.IsGuest)
+            {
+                Debug.Log("[NetBase] 호스트 기지를 열기 전에 세션이 끝났다 — 자기 기지 그대로");
+                return;
+            }
+
             PlayerPilot pilot = PlayerPilot.Local;
             ProfileSnapshot mine = null;
             if (pilot != null)

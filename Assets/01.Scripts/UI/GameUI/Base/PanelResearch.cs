@@ -544,7 +544,7 @@ public class PanelResearch : UIPanelBase
         int index = _jobRows.IndexOf(row);
         if (index < 0 || index >= State.Jobs.Count) return;
 
-        if (!BaseCommands.Run(BaseCommands.At(BaseCommandType.ResearchCancel, _lab, State.Jobs[index].nodeId, index), out string reason)) Toast.Warn(reason);
+        if (!BaseCommands.Run(BaseCommands.At(BaseCommandType.ResearchCancel, _lab, State.Jobs[index].nodeId, index), out string reason) && BaseCommands.IsRemote && reason != null) Toast.Warn(reason);
         Render();
     }
 

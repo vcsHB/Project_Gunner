@@ -250,4 +250,14 @@ public class ProfileTests
         Assert.AreEqual(5u, p.personal[0].stack.instanceId);
         Assert.AreEqual(3f, p.hangar[0].position.x);
     }
+
+    // 호스트 명령이 게스트 사본을 바꾼 뒤(아직 안 보냄) 옛 판의 고침이 오면 버린다 — 받으면 넣은 물건이 사라진다.
+    [Test]
+    public void AcceptEdit_RejectsWhenHostCopyChangedSinceSent()
+    {
+        Assert.IsTrue(ProfileService.CanAcceptEdit(3, 3, "{\"a\":1}", "{\"a\":1}"));
+        Assert.IsFalse(ProfileService.CanAcceptEdit(3, 3, "{\"a\":1}", "{\"a\":2}"), "사본이 바뀌었다");
+        Assert.IsFalse(ProfileService.CanAcceptEdit(4, 3, "{\"a\":1}", "{\"a\":1}"), "판 번호가 지났다");
+        Assert.IsFalse(ProfileService.CanAcceptEdit(3, 3, null, "{\"a\":1}"), "보낸 적 없다");
+    }
 }

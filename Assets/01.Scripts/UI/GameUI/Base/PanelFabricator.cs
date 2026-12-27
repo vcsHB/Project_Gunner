@@ -42,6 +42,7 @@ public class PanelFabricator : UIPanelBase
 
     // 비용 = 기지 창고 + 내 개인 창고(StorageRoute.LocalWallet).
     private static CostWallet Storage => StorageRoute.LocalWallet;
+    private static string FullText => Localization.Get("ui.fab.storageFull", "창고가 가득 찼습니다");
 
     // 줄 견본 안의 반복 버튼 이름. 대기열·출고함 줄에서는 끈다.
     private const string RepeatButtonName = "ButtonRepeat";
@@ -249,19 +250,19 @@ public class PanelFabricator : UIPanelBase
 
     private void CancelJob(FabricationJob job)
     {
-        _message = BaseCommands.Run(BaseCommands.At(BaseCommandType.FabCancel, _fabricator, job: job.order), out string reason) ? null : reason;
+        _message = BaseCommands.Run(BaseCommands.At(BaseCommandType.FabCancel, _fabricator, job: job.order), out string reason) || !BaseCommands.IsRemote ? null : reason;
         Render();
     }
 
     private void Collect(int index)
     {
-        _message = BaseCommands.Run(BaseCommands.Take(_fabricator, index), out string reason) ? null : reason;
+        _message = BaseCommands.Run(BaseCommands.Take(_fabricator, index), out string reason) ? null : BaseCommands.IsRemote ? reason : FullText;
         Render();
     }
 
     private void CollectAll()
     {
-        _message = BaseCommands.Run(BaseCommands.Take(_fabricator), out string reason) ? null : reason;
+        _message = BaseCommands.Run(BaseCommands.Take(_fabricator), out string reason) ? null : BaseCommands.IsRemote ? reason : FullText;
         Render();
     }
 

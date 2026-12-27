@@ -1550,3 +1550,61 @@ MonoBehaviour:
     values:
     - "\uD314\uB808\uD2B8"
     - 
+  - key: ui.contract.abandoned
+    values:
+    - "\uC758\uB8B0 \uD3EC\uAE30 \u2014 {0}"
+    - "Contract abandoned \u2014 {0}"
+  - key: ui.contract.accepted
+    values:
+    - "\uC758\uB8B0 \uC218\uB77D \u2014 {0}"
+    - "Contract accepted \u2014 {0}"
+  - key: project.short
+    values:
+    - "\uBB3C\uC790\uAC00 \uBAA8\uC790\uB78D\uB2C8\uB2E4"
+    - Not enough materials
+  - key: ui.base.commandUnavailable
+    values:
+    - "\uC9C0\uAE08\uC740 \uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - Not available right now
+  - key: ui.base.cost
+    values:
+    - "\uC7AC\uB8CC\uAC00 \uBAA8\uC790\uB78D\uB2C8\uB2E4"
+    - Not enough materials
+  - key: ui.base.notOwner
+    values:
+    - "\uAC74 \uC0AC\uB78C\uB9CC \uCDE8\uC18C\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4"
+    - Only the player who started it can cancel
+  - key: ui.base.notRotatable
+    values:
+    - "\uB3CC\uB9B4 \uC218 \uC5C6\uB294 \uAC74\uBB3C\uC785\uB2C8\uB2E4"
+    - This building cannot be rotated
+  - key: ui.base.notYours
+    values:
+    - "\uB2E4\uB978 \uC0AC\uB78C\uC758 \uCD9C\uACE0\uD568\uC785\uB2C8\uB2E4"
+    - This output belongs to another player
+  - key: ui.fab.storageFull
+    values:
+    - "\uCC3D\uACE0\uAC00 \uAC00\uB4DD \uCC3C\uC2B5\uB2C8\uB2E4"
+    - Storage is full
+  - key: ui.net.hostAway
+    values:
+    - "\uD638\uC2A4\uD2B8\uAC00 \uC8FC\uB454\uC9C0\uC5D0 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - The host is not in the garrison
+  - key: ui.net.noProfile
+    values:
+    - "\uD638\uC2A4\uD2B8\uAC00 \uC544\uC9C1 \uB0B4 \uD504\uB85C\uD544\uC744 \uBC1B\uC9C0
+      \uBABB\uD588\uC2B5\uB2C8\uB2E4"
+    - The host has not received your profile yet
+  - key: ui.net.notConnected
+    values:
+    - "\uD638\uC2A4\uD2B8\uC640 \uC5F0\uACB0\uC774 \uB04A\uACBC\uC2B5\uB2C8\uB2E4"
+    - Disconnected from the host
+  - key: ui.repair.guest
+    values:
+    - "\uB2E4\uB978 \uC0AC\uB78C\uC758 \uAE30\uC9C0\uC5D0\uC11C\uB294 \uC218\uB9AC\uD560
+      \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - You cannot repair in another player's base
+  - key: ui.storage.full
+    values:
+    - "\uCC3D\uACE0\uAC00 \uAC00\uB4DD \uCC3C\uC2B5\uB2C8\uB2E4"
+    - Storage is full

@@ -121,6 +121,18 @@ public static class NetProfileTransport
             return;
         }
 
+        SendChangedNow();
+    }
+
+    /// <summary>
+    /// 호스트: 바뀐 게스트 프로필을 지금 보낸다(판 번호가 오른다). 게스트 명령이 그 사람 사본을 바꾼 직후에 부른다 —
+    /// 틱까지 기다리면 그 사이 옛 판 번호로 온 게스트 고침이 받아져 받은 물건이 사라지거나 둘이 된다.
+    /// </summary>
+    public static void SendChangedNow()
+    {
+        NetworkManager nm = s_manager;
+        if (nm == null || !nm.IsServer || s_channel == null) return;
+
         ProfileService.TakeChanged(s_changedIds, s_changedJsons, s_changedRevs);
         for (int i = 0; i < s_changedIds.Count; i++)
         {

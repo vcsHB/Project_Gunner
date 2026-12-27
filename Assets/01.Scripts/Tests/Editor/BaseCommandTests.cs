@@ -42,6 +42,8 @@ public class BaseCommandTests
         Assert.AreEqual(6, (int)BaseCommandType.Rotate);
         Assert.AreEqual(14, (int)BaseCommandType.OutputTake);
         Assert.AreEqual(17, (int)BaseCommandType.ProjectBegin);
+        Assert.AreEqual(18, (int)BaseCommandType.Deposit);
+        Assert.AreEqual(19, (int)BaseCommandType.Pay);
     }
 
     [Test]

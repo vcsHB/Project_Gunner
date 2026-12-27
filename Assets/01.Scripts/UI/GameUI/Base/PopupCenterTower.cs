@@ -211,7 +211,7 @@ public class PopupCenterTower : UIPanelBase
 
     private void Upgrade()
     {
-        if (!BaseCommands.Run(BaseCommands.On(BaseCommandType.Upgrade, _record), out string reason)) Toast.Warn(reason);
+        if (!BaseCommands.Run(BaseCommands.On(BaseCommandType.Upgrade, _record), out string reason) && reason != null) Toast.Warn(reason);
         RenderTower();
     }
 
@@ -286,7 +286,7 @@ public class PopupCenterTower : UIPanelBase
         PlayerPilot pilot = PlayerPilot.Local;
         if (core == null || core.Output == null || pilot == null) return;
 
-        if (!BaseCommands.Run(BaseCommands.Take(core.Building.Record.id), out string reason)) Toast.Warn(reason);
+        if (!BaseCommands.Run(BaseCommands.Take(core.Building.Record.id), out string reason) && reason != null) Toast.Warn(reason);
         RenderOutput();
     }
 }

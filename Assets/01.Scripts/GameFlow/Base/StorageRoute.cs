@@ -46,6 +46,7 @@ public static class StorageRoute
         }
 
         int left = into.Add(stack.itemId, stack.count);
+        BaseCommands.MirrorStored(into, stack.itemId, stack.count - left); // 게스트면 호스트 창고로도
         if (markNew && left < stack.count) Highlight.Mark(HighlightType.NewItem, HighlightKey.ForItem(stack));
         return left <= 0 ? ItemStack.Empty : new ItemStack(stack.itemId, left);
     }

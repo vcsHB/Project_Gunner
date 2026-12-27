@@ -442,8 +442,8 @@ public class PanelPlanetMap : UIPanelBase
         {
             string reason = ContractService.AcceptBlockReason(c);
             if (reason != null) { Toast.Warn(reason); return; }
-            if (!BaseCommands.Run(BaseCommands.Global(BaseCommandType.ContractAccept, c.Id), out reason)) { Toast.Warn(reason); return; }
-            Toast.Show(Localization.Format("ui.contract.accepted", "의뢰 수락 — {0}", c.DisplayName));
+            if (BaseCommands.Run(BaseCommands.Global(BaseCommandType.ContractAccept, c.Id), out reason)) Toast.Show(Localization.Format("ui.contract.accepted", "의뢰 수락 — {0}", c.DisplayName));
+            else if (BaseCommands.IsRemote && reason != null) Toast.Warn(reason);
         }
 
         RenderContracts();
