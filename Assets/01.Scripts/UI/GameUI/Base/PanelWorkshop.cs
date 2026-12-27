@@ -485,13 +485,14 @@ public class PanelWorkshop : UIPanelBase
 
             case RowKind.Upgrade:
                 if (info.entry.OnMecha) { _message = Localization.Get("ui.workshop.onMecha", "기체에서 내려야 개량"); break; }
-                if (!_workshop.StartUpgrade(personal, info.entry.storageIndex, info.upgrade, Wallet, out string upgradeReason)) _message = upgradeReason;
+                if (!BaseCommands.Run(BaseCommands.At(BaseCommandType.WorkshopStart, _workshop, info.upgrade.Id, info.entry.storageIndex), out string upgradeReason)) _message = upgradeReason;
                 else _selected = 0;
                 _hover = null;
                 break;
 
             case RowKind.Job:
-                _workshop.Cancel(info.job, Wallet);
+                int jobIndex = _workshop.State != null ? _workshop.State.Jobs.IndexOf(info.job) : -1;
+                if (!BaseCommands.Run(BaseCommands.At(BaseCommandType.WorkshopCancel, _workshop, info.job.upgradeId, jobIndex), out string cancelReason)) _message = cancelReason;
                 break;
 
             case RowKind.Output:
@@ -517,7 +518,7 @@ public class PanelWorkshop : UIPanelBase
 
     private void Collect(int index)
     {
-        _message = _workshop.Collect(index, PlayerPilot.Local != null ? PlayerPilot.Local.Profile : null) ? null : Localization.Get("ui.fab.storageFull", "창고가 가득 찼습니다");
+        _message = BaseCommands.Run(BaseCommands.Take(_workshop, index), out string reason) ? null : reason;
         Render();
     }
 

@@ -534,7 +534,7 @@ public class PanelResearch : UIPanelBase
     {
         if (_selected == null) return;
 
-        _message = _lab.StartResearch(_selected, Wallet, out string reason) ? null : reason;
+        _message = BaseCommands.Run(BaseCommands.At(BaseCommandType.ResearchStart, _lab, _selected.Id), out string reason) ? null : reason;
         if (_message != null) Toast.Warn(_message);
         Render();
     }
@@ -544,7 +544,7 @@ public class PanelResearch : UIPanelBase
         int index = _jobRows.IndexOf(row);
         if (index < 0 || index >= State.Jobs.Count) return;
 
-        _lab.Cancel(State.Jobs[index], Wallet);
+        if (!BaseCommands.Run(BaseCommands.At(BaseCommandType.ResearchCancel, _lab, State.Jobs[index].nodeId, index), out string reason)) Toast.Warn(reason);
         Render();
     }
 

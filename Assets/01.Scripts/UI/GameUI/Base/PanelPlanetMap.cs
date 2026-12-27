@@ -436,13 +436,14 @@ public class PanelPlanetMap : UIPanelBase
 
         if (state.IsActive(c.Id))
         {
-            if (ContractService.Abandon(c)) Toast.Show(Localization.Format("ui.contract.abandoned", "의뢰 포기 — {0}", c.DisplayName));
+            if (BaseCommands.Run(BaseCommands.Global(BaseCommandType.ContractAbandon, c.Id), out _)) Toast.Show(Localization.Format("ui.contract.abandoned", "의뢰 포기 — {0}", c.DisplayName));
         }
         else
         {
             string reason = ContractService.AcceptBlockReason(c);
             if (reason != null) { Toast.Warn(reason); return; }
-            if (ContractService.Accept(c)) Toast.Show(Localization.Format("ui.contract.accepted", "의뢰 수락 — {0}", c.DisplayName));
+            if (!BaseCommands.Run(BaseCommands.Global(BaseCommandType.ContractAccept, c.Id), out reason)) { Toast.Warn(reason); return; }
+            Toast.Show(Localization.Format("ui.contract.accepted", "의뢰 수락 — {0}", c.DisplayName));
         }
 
         RenderContracts();

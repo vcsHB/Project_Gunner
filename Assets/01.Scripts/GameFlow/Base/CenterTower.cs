@@ -115,8 +115,7 @@ public class CenterTower : MonoBehaviour, IInteractable
         if (!CanInteract(who)) return;
 
         PlayerPilot pilot = ((Player)who).Pilot;
-        OutputBin bin = Output;
-        if (bin != null && !bin.TakeInto(pilot.Profile))
-            Debug.Log("[CenterTower] 창고가 가득 차 일부만 받았다.", this);
+        if (pilot != PlayerPilot.Local) return; // 남의 기체는 그 사람 화면에서
+        if (!BaseCommands.Run(BaseCommands.Take(_building.Record.id), out string reason)) Toast.Warn(reason);
     }
 }

@@ -174,8 +174,7 @@ public class PanelFabricator : UIPanelBase
 
     private void ToggleRepeat(RecipeSO recipe)
     {
-        _fabricator.ToggleRepeat(recipe, Storage);
-        _message = null;
+        _message = BaseCommands.Run(BaseCommands.At(BaseCommandType.FabRepeat, _fabricator, recipe.Id), out string reason) ? null : reason;
         Render();
     }
 
@@ -244,26 +243,25 @@ public class PanelFabricator : UIPanelBase
 
     private void Enqueue(RecipeSO recipe)
     {
-        _message = _fabricator.Enqueue(recipe, Storage, out string reason) ? null : reason;
+        _message = BaseCommands.Run(BaseCommands.At(BaseCommandType.FabEnqueue, _fabricator, recipe.Id), out string reason) ? null : reason;
         Render();
     }
 
     private void CancelJob(FabricationJob job)
     {
-        _fabricator.Cancel(job, Storage);
-        _message = null;
+        _message = BaseCommands.Run(BaseCommands.At(BaseCommandType.FabCancel, _fabricator, job: job.order), out string reason) ? null : reason;
         Render();
     }
 
     private void Collect(int index)
     {
-        _message = _fabricator.Collect(index, PlayerPilot.Local != null ? PlayerPilot.Local.Profile : null) ? null : Localization.Get("ui.fab.storageFull", "창고가 가득 찼습니다");
+        _message = BaseCommands.Run(BaseCommands.Take(_fabricator, index), out string reason) ? null : reason;
         Render();
     }
 
     private void CollectAll()
     {
-        _message = _fabricator.Collect(-1, PlayerPilot.Local != null ? PlayerPilot.Local.Profile : null) ? null : Localization.Get("ui.fab.storageFull", "창고가 가득 찼습니다");
+        _message = BaseCommands.Run(BaseCommands.Take(_fabricator), out string reason) ? null : reason;
         Render();
     }
 
