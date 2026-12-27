@@ -232,6 +232,7 @@ public static class NetSession
         NetBaseTransport.Attach(nm);
         NetProfileTransport.Attach(nm);
         NetMechaTransport.Attach(nm);
+        NetWorldTransport.Attach(nm);
         s_manager = nm;
     }
 
@@ -260,6 +261,7 @@ public static class NetSession
         nm.OnClientConnectedCallback -= HandleClientConnected;
         nm.OnClientDisconnectCallback -= HandleClientDisconnected;
         nm.OnTransportFailure -= HandleTransportFailure;
+        NetWorldTransport.Detach(nm); // 적 비춤·거울 전리품 먼저 — 게스트 쪽 개체가 프로필 되읽기에 끼지 않게
         NetMechaTransport.Detach(nm); // 남의 기체 먼저 — 프로필 쪽 저장·되읽기에 비춤 기체·개체가 끼지 않게
         NetBaseTransport.Detach(nm); // 비춤을 먼저 끈다 — 프로필 쪽이 게스트 저장을 맺으며 자기 주둔지를 다시 읽는다
         NetProfileTransport.Detach(nm);
@@ -289,7 +291,11 @@ public static class NetSession
             NetProfileTransport.SendJoin(s_manager);
             return;
         }
-        if (s_manager.IsServer && clientId != NetworkManager.ServerClientId) NetBaseTransport.HandleClientJoined(clientId);
+        if (s_manager.IsServer && clientId != NetworkManager.ServerClientId)
+        {
+            NetBaseTransport.HandleClientJoined(clientId);
+            NetWorldTransport.HandleClientJoined(clientId);
+        }
         OnStateChangedEvent?.Invoke(); // 호스트: 인원 바뀜
     }
 
@@ -299,6 +305,7 @@ public static class NetSession
         if (s_manager.IsServer && clientId != NetworkManager.ServerClientId)
         {
             NetMechaTransport.HandleClientLeft(clientId);
+            NetWorldTransport.HandleClientLeft(clientId);
             NetBaseTransport.HandleClientLeft(clientId);
             NetProfileTransport.HandleClientLeft(clientId);
             OnStateChangedEvent?.Invoke();

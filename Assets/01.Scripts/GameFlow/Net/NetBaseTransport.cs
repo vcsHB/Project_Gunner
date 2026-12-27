@@ -7,7 +7,7 @@ using UnityEngine;
 ///
 /// | 종류 | 방향 | 무엇 |
 /// |---|---|---|
-/// | Snapshot | 호스트 → 게스트 | 호스트 시각 + "\n" + 기지 JSON(<see cref="BaseState.CaptureSyncJson"/>). 틱마다 보되 1초에 한 번·글이 바뀌었을 때만(조작을 받았으면 다음 틱). 새 게스트에겐 바로, 안 바뀌어도 <see cref="KeepAliveSeconds"/>마다(시계) |
+/// | Snapshot | 호스트 → 게스트 | 호스트 시각 + "\n" + 기지 JSON(<see cref="BaseState.CaptureSyncJson"/>). 틱마다 보되 1초에 한 번·글이 바뀌었을 때만(조작을 받았으면 다음 틱, 건물·광맥 이벤트면 <see cref="PromptSeconds"/> 안에). 새 게스트에겐 바로, 안 바뀌어도 <see cref="KeepAliveSeconds"/>마다(시계) |
 /// | Command | 게스트 → 호스트 | <see cref="BaseCommand"/> JSON. 호스트가 그 게스트 프로필로 실행(<see cref="BaseCommands.Execute"/>) |
 /// | Reply | 호스트 → 게스트 | <see cref="BaseCommandReply"/> — 실패면 게스트가 토스트 |
 ///
@@ -28,6 +28,9 @@ public static class NetBaseTransport
 
     private const float SendSeconds = 1f;
     private const float KeepAliveSeconds = 10f;
+
+    /// <summary>건물이 바뀌거나 맞았을 때 이만큼 안에 보낸다(전투 중 매 틱 통째로 보내지 않게 모은다).</summary>
+    private const float PromptSeconds = 0.25f;
 
     private static NetworkManager s_manager;
     private static readonly NetChannel s_channel = new(MessageName, MaxChunks, HandleJson);
@@ -53,6 +56,7 @@ public static class NetBaseTransport
         s_dirty = false;
         s_fresh.Clear();
         s_pending = null;
+        UnwatchBuildings();
         BaseAuthority.EndMirror();
     }
 
@@ -64,8 +68,34 @@ public static class NetBaseTransport
         s_lastJson = null;
         s_fresh.Clear();
         s_pending = null;
+        UnwatchBuildings();
+        BaseState.OnBuildingChangedEvent += HandleBuildingEvent;
+        BaseState.OnBuildingRemovedEvent += HandleBuildingEvent;
+        BaseState.OnBuildingHealthChangedEvent += HandleBuildingEvent;
+        BaseState.OnBuildingBrokenEvent += HandleBuildingEvent;
+        BaseState.OnNodeChangedEvent += HandleNodeEvent;
         nm.OnServerStarted += HandleStarted;
         nm.OnClientStarted += HandleStarted;
+    }
+
+    private static void UnwatchBuildings()
+    {
+        BaseState.OnBuildingChangedEvent -= HandleBuildingEvent;
+        BaseState.OnBuildingRemovedEvent -= HandleBuildingEvent;
+        BaseState.OnBuildingHealthChangedEvent -= HandleBuildingEvent;
+        BaseState.OnBuildingBrokenEvent -= HandleBuildingEvent;
+        BaseState.OnNodeChangedEvent -= HandleNodeEvent;
+    }
+
+    // 호스트: 블럭·건물이 깨지거나 바뀌면(사격·습격·채굴) 1초를 다 기다리지 않는다 — PromptSeconds 안에.
+    private static void HandleBuildingEvent(BuildingRecord _) => SendSoon();
+    private static void HandleNodeEvent(int a, int b) => SendSoon();
+
+    private static void SendSoon()
+    {
+        NetworkManager nm = s_manager;
+        if (nm == null || !nm.IsServer || BaseAuthority.IsMirror) return;
+        s_nextSend = Mathf.Min(s_nextSend, Time.unscaledTime + PromptSeconds);
     }
 
     /// <summary>세션에서 NM을 뗐을 때. 게스트면 비춤을 끄고 시계를 놓는다(프로필 쪽 <see cref="ProfileService.EndGuest"/>보다 먼저).</summary>
@@ -82,6 +112,7 @@ public static class NetBaseTransport
         {
             s_manager = null;
             s_channel.Unregister();
+            UnwatchBuildings();
         }
 
         s_lastJson = null;

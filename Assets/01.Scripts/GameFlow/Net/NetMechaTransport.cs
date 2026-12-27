@@ -181,6 +181,11 @@ public static class NetMechaTransport
             if (nm == null || !s_channel.IsRegistered || (!nm.IsServer && !nm.IsConnectedClient)) return false;
             if (!InGarrison) return false; // 필드는 아직 혼자 판(D-7) — 그 컴퓨터가 판정
             if (nm.IsServer && nm.ConnectedClientsIds.Count <= 1) return false; // 게스트 없는 호스트 = 혼자와 같음(보낼 곳 없음)
+
+            // 적 메카 — 호스트만 쏜다(게스트 비춤은 AI가 없다). 보이기는 NetWorldTransport가 보낸다.
+            if (weapon != null && weapon.Owner is Enemy)
+                return nm.IsServer && NetWorldTransport.TryClaimEnemyShot(weapon, shotIndex, out seed);
+
             if (weapon == null || !(weapon.Owner is Player mecha) || mecha.IsRemoteView) return false;
 
             seed = ShotRandom.SeedOf(nm.LocalClientId, mecha.GetInstanceID(), (int)weapon.Slot, shotIndex);
@@ -191,6 +196,7 @@ public static class NetMechaTransport
         public void Send(PlayerRangedWeapon weapon, ShotWire shot)
         {
             NetworkManager nm = s_manager;
+            if (weapon != null && weapon.Owner is Enemy) { NetWorldTransport.SendEnemyShot(weapon, shot); return; }
             if (nm == null || weapon == null || !(weapon.Owner is Player mecha)) return;
 
             FireWire wire = new() { o = (long)nm.LocalClientId, k = mecha.GetInstanceID(), s = (int)weapon.Slot, shot = shot };

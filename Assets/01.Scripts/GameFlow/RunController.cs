@@ -113,6 +113,9 @@ public class RunController : MonoBehaviour
 
     private static void ClearWorld()
     {
+        // 협동 게스트 — 적·적재함·바닥 아이템은 호스트 것(비춤·거울)이라 여기서 지우지 않는다. 판 리셋은 호스트만.
+        if (NetWorldTransport.IsGuest) return;
+
         EnemyManager enemies = FindAnyObjectByType<EnemyManager>();
         if (enemies != null)
             enemies.ClearAll();
