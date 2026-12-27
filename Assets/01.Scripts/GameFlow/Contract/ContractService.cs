@@ -102,16 +102,30 @@ public static class ContractService
         State.Complete(All, c);
     }
 
-    /// <summary>끝낸다 — 상태·평판 + 보상 지급 + 로그 + 토스트.</summary>
+    /// <summary>
+    /// 끝낸다 — 상태·평판 + 보상 지급 + 로그 + 토스트.
+    /// 게스트: 호스트에 완료를 보내고(<see cref="BaseCommandType.ContractComplete"/>), 보상은 성공 답이 온 뒤에. 거절이면 사유 토스트(답이 띄움)뿐.
+    /// 로그(결과 화면)는 바로 — 비춘 의뢰 상태는 다음 스냅샷이 맞춘다.
+    /// </summary>
     public static void Complete(ContractDataSO c)
     {
         if (State == null || c == null) return;
 
-        // 게스트: 비춘 의뢰 상태는 다음 스냅샷이 덮는다 — 호스트에도 끝냈다고 알린다(안 알리면 호스트에 남아 또 받을 수 있다). 보상은 여기서 한 번.
-        if (BaseAuthority.IsMirror) BaseCommands.Run(BaseCommands.Global(BaseCommandType.ContractComplete, c.Id), out _);
-
         (int giver, int rival) = State.Complete(All, c);
+        s_runLog.Add(new ContractOutcome { contract = c, giverDelta = giver, rivalDelta = rival });
 
+        if (BaseAuthority.IsMirror)
+        {
+            bool sent = BaseCommands.Run(BaseCommands.Global(BaseCommandType.ContractComplete, c.Id), ok => { if (ok) PayRewards(c); }, out string reason);
+            if (!sent && !string.IsNullOrEmpty(reason)) Toast.Warn(reason);
+            return;
+        }
+
+        PayRewards(c);
+    }
+
+    private static void PayRewards(ContractDataSO c)
+    {
         PlayerProfile owner = PlayerPilot.Local != null ? PlayerPilot.Local.Profile : null;
         for (int i = 0; i < c.Rewards.Count; i++)
         {
@@ -121,7 +135,6 @@ public static class ContractService
             if (!left.IsEmpty) Toast.Warn(Localization.Format("contract.reward.full", "창고가 가득 차 보상 {0}을(를) 받지 못했습니다", reward.item.DisplayName));
         }
 
-        s_runLog.Add(new ContractOutcome { contract = c, giverDelta = giver, rivalDelta = rival });
         Toast.Show(Localization.Format("contract.done", "의뢰 완료 — {0}", c.DisplayName));
     }
 

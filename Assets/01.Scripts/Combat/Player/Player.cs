@@ -31,6 +31,18 @@ public class Player : Agent
     /// </summary>
     public bool IsRemoteView { get; internal set; }
 
+    /// <summary>
+    /// 비춤 기체를 세우는 중(<see cref="NetMechaTransport"/>가 Spawn 앞뒤로 켜고 끈다) — Awake부터 <see cref="IsRemoteView"/>가 켜져 있게.
+    /// 조립(BeginFromRecord)·보호 중에 비춤 거르기가 이미 먹는다.
+    /// </summary>
+    internal static bool SpawningRemoteView;
+
+    protected override void Awake()
+    {
+        if (SpawningRemoteView) IsRemoteView = true;
+        base.Awake();
+    }
+
     /// <summary>비추는 기체를 주인이 타고 있다(조준점을 쓴다). 내 기체면 <see cref="IsPiloted"/>.</summary>
     public bool RemotePiloted { get; internal set; }
 

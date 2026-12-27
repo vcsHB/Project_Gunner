@@ -13,13 +13,38 @@ public static class BaseCommands
     private static string s_lastWarn;
     private static float s_lastWarnAt;
 
+    // 게스트: 답을 기다리는 명령(seq → 부를 것). 세션이 끊기면 버린다(ForgetPending) — 답 없음 = 실패로 본다.
+    private static readonly System.Collections.Generic.Dictionary<int, System.Action<bool>> s_pending = new();
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
         s_seq = 0;
         s_lastWarn = null;
         s_lastWarnAt = 0f;
+        s_pending.Clear();
     }
+
+    /// <summary>
+    /// 결과가 정해진 뒤에 할 일이 있는 명령. 혼자·호스트는 바로 <paramref name="done"/>(성공 여부), 게스트는 호스트 답이 올 때.
+    /// 보내지 못했으면 false(done은 안 부름).
+    /// </summary>
+    public static bool Run(BaseCommand cmd, System.Action<bool> done, out string reason)
+    {
+        if (!IsRemote)
+        {
+            bool ok = Run(cmd, out reason);
+            done?.Invoke(ok);
+            return ok;
+        }
+
+        if (!Run(cmd, out reason)) return false;
+        if (done != null) s_pending[cmd.seq] = done;
+        return true;
+    }
+
+    /// <summary>세션이 끝났다 — 기다리던 답은 오지 않는다(<see cref="NetBaseTransport"/>).</summary>
+    public static void ForgetPending() => s_pending.Clear();
 
     /// <summary>게스트면 결과를 아직 모른다 — 성공이라 해도 "보냈다"는 뜻.</summary>
     public static bool IsRemote => BaseAuthority.IsMirror;
@@ -75,7 +100,14 @@ public static class BaseCommands
     /// <summary>호스트 답을 받았다(게스트).</summary>
     public static void HandleReply(BaseCommandReply reply)
     {
-        if (reply == null || reply.ok || reply.quiet || string.IsNullOrEmpty(reply.reason)) return;
+        if (reply == null) return;
+        if (s_pending.TryGetValue(reply.seq, out System.Action<bool> done))
+        {
+            s_pending.Remove(reply.seq);
+            done?.Invoke(reply.ok);
+        }
+
+        if (reply.ok || reply.quiet || string.IsNullOrEmpty(reply.reason)) return;
         Warn(reply.reason);
     }
 
@@ -172,9 +204,14 @@ public static class BaseCommands
             }
             case BaseCommandType.ContractComplete:
             {
-                // 게스트가 자기 판에서 끝냈다 — 상태·평판만. 보상은 게스트 쪽에서 이미 받았다(기지 물자는 Deposit, 개인 것은 프로필).
+                // 게스트가 자기 판에서 끝냈다 — 상태·평판만. 보상은 성공 답을 받은 게스트가 스스로(기지 물자는 Deposit, 개인 것은 프로필).
+                // 호스트가 확인할 수 있는 것 = 지금 받은 의뢰인가. 진행은 게스트 판에만 있어 믿는다(협동 전제). 둘이 같이 끝내면 먼저 온 쪽만.
                 ContractDataSO c = ContractDatabaseSO.Find(cmd.data);
-                if (c == null || state.Contracts == null || !state.Contracts.IsActive(c.Id)) { reason = Unavailable; return false; }
+                if (c == null || state.Contracts == null || !state.Contracts.IsActive(c.Id))
+                {
+                    reason = Localization.Get("contract.alreadyClosed", "이미 끝났거나 받지 않은 의뢰라 보상을 받지 못했습니다");
+                    return false;
+                }
                 ContractService.CompleteState(c);
                 return true;
             }

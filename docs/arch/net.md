@@ -105,7 +105,8 @@
 - 호스트가 게스트 명령 실행 → `FindRemote(sender)` 프로필로 → Reply + `MarkDirty`
 - 부르는 곳: `BuildPlacementController`(짓기·끌기·회전·제거, 끌기 회전 quiet), `PopupBuildingInfo`·`PopupCenterTower`(개량·철거·계획 취소·꺼내기), `PanelFabricator`·`PanelResearch`·`PanelWorkshop`·`PanelPlanetMap`(계약)·`PlanetGateTab`(게이트), `CenterTower`·`AutoMiner` Interact(꺼내기)
 - 게스트 수리 = 막음(`RepairBay.GuestBlockedText`). 코어 개체 id가 컴퓨터마다 달라 호스트 쪽 비춤 기체로 못 고침 → D-6(같이 출격 때 개체 맞추기)
-- **ContractComplete** — 게스트 `ContractService.Complete`가 보상(로컬, Store → Deposit)과 함께 호스트에 보냄 → 호스트 `CompleteState`(상태·평판만, 보상 없음). 없으면 호스트 계약이 열린 채 남아 되풀이 보상
+- **ContractComplete** — 게스트 `ContractService.Complete` = 로컬 상태·로그 바로, `Run(cmd, done)`으로 호스트에 → 호스트 확인(받은 의뢰인가, 아니면 `contract.alreadyClosed` 거절) → `CompleteState`(상태·평판만). 게스트 보상(`PayRewards`, Store → Deposit)은 성공 답 뒤. 진행은 게스트 판에만 있어 호스트가 못 확인(믿음). 둘이 같이 끝내면 먼저 온 쪽만
+- `BaseCommands.Run(cmd, Action<bool> done, out reason)` — 혼자·호스트 바로, 게스트는 Reply(seq)에서. `ForgetPending`(EndMirror) = 끊기면 답 없음 = 보상 없음
 
 주의
 - 게스트 토스트 중 성공 표시는 낙관적(실패면 Reply 토스트가 뒤따름)
@@ -129,21 +130,23 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(D-7까지 컴퓨터마다 SceneF
 | 1 Poses | 게스트→호스트 `PoseList`, 호스트→게스트 `PoseBundle`(호스트 + 다른 게스트, 받는 이 뺌) | 0.1초. `PoseWire` k(키=GetInstanceID)·r(판)·위치·속도·조준점·ViewYaw·HullYaw·이동 모드·리프트·탑승·hp/max·과열 비율 |
 | 2 Assembly | 게스트→호스트(바뀔 때), 호스트→게스트(요청 때) | `MechaSnapshot`(장착만) + `InstanceSnapshot` 목록. 판 = 서명(JSON, 내구도 0으로) 바뀌면 +1, 1초마다 비교 |
 | 3 Want | 받는 쪽→가진 쪽 | 판 모르는 기체 조립 요청(1초 스로틀). 호스트는 표에서 답하거나 주인에게 다시 묻는다 |
-| 4 Hit | 호스트→주인 게스트 | `HitWire` 피해·부위·치명·방향·`DamageProfile` |
+| 4 Hit | 호스트→주인 게스트 | `HitWire.From/ToData` 피해·부위·치명·초치명·방향·맞은 점/장갑 점(기체 기준 차이)·hitShield·파츠 실드 칸(ps, -1 없음 → 주인 쪽 같은 칸 PartShield)·입사각(-1 모름 유지)·법선·`DamageProfile`. origin·bossPart 없음 |
+| 5 Condition | 호스트→주인 게스트 | `ConditionWire` 종류·레벨·지속 → 주인 `AgentConditionEffector.AddCondition` |
 
 - 대상 = 주둔지(`InGarrison` = 로딩 아님 + GarrisonZone + MechaSpawner)의 비춤 아닌 `Player` 전부(세워 둔 것·탄 것). 주둔지 밖이면 빈 목록 → 남들 화면에서 지워짐
-- 비춤 세우기 = 로컬 registry에 개체 새로 만들고 `MechaRecord.FromSnapshot` + `DropData(MapOrZero)` → `MechaSpawner.Spawn`(조립 경로 같음) → `NetMechaView.Begin`
-- `NetMechaView.Begin`: `Player.IsRemoteView` = true, PlayerMoveController·MechaBoardable 끔, Rigidbody2D Kinematic. `Push` → 표본 8개, 0.15초 뒤를 보간(최대 0.25초 외삽) `MovePosition`. `RemotePiloted`·`PlayerMoveController.ApplyRemote(mode, lift)`·`PlayerAimController.ApplyRemote(aim, viewYaw, hullYaw)`·`Health.SetRange`
+- 판 = 컴퓨터 전체 `s_revCounter`(오르기만, 목록 비워도 안 겹침)
+- 비춤 세우기 = 로컬 registry에 개체 새로 만들고 `MechaRecord.FromSnapshot` + `DropData(MapOrZero)` → `Player.SpawningRemoteView` 켜고 `MechaSpawner.Spawn`(Awake부터 IsRemoteView, 조립 경로 같음) → `NetMechaView.Begin`
+- `NetMechaView.Begin`: PlayerMoveController·MechaBoardable·InventoryController(줍기)·PlayerInteractor·MechaRepair 끔, Rigidbody2D Kinematic. `Push` → 표본 8개, 0.15초 뒤를 보간(최대 0.25초 외삽) `MovePosition`. `RemotePiloted`·`PlayerMoveController.ApplyRemote(mode, lift)`·`PlayerAimController.ApplyRemote(aim, viewYaw, hullYaw)`·`Health.SetRange`
 - `Player.IsControlled` = IsPiloted || RemotePiloted — `MechaArmAim` 조준점 판정이 이걸 봄
-- 체력: 주인이 진짜 값, 자세에 실어 복제. 호스트 비춤 `Health.Ignores` = ForwardHit 뒤 true(피해는 주인 컴퓨터에서 ApplyDamage), 게스트 비춤 = 늘 무시. 게스트 주둔지엔 적이 없어(RaidDirector IsMirror) 이중 적용 없음
+- 체력: 주인이 진짜 값, 자세에 실어 복제. 호스트 비춤 `Health.Ignores`·`AgentConditionEffector.Ignores` = 주인에게 넘긴 뒤 true(주인 컴퓨터에서 ApplyDamage·AddCondition), 게스트 비춤 = 늘 무시. 넉백 없음(기체는 안 밀림). 게스트 주둔지엔 적이 없어(RaidDirector IsMirror) 이중 적용 없음
 - 과열: 주인 값 `HeatRatios` 표시용만(사격 D-5)
 - 개체: 비춤 OnDestroy가 자기가 만든 개체만 Release(registry가 같은 물체일 때). `PlayerPilot.CollectPersistentInstances` ← `NetMechaView.CollectInstanceIds`(ClearExcept에 안 지워짐)
 - 비춤 거르기(`IsRemoteView`): PlayerPilot.ParkMechas, SaveSystem parked, BaseCheats, BuildPlacementController.MechaAt, RepairBay.FindMecha, AssemblyStation, SupplyMecha, TutorialCondition, MechaDetailView.IsShowable, MechaBoardable.CanInteract, GarrisonBootstrap(`Player.AnyLocal`). HudMinimap = 하늘색
-- 정리: DropStale 3초(호스트, 게스트 소식 끊김), `HandleClientLeft` → 그 주인 비춤·조립 지움, `Detach` → 전부
+- 정리 `ForgetOwner`(비춤·조립·요청 시각·본 시각): 호스트 DropStale 3초(게스트 자세 끊김)·`HandleClientLeft`, 게스트 = 묶음에 빠진 주인·`s_ownerSeen` 3초 넘김(호스트 로딩). 없어진 내 기체·빠진 기체 조립도 지움. `Detach` → 전부. NetSession 떼기·나감 순서 = 기체 먼저(프로필 저장·되읽기 전)
 
 주의
 - 자세 = 믿음 있는 JSON 10Hz. 사람·기체 많아지면 비신뢰 바이너리로
-- 호스트 쪽 게스트 기체 맞음 연출(번쩍임·이펙트) 없음 — Ignores가 먼저 끊음. hitShield·partShield·입사각은 안 넘김
+- 호스트 쪽 게스트 기체 맞음 연출(번쩍임·이펙트) 없음 — Ignores가 먼저 끊음. 도탄 굴림은 주인 쪽 난수
 - 부품 내구도는 서명에서 뺌 → 비춤 부품 깨짐 표시는 다시 세울 때까지 안 바뀜
 - 게스트가 주둔지를 나가면 그 기체(세워 둔 것 포함)가 남 화면에서 사라짐(D-7 같이 출격에서 다시)
 

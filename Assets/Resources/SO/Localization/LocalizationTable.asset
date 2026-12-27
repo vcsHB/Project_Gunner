@@ -1608,3 +1608,8 @@ MonoBehaviour:
     values:
     - "\uCC3D\uACE0\uAC00 \uAC00\uB4DD \uCC3C\uC2B5\uB2C8\uB2E4"
     - Storage is full
+  - key: contract.alreadyClosed
+    values:
+    - "\uC774\uBBF8 \uB05D\uB0AC\uAC70\uB098 \uBC1B\uC9C0 \uC54A\uC740 \uC758\uB8B0\uB77C
+      \uBCF4\uC0C1\uC744 \uBC1B\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4"
+    - "Contract already closed or not accepted \u2014 no reward"

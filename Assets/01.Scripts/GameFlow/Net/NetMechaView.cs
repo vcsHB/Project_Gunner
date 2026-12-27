@@ -10,6 +10,8 @@ using UnityEngine;
 /// | 자리 | 받은 자세를 <see cref="InterpDelay"/> 늦게 보간. 이동 컴포넌트는 끄고 몸은 Kinematic |
 /// | 조준·차체·고도 | 주인 값 그대로(<see cref="PlayerAimController.ApplyRemote"/>·<see cref="PlayerMoveController.ApplyRemote"/>) |
 /// | 체력 | 주인 값을 조용히(<see cref="Health.SetRange"/>). 맞는 판정: 호스트 = 주인에게 넘기고 여기는 안 깎음, 게스트 = 무시 |
+/// | 상태이상 | 같은 규칙(<see cref="AgentConditionEffector.Ignores"/>) — 호스트 = 주인에게, 게스트 = 무시 |
+/// | 줍기·상호작용·수리 | 끈다(<see cref="InventoryController"/>·<see cref="PlayerInteractor"/>·<see cref="MechaRepair"/>) — 바닥 물건은 주인 컴퓨터 몫 |
 /// | 개체 | 이 컴퓨터 레지스트리에 새로 만든다 — 없어질 때 놓는다. 새 판 비우기에서 남긴다(<see cref="CollectInstanceIds"/>) |
 ///
 /// 조종권은 없다(<see cref="Player.IsRemoteView"/>). 저장·세워 두기·고르기·탑승에서 빠진다.
@@ -81,6 +83,14 @@ public class NetMechaView : MonoBehaviour
         MechaBoardable boardable = GetComponent<MechaBoardable>();
         if (boardable != null) boardable.enabled = false;
 
+        // 이 컴퓨터에서 스스로 도는 것 — 줍기 훑기, 상호작용 찾기, 수리 진행. 무기·도구는 입력이 없어(조종권 없음) 안 쓴다.
+        InventoryController inventory = _mecha.GetCompo<InventoryController>();
+        if (inventory != null) inventory.enabled = false;
+        PlayerInteractor interactor = _mecha.GetCompo<PlayerInteractor>();
+        if (interactor != null) interactor.enabled = false;
+        MechaRepair repair = _mecha.GetCompo<MechaRepair>();
+        if (repair != null) repair.enabled = false;
+
         if (_rigidbody != null)
         {
             _rigidbody.bodyType = RigidbodyType2D.Kinematic;
@@ -94,8 +104,18 @@ public class NetMechaView : MonoBehaviour
             ulong ownerId = owner;
             int mechaKey = key;
             _health.Ignores = forwardHits
-                ? data => { NetMechaTransport.ForwardHit(ownerId, mechaKey, data); return true; }
+                ? data => { NetMechaTransport.ForwardHit(ownerId, mechaKey, data, transform.position); return true; }
                 : _ => true;
+        }
+
+        AgentConditionEffector conditions = _mecha.GetCompo<AgentConditionEffector>();
+        if (conditions != null)
+        {
+            ulong ownerId = owner;
+            int mechaKey = key;
+            conditions.Ignores = forwardHits
+                ? (type, level, duration) => { NetMechaTransport.ForwardCondition(ownerId, mechaKey, type, level, duration); return true; }
+                : (_, _, _) => true;
         }
 
         if (!s_all.Contains(this)) s_all.Add(this);

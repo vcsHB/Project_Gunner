@@ -13,6 +13,12 @@ public class AgentConditionEffector : MonoBehaviour, IAgentComponent
 
     public IReadOnlyList<ConditionBase> Conditions => _conditions;
 
+    /// <summary>
+    /// true면 이 상태이상을 걸지 않는다(<see cref="Health.Ignores"/>와 같은 자리). 협동: 비추는 남의 기체(<see cref="NetMechaView"/>) — 호스트는 주인에게 넘긴다.
+    /// (종류, 레벨, 지속)
+    /// </summary>
+    public Func<ConditionType, int, float, bool> Ignores { get; set; }
+
     public void Initialize(Agent owner)
     {
         _owner = owner;
@@ -25,6 +31,7 @@ public class AgentConditionEffector : MonoBehaviour, IAgentComponent
 
     public void Dispose()
     {
+        Ignores = null;
         ClearConditions();
     }
 
@@ -35,6 +42,7 @@ public class AgentConditionEffector : MonoBehaviour, IAgentComponent
     public void AddCondition(ConditionType type, int level, float duration, object origin = null)
     {
         if (type == ConditionType.None) return;
+        if (Ignores != null && Ignores(type, level, duration)) return;
 
         // 상태이상 면역
         if (_status != null && _status.IsResist.TotalValue) return;

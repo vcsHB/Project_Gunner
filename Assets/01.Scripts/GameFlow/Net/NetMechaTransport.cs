@@ -14,9 +14,12 @@ using UnityEngine;
 /// | Poses | 호스트 → 게스트 | <see cref="PoseBundle"/> — 호스트 것 + 다른 게스트 것(받는 사람 것은 뺌). 빠진 주인 = 그 기체 다 없앰 |
 /// | Assembly | 양쪽 | <see cref="AssemblyWire"/> — 조립(장착 칸 + 개체 상태). 판(rev)이 오르면 다시 보냄 |
 /// | Want | 게스트 → 호스트, 호스트 → 주인 게스트 | <see cref="WantWire"/> — 모르는 조립 판을 달라 |
-/// | Hit | 호스트 → 주인 게스트 | <see cref="HitWire"/> — 호스트 쪽 비춤 기체가 맞은 것. 주인이 깎는다 |
+/// | Hit | 호스트 → 주인 게스트 | <see cref="HitWire"/> — 호스트 쪽 비춤 기체가 맞은 것(맞은 맥락 전부). 주인이 깎는다 |
+/// | Condition | 호스트 → 주인 게스트 | <see cref="ConditionWire"/> — 호스트 쪽 비춤 기체에 걸린 상태이상. 주인이 건다 |
 ///
-/// 자세 <see cref="PoseSeconds"/>마다, 조립 확인 <see cref="AssemblySeconds"/>마다. 소식이 <see cref="StaleSeconds"/> 넘게 없으면 그 주인 기체를 없앤다.
+/// 자세 <see cref="PoseSeconds"/>마다, 조립 확인 <see cref="AssemblySeconds"/>마다. 소식이 <see cref="StaleSeconds"/> 넘게 없으면 그 주인 기체를 없앤다
+/// (호스트 = 게스트별 마지막 자세 시각, 게스트 = 묶음에서 주인별로 마지막 본 시각 <c>s_ownerSeen</c>).
+/// 넉백은 넘기지 않는다 — 기체는 안 밀린다(<see cref="DamageCastEffector"/>는 EnemyMoveController만 민다).
 /// <see cref="NetSession"/>만 붙이고 뗀다. 혼자 하기는 여기를 안 지난다.
 /// </summary>
 public static class NetMechaTransport
@@ -33,6 +36,7 @@ public static class NetMechaTransport
     private const byte KindAssembly = 2;
     private const byte KindWant = 3;
     private const byte KindHit = 4;
+    private const byte KindCondition = 5;
 
     #region 선
 
@@ -84,15 +88,68 @@ public static class NetMechaTransport
         public int r;
     }
 
+    /// <summary>
+    /// 맞은 것 하나 — 주인 쪽 <see cref="Health.ApplyDamage"/>가 혼자 때와 같게 굴도록 판정이 채운 것을 다 싣는다.
+    /// 자리(맞은 점·장갑 점)는 기체 기준 차이로(비춤과 주인 기체 자리가 조금 다르다). origin(Agent)은 못 싣는다 — 주인 쪽엔 그 적이 없다(null = 처치 알림·화상 출처 없음).
+    /// bossPart는 안 싣는다 — 기체에는 보스 부위가 없다.
+    /// </summary>
     [Serializable]
     public sealed class HitWire
     {
         public int k;
         public float d;
         public int part;
-        public bool c;
-        public float dx, dy;
+        public bool c, sc;           // 치명·초치명
+        public float dx, dy;         // 방향
+        public bool hp; public float px, py;  // 맞은 점(기체 기준)
+        public bool ap; public float apx, apy; // 장갑 점(기체 기준)
+        public bool sh;              // 원형 실드 원에 맞음
+        public int ps = -1;          // 파츠 실드 칸(EquipSlotType), -1 = 없음
+        public float inc = -1f;      // 입사각 — 음수 = 모름(도탄 안 굴림), 0 = 정면
+        public float nx, ny;         // 표면 법선
         public DamageProfile pf;
+
+        public static HitWire From(int key, in DamageData data, Vector2 basePosition)
+        {
+            Vector2 hit = data.hitPoint - basePosition;
+            Vector2 armor = data.armorPoint - basePosition;
+            return new HitWire
+            {
+                k = key, d = data.damage, part = (int)data.hitPart, c = data.isCritical, sc = data.isSuperCritical,
+                dx = data.direction.x, dy = data.direction.y,
+                hp = data.hasHitPoint, px = hit.x, py = hit.y,
+                ap = data.hasArmorPoint, apx = armor.x, apy = armor.y,
+                sh = data.hitShield, ps = data.partShield != null ? (int)data.partShield.Slot : -1,
+                inc = data.incidence, nx = data.surfaceNormal.x, ny = data.surfaceNormal.y,
+                pf = data.profile,
+            };
+        }
+
+        /// <param name="findShield">주인 기체에서 그 칸의 파츠 실드. 없으면 null.</param>
+        public DamageData ToData(Vector2 basePosition, Func<EquipSlotType, PartShield> findShield)
+        {
+            return new DamageData
+            {
+                damage = d, isCritical = c, isSuperCritical = sc,
+                hitPart = (EquipSlotType)part,
+                direction = new Vector2(dx, dy),
+                hasHitPoint = hp, hitPoint = hp ? basePosition + new Vector2(px, py) : Vector2.zero,
+                hasArmorPoint = ap, armorPoint = ap ? basePosition + new Vector2(apx, apy) : Vector2.zero,
+                hitShield = sh,
+                partShield = ps >= 0 && findShield != null ? findShield((EquipSlotType)ps) : null,
+                incidence = inc, surfaceNormal = new Vector2(nx, ny),
+                profile = pf,
+            };
+        }
+    }
+
+    [Serializable]
+    public sealed class ConditionWire
+    {
+        public int k;
+        public int t;   // ConditionType
+        public int lv;
+        public float du;
     }
 
     #endregion
@@ -123,6 +180,7 @@ public static class NetMechaTransport
     private static readonly Dictionary<ulong, float> s_ownerSeen = new();        // 주인별 마지막 소식(받는 쪽)
     private static readonly List<int> s_scratchKeys = new();
     private static readonly List<ulong> s_scratchOwners = new();
+    private static int s_revCounter; // 판은 이 컴퓨터 전체에서 오르기만 — 목록을 비웠다 다시 채워도 같은 판이 다시 안 나온다
     private static float s_nextPose;
     private static float s_nextAssembly;
 
@@ -130,6 +188,7 @@ public static class NetMechaTransport
     private static void ResetStatics()
     {
         s_manager = null;
+        s_revCounter = 0;
         s_channel.Unregister();
         ClearState();
     }
@@ -182,9 +241,15 @@ public static class NetMechaTransport
     {
         s_channel.Forget(clientId);
         s_remote.Remove(clientId);
-        s_ownerSeen.Remove(clientId);
-        RemoveAssemblies(clientId);
-        NetMechaView.DestroyAll(clientId);
+        ForgetOwner(clientId);
+    }
+
+    // 주인 하나를 잊는다 — 비춤·조립·요청 시각·본 시각.
+    private static void ForgetOwner(ulong owner)
+    {
+        s_ownerSeen.Remove(owner);
+        RemoveAssemblies(owner);
+        NetMechaView.DestroyAll(owner);
     }
 
     private static void HandleStarted()
@@ -230,6 +295,7 @@ public static class NetMechaTransport
         {
             s_channel.Send(nm, NetworkManager.ServerClientId, KindPoses, JsonUtility.ToJson(mine));
             if (!InGarrison) NetMechaView.DestroyAll();
+            DropStaleSeen(now);
         }
     }
 
@@ -238,6 +304,7 @@ public static class NetMechaTransport
     {
         if (!InGarrison)
         {
+            if (nm.IsServer) RemoveAssemblies(nm.LocalClientId);
             s_local.Clear();
             return;
         }
@@ -245,7 +312,11 @@ public static class NetMechaTransport
         s_scratchKeys.Clear();
         foreach (KeyValuePair<int, LocalMecha> kv in s_local)
             if (kv.Value.mecha == null || kv.Value.mecha.IsRemoteView) s_scratchKeys.Add(kv.Key);
-        for (int i = 0; i < s_scratchKeys.Count; i++) s_local.Remove(s_scratchKeys[i]);
+        for (int i = 0; i < s_scratchKeys.Count; i++)
+        {
+            s_local.Remove(s_scratchKeys[i]);
+            if (nm.IsServer) s_assemblies.Remove(Pair(nm.LocalClientId, s_scratchKeys[i])); // 없어진 내 기체
+        }
 
         foreach (Player mecha in UnityEngine.Object.FindObjectsByType<Player>(FindObjectsSortMode.None))
         {
@@ -258,7 +329,7 @@ public static class NetMechaTransport
             if (signature == entry.signature) continue;
 
             entry.signature = signature;
-            entry.rev++;
+            entry.rev = ++s_revCounter;
             wire.r = entry.rev;
             entry.wire = wire;
             if (nm.IsServer) s_assemblies[Pair(nm.LocalClientId, key)] = wire;
@@ -373,31 +444,51 @@ public static class NetMechaTransport
         for (int i = 0; i < s_scratchOwners.Count; i++)
         {
             s_remote.Remove(s_scratchOwners[i]);
-            NetMechaView.DestroyAll(s_scratchOwners[i]);
+            ForgetOwner(s_scratchOwners[i]); // 돌아오면 Want로 다시 받는다
         }
     }
 
+    // 게스트: 호스트 묶음이 끊겼다(호스트 로딩·멈춤) — 오래 못 본 주인의 기체를 없앤다.
+    private static void DropStaleSeen(float now)
+    {
+        s_scratchOwners.Clear();
+        foreach (KeyValuePair<ulong, float> kv in s_ownerSeen)
+            if (now - kv.Value > StaleSeconds) s_scratchOwners.Add(kv.Key);
+        for (int i = 0; i < s_scratchOwners.Count; i++) ForgetOwner(s_scratchOwners[i]);
+    }
+
+    // 그 주인의 조립과 조립 요청 시각.
     private static void RemoveAssemblies(ulong owner)
     {
         List<ulong> drop = new();
         foreach (ulong pair in s_assemblies.Keys)
             if (pair >> 32 == owner) drop.Add(pair);
         for (int i = 0; i < drop.Count; i++) s_assemblies.Remove(drop[i]);
+
+        drop.Clear();
+        foreach (ulong pair in s_wantAt.Keys)
+            if (pair >> 32 == owner) drop.Add(pair);
+        for (int i = 0; i < drop.Count; i++) s_wantAt.Remove(drop[i]);
     }
 
     /// <summary>호스트: 비추는 기체가 맞았다 — 주인에게 넘긴다(<see cref="NetMechaView"/>가 <see cref="Health.Ignores"/>에서 부른다).</summary>
-    public static void ForwardHit(ulong owner, int key, DamageData data)
+    public static void ForwardHit(ulong owner, int key, DamageData data, Vector2 basePosition)
     {
-        NetworkManager nm = s_manager;
-        if (nm == null || !nm.IsServer || owner == NetworkManager.ServerClientId || !nm.ConnectedClients.ContainsKey(owner)) return;
-        if (data.damage <= 0f) return;
+        if (!CanForward(owner, out NetworkManager nm) || data.damage <= 0f) return;
+        s_channel.Send(nm, owner, KindHit, JsonUtility.ToJson(HitWire.From(key, data, basePosition)));
+    }
 
-        HitWire hit = new()
-        {
-            k = key, d = data.damage, part = (int)data.hitPart, c = data.isCritical,
-            dx = data.direction.x, dy = data.direction.y, pf = data.profile,
-        };
-        s_channel.Send(nm, owner, KindHit, JsonUtility.ToJson(hit));
+    /// <summary>호스트: 비추는 기체에 상태이상이 걸렸다 — 주인에게 넘긴다(<see cref="AgentConditionEffector.Ignores"/>).</summary>
+    public static void ForwardCondition(ulong owner, int key, ConditionType type, int level, float duration)
+    {
+        if (!CanForward(owner, out NetworkManager nm) || type == ConditionType.None) return;
+        s_channel.Send(nm, owner, KindCondition, JsonUtility.ToJson(new ConditionWire { k = key, t = (int)type, lv = level, du = duration }));
+    }
+
+    private static bool CanForward(ulong owner, out NetworkManager nm)
+    {
+        nm = s_manager;
+        return nm != null && nm.IsServer && owner != NetworkManager.ServerClientId && nm.ConnectedClients.ContainsKey(owner);
     }
 
     #endregion
@@ -417,6 +508,7 @@ public static class NetMechaTransport
                 case KindAssembly: ReceiveAssembly(nm, sender, JsonUtility.FromJson<AssemblyWire>(json)); break;
                 case KindWant: ReceiveWant(nm, sender, JsonUtility.FromJson<WantWire>(json)); break;
                 case KindHit: ReceiveHit(nm, sender, JsonUtility.FromJson<HitWire>(json)); break;
+                case KindCondition: ReceiveCondition(nm, sender, JsonUtility.FromJson<ConditionWire>(json)); break;
                 default: Debug.LogWarning($"[NetMecha] {sender} — 모르는 종류 {kind}"); break;
             }
         }
@@ -451,19 +543,24 @@ public static class NetMechaTransport
             return;
         }
 
-        s_scratchOwners.Clear();
+        List<ulong> present = new();
         for (int i = 0; i < bundle.owners.Count; i++)
         {
             PoseList list = bundle.owners[i];
             if (list == null || (ulong)list.o == nm.LocalClientId) continue;
-            s_scratchOwners.Add((ulong)list.o);
+            present.Add((ulong)list.o);
+            s_ownerSeen[(ulong)list.o] = now;
             ApplyOwner(nm, list, now);
         }
 
-        // 묶음에 없는 주인 = 나갔거나 주둔지 밖
+        // 묶음에 없는 주인 = 나갔거나 주둔지 밖 — 주인을 먼저 모으고 지운다(지우는 동안 목록이 줄어든다).
+        List<ulong> gone = new();
         IReadOnlyList<NetMechaView> views = NetMechaView.All;
-        for (int i = views.Count - 1; i >= 0; i--)
-            if (views[i] != null && !s_scratchOwners.Contains(views[i].Owner)) NetMechaView.DestroyAll(views[i].Owner);
+        for (int i = 0; i < views.Count; i++)
+            if (views[i] != null && !present.Contains(views[i].Owner) && !gone.Contains(views[i].Owner)) gone.Add(views[i].Owner);
+        foreach (ulong owner in s_ownerSeen.Keys)
+            if (!present.Contains(owner) && !gone.Contains(owner)) gone.Add(owner);
+        for (int i = 0; i < gone.Count; i++) ForgetOwner(gone[i]);
     }
 
     // 한 주인의 기체 목록을 이 컴퓨터에 맞춘다 — 없는 것은 세우고, 판이 바뀐 것은 다시 세우고, 빠진 것은 없앤다.
@@ -501,11 +598,17 @@ public static class NetMechaTransport
             view.Push(pose, receivedAt);
         }
 
+        List<NetMechaView> drop = new();
         IReadOnlyList<NetMechaView> views = NetMechaView.All;
-        for (int i = views.Count - 1; i >= 0; i--)
+        for (int i = 0; i < views.Count; i++)
         {
             NetMechaView v = views[i];
-            if (v != null && v.Owner == owner && !s_scratchKeys.Contains(v.Key)) v.Discard();
+            if (v != null && v.Owner == owner && !s_scratchKeys.Contains(v.Key)) drop.Add(v);
+        }
+        for (int i = 0; i < drop.Count; i++)
+        {
+            s_assemblies.Remove(Pair(owner, drop[i].Key));
+            drop[i].Discard();
         }
     }
 
@@ -546,7 +649,10 @@ public static class NetMechaTransport
         snapshot.equipped.AddRange(wire.mecha.equipped);
         MechaRecord record = MechaRecord.FromSnapshot(snapshot, stack => ProfileSnapshot.DropData(ProfileSnapshot.MapOrZero(stack, map)));
 
-        Player mecha = spawner.Spawn(record, position);
+        Player mecha;
+        Player.SpawningRemoteView = true; // Awake부터 비춤 — 조립·보호 중에도 거르기가 먹게
+        try { mecha = spawner.Spawn(record, position); }
+        finally { Player.SpawningRemoteView = false; }
         if (mecha == null)
         {
             for (int i = 0; i < created.Count; i++) ItemInstanceRegistry.Release(created[i].InstanceId);
@@ -605,15 +711,26 @@ public static class NetMechaTransport
         Health health = entry.mecha.GetCompo<Health>();
         if (health == null) return;
 
-        DamageData data = new()
-        {
-            damage = hit.d,
-            isCritical = hit.c,
-            hitPart = (EquipSlotType)hit.part,
-            direction = new Vector2(hit.dx, hit.dy),
-            profile = hit.pf,
-        };
-        health.ApplyDamage(data);
+        Player mecha = entry.mecha;
+        health.ApplyDamage(hit.ToData(mecha.transform.position, slot => FindPartShield(mecha, slot)));
+    }
+
+    private static PartShield FindPartShield(Player mecha, EquipSlotType slot)
+    {
+        PartShield[] shields = mecha.GetComponentsInChildren<PartShield>();
+        for (int i = 0; i < shields.Length; i++)
+            if (shields[i] != null && shields[i].Slot == slot) return shields[i];
+        return null;
+    }
+
+    // 게스트: 호스트 쪽에서 내 기체에 상태이상이 걸렸다.
+    private static void ReceiveCondition(NetworkManager nm, ulong sender, ConditionWire wire)
+    {
+        if (wire == null || nm.IsServer || sender != NetworkManager.ServerClientId) return;
+        if (!s_local.TryGetValue(wire.k, out LocalMecha entry) || entry.mecha == null) return;
+
+        AgentConditionEffector conditions = entry.mecha.GetCompo<AgentConditionEffector>();
+        if (conditions != null) conditions.AddCondition((ConditionType)wire.t, wire.lv, wire.du);
     }
 
     #endregion

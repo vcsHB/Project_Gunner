@@ -295,6 +295,7 @@ public static class NetBaseTransport
     private static void EndMirror()
     {
         WorldClock.StopFollowing();
+        BaseCommands.ForgetPending();
         if (!BaseAuthority.IsMirror) return;
 
         BaseAuthority.EndMirror();
