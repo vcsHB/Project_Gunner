@@ -112,7 +112,7 @@ MonoBehaviour:
   - slot: Icon_Weapon_Osprey
     art: {fileID: 0}
   - slot: FX_SeekerMissile
-    art: {fileID: 0}
+    art: {fileID: -398174598533546887, guid: 0c653895debd2df42bc8e6f0d5b9fcfe, type: 3}
   - slot: Booster_Swift
     art: {fileID: 0}
   - slot: Icon_Booster_Swift
@@ -148,7 +148,7 @@ MonoBehaviour:
   - slot: Icon_Module_ImpactCorrector
     art: {fileID: 0}
   - slot: Boss_Circler_Body
-    art: {fileID: 0}
+    art: {fileID: 3517575044196207526, guid: b380babbf2659a342921947e5200044e, type: 3}
   - slot: Boss_Circler_Wing
     art: {fileID: 0}
   - slot: Boss_Circler_Turret
@@ -156,7 +156,7 @@ MonoBehaviour:
   - slot: Boss_Circler_WeakPoint
     art: {fileID: 0}
   - slot: Boss_Circler_Missile
-    art: {fileID: 0}
+    art: {fileID: -6812352567853788544, guid: 0c653895debd2df42bc8e6f0d5b9fcfe, type: 3}
   - slot: Icon_Material_CirclerGuidanceChip
     art: {fileID: 0}
   - slot: Icon_Module_SalvoRack
