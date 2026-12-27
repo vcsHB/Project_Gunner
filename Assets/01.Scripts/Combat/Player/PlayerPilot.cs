@@ -89,6 +89,9 @@ public class PlayerPilot : MonoBehaviour
 
         // 기지 출고함의 완성 파츠 — 플레이어 것이 아니지만 판이 바뀌어도 남는다.
         BaseState.Current.CollectInstanceIds(into);
+
+        // 협동: 이 컴퓨터에 비춘 남의 기체.
+        NetMechaView.CollectInstanceIds(into);
     }
 
     // 기체의 컴포넌트 초기화(Agent.Awake)보다 먼저일 수도, 나중일 수도 있다. 기체 쪽은 둘 다 받는다 —
@@ -292,7 +295,7 @@ public class PlayerPilot : MonoBehaviour
     {
         foreach (Player mecha in FindObjectsByType<Player>(FindObjectsSortMode.None))
         {
-            if (mecha == null || mecha == Mecha || mecha.IsPiloted || mecha.IsDead) continue;
+            if (mecha == null || mecha == Mecha || mecha.IsPiloted || mecha.IsDead || mecha.IsRemoteView) continue;
 
             Profile.Hangar.Add(MechaRecord.Capture(mecha));
         }

@@ -74,7 +74,7 @@ public class GarrisonBootstrap : MonoBehaviour
     {
         PlayerProfile profile = pilot.Profile;
         if (PlayerPilot.LocalMecha != null || profile.Sortie != null || profile.Hangar.Count > 0) return false;
-        if (FindAnyObjectByType<Player>() != null) return false; // 귀환해 세워 둔 기체(지휘 모드는 타지 않는다)
+        if (Player.AnyLocal()) return false; // 귀환해 세워 둔 기체(지휘 모드는 타지 않는다)
 
         for (int i = 0; i < profile.Storage.Capacity; i++)
             if (!profile.Storage[i].IsEmpty) return false;

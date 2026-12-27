@@ -39,7 +39,7 @@ public static class SupplyMecha
 
         // TODO(멀티): 씬의 기체를 주인(로컬 조종사) 것만 거른다. 지금은 씬의 모든 기체를 센다.
         foreach (Player mecha in Object.FindObjectsByType<Player>(FindObjectsSortMode.None))
-            if (mecha != null && !mecha.IsDead && CanSortie(mecha)) return false;
+            if (mecha != null && !mecha.IsDead && !mecha.IsRemoteView && CanSortie(mecha)) return false;
 
         return true;
     }
@@ -66,10 +66,10 @@ public static class SupplyMecha
         if (profile.Sortie != null) total += CountIn(profile.Sortie, itemId);
         for (int i = 0; i < profile.Hangar.Count; i++) total += CountIn(profile.Hangar[i], itemId);
 
-        // TODO(멀티): 주인 것만.
+        // 남의 기체(비춤)는 뺀다.
         foreach (Player mecha in Object.FindObjectsByType<Player>(FindObjectsSortMode.None))
         {
-            if (mecha == null || mecha.IsDead) continue;
+            if (mecha == null || mecha.IsDead || mecha.IsRemoteView) continue;
 
             EquipmentController equipment = mecha.GetCompo<EquipmentController>();
             if (equipment != null)

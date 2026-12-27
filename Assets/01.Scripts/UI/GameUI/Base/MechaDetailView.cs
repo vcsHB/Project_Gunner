@@ -54,7 +54,7 @@ public class MechaDetailView : MonoBehaviour
     }
 
     /// <summary>보여 줄 수 있는 기체인가 — 살아 있고 아무도 타지 않았다.</summary>
-    public static bool IsShowable(Player mecha) => mecha != null && !mecha.IsDead && !mecha.IsPiloted;
+    public static bool IsShowable(Player mecha) => mecha != null && !mecha.IsDead && !mecha.IsPiloted && !mecha.IsRemoteView;
 
     private void Awake()
     {

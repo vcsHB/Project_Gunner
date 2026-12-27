@@ -315,7 +315,7 @@ public class BuildPlacementController : MonoBehaviour
 
         foreach (Player mecha in FindObjectsByType<Player>(FindObjectsSortMode.None))
         {
-            if (mecha == null || mecha.IsDead) continue;
+            if (mecha == null || mecha.IsDead || mecha.IsRemoteView) continue;
 
             float sqr = ((Vector2)mecha.transform.position - world).sqrMagnitude;
             if (sqr > bestSqr) continue;

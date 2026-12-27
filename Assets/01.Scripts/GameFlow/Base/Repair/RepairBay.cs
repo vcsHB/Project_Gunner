@@ -350,7 +350,7 @@ public class RepairBay : MonoBehaviour, IInteractable, IInteractCost
         if (coreInstanceId == 0) return null;
 
         foreach (Player mecha in FindObjectsByType<Player>(FindObjectsSortMode.None))
-            if (mecha != null && !mecha.IsDead && CoreInstanceIdOf(mecha) == coreInstanceId) return mecha;
+            if (mecha != null && !mecha.IsDead && !mecha.IsRemoteView && CoreInstanceIdOf(mecha) == coreInstanceId) return mecha;
 
         return null;
     }

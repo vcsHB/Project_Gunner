@@ -110,7 +110,7 @@ internal static class BaseCheats
         // 씬에 서 있는 기체(탄 것 포함)는 떠날 때에야 격납고에 적힌다 — 여기서 같이 담는다.
         System.Collections.Generic.List<MechaRecord> parked = new();
         foreach (Player mecha in Object.FindObjectsByType<Player>(FindObjectsSortMode.None))
-            if (mecha != null && !mecha.IsDead) parked.Add(MechaRecord.Capture(mecha));
+            if (mecha != null && !mecha.IsDead && !mecha.IsRemoteView) parked.Add(MechaRecord.Capture(mecha));
 
         BaseState.Current.Capture(pilot != null ? pilot.Profile : null, parked).Write(slot);
         Toast.Show($"스냅샷 {slot} 저장");

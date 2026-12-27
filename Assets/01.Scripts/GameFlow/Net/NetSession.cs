@@ -231,6 +231,7 @@ public static class NetSession
         nm.OnClientStopped += _ => HandleStopped(nm);
         NetBaseTransport.Attach(nm);
         NetProfileTransport.Attach(nm);
+        NetMechaTransport.Attach(nm);
         s_manager = nm;
     }
 
@@ -261,6 +262,7 @@ public static class NetSession
         nm.OnTransportFailure -= HandleTransportFailure;
         NetBaseTransport.Detach(nm); // 비춤을 먼저 끈다 — 프로필 쪽이 게스트 저장을 맺으며 자기 주둔지를 다시 읽는다
         NetProfileTransport.Detach(nm);
+        NetMechaTransport.Detach(nm);
         return nm;
     }
 
@@ -298,6 +300,7 @@ public static class NetSession
         {
             NetBaseTransport.HandleClientLeft(clientId);
             NetProfileTransport.HandleClientLeft(clientId);
+            NetMechaTransport.HandleClientLeft(clientId);
             OnStateChangedEvent?.Invoke();
             return;
         }

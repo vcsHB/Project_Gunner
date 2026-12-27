@@ -293,7 +293,7 @@ public static class SaveSystem
         if (!SceneFlow.IsInGarrison) return parked;
 
         foreach (Player mecha in UnityEngine.Object.FindObjectsByType<Player>(FindObjectsSortMode.None))
-            if (mecha != null && !mecha.IsDead) parked.Add(MechaRecord.Capture(mecha));
+            if (mecha != null && !mecha.IsDead && !mecha.IsRemoteView) parked.Add(MechaRecord.Capture(mecha));
         return parked;
     }
 

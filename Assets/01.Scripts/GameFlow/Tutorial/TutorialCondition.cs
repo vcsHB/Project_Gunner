@@ -65,7 +65,7 @@ public sealed class TutorialContext
 
         // TODO 멀티: 주둔지 기체에 주인이 생기면 내 것만.
         foreach (Player p in UnityEngine.Object.FindObjectsByType<Player>(FindObjectsSortMode.None))
-            if (p != null && !p.IsDead && !Mechas.Contains(p)) Mechas.Add(p);
+            if (p != null && !p.IsDead && !p.IsRemoteView && !Mechas.Contains(p)) Mechas.Add(p);
     }
 }
 

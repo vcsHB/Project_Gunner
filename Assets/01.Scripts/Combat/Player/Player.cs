@@ -25,6 +25,26 @@ public class Player : Agent
 
     public bool IsPiloted => Pilot != null;
 
+    /// <summary>
+    /// 협동: 다른 사람 기체를 이 컴퓨터에서 비추는 것(<see cref="NetMechaView"/>). 조종권이 없고, 저장·세워 두기·고르기·탑승에서 빠진다.
+    /// 혼자면 늘 false.
+    /// </summary>
+    public bool IsRemoteView { get; internal set; }
+
+    /// <summary>비추는 기체를 주인이 타고 있다(조준점을 쓴다). 내 기체면 <see cref="IsPiloted"/>.</summary>
+    public bool RemotePiloted { get; internal set; }
+
+    /// <summary>누가 타고 있다 — 여기서든 주인 쪽에서든.</summary>
+    public bool IsControlled => IsPiloted || RemotePiloted;
+
+    /// <summary>씬에 내 기체(비춤 아님)가 하나라도 있나.</summary>
+    public static bool AnyLocal()
+    {
+        foreach (Player mecha in FindObjectsByType<Player>(FindObjectsSortMode.None))
+            if (mecha != null && !mecha.IsRemoteView) return true;
+        return false;
+    }
+
     /// <summary><see cref="PlayerPilot.Board"/>만 부른다.</summary>
     internal void SetPilot(PlayerPilot pilot)
     {

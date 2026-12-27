@@ -741,6 +741,18 @@ public class PlayerMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     }
 
     /// <summary>
+    /// 협동: 주인 쪽 이동 상태를 그대로 쓴다(<see cref="NetMechaView"/> — 이 컴포넌트는 꺼 둔다). 판정 분류(공중)까지 따라간다.
+    /// </summary>
+    public void ApplyRemote(MechaMoveMode mode, float lift01)
+    {
+        SetMode(mode);
+        _liftProgress = Mathf.Clamp01(lift01);
+    }
+
+    /// <summary>고도 진행(0~1, 다듬기 전). 협동 자세 보내기용.</summary>
+    public float LiftProgress => _liftProgress;
+
+    /// <summary>
     /// 판정 분류를 같이 바꾼다. 죽어서 <see cref="TargetType.None"/>이 된 뒤에 덮어쓰면 시체가 다시 맞는다.
     /// </summary>
     private void SetMode(MechaMoveMode next)

@@ -124,7 +124,7 @@ public class AssemblyStation : MonoBehaviour, IInteractable
         // 세워 둔 기체 — 탄 기체는 빼고.
         foreach (Player mecha in FindObjectsByType<Player>(FindObjectsSortMode.None))
         {
-            if (mecha == null || mecha.IsPiloted || mecha.IsDead) continue;
+            if (mecha == null || mecha.IsPiloted || mecha.IsDead || mecha.IsRemoteView) continue;
             into.Add(new Option { kind = OptionKind.Parked, parked = mecha, affordable = true });
         }
     }

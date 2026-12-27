@@ -279,6 +279,21 @@ public class PlayerAimController : MonoBehaviour, IAgentComponent, IAimDirection
         _targetYaw = ViewYaw + Mathf.DeltaAngle(ViewYaw, _targetYaw); // 각도가 끝없이 커지지 않게
     }
 
+    /// <summary>
+    /// 협동: 주인 쪽 값을 그대로 쓴다(<see cref="NetMechaView"/>). 조종권이 없는 기체라 Update·LateUpdate는 안 돈다.
+    /// </summary>
+    public void ApplyRemote(Vector2 aimPosition, float viewYaw, float hullYaw)
+    {
+        ViewYaw = Mathf.Repeat(viewYaw, 360f);
+        HullYaw = Mathf.Repeat(hullYaw, 360f);
+        _targetYaw = ViewYaw;
+        _yawVelocity = 0f;
+        AimPosition = PointerPosition = aimPosition;
+
+        Vector2 delta = aimPosition - AimOrigin;
+        if (delta.sqrMagnitude > 0.0001f) AimDirection = delta.normalized;
+    }
+
     /// <summary>시점·차체를 이 방향으로 맞춘다(탈 때 기체가 보던 쪽 등). 부드럽게 따라가지 않고 바로.</summary>
     public void SetViewYaw(float yaw)
     {

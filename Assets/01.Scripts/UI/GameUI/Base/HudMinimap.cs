@@ -208,7 +208,9 @@ public sealed class MapOverlay
         foreach (Player mecha in Object.FindObjectsByType<Player>(FindObjectsSortMode.None))
         {
             if (mecha == null || mecha.IsDead) continue;
-            _dots.Add(toLocal(WorldToCell(grid, mecha.transform.position)), Mathf.Max(4f, pixelsPerCell * 1.5f), new Color(0.4f, 1f, 0.5f, 1f));
+            // 남의 기체(협동)는 하늘색
+            Color color = mecha.IsRemoteView ? new Color(0.45f, 0.8f, 1f, 1f) : new Color(0.4f, 1f, 0.5f, 1f);
+            _dots.Add(toLocal(WorldToCell(grid, mecha.transform.position)), Mathf.Max(4f, pixelsPerCell * 1.5f), color);
         }
 
         BaseBuilder builder = BaseBuilder.Current;

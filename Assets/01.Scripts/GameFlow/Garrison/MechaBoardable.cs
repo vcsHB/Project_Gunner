@@ -22,7 +22,7 @@ public class MechaBoardable : MonoBehaviour, IInteractable
     public bool CanInteract(Agent who)
         => SceneFlow.IsInGarrison
            && who is Player rider && rider != _mecha && rider.Pilot != null
-           && _mecha != null && !_mecha.IsPiloted && !_mecha.IsDead;
+           && _mecha != null && !_mecha.IsPiloted && !_mecha.IsDead && !_mecha.IsRemoteView;
 
     public void Interact(Agent who)
     {
