@@ -105,8 +105,10 @@ public class RunController : MonoBehaviour
         if (NetWorldTransport.JoinLostNote == null || SceneFlow.IsLoading) return;
         if (_player == null || _player.IsDead || IsWaitingRespawn) return;
 
-        NetWorldTransport.TakeJoinLost(out string note);
+        string note = NetWorldTransport.JoinLostNote;
         SceneFlow.ReturnToGarrison(withMecha: true);
+        if (!SceneFlow.IsLoading) return; // 못 떠났다 — 표시를 남겨 다음 프레임에 다시
+        NetWorldTransport.TakeJoinLost(out _);
 
         RunResult result = PlayerPilot.Local != null ? PlayerPilot.Local.Profile.LastResult : null;
         if (result != null && result.Extracted) result.Note = note;
@@ -119,6 +121,7 @@ public class RunController : MonoBehaviour
 
         // 합류 판이었으면 시드가 바뀌며 호스트 판과 끊긴다 — 혼자 판으로(적·상자를 제가 깐다). 거울 적·상자는 ClearWorld가 지운다.
         if (NetWorldTransport.IsJoined) NetWorldTransport.HandleNewRun();
+        NetWorldTransport.DropJoinLost(); // 끊겨 합류가 먼저 풀렸어도 — 새 판에서 탈출 처리가 걸리지 않게
         ClearWorld();
         BaseState.Current.EndRunBossKills(false); // 부서진 판의 보스 처치는 남지 않는다
         RespawnPlayer();

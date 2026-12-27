@@ -545,8 +545,17 @@ public static class SaveSystem
         SceneFlow.ReloadGarrison(() =>
         {
             // 필드에서 끊겨 돌아온 판의 결과 — 다시 읽은 뒤에도 결과 화면이 뜨게. 개체는 새 번호로 읽히니 떼어 낸다(이름·개수만).
+            // "새것" 점도 옛 번호를 가리킨다 — 다 지우고, 개체 없는 얻은 것만 다시 찍는다(아이템 Id 키라 번호와 무관).
             RunResult result = PlayerPilot.Local != null ? PlayerPilot.Local.Profile.LastResult : null;
-            result?.DetachInstances();
+            List<HighlightKey> remark = null;
+            if (result != null)
+            {
+                Highlight.ClearAll(HighlightType.NewItem);
+                if (result.Extracted)
+                    for (int i = 0; i < result.Gained.Count; i++)
+                        if (result.Gained[i].instanceId == 0) (remark ??= new()).Add(HighlightKey.ForItem(result.Gained[i]));
+                result.DetachInstances();
+            }
 
             BaseState.ResetForNewGame();
             for (int i = 0; i < PlayerPilot.All.Count; i++) ClearProfile(PlayerPilot.All[i].Profile);
@@ -565,6 +574,7 @@ public static class SaveSystem
             }
 
             if (result != null && PlayerPilot.Local != null) PlayerPilot.Local.Profile.LastResult = result;
+            if (remark != null) for (int i = 0; i < remark.Count; i++) Highlight.Mark(HighlightType.NewItem, remark[i]);
             SessionOpen = true;
         });
     }
@@ -629,10 +639,6 @@ public static class SaveSystem
 
         SceneFlow.ReloadGarrison(() =>
         {
-            // 필드에서 끊겨 돌아온 판의 결과 — 다시 읽은 뒤에도 결과 화면이 뜨게. 개체는 새 번호로 읽히니 떼어 낸다(이름·개수만).
-            RunResult result = PlayerPilot.Local != null ? PlayerPilot.Local.Profile.LastResult : null;
-            result?.DetachInstances();
-
             BaseState.ResetForNewGame();
 
             for (int i = 0; i < PlayerPilot.All.Count; i++)

@@ -45,8 +45,9 @@ public static partial class NetWorldTransport
         WorldItem.Net = null;
         LootContainer.Net = null;
         Health.OnAnyDamagedEvent -= HandleAnyDamaged;
+        ClearJoin(); // 먼저 — 지난 플레이의 합류 표시를 ClearSession이 끊김으로 읽지 않게(문구 조회 없이)
+        JoinLostNote = null;
         ClearState();
-        JoinLostNote = null; // 지난 플레이의 합류 표시가 ClearSession에서 끊김으로 읽히지 않게
     }
 
     private static void ClearState()

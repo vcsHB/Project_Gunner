@@ -214,14 +214,16 @@ public class PlayerPilot : MonoBehaviour
         if (recordResult)
         {
             // 의뢰는 기지 것 — 로컬 조종권이 한 번만 닫는다.
+            // 필드에서 끊긴 게스트(다시 읽기 대기)면 지금 기지는 버릴 호스트 비춤 — 거기서 의뢰·보스를 닫지 않는다(보상·결과 줄이 내 저장에 없다).
             bool local = _isLocal && Local == this;
-            if (local) ContractService.EndRun(carried);
-            List<BossKillEntry> bossKills = local ? new List<BossKillEntry>(BaseState.Current.RunBossKillLog) : null;
-            if (local) BaseState.Current.EndRunBossKills(carried); // 보스 첫 처치 = 살아 돌아왔을 때만(결정 J)
+            bool ownBase = !SaveSystem.ReloadPending;
+            if (local && ownBase) ContractService.EndRun(carried);
+            List<BossKillEntry> bossKills = local && ownBase ? new List<BossKillEntry>(BaseState.Current.RunBossKillLog) : null;
+            if (local) BaseState.Current.EndRunBossKills(carried && ownBase); // 보스 첫 처치 = 살아 돌아왔을 때만(결정 J)
             SupportService.RefundUnused(Profile);
 
             Profile.LastResult = RunResult.Capture(Mecha, carried, Time.timeSinceLevelLoad, Profile.DepartureCargo);
-            if (local) Profile.LastResult.Contracts.AddRange(ContractService.TakeRunLog());
+            if (local) Profile.LastResult.Contracts.AddRange(ContractService.TakeRunLog()); // 끊기기 전 호스트로 보낸 판 중 완료는 진짜 — 남긴다
             if (bossKills != null) Profile.LastResult.BossKills.AddRange(bossKills);
             if (carried) ConsumePrototype(Mecha, Profile.LastResult);
             if (carried) Profile.Tutorial.NoteExtracted(); // 안내 "탈출" — LastResult는 결과 창이 비운다

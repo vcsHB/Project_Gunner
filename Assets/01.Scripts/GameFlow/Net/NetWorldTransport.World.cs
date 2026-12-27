@@ -155,6 +155,9 @@ public static partial class NetWorldTransport
         JoinLostNote = null;
     }
 
+    /// <summary>탈출 처리 표시만 버린다 — 죽어서 새 판·주둔지로 갈 때(합류가 이미 풀렸어도).</summary>
+    public static void DropJoinLost() => JoinLostNote = null;
+
     /// <summary>
     /// 게스트: 합류 판이 끝났다 — 호스트가 그 필드를 떠났거나(탈출·파괴·새 판) 연결이 끊겼다. 까닭 문구, 없으면 null.
     /// 필드의 <see cref="RunController"/>가 가져가 탈출로 처리한다(들고 있던 것 유지, 결과 화면). 주둔지·출격 준비·새 판에 풂.
