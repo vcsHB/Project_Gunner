@@ -13,6 +13,9 @@ public class WingFlight : MonoBehaviour, IAgentComponent
     [Tooltip("날개 부위. 몸(바라보는 기준) 쪽 위치로 왼쪽·오른쪽·앞·뒤를 판단한다.")]
     [SerializeField] private BossPart[] _wings;
 
+    [Tooltip("날개마다 몸 쪽 자리(VisualRoot 로컬). 편집할 때 프리팹 배치에서 채운다(OnValidate) — 실행 중 흔들림·띄우기가 판정에 섞이지 않게.")]
+    [SerializeField] private Vector2[] _wingLocal;
+
     [SerializeField, Min(1)] private int _thrustPerWing = 1;
 
     [Tooltip("남은 추력이 이것보다 작으면 떨어진다. 날개 4·몫 1이면 3 → 둘 잃으면 추락.")]
@@ -41,6 +44,8 @@ public class WingFlight : MonoBehaviour, IAgentComponent
     private Agent _owner;
     private EnemyMoveController _move;
     private Health _health;
+    private Agent _lastBreaker;   // 마지막으로 날개를 부순 쪽 — 추락 사망 처치 반응
+    private int _creditedMask;    // 부순 쪽을 이미 적은 날개 비트
 
     public System.Collections.Generic.IReadOnlyList<BossPart> Wings => _wings ?? Array.Empty<BossPart>();
 
@@ -72,6 +77,9 @@ public class WingFlight : MonoBehaviour, IAgentComponent
     {
         _move = _owner.GetCompo<EnemyMoveController>();
         _health = _owner.AgentHealth;
+        _lastBreaker = null;
+        _creditedMask = 0;
+        if (_health != null) _health.OnDamagedEvent += HandleDamaged;
 
         if (_wings != null)
             for (int i = 0; i < _wings.Length; i++)
@@ -87,7 +95,25 @@ public class WingFlight : MonoBehaviour, IAgentComponent
                 if (_wings[i] != null) _wings[i].OnBrokenEvent -= HandleWingBroken;
 
         if (_owner != null && _owner.AgentStatus != null) _owner.AgentStatus.MoveSpeed.RemoveModifier(this);
-        if (_health != null) _health.IsInvincible = false;
+        if (_health != null)
+        {
+            _health.OnDamagedEvent -= HandleDamaged;
+            _health.IsInvincible = false;
+        }
+        _lastBreaker = null;
+        _creditedMask = 0;
+    }
+
+    // 부서짐(OnBrokenEvent)은 피해 이벤트보다 먼저 온다 — 막 부서진 날개의 첫 피해가 부순 쪽.
+    private void HandleDamaged(DamageData data)
+    {
+        if (data.bossPart == null || !data.bossPart.IsBroken || _wings == null) return;
+
+        int index = Array.IndexOf(_wings, data.bossPart);
+        if (index < 0 || index >= 31 || (_creditedMask & (1 << index)) != 0) return;
+
+        _creditedMask |= 1 << index;
+        if (data.origin != null && data.origin != _owner) _lastBreaker = data.origin;
     }
 
     private void HandleWingBroken(BossPart wing) => Recalculate();
@@ -106,7 +132,7 @@ public class WingFlight : MonoBehaviour, IAgentComponent
             if (wing == null) continue;
             if (!wing.IsBroken) { alive += _thrustPerWing; continue; }
 
-            Vector2 at = LocalOf(wing.transform);
+            Vector2 at = LocalOf(i);
             if (lostCount == 0) firstLost = at;
             else if (lostCount == 1) secondLost = at;
             lost += at;
@@ -177,12 +203,37 @@ public class WingFlight : MonoBehaviour, IAgentComponent
     {
         if (_health == null) return;
         _health.IsInvincible = false;
+        bool wasDead = _health.IsDead;
         _health.Kill(false); // 이미 땅 — 다시 추락하지 않고 그 자리에서 부서진다(폭발·잔해)
+        if (!wasDead && _health.IsDead && _lastBreaker != null) _lastBreaker.NotifyKill(_health);
     }
 
-    private Vector2 LocalOf(Transform t)
+    // 직렬화된 자리. 비었으면(옛 프리팹) 지금 위치로 — 그땐 흔들림이 섞인다.
+    private Vector2 LocalOf(int index)
     {
+        if (_wingLocal != null && index < _wingLocal.Length) return _wingLocal[index];
+
         Transform root = _move != null && _move.VisualRoot != null ? _move.VisualRoot : transform;
-        return root.InverseTransformPoint(t.position);
+        return root.InverseTransformPoint(_wings[index].transform.position);
     }
+
+#if UNITY_EDITOR
+    private void OnValidate()
+    {
+        int total = TotalThrust;
+        if (total > 0 && _fallBelow > total) _fallBelow = total; // 넘으면 태어나자마자 떨어진다
+
+        if (Application.isPlaying || _wings == null) return;
+
+        // 바라보는 기준(EnemyMoveController._visualRoot)이 있으면 그 로컬로.
+        Transform root = transform;
+        EnemyMoveController move = GetComponentInParent<EnemyMoveController>();
+        if (move == null) move = GetComponentInChildren<EnemyMoveController>(true);
+        if (move != null && move.VisualRoot != null) root = move.VisualRoot;
+
+        if (_wingLocal == null || _wingLocal.Length != _wings.Length) _wingLocal = new Vector2[_wings.Length];
+        for (int i = 0; i < _wings.Length; i++)
+            if (_wings[i] != null) _wingLocal[i] = root.InverseTransformPoint(_wings[i].transform.position);
+    }
+#endif
 }

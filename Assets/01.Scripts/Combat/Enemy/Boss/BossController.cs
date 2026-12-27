@@ -494,6 +494,9 @@ public class BossController : MonoBehaviour, IAgentComponent
     public BossPart PartAt(int index)
         => _parts != null && index >= 0 && index < _parts.Length ? _parts[index] : null;
 
+    /// <summary>날개 추락 진행(0~100 정수, 협동 전송). 안 떨어지면 0.</summary>
+    public int FallProgress100 => _move != null ? Mathf.RoundToInt(_move.Fall01 * 100f) : 0;
+
     /// <summary>부서진 부위 비트(<see cref="Parts"/> 순번). 협동 전송.</summary>
     public int BrokenMask
     {
@@ -511,7 +514,7 @@ public class BossController : MonoBehaviour, IAgentComponent
     /// 협동 비춤 — 호스트 보스의 페이즈·부서진 부위·주저앉음을 맞춘다. 판정은 호스트, 여기는 보이기만(보상·증원 없음).
     /// quiet — 늦게 들어와 맞추는 것이라 부서짐 연출을 내지 않는다.
     /// </summary>
-    public void ApplyRemote(int phase, int brokenMask, bool collapsed, bool quiet)
+    public void ApplyRemote(int phase, int brokenMask, bool collapsed, bool quiet, int fall100 = 0)
     {
         if (!IsRemoteView || _owner == null) return;
 
@@ -526,6 +529,9 @@ public class BossController : MonoBehaviour, IAgentComponent
             }
             finally { _quietBreak = false; }
         }
+
+        // 날개가 부서져 막 떨어지기 시작했으면 호스트가 떨어진 만큼 앞당긴다.
+        if (fall100 > 0 && _move != null) _move.SyncFall01(fall100 / 100f);
 
         RaisePhase(Mathf.Clamp(phase, 0, PhaseCount - 1));
 

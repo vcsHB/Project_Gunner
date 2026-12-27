@@ -6739,6 +6739,11 @@ MonoBehaviour:
   - {fileID: 7360002497689026895}
   - {fileID: 3512568438572619039}
   - {fileID: 4256091630963954634}
+  _wingLocal:
+  - {x: -1.71, y: 0.36}
+  - {x: 1.71, y: 0.36}
+  - {x: -1.33, y: -1}
+  - {x: 1.33, y: -1}
   _thrustPerWing: 1
   _fallBelow: 3
   _speedLossPerThrust: 1.2

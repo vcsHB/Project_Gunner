@@ -128,11 +128,11 @@ public static partial class NetWorldTransport
         public bool q; // 늦은 합류 맞춤 — 부서짐 연출 없이(MechaPartHealth.BreakQuietly)
     }
 
-    /// <summary>보스 상태 — ph 페이즈·b 부서진 부위 비트(<see cref="BossController.BrokenMask"/>)·c 주저앉음·q 늦은 합류 맞춤(연출 없음).</summary>
+    /// <summary>보스 상태 — ph 페이즈·b 부서진 부위 비트(<see cref="BossController.BrokenMask"/>)·c 주저앉음·q 늦은 합류 맞춤(연출 없음)·f 날개 추락 진행(0~100, 옛 신호엔 없어 0).</summary>
     [Serializable]
     public sealed class BossWire
     {
-        public int i, ph, b;
+        public int i, ph, b, f;
         public bool c, q;
     }
 
@@ -350,7 +350,7 @@ public static partial class NetWorldTransport
     }
 
     private static string BossJson(Tracked t, bool quiet)
-        => JsonUtility.ToJson(new BossWire { i = t.id, ph = t.boss.Phase, b = t.boss.BrokenMask, c = t.boss.IsCollapsed, q = quiet });
+        => JsonUtility.ToJson(new BossWire { i = t.id, ph = t.boss.Phase, b = t.boss.BrokenMask, c = t.boss.IsCollapsed, q = quiet, f = t.boss.FallProgress100 });
 
     private static SpawnWire CaptureSpawn(Tracked t)
     {
@@ -683,7 +683,7 @@ public static partial class NetWorldTransport
                 BossWire wire = JsonUtility.FromJson<BossWire>(json);
                 NetEnemyView view = wire != null ? NetEnemyView.Find(wire.i) : null;
                 BossController boss = view != null ? view.GetComponentInChildren<BossController>(true) : null;
-                if (boss != null) boss.ApplyRemote(wire.ph, wire.b, wire.c, wire.q);
+                if (boss != null) boss.ApplyRemote(wire.ph, wire.b, wire.c, wire.q, wire.f);
                 break;
             }
             default: Debug.LogWarning($"[NetWorld] 모르는 종류 {kind}"); break;

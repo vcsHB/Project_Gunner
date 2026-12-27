@@ -152,13 +152,25 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     }
 
     /// <summary>호스트가 보낸 바라보기·고도 배율·속도(연출용).</summary>
-    public void ApplyRemote(float facingAngle, float hoverTarget, Vector2 velocity)
+    /// <summary>비춤 자세. 방향은 받은 값 쪽으로 Update에서 따라간다(빠른 회전이 계단으로 안 보이게). snap이면 바로.</summary>
+    public void ApplyRemote(float facingAngle, float hoverTarget, Vector2 velocity, bool snap = false)
     {
         _remoteVelocity = velocity;
         HoverTarget = hoverTarget;
-        if (_visualRoot == null) return;
+        _remoteFacing = facingAngle;
+        if (_visualRoot == null || !snap) return;
         FacingAngle = facingAngle;
         _visualRoot.rotation = _spriteFacing.ToRotation(FacingAngle);
+    }
+
+    private float _remoteFacing;
+    private const float RemoteFacingSharpness = 18f;
+
+    /// <summary>비춤: 호스트 추락이 몇 할 지났나(0~1)로 맞춘다 — 늦게 받거나 늦게 들어와도 같은 높이에서 닿게.</summary>
+    public void SyncFall01(float fall01)
+    {
+        if (!_crashing || !_fallSpiral) return;
+        _fallElapsed = Mathf.Max(_fallElapsed, Mathf.Clamp01(fall01) * _fallDuration);
     }
 
     /// <summary>지금 고도(월드 유닛). 추락하면 0으로 내려간다. 연출(<see cref="UnitHoverFeedback"/>)이 읽는다.</summary>
@@ -252,6 +264,13 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
 
     private void Update()
     {
+        if (RemoteDriven && _visualRoot != null && !Mathf.Approximately(FacingAngle, _remoteFacing))
+        {
+            float k = 1f - Mathf.Exp(-RemoteFacingSharpness * Time.deltaTime);
+            FacingAngle = Mathf.Repeat(FacingAngle + Mathf.DeltaAngle(FacingAngle, _remoteFacing) * k + 180f, 360f) - 180f;
+            _visualRoot.rotation = _spriteFacing.ToRotation(FacingAngle);
+        }
+
         // 추락 중엔 고도 배율을 얼린다 — 착륙 중 처치되어 보스가 HoverTarget을 되돌려도 떠오르지 않고 그대로 떨어진다.
         if (!_crashing && _hover01 != HoverTarget) _hover01 = Mathf.MoveTowards(_hover01, Mathf.Clamp01(HoverTarget), Time.deltaTime * HoverChangeRate);
         if (!_crashing) return;
@@ -371,7 +390,8 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
 
     public bool TryBeginCrash(Action onImpact)
     {
-        if (_crashing) return true;
+        // 날개 추락 중에 죽었다(Kill·직접 피해) — 땅에 닿을 때 날개 쪽 다음에 부서지게 잇는다. 안 이으면 Wreck이 영영 안 불린다.
+        if (_crashing) { _onCrashImpact += onImpact; return true; }
         // 띄운 고도(_altitude)로 본다 — 착륙(HoverTarget 0)으로 지금 고도가 0이어도 날던 몸은 추락으로 부서진다.
         if (!_crashOnDeath || _altitude * _altitude01 <= 0f) return false;
 

@@ -64,6 +64,8 @@ public class WingFlightFeedback : MonoBehaviour
         }
     }
 
+    private bool _applied;
+
     private void LateUpdate()
     {
         if (_flight == null || _body == null) return;
@@ -72,13 +74,18 @@ public class WingFlightFeedback : MonoBehaviour
         float target = _flight.IsFalling ? _fallWobbleScale : (lost > 0f ? 1f : 0f);
         _strength = Mathf.MoveTowards(_strength, target, Time.deltaTime * 2f);
 
+        // 0이면 손대지 않는다 — 같은 몸을 만지는 다른 연출을 덮지 않게. 꺼지는 순간 한 번만 되돌린다.
         if (_strength <= 0f)
         {
+            if (!_applied) return;
+            _applied = false;
             _body.localPosition = _basePosition;
             _body.localScale = _baseScale;
             _body.localRotation = _baseRotation;
             return;
         }
+
+        _applied = true;
 
         // 몸 그림(_body)의 부모 = 바라보기 기준이 아니면 방향이 틀어진다 — Lean은 VisualRoot 로컬.
         Vector2 lean = _flight.Lean;

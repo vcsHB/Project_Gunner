@@ -94,7 +94,7 @@ public class NetEnemyView : MonoBehaviour
 
         _ai?.BecomeRemoteView();
         _move?.BecomeRemoteView();
-        _move?.ApplyRemote(facing, 1f, Vector2.zero);
+        _move?.ApplyRemote(facing, 1f, Vector2.zero, true);
 
         if (_rigidbody != null)
         {

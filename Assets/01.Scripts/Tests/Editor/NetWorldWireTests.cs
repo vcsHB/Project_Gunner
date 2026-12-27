@@ -10,10 +10,12 @@ public class NetWorldWireTests
     [Test]
     public void BossAndProgress_RoundTrip()
     {
-        var boss = RoundTrip(new NetWorldTransport.BossWire { i = 9, ph = 2, b = 5, c = true, q = true });
+        var boss = RoundTrip(new NetWorldTransport.BossWire { i = 9, ph = 2, b = 5, c = true, q = true, f = 37 });
         Assert.AreEqual(2, boss.ph);
         Assert.AreEqual(5, boss.b);
         Assert.IsTrue(boss.c && boss.q);
+        Assert.AreEqual(37, boss.f);
+        Assert.AreEqual(0, JsonUtility.FromJson<NetWorldTransport.BossWire>("{\"i\":1}").f); // 옛 신호
 
         var progress = new NetWorldTransport.ProgressWire { k = 420 };
         progress.s.Add(3);
