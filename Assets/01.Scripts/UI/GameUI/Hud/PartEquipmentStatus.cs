@@ -76,7 +76,8 @@ public class PartEquipmentStatus : WeaponPartBase
 
     protected override void OnWeaponDetached(PlayerRangedWeapon weapon)
     {
-        weapon.Ammo.OnAmmoChangedEvent -= HandleAmmoChanged;
+        // 무기가 먼저 정리되면(씬 내리기 OnDestroy 순서) Ammo가 비어 있다.
+        if (weapon.Ammo != null) weapon.Ammo.OnAmmoChangedEvent -= HandleAmmoChanged;
         weapon.OnDryFireEvent -= HandleDryFire;
         weapon.OnFireModeChangedEvent -= HandleFireModeChanged;
         WatchCargo(null);

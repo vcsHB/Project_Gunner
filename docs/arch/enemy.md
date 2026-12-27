@@ -225,7 +225,7 @@ MechaPartController.ApplyEntries
 - 맵: 파일 `enemies[].boss` true(unit = 보스 유닛 Id) → `EnemySpot.boss` → `FieldEnemySpawner.Spawn` → `EnemyManager.SpawnAt` 1기(위협 배율 없음)
 - 피해 경로: `HitBox.BossPart`(GetComponentInParent, 지연) → `DamageCastEffector`가 `DamageData.bossPart`(실드 HitBox면 null) → `Health.ApplyDamage`가 `_parts.TryAbsorb` 앞에서 `bossPart.TryAbsorb` → 흡수하면 몸 피해 없음. 부서진 부위는 흡수 안 함 → 몸으로 감
 - `BossPart`: 자기 체력, 부서지면 자식 Collider2D 끔 + `_visuals` 색 `_brokenTint`. `OnBrokenEvent`. 인스턴스화라 풀 리셋 없음(`ResetPart`만)
-- 부위·약점 콜라이더 = 트리거(E-1): `AfterInitialize` → `MakePartCollidersPassThrough` — BossPart 밑·`_weakPoints` 밑·`HitBox.DamageMultiplier > 1`이면 `isTrigger = true`(프리팹은 그대로). 다리(몸+3칸)가 보이지 않는 벽이던 것. Caster는 트리거도 맞힘(ShieldHitArea와 같음). 몸통 Base만 딱딱
+- 부위·약점 콜라이더 = 트리거(E-1): `AfterInitialize` → `MakePartCollidersPassThrough` — BossPart 밑·`_weakPoints` 밑·`HitBox.DamageMultiplier > 1`이고 중심 밖이면 `isTrigger = true`(프리팹은 그대로). 딱딱한 게 하나도 안 남으면 안 바꾸고 경고. 확인: 거미·공성자·선회자 다 Base만 딱딱. 다리(몸+3칸)가 보이지 않는 벽이던 것. Caster는 트리거도 맞힘(ShieldHitArea와 같음). 몸통 Base만 딱딱
 - 부위 번호: `IndexOfPart`/`PartAt` — 넷 Hits `bp`, 맞은 부위만 번쩍임(`HitFlashFeedback`)
 - 부위 파괴 → 이동속도 Percent modifier(origin = 부위, `_slowPerBrokenPart` -0.12) + `FX_Explosion_Small` + `PartBreakFeedback.RaiseBroken`(멈칫). `_collapseEvery`(2)개마다 주저앉음: Stun(`_collapseDuration` 3) + 무기 `FireGate` 닫힘·`Stop` + `_weakPoints` 켜짐 + 몸 `_bodyVisual` y × `_collapseSquash`
 - 페이즈: 체력 비율 `_phaseThresholds`(0.667/0.333) 이하 → 오르기만. 마지막 페이즈 = 모든 무기 `RestScale` × `_lastPhaseRestScale`(0.75). `OnPhaseChangedEvent`

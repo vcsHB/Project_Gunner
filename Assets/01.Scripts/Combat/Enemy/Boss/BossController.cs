@@ -426,14 +426,36 @@ public class BossController : MonoBehaviour, IAgentComponent
     private void MakePartCollidersPassThrough()
     {
         Collider2D[] colliders = GetComponentsInChildren<Collider2D>(true);
+        Collider2D solid = null;
+        int solidCount = 0;
+
         for (int i = 0; i < colliders.Length; i++)
         {
             Collider2D c = colliders[i];
-            HitBox hitBox = c.GetComponent<HitBox>();
-            if (c.GetComponentInParent<BossPart>(true) != null || UnderWeakPoint(c.transform)
-                || (hitBox != null && hitBox.DamageMultiplier > 1f))
-                c.isTrigger = true;
+            if (c.isTrigger) continue;
+            if (IsPassThrough(c)) continue;
+            solidCount++;
+            if (solid == null) solid = c;
         }
+
+        // 몸(딱딱한 콜라이더)이 하나도 안 남으면 겹쳐 지나간다 — 그때는 고치지 않고 알린다.
+        if (solidCount == 0)
+        {
+            Debug.LogWarning($"[BossController] {name}: 부위·약점 말고 몸 콜라이더가 없어 트리거로 바꾸지 않는다.", this);
+            return;
+        }
+
+        for (int i = 0; i < colliders.Length; i++)
+            if (!colliders[i].isTrigger && IsPassThrough(colliders[i])) colliders[i].isTrigger = true;
+    }
+
+    // 부위(BossPart 아래)·약점(_weakPoints 아래, 또는 몸 밖 약점 히트박스 — 배율 > 1이고 몸 중심에서 떨어진 것).
+    private bool IsPassThrough(Collider2D c)
+    {
+        if (c.GetComponentInParent<BossPart>(true) != null || UnderWeakPoint(c.transform)) return true;
+        HitBox hitBox = c.GetComponent<HitBox>();
+        return hitBox != null && hitBox.DamageMultiplier > 1f && c.transform != transform
+            && ((Vector2)c.transform.localPosition).sqrMagnitude > 0.0001f;
     }
 
     private bool UnderWeakPoint(Transform t)

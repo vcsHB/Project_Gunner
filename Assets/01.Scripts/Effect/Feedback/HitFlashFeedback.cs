@@ -16,7 +16,8 @@ using UnityEngine;
 /// 바꾼 동안의 원래 재질은 <see cref="OriginalMaterial"/>로 묻는다 — <see cref="PartBreakFeedback"/>이 조각·잔해를 복사할 때
 /// 번쩍이는 재질을 물려받아 하얗게 남지 않게.
 ///
-/// 렌더러는 번쩍일 때마다 다시 모은다 — 조립 메카는 파츠가 바뀌고 부서진다. 그림자·실드 원은 뺀다.
+/// 렌더러 → (슬롯, 보스 부위인가)는 처음 맞을 때 한 번 모아 둔다(<see cref="_cache"/>). 조립(<see cref="MechaAssembler.OnAssembledEvent"/>)·보스 부위 부서짐·
+/// 지워진 렌더러를 만나면 다시 모은다. 그림자·실드 원은 부위 쪽 그림에서도 뺀다.
 /// 실드만 맞고 몸은 안 깎였으면 번쩍이지 않는다. 시간은 실시간 — 멈칫 중에 길어지지 않는다.
 /// </summary>
 public class HitFlashFeedback : MonoBehaviour
@@ -35,6 +36,17 @@ public class HitFlashFeedback : MonoBehaviour
     private float _until = -1f;
     private bool _flashing;
 
+    private struct Entry
+    {
+        public SpriteRenderer renderer;
+        public EquipSlotType slot;
+        public bool inBossPart;
+    }
+
+    private readonly List<Entry> _cache = new();
+    private bool _cacheValid;
+    private MechaAssembler _assembler;
+
     private readonly List<SpriteRenderer> _blocked = new();
     private readonly List<SpriteRenderer> _swapped = new();
 
@@ -52,19 +64,29 @@ public class HitFlashFeedback : MonoBehaviour
     private void Awake()
     {
         _health = GetComponent<Health>();
-        _boss = GetComponent<BossController>();
+        _boss = GetComponentInChildren<BossController>(true);
+        _assembler = GetComponentInChildren<MechaAssembler>(true);
     }
 
     private void OnEnable()
     {
         if (_health != null) _health.OnDamagedEvent += HandleDamaged;
+        if (_assembler != null) _assembler.OnAssembledEvent += Invalidate;
+        if (_boss != null) _boss.OnPartBrokenEvent += HandlePartBroken;
+        _cacheValid = false;
     }
 
     private void OnDisable()
     {
         if (_health != null) _health.OnDamagedEvent -= HandleDamaged;
+        if (_assembler != null) _assembler.OnAssembledEvent -= Invalidate;
+        if (_boss != null) _boss.OnPartBrokenEvent -= HandlePartBroken;
         Restore();
     }
+
+    private void Invalidate() => _cacheValid = false;
+
+    private void HandlePartBroken(BossPart part, Vector2 at) => _cacheValid = false;
 
     private void OnDestroy() => Restore();
 
@@ -77,23 +99,22 @@ public class HitFlashFeedback : MonoBehaviour
         if (data.bossPart != null && data.bossPart.Visuals != null && data.bossPart.Visuals.Count > 0)
         {
             IReadOnlyList<SpriteRenderer> visuals = data.bossPart.Visuals;
-            for (int i = 0; i < visuals.Count; i++) Flash(visuals[i]);
+            for (int i = 0; i < visuals.Count; i++)
+                if (visuals[i] != null && !Excluded(visuals[i])) Flash(visuals[i]);
         }
         else
         {
             bool whole = !data.hasHitPoint;
             EquipSlotType part = data.hitPart == EquipSlotType.None ? EquipSlotType.Core : data.hitPart;
 
-            GetComponentsInChildren(false, s_buffer);
-            for (int i = 0; i < s_buffer.Count; i++)
+            if (!_cacheValid) BuildCache();
+            for (int i = 0; i < _cache.Count; i++)
             {
-                SpriteRenderer r = s_buffer[i];
-                if (r.GetComponentInParent<Shadow>() != null || r.GetComponentInParent<ShieldHitArea>() != null) continue;
-                if (!whole && (InBossPart(r) || SlotOf(r) != part)) continue;
-                Flash(r);
+                Entry e = _cache[i];
+                if (e.renderer == null) { _cacheValid = false; continue; } // 지워졌다 — 다음에 다시 모은다
+                if (!whole && (e.inBossPart || e.slot != part)) continue;
+                Flash(e.renderer);
             }
-
-            s_buffer.Clear();
         }
 
         _flashing = _blocked.Count > 0 || _swapped.Count > 0;
@@ -101,7 +122,7 @@ public class HitFlashFeedback : MonoBehaviour
 
     private void Flash(SpriteRenderer r)
     {
-        if (r == null || !r.enabled || r.sprite == null || r.sharedMaterial == null) return;
+        if (r == null || !r.enabled || !r.gameObject.activeInHierarchy || r.sprite == null || r.sharedMaterial == null) return;
 
         if (r.sharedMaterial.shader.name == CommonUnitShader)
         {
@@ -116,6 +137,23 @@ public class HitFlashFeedback : MonoBehaviour
             r.sharedMaterial = _flashMaterial;
         }
     }
+
+    private void BuildCache()
+    {
+        _cache.Clear();
+        GetComponentsInChildren(true, s_buffer);
+        for (int i = 0; i < s_buffer.Count; i++)
+        {
+            SpriteRenderer r = s_buffer[i];
+            if (Excluded(r)) continue;
+            _cache.Add(new Entry { renderer = r, slot = SlotOf(r), inBossPart = InBossPart(r) });
+        }
+        s_buffer.Clear();
+        _cacheValid = true;
+    }
+
+    private static bool Excluded(SpriteRenderer r)
+        => r.GetComponentInParent<Shadow>(true) != null || r.GetComponentInParent<ShieldHitArea>(true) != null;
 
     /// <summary>렌더러가 속한 부위 — <see cref="HitBox.Part"/>와 같은 규칙.</summary>
     private static EquipSlotType SlotOf(SpriteRenderer r)

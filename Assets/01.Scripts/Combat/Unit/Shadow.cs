@@ -17,12 +17,29 @@ public class Shadow : MonoBehaviour
         _shadowTrm.localScale = Vector3.one * _shadowSize;
     }
 
-    // 카메라 리그도 LateUpdate에서 돈다 — 한 프레임 늦어도 눈에 안 띈다.
+    private float _lastCam = float.NaN;
+    private float _lastParent = float.NaN;
+    private bool _lastMirrored;
+
+    // 카메라 리그도 LateUpdate에서 돈다 — 한 프레임 늦어도 눈에 안 띈다. 각도가 바뀔 때만 대입.
     private void LateUpdate()
     {
         Camera cam = Camera.main;
         if (cam == null) return;
 
-        transform.rotation = Quaternion.Euler(0f, 0f, cam.transform.eulerAngles.z);
+        float camZ = cam.transform.eulerAngles.z;
+        Transform parent = transform.parent;
+        float parentZ = parent != null ? parent.eulerAngles.z : 0f;
+        Vector3 ls = parent != null ? parent.lossyScale : Vector3.one;
+        bool mirrored = ls.x * ls.y < 0f;
+
+        if (camZ == _lastCam && parentZ == _lastParent && mirrored == _lastMirrored) return;
+        _lastCam = camZ;
+        _lastParent = parentZ;
+        _lastMirrored = mirrored;
+
+        // 부모가 뒤집혀 있으면(스케일 x -1) 로컬 회전이 화면에서 반대로 돈다 — 화면 각 = 부모 - 로컬.
+        if (mirrored) transform.localRotation = Quaternion.Euler(0f, 0f, parentZ - camZ);
+        else transform.rotation = Quaternion.Euler(0f, 0f, camZ);
     }
 }

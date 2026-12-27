@@ -770,7 +770,7 @@ public static partial class NetWorldTransport
             if (view == null) continue;
 
             NetEnemyView v = view;
-            BossController boss = hit.bp >= 0 ? view.GetComponent<BossController>() : null;
+            BossController boss = hit.bp >= 0 ? view.GetComponentInChildren<BossController>(true) : null;
             view.PlayHit(hit.ToData(view.transform.position, slot => FindShield(v, slot), boss != null ? (Func<int, BossPart>)boss.PartAt : null));
         }
     }
