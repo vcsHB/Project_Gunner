@@ -170,6 +170,14 @@ public static class BaseCommands
                 if (shortfall > 0) Debug.LogWarning($"[BaseCommands] 게스트 지출 {shortfall}개가 호스트 창고에 없었다(스냅샷 사이에 먼저 쓰였다).");
                 return true;
             }
+            case BaseCommandType.ContractComplete:
+            {
+                // 게스트가 자기 판에서 끝냈다 — 상태·평판만. 보상은 게스트 쪽에서 이미 받았다(기지 물자는 Deposit, 개인 것은 프로필).
+                ContractDataSO c = ContractDatabaseSO.Find(cmd.data);
+                if (c == null || state.Contracts == null || !state.Contracts.IsActive(c.Id)) { reason = Unavailable; return false; }
+                ContractService.CompleteState(c);
+                return true;
+            }
         }
 
         // 나머지는 건물이 서 있는 씬이 있어야 한다.

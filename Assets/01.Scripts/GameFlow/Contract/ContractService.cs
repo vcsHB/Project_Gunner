@@ -95,10 +95,20 @@ public static class ContractService
         return taken;
     }
 
+    /// <summary>호스트: 게스트가 끝낸 의뢰(<see cref="BaseCommandType.ContractComplete"/>) — 상태·평판만. 보상·로그·토스트 없음.</summary>
+    public static void CompleteState(ContractDataSO c)
+    {
+        if (State == null || c == null) return;
+        State.Complete(All, c);
+    }
+
     /// <summary>끝낸다 — 상태·평판 + 보상 지급 + 로그 + 토스트.</summary>
     public static void Complete(ContractDataSO c)
     {
         if (State == null || c == null) return;
+
+        // 게스트: 비춘 의뢰 상태는 다음 스냅샷이 덮는다 — 호스트에도 끝냈다고 알린다(안 알리면 호스트에 남아 또 받을 수 있다). 보상은 여기서 한 번.
+        if (BaseAuthority.IsMirror) BaseCommands.Run(BaseCommands.Global(BaseCommandType.ContractComplete, c.Id), out _);
 
         (int giver, int rival) = State.Complete(All, c);
 

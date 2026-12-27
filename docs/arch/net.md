@@ -1,4 +1,4 @@
-# 멀티 — 세션(`NetSession`) · 개인 프로필 · 주둔지 비춤 · 기지 명령 · 디버그 판
+# 멀티 — 세션(`NetSession`) · 개인 프로필 · 주둔지 비춤 · 기지 명령 · 기체 · 디버그 판
 
 [아키텍처 목차](../ARCHITECTURE.md)로 돌아가기. 구현 현황은 [STATUS.md](../STATUS.md)에 있습니다. 규칙은 [RULES 멀티플레이](../RULES.md#멀티플레이-대비).
 
@@ -95,7 +95,7 @@
 
 ## 기지 명령 — `BaseCommands` (`GameFlow/Base/Command/`)
 
-- `BaseCommand`(값만: type·seq·building·data·x·y·arg·index·job·quiet) · `BaseCommandType`(0 None … 17 ProjectBegin, 18 Deposit, 19 Pay, **값 고정·재사용 금지**) · `BaseCommandReply`(seq·type·ok·reason·quiet)
+- `BaseCommand`(값만: type·seq·building·data·x·y·arg·index·job·quiet) · `BaseCommandType`(0 None … 17 ProjectBegin, 18 Deposit, 19 Pay, 20 ContractComplete, **값 고정·재사용 금지**) · `BaseCommandReply`(seq·type·ok·reason·quiet)
 - `BaseCommands.Run(cmd)` — 비춤이면 `NetBaseTransport.SendCommand`(true = 보냄, 결과는 Reply), 아니면 `Execute(cmd, 로컬 프로필)`. 실패 토스트 = `HandleReply`(같은 사유 1초 스로틀), quiet는 토스트 없음
 - `Execute(cmd, who, out reason)` — 지갑 `StorageRoute.WalletOf(who)`(기지 창고 + who 개인 창고). 씬 없는 것(계약·게이트 공사·출고함 꺼내기) / 씬 것은 `BaseBuilder.Current` 필요(없으면 `ui.net.hostAway`)
 - 대상 찾기: 건물 = id(`FindSpawned`), 회전은 칸(`RotateAt`, building 0). 제작 취소 = job order, 연구·작업장 = index + id 확인(어긋나면 거절). `WorkshopStart` job = 그 칸 itemId(호스트가 확인)
@@ -104,22 +104,49 @@
 - **Deposit·Pay** — 게스트가 로컬에서 비춘 기지 창고에 넣고 뺀 것을 호스트로(quiet). 거는 곳 `BaseCommands.MirrorStored/MirrorSpent` ← `StorageRoute.Store`(개수형)·`CostWallet.Add/Remove/Refund`(넘친 것도 Deposit → 호스트 Refund가 출고함). 덮는 것: 적재함 내리기·남은 것 넣기(GarrisonZone·PlayerPilot·SupplyMecha)·즉시 수리·지원 비용/환불·부품 상호작용. 호스트는 믿고 받음(기지 물자만, 개수 > 0)
 - 호스트가 게스트 명령 실행 → `FindRemote(sender)` 프로필로 → Reply + `MarkDirty`
 - 부르는 곳: `BuildPlacementController`(짓기·끌기·회전·제거, 끌기 회전 quiet), `PopupBuildingInfo`·`PopupCenterTower`(개량·철거·계획 취소·꺼내기), `PanelFabricator`·`PanelResearch`·`PanelWorkshop`·`PanelPlanetMap`(계약)·`PlanetGateTab`(게이트), `CenterTower`·`AutoMiner` Interact(꺼내기)
-- 게스트 수리 = 막음(`RepairBay.GuestBlockedText`, D-4)
+- 게스트 수리 = 막음(`RepairBay.GuestBlockedText`). 코어 개체 id가 컴퓨터마다 달라 호스트 쪽 비춤 기체로 못 고침 → D-6(같이 출격 때 개체 맞추기)
+- **ContractComplete** — 게스트 `ContractService.Complete`가 보상(로컬, Store → Deposit)과 함께 호스트에 보냄 → 호스트 `CompleteState`(상태·평판만, 보상 없음). 없으면 호스트 계약이 열린 채 남아 되풀이 보상
 
 주의
 - 게스트 토스트 중 성공 표시는 낙관적(실패면 Reply 토스트가 뒤따름)
 - Deposit은 게스트 말을 믿는다(협동 전제). 스냅샷 사이 Pay가 호스트 창고보다 많으면 모자란 만큼 로그만
 - `Inventory.Add/Remove` 직접 부르는 기지 창고 쓰기는 안 걸림: `DefenseTurret.TakeAmmo`(게스트 주둔지에 적이 없어 안 쏨), `BaseCheats`. 개체형 기지 물자는 없다고 봄(Store 개체 갈래는 안 거름)
-- `ContractService` 보상 Store가 게스트에서 돌면 Deposit으로 호스트에 들어감 — 호스트도 같은 보상을 주면 둘(D-4에서 확인)
+- 계약 보상 = 완료한 쪽에서 한 번(게스트 → Deposit). 호스트는 게스트 판을 안 돌려 이중 지급 없음
 - `ContractTracker`는 비춤에서 안 막음(진행 집계가 게스트에서도 돎 — 결과는 스냅샷이 덮음)
-- PerPlayer 건물(게스트 몫)은 호스트 기지에 없음(D-4)
+- PerPlayer 건물(게스트 몫)은 호스트 기지에 없음 — 사람별 배치가 필요해 미룸(D-7 이후)
 - 계약·게이트 UI는 스냅샷 덮기 뒤 새로 고침 안 될 수 있음
 - 호스트가 필드면 씬 명령 거절(`ui.net.hostAway`)
 - 대역폭 = 1초마다 통째(바뀔 때만). 건물 수백이면 차이 보내기로
 - `savedMs`는 참가 시점 그대로 — 되읽으면 자리 비움 알림이 세션 길이만큼 뜰 수 있음
 - 호스트 타이틀(`SceneFlow` Keep)·새 게임(`SaveSystem` Discard) = `RequestLeave` 먼저 → 세션 끊김 → 게스트 나감
-- `SaveGarrison`의 parked = 씬 `Player` 전부 — D-4에서 게스트 기체 빼야 함
 
-## 다음 (SPEC D-4~)
+## 기체 — `NetMechaTransport` · `NetMechaView` (`GameFlow/Net/`)
 
-기체 NetworkObject → 사격 → 적·월드 → 같이 출격. 씬 전환은 아직 NGO 씬 관리와 안 엮였다(D-7).
+NGO NetworkObject 안 씀 — 씬 관리 꺼짐(D-7까지 컴퓨터마다 SceneFlow) → NGO 스폰 물체가 씬 바뀔 때 깨짐. 오프라인 프리팹 그대로. 이름 붙은 메시지 `gunner.mecha`(NetChannel JSON) + 주인 시뮬 + 남의 기체는 로컬 비춤(`NetMechaView`). D-2 PlayerInput 사본은 안 씀.
+
+| 종류 | 방향 | 내용 |
+|---|---|---|
+| 1 Poses | 게스트→호스트 `PoseList`, 호스트→게스트 `PoseBundle`(호스트 + 다른 게스트, 받는 이 뺌) | 0.1초. `PoseWire` k(키=GetInstanceID)·r(판)·위치·속도·조준점·ViewYaw·HullYaw·이동 모드·리프트·탑승·hp/max·과열 비율 |
+| 2 Assembly | 게스트→호스트(바뀔 때), 호스트→게스트(요청 때) | `MechaSnapshot`(장착만) + `InstanceSnapshot` 목록. 판 = 서명(JSON, 내구도 0으로) 바뀌면 +1, 1초마다 비교 |
+| 3 Want | 받는 쪽→가진 쪽 | 판 모르는 기체 조립 요청(1초 스로틀). 호스트는 표에서 답하거나 주인에게 다시 묻는다 |
+| 4 Hit | 호스트→주인 게스트 | `HitWire` 피해·부위·치명·방향·`DamageProfile` |
+
+- 대상 = 주둔지(`InGarrison` = 로딩 아님 + GarrisonZone + MechaSpawner)의 비춤 아닌 `Player` 전부(세워 둔 것·탄 것). 주둔지 밖이면 빈 목록 → 남들 화면에서 지워짐
+- 비춤 세우기 = 로컬 registry에 개체 새로 만들고 `MechaRecord.FromSnapshot` + `DropData(MapOrZero)` → `MechaSpawner.Spawn`(조립 경로 같음) → `NetMechaView.Begin`
+- `NetMechaView.Begin`: `Player.IsRemoteView` = true, PlayerMoveController·MechaBoardable 끔, Rigidbody2D Kinematic. `Push` → 표본 8개, 0.15초 뒤를 보간(최대 0.25초 외삽) `MovePosition`. `RemotePiloted`·`PlayerMoveController.ApplyRemote(mode, lift)`·`PlayerAimController.ApplyRemote(aim, viewYaw, hullYaw)`·`Health.SetRange`
+- `Player.IsControlled` = IsPiloted || RemotePiloted — `MechaArmAim` 조준점 판정이 이걸 봄
+- 체력: 주인이 진짜 값, 자세에 실어 복제. 호스트 비춤 `Health.Ignores` = ForwardHit 뒤 true(피해는 주인 컴퓨터에서 ApplyDamage), 게스트 비춤 = 늘 무시. 게스트 주둔지엔 적이 없어(RaidDirector IsMirror) 이중 적용 없음
+- 과열: 주인 값 `HeatRatios` 표시용만(사격 D-5)
+- 개체: 비춤 OnDestroy가 자기가 만든 개체만 Release(registry가 같은 물체일 때). `PlayerPilot.CollectPersistentInstances` ← `NetMechaView.CollectInstanceIds`(ClearExcept에 안 지워짐)
+- 비춤 거르기(`IsRemoteView`): PlayerPilot.ParkMechas, SaveSystem parked, BaseCheats, BuildPlacementController.MechaAt, RepairBay.FindMecha, AssemblyStation, SupplyMecha, TutorialCondition, MechaDetailView.IsShowable, MechaBoardable.CanInteract, GarrisonBootstrap(`Player.AnyLocal`). HudMinimap = 하늘색
+- 정리: DropStale 3초(호스트, 게스트 소식 끊김), `HandleClientLeft` → 그 주인 비춤·조립 지움, `Detach` → 전부
+
+주의
+- 자세 = 믿음 있는 JSON 10Hz. 사람·기체 많아지면 비신뢰 바이너리로
+- 호스트 쪽 게스트 기체 맞음 연출(번쩍임·이펙트) 없음 — Ignores가 먼저 끊음. hitShield·partShield·입사각은 안 넘김
+- 부품 내구도는 서명에서 뺌 → 비춤 부품 깨짐 표시는 다시 세울 때까지 안 바뀜
+- 게스트가 주둔지를 나가면 그 기체(세워 둔 것 포함)가 남 화면에서 사라짐(D-7 같이 출격에서 다시)
+
+## 다음 (SPEC D-5~)
+
+사격 → 적·월드 → 같이 출격. 씬 전환은 아직 NGO 씬 관리와 안 엮였다(D-7).
