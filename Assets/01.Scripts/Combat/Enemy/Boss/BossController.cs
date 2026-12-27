@@ -332,7 +332,12 @@ public class BossController : MonoBehaviour, IAgentComponent
         for (int i = 0; i < _phaseThresholds.Length; i++)
             if (ratio <= _phaseThresholds[i]) phase = i + 1;
 
-        // 페이즈는 되돌아가지 않는다(회복이 있어도).
+        RaisePhase(phase);
+    }
+
+    // 페이즈는 되돌아가지 않는다(회복이 있어도).
+    private void RaisePhase(int phase)
+    {
         if (phase <= _phase) return;
         _phase = phase;
 
@@ -393,15 +398,63 @@ public class BossController : MonoBehaviour, IAgentComponent
             _owner.AgentStatus.MoveSpeed.AddModifier(part, _slowPerBrokenPart, ModifierMode.Percent);
 
         Vector2 at = part.transform.position;
-        OnPartBrokenEvent?.Invoke(part, at);
-        PartBreakFeedback.RaiseBroken(at, false);
-        if (!IsRemoteView) DropPartReward(at);
+        if (!_quietBreak)
+        {
+            OnPartBrokenEvent?.Invoke(part, at);
+            PartBreakFeedback.RaiseBroken(at, false);
+        }
+
+        // 비춤은 주저앉음을 호스트 소식(ApplyRemote)으로만 — 여기서 걸면 끝내는 Update가 안 돌아 영영 앉아 있다.
+        if (IsRemoteView) return;
+        DropPartReward(at);
 
         if (_brokenCount - _brokenAtLastCollapse >= _collapseEvery && !_owner.IsDead)
         {
             _brokenAtLastCollapse = _brokenCount;
             BeginCollapse();
         }
+    }
+
+    private bool _quietBreak;
+
+    /// <summary>부서진 부위 비트(<see cref="Parts"/> 순번). 협동 전송.</summary>
+    public int BrokenMask
+    {
+        get
+        {
+            int mask = 0;
+            if (_parts == null) return 0;
+            for (int i = 0; i < _parts.Length && i < 31; i++)
+                if (_parts[i] != null && _parts[i].IsBroken) mask |= 1 << i;
+            return mask;
+        }
+    }
+
+    /// <summary>
+    /// 협동 비춤 — 호스트 보스의 페이즈·부서진 부위·주저앉음을 맞춘다. 판정은 호스트, 여기는 보이기만(보상·증원 없음).
+    /// quiet — 늦게 들어와 맞추는 것이라 부서짐 연출을 내지 않는다.
+    /// </summary>
+    public void ApplyRemote(int phase, int brokenMask, bool collapsed, bool quiet)
+    {
+        if (!IsRemoteView || _owner == null) return;
+
+        if (_parts != null)
+        {
+            _quietBreak = quiet;
+            try
+            {
+                for (int i = 0; i < _parts.Length && i < 31; i++)
+                    if ((brokenMask & (1 << i)) != 0 && _parts[i] != null && !_parts[i].IsBroken)
+                        _parts[i].TryAbsorb(float.MaxValue);
+            }
+            finally { _quietBreak = false; }
+        }
+
+        RaisePhase(Mathf.Clamp(phase, 0, PhaseCount - 1));
+
+        if (_owner.IsDead) return;
+        if (collapsed && !IsCollapsed) BeginCollapse();
+        else if (!collapsed && IsCollapsed) EndCollapse();
     }
 
     private void BeginCollapse()

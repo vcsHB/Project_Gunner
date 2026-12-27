@@ -20,6 +20,7 @@ public static partial class NetWorldTransport
     private const byte KindHandFire = 9;
     private const byte KindPhase = 10;
     private const byte KindPart = 11;
+    private const byte KindBoss = 12;
 
     #region 선
 
@@ -123,6 +124,14 @@ public static partial class NetWorldTransport
         public int i, s;
     }
 
+    /// <summary>보스 상태 — ph 페이즈·b 부서진 부위 비트(<see cref="BossController.BrokenMask"/>)·c 주저앉음·q 늦은 합류 맞춤(연출 없음).</summary>
+    [Serializable]
+    public sealed class BossWire
+    {
+        public int i, ph, b;
+        public bool c, q;
+    }
+
     /// <summary>풀린 자세 하나.</summary>
     public struct EnemyPose
     {
@@ -196,6 +205,7 @@ public static partial class NetWorldTransport
         public EnemyAIController ai;
         public EnemyMoveController move;
         public UnitBurrow burrow;
+        public BossController boss;
         public string spawnJson;
         public bool wrecked;
         public WreckLoot wreckLoot;
@@ -207,6 +217,9 @@ public static partial class NetWorldTransport
         public Action<ConditionBase> onCondition;
         public Action<EquipSlotType> onPart;
         public Action<UnitWeaponPhase, float>[] onPhase;
+        public Action<int> onBossPhase;
+        public Action<bool> onBossCollapse;
+        public Action<BossPart, Vector2> onBossPart;
     }
 
     private static readonly Dictionary<int, Tracked> s_tracked = new();
@@ -259,6 +272,7 @@ public static partial class NetWorldTransport
             ai = enemy.GetCompo<EnemyAIController>(),
             move = enemy.GetCompo<EnemyMoveController>(),
             burrow = enemy.GetCompo<UnitBurrow>(),
+            boss = enemy.GetComponentInChildren<BossController>(true),
             wreckLoot = enemy.GetCompo<WreckLoot>(),
             partLoot = enemy.GetCompo<PartWreckLoot>(),
         };
@@ -296,6 +310,16 @@ public static partial class NetWorldTransport
             t.weapons[w].OnPhaseChangedEvent += t.onPhase[w];
         }
 
+        if (t.boss != null)
+        {
+            t.onBossPhase = _ => SendEvent(t, KindBoss, BossJson(t, false));
+            t.onBossCollapse = _ => SendEvent(t, KindBoss, BossJson(t, false));
+            t.onBossPart = (_, _) => SendEvent(t, KindBoss, BossJson(t, false));
+            t.boss.OnPhaseChangedEvent += t.onBossPhase;
+            t.boss.OnCollapseChangedEvent += t.onBossCollapse;
+            t.boss.OnPartBrokenEvent += t.onBossPart;
+        }
+
         s_tracked[id] = t;
         return t;
     }
@@ -313,7 +337,16 @@ public static partial class NetWorldTransport
         if (t.partLoot != null) t.partLoot.OnSpawnedEvent -= t.onPartLoot;
         for (int w = 0; w < t.weapons.Length; w++)
             if (t.weapons[w] != null) t.weapons[w].OnPhaseChangedEvent -= t.onPhase[w];
+        if (t.boss != null)
+        {
+            t.boss.OnPhaseChangedEvent -= t.onBossPhase;
+            t.boss.OnCollapseChangedEvent -= t.onBossCollapse;
+            t.boss.OnPartBrokenEvent -= t.onBossPart;
+        }
     }
+
+    private static string BossJson(Tracked t, bool quiet)
+        => JsonUtility.ToJson(new BossWire { i = t.id, ph = t.boss.Phase, b = t.boss.BrokenMask, c = t.boss.IsCollapsed, q = quiet });
 
     private static SpawnWire CaptureSpawn(Tracked t)
     {
@@ -346,8 +379,42 @@ public static partial class NetWorldTransport
     {
         if (!s_known.TryGetValue(guest, out HashSet<int> known)) s_known[guest] = known = new HashSet<int>();
         if (!known.Add(t.id)) return;
-        bool dead = t.health != null && t.health.IsDead;
-        s_channel.Send(nm, guest, KindSpawn, dead ? DeadSpawnJson(t) : t.spawnJson);
+        if (t.health != null && t.health.IsDead)
+        {
+            s_channel.Send(nm, guest, KindSpawn, DeadSpawnJson(t));
+            return;
+        }
+
+        // 살아 있으면 지금 모습 — 잃은 부위는 장착에서 빠져 있다(LosePart). 걸린 상태이상·보스 상태를 뒤이어 맞춘다.
+        s_channel.Send(nm, guest, KindSpawn, JsonUtility.ToJson(CaptureSpawn(t)));
+        SendLateState(nm, guest, t);
+    }
+
+    // 늦게 들어온(또는 다시 Spawn 받는) 게스트 — 이미 걸린 상태이상(남은 시간)·안 떨어진 부서진 부위·보스 상태.
+    private static void SendLateState(NetworkManager nm, ulong guest, Tracked t)
+    {
+        if (t.conditions != null)
+        {
+            IReadOnlyList<ConditionBase> list = t.conditions.Conditions;
+            for (int i = 0; i < list.Count; i++)
+            {
+                ConditionBase c = list[i];
+                if (c == null || c.IsFinished) continue;
+                float du = c.IsPermanent ? c.Duration : c.RemainTime;
+                s_channel.Send(nm, guest, KindCondition, JsonUtility.ToJson(new NetMechaTransport.ConditionWire { k = t.id, t = (int)c.Type, lv = c.Level, du = du }));
+            }
+        }
+
+        if (t.parts != null && t.parts.KeepBrokenParts)
+        {
+            IReadOnlyList<EquipSlotType> slots = t.parts.Slots;
+            for (int i = 0; i < slots.Count; i++)
+                if (t.parts.IsDestroyed(slots[i]))
+                    s_channel.Send(nm, guest, KindPart, JsonUtility.ToJson(new PartWire { i = t.id, s = (int)slots[i] }));
+        }
+
+        if (t.boss != null && (t.boss.Phase > 0 || t.boss.BrokenMask != 0 || t.boss.IsCollapsed))
+            s_channel.Send(nm, guest, KindBoss, BossJson(t, true));
     }
 
     private static string DeadSpawnJson(Tracked t)
@@ -603,6 +670,14 @@ public static partial class NetWorldTransport
                 if (view == null) break;
                 view.BreakPart((EquipSlotType)wire.s);
                 OfferAnchor(view.Enemy, wire.i, wire.s);
+                break;
+            }
+            case KindBoss:
+            {
+                BossWire wire = JsonUtility.FromJson<BossWire>(json);
+                NetEnemyView view = wire != null ? NetEnemyView.Find(wire.i) : null;
+                BossController boss = view != null ? view.GetComponentInChildren<BossController>(true) : null;
+                if (boss != null) boss.ApplyRemote(wire.ph, wire.b, wire.c, wire.q);
                 break;
             }
             default: Debug.LogWarning($"[NetWorld] 모르는 종류 {kind}"); break;
