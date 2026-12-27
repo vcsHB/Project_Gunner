@@ -799,8 +799,9 @@ MonoBehaviour:
       \uB137\xB7\uD3EC\uB300 \uB458\uC740 \uB530\uB85C"
   - slot: Boss_Circler_Wing
     category: 1
-    usedBy: "\uC120\uD68C\uC790 \uB0A0\uAC1C \uC55E\xB7\uB4A4(\uC88C\uC6B0 \uB4A4\uC9D1\uC5B4
-      \uC500) \u2014 Head/Visual/Wing_*"
+    usedBy: "\uC120\uD68C\uC790 \uB0A0\uAC1C \uC55E\xB7\uB4A4 4\uC7A5(BossPart, \uCCB4\uB825
+      400 \xB7 \uCD94\uB825 1\uC529 \u2014 WingFlight). \uC88C\uC6B0 \uB4A4\uC9D1\uC5B4
+      \uC500 \u2014 Head/Visual/Wing_*"
     sizePx: {x: 38, y: 30}
     frames: 0
     directions: 0
@@ -809,6 +810,19 @@ MonoBehaviour:
     placeholderNote: "\uC0AC\uC6A9\uC790 \uADF8\uB9BC(Unit_AirBoss_Sky.png) \u2014
       \uC644\uC131\uBCF8, \uD504\uB9AC\uD339\uC5D0 \uC9C1\uC811 \uC500"
     notes: "Unit_AirBoss_Sky_0(\uC55E)\xB7_1(\uB4A4)"
+  - slot: Boss_Circler_Wing_Broken
+    category: 1
+    usedBy: "\uC120\uD68C\uC790 \uBD80\uC11C\uC9C4 \uB0A0\uAC1C(BossPart \uD30C\uAD34
+      \uC2DC \uAD50\uCCB4) \u2014 Head/Visual/Wing_*"
+    sizePx: {x: 38, y: 30}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: "\uC9C0\uAE08\uC740 BossPart\uAC00 \uB0A0\uAC1C \uADF8\uB9BC\uC744
+      \uC5B4\uB461\uAC8C \uCE60\uD568"
+    notes: "\uC55E\xB7\uB4A4 2\uC7A5(_0 \uC55E, _1 \uB4A4). \uAEBE\uC774\uACE0 \uADF8\uC744\uB9B0
+      \uB0A0\uAC1C, \uD06C\uAE30\xB7\uCD95\uC740 Boss_Circler_Wing\uACFC \uAC19\uAC8C"
   - slot: Boss_Circler_Turret
     category: 1
     usedBy: "\uC120\uD68C\uC790 \uC88C\uC6B0 \uD3EC\uB300(BossPart, \uBBF8\uC0AC\uC77C)
@@ -821,17 +835,6 @@ MonoBehaviour:
     placeholderNote: "\uC0AC\uC6A9\uC790 \uADF8\uB9BC(Unit_AirBoss_Sky.png) \u2014
       \uC644\uC131\uBCF8, \uD504\uB9AC\uD339\uC5D0 \uC9C1\uC811 \uC500"
     notes: "\uBD80\uC11C\uC9C0\uBA74 BossPart\uAC00 \uC5B4\uB461\uAC8C \uCE60\uD55C\uB2E4"
-  - slot: Boss_Circler_WeakPoint
-    category: 1
-    usedBy: "\uC120\uD68C\uC790 \uB4A4 \uCD94\uC9C4\uAE30 \uC57D\uC810(\uCC29\uB959
-      \uC911\uC5D0\uB9CC, \xD72.5) \u2014 Head/Visual/Booster/WeakPoint"
-    sizePx: {x: 16, y: 16}
-    frames: 0
-    directions: 0
-    linked: 1
-    placeholder: {fileID: 21300000, guid: 470e8b6f156b34046a34e4241b08abc5, type: 3}
-    placeholderNote: "\uC8FC\uD669 \uC6D0 \uB0A9\uC791"
-    notes: "\uCD94\uC9C4\uAE30 \uBD88\uAF43 FX \uC55E\uC5D0 \uACB9\uCE5C\uB2E4"
   - slot: Boss_Circler_Missile
     category: 1
     usedBy: "\uC120\uD68C\uC790 \uBBF8\uC0AC\uC77C(\uD3EC\uB300 \u2192 \uCC29\uD0C4

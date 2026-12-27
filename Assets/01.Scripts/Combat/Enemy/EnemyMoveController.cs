@@ -88,6 +88,14 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     private float _hover01 = 1f;
     private Action _onCrashImpact;
 
+    // 날개 추락(BeginFall) — 몸 쪽(_visualRoot 기준) 쏠림 방향으로 미끄러지며 돈다. 고도는 가속해서 떨어진다.
+    private bool _fallSpiral;
+    private float _fallDuration;
+    private float _fallElapsed;
+    private float _fallSpin;
+    private float _fallDriftSpeed;
+    private Vector2 _fallDriftLocal;
+
     // 내려앉기·떠오르기 속도(배율/초). 1이면 1초에 평소 고도만큼.
     private const float HoverChangeRate = 1.2f;
 
@@ -160,6 +168,15 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     public float HoverTarget { get; set; } = 1f;
 
     public bool IsCrashing => _crashing;
+
+    /// <summary>선회 속도 배율(0~1). 날개를 잃은 몸(<see cref="WingFlight"/>)이 낮춘다.</summary>
+    public float TurnScale { get; set; } = 1f;
+
+    /// <summary>몸 쪽 좌표(<see cref="VisualRoot"/> 로컬)로 움직일 때 더해지는 쏠림 속도(유닛/초). 날개 하나 잃으면 그쪽으로.</summary>
+    public Vector2 LocalDrift { get; set; }
+
+    /// <summary>몸이 도는 기준(바라보는 쪽). 없으면 null.</summary>
+    public Transform VisualRoot => _visualRoot;
 
     private bool IsStunned => _conditions != null && _conditions.HasCondition(ConditionType.Stun);
 
@@ -239,8 +256,11 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         if (!_crashing && _hover01 != HoverTarget) _hover01 = Mathf.MoveTowards(_hover01, Mathf.Clamp01(HoverTarget), Time.deltaTime * HoverChangeRate);
         if (!_crashing) return;
 
-        _altitude01 = Mathf.MoveTowards(_altitude01, 0f, Time.deltaTime / _crashFallDuration);
-        if (_altitude01 <= 0f) CrashImpact();
+        _fallElapsed += Time.deltaTime;
+        float t = Mathf.Clamp01(_fallElapsed / _fallDuration);
+        // 날개 추락은 처음엔 버티다 점점 빨리(t²). 죽음 추락은 고르게.
+        _altitude01 = 1f - (_fallSpiral ? t * t : t);
+        if (t >= 1f) CrashImpact();
     }
 
     private void FixedUpdate()
@@ -252,8 +272,20 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         if (_crashing)
         {
             Vector2 v = _rigidbody.linearVelocity;
-            float speed = Mathf.Max(0f, v.magnitude - _crashDeceleration * deltaTime);
-            v = speed > 0.01f ? v.normalized * speed : Vector2.zero;
+            if (_fallSpiral)
+            {
+                // 돌면서 쏠림 방향도 같이 돈다 → 나선. 반지름 ≈ 속도 / 각속도. 떨어질수록 둘 다 커져 비틀거림이 심해진다.
+                float f = Fall01;
+                FacingAngle = Mathf.Repeat(FacingAngle + _fallSpin * (0.6f + 0.8f * f) * deltaTime + 180f, 360f) - 180f;
+                if (_visualRoot != null) _visualRoot.rotation = _spriteFacing.ToRotation(FacingAngle);
+                Vector2 want = LocalToWorld(_fallDriftLocal) * (_fallDriftSpeed * (0.5f + f));
+                v = Vector2.MoveTowards(v, want, _acceleration * 0.25f * deltaTime);
+            }
+            else
+            {
+                float speed = Mathf.Max(0f, v.magnitude - _crashDeceleration * deltaTime);
+                v = speed > 0.01f ? v.normalized * speed : Vector2.zero;
+            }
             _rigidbody.linearVelocity = MapGrid.ClampVelocity(_rigidbody.position, v, deltaTime, _wallRadius);
             return;
         }
@@ -264,6 +296,7 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         if (desired.sqrMagnitude > 1f) desired.Normalize();
 
         Vector2 target = desired * CurrentSpeed * (_moveDirection.sqrMagnitude > 0f ? _speedScale : 1f);
+        if (moves && LocalDrift.sqrMagnitude > 0f) target += LocalToWorld(LocalDrift);
 
         Vector2 velocity = _locomotion == EnemyLocomotion.Fixed
             ? Vector2.zero
@@ -328,7 +361,7 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
 
         float targetAngle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
 
-        FacingAngle = Mathf.MoveTowardsAngle(FacingAngle, targetAngle, _turnSpeed * deltaTime);
+        FacingAngle = Mathf.MoveTowardsAngle(FacingAngle, targetAngle, _turnSpeed * Mathf.Max(0.05f, TurnScale) * deltaTime);
 
         // 리소스 방향 보정은 여기서만 들어간다. 파츠처럼 두 번 걸리면 180° 틀어진다.
         _visualRoot.rotation = _spriteFacing.ToRotation(FacingAngle);
@@ -344,10 +377,42 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
 
         _crashing = true;
         _onCrashImpact = onImpact;
+        _fallSpiral = false;
+        _fallDuration = _crashFallDuration;
+        _fallElapsed = 0f;
 
         OnCrashStartedEvent?.Invoke();
         return true;
     }
+
+    /// <summary>
+    /// 추력을 잃고 떨어진다(살아 있는 채로 — <see cref="WingFlight"/>). <paramref name="driftLocal"/>(몸 쪽 방향)으로 미끄러지며
+    /// <paramref name="spin"/>도/초로 돈다. 땅에 닿으면 <paramref name="onImpact"/>. 이미 떨어지는 중이면 false.
+    /// 비춤(RemoteDriven)은 고도만 내리고 위치·방향은 호스트를 따른다.
+    /// </summary>
+    public bool BeginFall(float duration, Vector2 driftLocal, float driftSpeed, float spin, Action onImpact)
+    {
+        if (_crashing) return false;
+
+        _crashing = true;
+        _onCrashImpact = onImpact;
+        _fallSpiral = true;
+        _fallDuration = Mathf.Max(0.1f, duration);
+        _fallElapsed = 0f;
+        _fallDriftLocal = driftLocal.sqrMagnitude > 0.0001f ? driftLocal.normalized : Vector2.zero;
+        _fallDriftSpeed = driftSpeed;
+        _fallSpin = spin;
+        _moveDirection = Vector2.zero;
+
+        OnCrashStartedEvent?.Invoke();
+        return true;
+    }
+
+    /// <summary>날개 추락이 몇 할 진행됐나(0~1). 연출용.</summary>
+    public float Fall01 => _crashing && _fallSpiral ? Mathf.Clamp01(_fallElapsed / _fallDuration) : 0f;
+
+    private Vector2 LocalToWorld(Vector2 local)
+        => _visualRoot != null ? (Vector2)(_visualRoot.rotation * (Vector3)local) : local;
 
     private void CrashImpact()
     {

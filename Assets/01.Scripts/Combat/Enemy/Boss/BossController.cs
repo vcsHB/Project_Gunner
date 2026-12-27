@@ -163,7 +163,15 @@ public class BossController : MonoBehaviour, IAgentComponent
     public string CollapseStatusText => _collapseStatusText;
 
     /// <summary>부위가 다 부서졌다(부위가 없으면 거짓).</summary>
-    public bool AllPartsBroken => _parts != null && _parts.Length > 0 && _brokenCount >= _parts.Length;
+    // 날개(WingFlight)는 빼고 센다 — 날개는 주저앉음·느려짐·기관총 열림과 따로, 추력으로 다룬다.
+    public bool AllPartsBroken => _nonWingParts > 0 && _brokenNonWing >= _nonWingParts;
+
+    private WingFlight _flight;
+    private int _nonWingParts;
+    private int _brokenNonWing;
+
+    /// <summary>날개를 잃고 떨어지는 중 — 못 쏜다.</summary>
+    public bool IsFalling => _flight != null && _flight.IsFalling;
 
     /// <summary>주무기가 지금 쏠 수 있는가(확인용).</summary>
     public bool PrimaryOpen => CanFirePrimary();
@@ -202,10 +210,16 @@ public class BossController : MonoBehaviour, IAgentComponent
 
         if (_primary != null) _primary.FireGate = CanFirePrimary;
         _move = _owner.GetCompo<EnemyMoveController>();
+        _flight = _owner.GetCompo<WingFlight>();
 
+        _nonWingParts = 0;
         if (_parts != null)
             for (int i = 0; i < _parts.Length; i++)
-                if (_parts[i] != null) _parts[i].OnBrokenEvent += HandlePartBroken;
+            {
+                if (_parts[i] == null) continue;
+                _parts[i].OnBrokenEvent += HandlePartBroken;
+                if (_flight == null || !_flight.IsWing(_parts[i])) _nonWingParts++;
+            }
 
         SetWeakPoints(false);
         MakePartCollidersPassThrough();
@@ -250,9 +264,9 @@ public class BossController : MonoBehaviour, IAgentComponent
         if (_owner != null && !_owner.IsDead) Current = this;
     }
 
-    private bool CanFire() => !IsCollapsed;
+    private bool CanFire() => !IsCollapsed && !IsFalling;
 
-    private bool CanFirePrimary() => !IsCollapsed && (!_primaryAfterAllParts || AllPartsBroken);
+    private bool CanFirePrimary() => !IsCollapsed && !IsFalling && (!_primaryAfterAllParts || AllPartsBroken);
 
     // 협동 비춤(NetEnemyView) — 무기·포격·소환·보상은 호스트에서만.
     private bool IsRemoteView => _owner is Enemy view && view.IsRemoteView;
@@ -274,7 +288,7 @@ public class BossController : MonoBehaviour, IAgentComponent
         if (_weapons == null) return;
 
         TargetBase target = _ai != null ? _ai.AimTarget : null;
-        bool engaged = target != null && _ai.CurrentState == EnemyStateType.Attack && !IsCollapsed;
+        bool engaged = target != null && _ai.CurrentState == EnemyStateType.Attack && !IsCollapsed && !IsFalling;
 
         for (int i = 0; i < _weapons.Length; i++)
         {
@@ -297,12 +311,12 @@ public class BossController : MonoBehaviour, IAgentComponent
     {
         if (_barrage == null) return;
         TargetBase target = _ai != null ? _ai.AimTarget : null;
-        _barrage.Tick(target, _phase, target != null && !IsCollapsed);
+        _barrage.Tick(target, _phase, target != null && !IsCollapsed && !IsFalling);
     }
 
     private void TickSummon()
     {
-        if (_summon == null || _phase < _summonFromPhase || Time.time < _nextSummonAt) return;
+        if (_summon == null || _phase < _summonFromPhase || Time.time < _nextSummonAt || IsFalling) return;
         if (_ai == null || !_ai.HasTarget) return;
 
         _nextSummonAt = Time.time + _summonInterval;
@@ -394,8 +408,11 @@ public class BossController : MonoBehaviour, IAgentComponent
     private void HandlePartBroken(BossPart part)
     {
         _brokenCount++;
+        bool wing = _flight != null && _flight.IsWing(part);
+        if (!wing) _brokenNonWing++;
 
-        if (_owner.AgentStatus != null)
+        // 날개 느려짐은 WingFlight가 추력으로.
+        if (!wing && _owner.AgentStatus != null)
             _owner.AgentStatus.MoveSpeed.AddModifier(part, _slowPerBrokenPart, ModifierMode.Percent);
 
         Vector2 at = part.transform.position;
@@ -409,9 +426,9 @@ public class BossController : MonoBehaviour, IAgentComponent
         if (IsRemoteView) return;
         DropPartReward(at);
 
-        if (_brokenCount - _brokenAtLastCollapse >= _collapseEvery && !_owner.IsDead)
+        if (_brokenNonWing - _brokenAtLastCollapse >= _collapseEvery && !_owner.IsDead && !IsFalling)
         {
-            _brokenAtLastCollapse = _brokenCount;
+            _brokenAtLastCollapse = _brokenNonWing;
             BeginCollapse();
         }
     }

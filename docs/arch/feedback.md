@@ -99,6 +99,8 @@ SoundManager.Play(SoundDataSO, position, follow)                   → SoundHand
 | `HitFeedback` | 유닛 루트(`Health`와 같은 오브젝트) | `Health.OnDamagedEvent` | 몸체/실드 피격 이펙트·소리 |
 | `SkidFeedback` | 플레이어 루트(`PlayerMoveController`와 같은 오브젝트) | `OnSkidStartedEvent` + 매 프레임 `IsSkidding` | 바닥 긁힘. 한 번 켜서 발밑을 따라가고, 끝나면 `Stop` |
 | `GlideFeedback` | 플레이어 루트 | `OnMoveModeChangedEvent` + 매 프레임 `Altitude` | 몸체 띄우기·그림자·정렬, 이륙·착륙·활공 루프 이펙트·소리(에셋 칸은 비어 있음). [input](input.md#고도--몸체를-띄운다) |
+| `UnitHoverFeedback` | 나는 적 | 매 프레임 `Altitude` | 몸 띄우기(`ViewAxis.Up`)·그림자 크기. `_airSorting`이면 `_sortingTarget`에 SortingGroup(Unit 50), 고도 5% 넘을 때만 켬(공중 > 지상, 닿으면 원래 순서). 선회자 켬(E-2) |
+| `WingFlightFeedback` | 선회자 | `WingFlight.OnFlightChangedEvent` + 매 프레임 | `_body`(Head/Visual) 잃은 날개 쪽으로 0.15 밀림·기울기, 찌그러짐 0.9, 흔들림 5° 1.6Hz(추락 ×3, 위상 `Random.value` 화면용). 부서진 날개 밑 파티클 멈춤 |
 | `UnitWeaponFeedback` | 단일 기체 무기의 소켓(`LineRenderer`와 같이) | `UnitWeapon.OnPhaseChangedEvent` / `OnFiredEvent` | 정밀 사격 조준선 — 노림: 가늘게 점점 진하게, 포탑 따라 돎 / 고정: 굵게 깜빡임. 총구 이펙트·발사음. 노림·고정 소리 칸 비어 있음 |
 | `UnitRangeIndicator` | 단일 기체 `Root/RangeIndicator` | `EnemyAIController.CurrentState`(공격이면 진하게), `Health.OnDeadEvent` | 공격 범위. 지상 실선+채움 / 공중 띄운 점선. [enemy](enemy.md#단일-기체) |
 | `ShieldFeedback` | 실드 프리팹(`UnitShield`, `ShieldHitArea`와 같은 오브젝트) | `OnShieldBrokenEvent` / `OnShieldChangedEvent`(0 → 0 초과) | 깨질 때 — 그림은 `ShieldHitArea`가 즉시 끄므로 **복제본**(재사용)을 번쩍이며 키우고 흩어지게. 돌아올 때 — 원본을 작게 시작해 넘쳤다 돌아오게. 죽어서 0이 된 건 깨짐이 아니다(이벤트 없음). 화면 흔들림은 `ShieldBreakCameraShake`(플레이어만, 부위파괴보다 약하게). 이펙트·소리 칸은 비어 있음 |
