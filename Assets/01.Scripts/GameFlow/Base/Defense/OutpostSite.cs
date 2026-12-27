@@ -58,6 +58,8 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
     private DurabilityBar _bar;
     private Health _bodyStructure; // 게스트 비춤이 호스트 내구도를 입힌다
     private bool _fell;
+    private float _toastAt = -1f; // 게스트: 무너짐 알림을 띄울 때(잔해 거울을 기다린다)
+    private const float MirrorToastDelay = 1f;
     private bool _lastHitByPlayer; // 마지막 한 방이 기체였나 — 잔해(특수 부품)는 그때만(포탑이 혼자 부수면 없음, 10-3)
 
     private static OutpostState State => BaseState.Current.Outpost;
@@ -272,12 +274,29 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
 
         if (State.destroyed)
         {
-            if (_body == null) return;
+            // 잔해 적재함은 다른 소식(명단)으로 온다 — 조금 기다렸다가 거울이 있으면 "특수 부품" 알림.
+            if (_toastAt >= 0f && Time.unscaledTime >= _toastAt)
+            {
+                _toastAt = -1f;
+                ToastFell(HasMirrorLoot());
+            }
+
+            if (_body == null)
+            {
+                if (_wreck != null) return;
+                // 늦게 들어왔다 — 이미 무너진 것을 그린다(알림 없이). Build는 0 내구도를 채우므로 되돌린다.
+                int health = State.health;
+                Build();
+                State.health = health;
+                BecomeWreck();
+                return;
+            }
             BecomeWreck();
             OnDestroyedEvent?.Invoke(Center);
-            ToastFell(true);
+            _toastAt = Time.unscaledTime + MirrorToastDelay;
             return;
         }
+        _toastAt = -1f;
 
         if (_body == null)
         {
@@ -290,6 +309,15 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
             _bodyStructure.SetRange(MaxHealth, State.health);
             if (_bar != null) _bar.Set(State.health, MaxHealth);
         }
+    }
+
+    private bool HasMirrorLoot()
+    {
+        float reach = Size * (BaseGrid.Current != null ? BaseGrid.Current.Grid.CellSize : 1f);
+        IReadOnlyList<LootContainer> all = LootContainer.All;
+        for (int i = 0; i < all.Count; i++)
+            if (all[i] != null && all[i].IsMirror && !all[i].IsEmpty && Vector2.Distance(all[i].transform.position, Center) <= reach) return true;
+        return false;
     }
 
     private void ToastFell(bool withLoot)

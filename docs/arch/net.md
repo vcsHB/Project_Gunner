@@ -171,12 +171,16 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(D-7까지 컴퓨터마다 SceneF
 | 종류 | 값 | 방향 | 내용 |
 |---|---|---|---|
 | 적 1~11 | Spawn·Poses·Want·Despawn·Dead·Hits·Condition·UnitFire·HandFire·Phase·Part | 호스트→게스트(Want만 반대) | 아래 |
-| Seed | 20 | 호스트→게스트 | `SeedWire` s = `RunSession.CurrentSeed`. 0(판 리셋 전, 주둔지)이면 안 보냄 → 게스트 `SeedOverride`. ClearSession이 우리가 건 것만 되돌림 |
+| Seed | 20 | 호스트→게스트 | `SeedWire` s = `RunSession.CurrentSeed`. 0(판 리셋 전, 주둔지)이면 안 보냄. 참가 때 + `TickHostSeed`(시드 바뀌면 전원, 주둔지 밖도) → 게스트 `HostSeed`만(SeedOverride 안 건드림 — 혼자 필드 판은 제 시드, D-7 같이 출격에서 씀) |
 | Loot | 21 | 호스트→게스트 | `LootWire` 적재함(`CrateWire` 번호=GetInstanceID·자리·칸 수·잠김 ms·출처 적/부위·보는 사람·편집 q·칸 내용) + 바닥(`ItemWire` NetId·Id·개수·개체·자리·떨군 게스트 꼬리표 o/g) + `InstanceSnapshot`. 바뀌면 0.1초, 1초 keep-alive |
-| Drop | 22 | 게스트→호스트 | `DropWire` t(떨굼 번호)·스택·자리·개체 → 호스트가 바닥에 만들고 꼬리표 → 게스트가 자기 임시 물건을 그 NetId로 입양. 5초 답 없으면 임시 물건 그대로 |
-| Pick / Granted / Denied | 23·24·25 | 게스트→호스트→게스트 | 바닥 줍기. 호스트가 물건 없앰 → Granted에 스택·개체 → 게스트 TryPickup, 남는 건 다시 Drop. 1.5초 시간 초과 |
-| View | 26 | 게스트→호스트 | 적재함 열기/닫기. 한 번에 한 사람(`LootContainer.RemoteBusy` → 남은 못 엶) |
-| Edit | 27 | 게스트→호스트 | 칸 하나 새 값 + seq q. 호스트 q 뒤처지면 버림 |
+| Drop | 22 | 게스트→호스트 | `DropWire` t(떨굼 번호)·스택·자리·개체 → 호스트가 바닥에 만들고 꼬리표 → 게스트가 자기 임시 물건을 그 NetId로 입양 |
+| Pick / Granted / Denied | 23·24·25 | 게스트→호스트→게스트 | 바닥 줍기. 호스트가 물건 없앰 → Granted(`PickWire` c·d·h·n = 아이템째) → 게스트 TryPickup, 남는 건 다시 Drop. 거울이 먼저 사라졌으면 `GrantWithoutMirror`(적재함 → 못 넣으면 발밑). `s_picks`는 ClearMirrors가 안 지움. 1.5초 시간 초과 |
+| View | 26 | 게스트→호스트 | `ViewWire` v 열기/닫기, b = 보는 중 알림(1초). 거울 열기 = 요청만(`LootContainer.Net.RequestOpen`), 답 오기 전 창 안 열림 |
+| Edit | 27 | 게스트→호스트 | 칸 하나 새 값 + seq q. 차례 없음·모르는 Id·개수(0, 최대 겹침·9999 초과)·개체 없음 → Revoke |
+| ViewReply | 28 | 호스트→게스트 | `CrateStateWire` v = 허락 + 칸 내용 → 게스트 내용 덮고 `ViewGranted` → `OpenGranted`. 거절이면 안 열림 |
+| Revoke | 29 | 호스트→게스트 | `CrateStateWire` 차례 거둠(Edit 거절·4초 알림 없음·차례 없는데 알림) + 호스트 내용 → 게스트 `Reconcile` + 창 닫힘 |
+| DropReject | 30 | 호스트→게스트 | `PickWire` i = 떨굼 번호. 호스트 `!HostActive`(필드)·틀린 스택 → 게스트가 제 것으로 둠 |
+| DropCancel | 31 | 게스트→호스트 | `PickWire` i = 떨굼 번호. 게스트가 5초 답 없음·명단 끊김으로 되돌림 → 호스트가 만들었으면 치움, 아직이면 `s_cancelledDrops`(늦게 와도 안 만듦). 게스트 `s_revokedDrops` = 명단에 와도 거울 안 만듦 |
 
 적
 - 호스트 `Tracked`(Enemy.All 중 비춤 아님): 번호 오름, 게스트마다 Spawn 보낸 집합. `SpawnWire` 유닛 Id·위협·자리·장착 칸별 Id(굴린 구성) → 게스트 `Enemy.CreateRemote` → `NetEnemyView.Spawn`
@@ -185,26 +189,32 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(D-7까지 컴퓨터마다 SceneF
 - Hits: `Health.OnAnyDamagedEvent`(호스트, 추적 적) → 틱마다 `HitFxWire`(=`HitWire`+실드·장갑 피해·막힘·도탄·가드·반사) 묶음 → 게스트 `Health.PlayRemoteHit` → 불꽃·숫자 같은 구독 경로. D-5 빈 곳 메움
 - 적 공격: 호스트에서만 판정 — 게스트 기체 비춤 맞음 → D-4 Hit 넘김. 게스트 비춤 사격 = 보이기만: 유닛 무기 `UnitWeapon.INetFire`(각도째 UnitFire → `FireRemote`), 손 무기는 `NetMechaTransport.TryClaim`이 적 주인이면 `TryClaimEnemyShot`(호스트만) → HandFire(ShotWire) visualOnly. Phase = 예고 박자
 - Dead/Despawn: 죽음(떠 있으면 추락) / 사라짐(w=부서짐 연출). 게스트 `UnitDetonator` 폭발 VisualOnly. 비춤은 DropLoot·OnAnyDeadEvent 안 냄(Wreck/PartWreckLoot 일찍 끝)
+- 비춤 죽음 → 부서짐은 호스트 Despawn(w)까지 미룸: `Health.HoldWreck`(NetEnemyView.Begin true, `ForceWreck`가 품). 게스트 `s_deadIds` = 죽은 번호(Want 안 함, Spawn 와도 몸 없으면 안 세움, 명단에서 빠지면 지움). `OfferAnchor`는 비춤 없어도 표만 지움, Despawn → `DropAnchors(id)`, 거울 적재함 사라짐 → `DropAnchorsTo`
+- Spawn `d` = 이미 죽음(늦게 들어온 게스트 — `DeadSpawnJson`). 장착 상태는 Track 때 것만(뒤에 부서진 부위·상태이상 빠짐 → D-7)
+- 보스: `BossController` 비춤이면 Update·부위 보상·처치 보상 안 함. 페이즈·붕괴는 동기화 안 됨(D-7)
+- 굴 파기: 비춤도 `UnitBurrow` 숨음 시작(TargetType None·몸 숨김) → 자세 burrowed=false에 나옴. 따로 손댈 것 없음
 - RaidDirector `Nearest`가 `NetMechaView.All`도 봄 → 습격 적이 게스트 기체도 노림. 습격 적은 Enemy.All이라 그대로 비춤으로 보임
-- OutpostSite 게스트 = 거울(체력 무시, MirrorTick)
+- OutpostSite 게스트 = 거울(체력 무시, MirrorTick). 이미 무너진 채 들어오면 Build → BecomeWreck(알림 없음). 무너짐 알림 1초 뒤 — 근처 거울 적재함(비지 않음) 있으면 "특수 부품" 문구
+- DefenseTurret 게스트(`BaseAuthority.IsMirror`) = 조준만, 안 쏨·창고 탄 안 뺌
 
 전리품
 - 호스트 `CaptureLoot` = `LootContainer.All`(사라지는 중·거울 뺌) + `WorldItem.Active`(NetId 없으면 붙임). 부서짐 적재함 출처는 `WreckLoot/PartWreckLoot.OnSpawnedEvent`에서 바로(`NoteCrateSource` → 바로 보냄) → 게스트가 잔해 부서지는 같은 프레임에 `OfferSpawned`(파편 붙이기)
-- 게스트 `GuestApplyLoot`: 적재함 = "WreckMirror" + `LootContainer.BecomeMirror(cap)`(비어도 안 사라짐) → 칸 바뀌면 Edit. 바닥 = `SpawnMirrorItem`(scatter 0, `s_spawningMirror`로 Drop 안 냄) `WorldItem.IsMirror` → TryPickup = `Net.RequestPick`. 개체 = host→local 맵(`s_instMap`), 사라지면 Release
-- 못 받음 3초·주둔지 밖 → 거울 전부 지움(`ClearMirrors`). 게스트 자기 떨굼은 꼬리표로 입양
+- 게스트 `GuestApplyLoot`: 적재함 = "WreckMirror" + `LootContainer.BecomeMirror(cap)`(비어도 안 사라짐) → 칸 바뀌면 Edit(`ViewGranted`일 때만 — 아니면 `s_needReconcile` → 다음 명단에서 Reconcile).
+- 적재함 차례: 요청 → ViewReply 허락 → 열림 → 1초 알림 → 닫으면 View(false)(TickGuestLoot `IsViewed` 끔 감지) / ClearMirrors도 View(false). 호스트는 4초 알림 없음·`!HostActive`·나감이면 풂(`ReleaseView`). `SectionLootingInventory`는 거울인데 `ViewGranted` 아니면 닫음
+- `Reconcile`: 거울 칸(local) vs 호스트 칸(want, MapIn) 차이 = 이 차례에 호스트가 안 받은 것 → 내 적재함(`PlayerPilot.LocalMecha` InventoryController)에서 꺼낸 건 다시 뺌(개체=번호로, 겹침=Remove), 넣은 건 돌려줌(못 넣으면 발밑 `SpillLocal` → 떨굼). 적재함 밖(창고·장착)으로 옮긴 건 못 뺌 → 경고 바닥 = `SpawnMirrorItem`(scatter 0, `s_spawningMirror`로 Drop 안 냄) `WorldItem.IsMirror` → TryPickup = `Net.RequestPick`. 개체 = host→local 맵(`s_instMap`), 사라지면 Release
+- 못 받음 3초·주둔지 밖 → 거울 전부 지움(`ClearMirrors`). 주둔지에 남았으면 답 없던 떨굼 = DropCancel. 떠났으면 씬과 사라지고 호스트 것이 남음. 게스트 자기 떨굼은 꼬리표로 입양
 - 받은 사람 = 그 게스트 자기 인벤(→ 자기 프로필/적재함). 호스트는 남의 인벤 안 건드림
 
 기타
-- 시드: `RunSession.CurrentSeed`(ResetWorld = SeedOverride ?? TickCount). 판 리셋 게스트 안 함(`RunController.ClearWorld` IsGuest 이른 return)
+- 시드: `RunSession.CurrentSeed`(ResetWorld = SeedOverride ?? TickCount). 판 리셋 = 게스트가 주둔지에 있을 때만 안 함(`RunController.ClearWorld` `NetWorldTransport.MirrorsWorld` 이른 return) — 혼자 나간 필드 판은 지움
 - 기지 블럭: `NetBaseTransport` 건물·광맥 이벤트 → 0.25초 안에 스냅샷(`SendSoon`)
 - `InventoryController` — 비춤 기체(`Player.IsRemoteView`)는 자동 줍기 안 함
 - NetSession: 붙임 = 기체 뒤, 뗌 = 기체 앞, 참가 → `HandleClientJoined`(Spawn 다시·전리품 바로), 나감 → `HandleClientLeft`(보던 적재함 풂)
 
 주의
 - 믿음 있는 선 하나 — 비신뢰·차이 전송 아님. 적 수십이면 자세 묶음 커짐(적당 11 int)
-- 게스트 DefenseTurret이 비춤 적을 쏨(보이기만, 피해 없음). 적 유도탄 게스트 직진
-- 게스트 Outpost 무너짐 토스트 늘 "잔해 남김" 문구
-- 적재함 재적용마다 개체 다시 만듦(바뀐 때만). 두 사람이 ~0.1초 안에 같은 적재함 열면 한 사람만 → 경쟁 창 짧게 남음
+- 적 유도탄 게스트 직진
+- 적재함 재적용마다 개체 다시 만듦(바뀐 때만). 열기는 호스트 허락제 → 두 사람 동시 열기 경쟁 없음(늦은 쪽 거절). 호스트 자신은 `RemoteBusy`로 막힘
 - 게스트가 참가 전 자기 바닥 물건은 공유 안 됨(첫 Loot에서 사라지지 않고 로컬로 남음)
 - 필드 블럭 변경 차이(MapBlocks delta)는 D-7
 

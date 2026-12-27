@@ -72,7 +72,8 @@ public class DefenseTurret : MonoBehaviour, IAgentComponent, IAimDirectionProvid
     }
 
     // Remove는 못 뺀 개수를 돌려준다.
-    private bool TakeAmmo() => _ammo != null && BaseState.Current.Storage.Remove(_ammo.Id, 1) == 0;
+    // 게스트(비춤)는 창고를 건드리지 않는다 — 탄·피해는 호스트 몫.
+    private bool TakeAmmo() => !BaseAuthority.IsMirror && _ammo != null && BaseState.Current.Storage.Remove(_ammo.Id, 1) == 0;
 
     private void Update()
     {
@@ -89,7 +90,7 @@ public class DefenseTurret : MonoBehaviour, IAgentComponent, IAimDirectionProvid
         }
 
         TargetBase target = AimTarget;
-        if (target == null || !HasAmmo || !_building.IsOperational)
+        if (target == null || !HasAmmo || !_building.IsOperational || BaseAuthority.IsMirror)
         {
             _weapon.Stop(false);
             return;

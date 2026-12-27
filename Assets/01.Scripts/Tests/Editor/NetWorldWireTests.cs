@@ -122,4 +122,34 @@ public class NetWorldWireTests
         Assert.AreEqual(2, edit.s);
         Assert.AreEqual(7003u, edit.st.itemId);
     }
+
+    [Test]
+    public void ViewReplyAndGranted_RoundTrip()
+    {
+        NetWorldTransport.CrateStateWire state = new() { i = -7, v = true };
+        state.items.Add(new ItemStack(7003, 3));
+        state.items.Add(ItemStack.Empty);
+        NetWorldTransport.CrateStateWire s = RoundTrip(state);
+        Assert.AreEqual(-7, s.i);
+        Assert.IsTrue(s.v);
+        Assert.AreEqual(2, s.items.Count);
+        Assert.AreEqual(3, s.items[0].count);
+        Assert.IsTrue(s.items[1].IsEmpty);
+
+        NetWorldTransport.ViewWire beat = RoundTrip(new NetWorldTransport.ViewWire { i = 5, v = true, b = true });
+        Assert.IsTrue(beat.b);
+
+        NetWorldTransport.PickWire granted = RoundTrip(new NetWorldTransport.PickWire { i = 2, c = 4, d = 7003, h = 12 });
+        Assert.AreEqual(4, granted.c);
+        Assert.AreEqual(7003u, granted.d);
+        Assert.AreEqual(12u, granted.h);
+    }
+
+    [Test]
+    public void Spawn_DeadFlag_RoundTrip()
+    {
+        NetWorldTransport.SpawnWire back = RoundTrip(new NetWorldTransport.SpawnWire { d = true });
+        Assert.IsTrue(back.d);
+        Assert.IsFalse(RoundTrip(new NetWorldTransport.SpawnWire()).d);
+    }
 }

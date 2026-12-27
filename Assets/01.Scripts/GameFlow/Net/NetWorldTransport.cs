@@ -43,6 +43,7 @@ public static partial class NetWorldTransport
         s_channel.Unregister();
         UnitWeapon.Net = null;
         WorldItem.Net = null;
+        LootContainer.Net = null;
         Health.OnAnyDamagedEvent -= HandleAnyDamaged;
         ClearState();
     }
@@ -60,6 +61,7 @@ public static partial class NetWorldTransport
         ClearState();
         UnitWeapon.Net = s_unitFire;
         WorldItem.Net = s_items;
+        LootContainer.Net = s_crates;
         Health.OnAnyDamagedEvent -= HandleAnyDamaged;
         Health.OnAnyDamagedEvent += HandleAnyDamaged;
         nm.OnServerStarted += HandleStarted;
@@ -81,6 +83,7 @@ public static partial class NetWorldTransport
             s_channel.Unregister();
             UnitWeapon.Net = null;
             WorldItem.Net = null;
+            LootContainer.Net = null;
             Health.OnAnyDamagedEvent -= HandleAnyDamaged;
         }
 
@@ -152,6 +155,7 @@ public static partial class NetWorldTransport
         float now = Time.unscaledTime;
         if (nm.IsServer)
         {
+            TickHostSeed(nm);
             TickHostEnemies(nm, now);
             TickHostLoot(nm, now);
         }

@@ -253,9 +253,12 @@ public class BossController : MonoBehaviour, IAgentComponent
 
     private bool CanFirePrimary() => !IsCollapsed && (!_primaryAfterAllParts || AllPartsBroken);
 
+    // 협동 비춤(NetEnemyView) — 무기·포격·소환·보상은 호스트에서만.
+    private bool IsRemoteView => _owner is Enemy view && view.IsRemoteView;
+
     private void Update()
     {
-        if (_owner == null || _owner.IsDead) return;
+        if (_owner == null || _owner.IsDead || IsRemoteView) return;
         float dt = Time.deltaTime;
 
         if (IsCollapsed && Time.time >= _collapseEndsAt) EndCollapse();
@@ -392,7 +395,7 @@ public class BossController : MonoBehaviour, IAgentComponent
         Vector2 at = part.transform.position;
         OnPartBrokenEvent?.Invoke(part, at);
         PartBreakFeedback.RaiseBroken(at, false);
-        DropPartReward(at);
+        if (!IsRemoteView) DropPartReward(at);
 
         if (_brokenCount - _brokenAtLastCollapse >= _collapseEvery && !_owner.IsDead)
         {
@@ -464,7 +467,7 @@ public class BossController : MonoBehaviour, IAgentComponent
 
     private void HandleDead()
     {
-        DecideReward();
+        if (!IsRemoteView) DecideReward();
 
         if (IsCollapsed) EndCollapse(dying: true);
         for (int i = 0; i < _owned.Count; i++) _owned[i].Stop(true);

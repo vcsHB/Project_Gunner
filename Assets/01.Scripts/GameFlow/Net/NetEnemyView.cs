@@ -103,7 +103,11 @@ public class NetEnemyView : MonoBehaviour
             _rigidbody.interpolation = RigidbodyInterpolation2D.Interpolate;
         }
 
-        if (_health != null) _health.Ignores = _ => true;
+        if (_health != null)
+        {
+            _health.Ignores = _ => true;
+            _health.HoldWreck = true; // 부서짐은 호스트 Despawn(w)에서
+        }
         AgentConditionEffector conditions = enemy.GetCompo<AgentConditionEffector>();
         if (conditions != null) conditions.Ignores = (_, _, _) => !_applyingCondition;
 
@@ -175,7 +179,7 @@ public class NetEnemyView : MonoBehaviour
         if (_health != null) _health.PlayRemoteHit(data);
     }
 
-    /// <summary>호스트에서 죽었다 — 떠 있으면 추락(여기서 땅에 닿으면 부서진다), 아니면 바로 부서진다.</summary>
+    /// <summary>호스트에서 죽었다 — 떠 있으면 추락. 부서짐은 <see cref="Despawn"/>(w)를 기다린다(<see cref="Health.HoldWreck"/>).</summary>
     public void Die()
     {
         if (_health != null && !_health.IsDead) _health.Kill(true);

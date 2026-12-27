@@ -7,10 +7,11 @@ using UnityEngine;
 ///
 /// | 종류 | 방향 | 몸 |
 /// |---|---|---|
-/// | Seed | 호스트 → 게스트 | <see cref="SeedWire"/> — 호스트의 마지막 판 시드(<see cref="RunSession.CurrentSeed"/>). 들어오자마자 한 번 |
+/// | Seed | 호스트 → 게스트 | <see cref="SeedWire"/> — 호스트의 마지막 판 시드(<see cref="RunSession.CurrentSeed"/>). 들어오자마자 한 번, 호스트 판 리셋마다 다시 |
 ///
-/// 게스트는 받은 시드를 <see cref="RunSession.SeedOverride"/>에 둔다(다음 판 리셋이 같은 시드로 — 필드 합류 D-7). 세션이 끝나면 되돌린다.
-/// 판 리셋(적·적재함·바닥 아이템 지우기)은 호스트만 — <see cref="RunController"/>가 <see cref="IsGuest"/>면 건너뛴다.
+/// 게스트는 받은 시드를 <see cref="HostSeed"/>에만 둔다 — 같이 출격할 때(D-7) 그것으로 판을 연다. 혼자 나가는 판은 제 시드
+/// (<see cref="RunSession.SeedOverride"/>는 건드리지 않는다).
+/// 판 리셋(적·적재함·바닥 아이템 지우기)은 거울을 비추는 동안 호스트만 — <see cref="RunController"/>가 <see cref="MirrorsWorld"/>면 건너뛴다.
 /// </summary>
 public static partial class NetWorldTransport
 {
@@ -22,16 +23,29 @@ public static partial class NetWorldTransport
         public int s;
     }
 
-    // 게스트: 우리가 넣은 시드인지(세션 끝에 그것만 되돌린다 — 시험이 넣은 값은 두고).
-    private static bool s_seedApplied;
-    private static int s_seedValue;
+    /// <summary>게스트: 호스트의 마지막 판 시드. 없으면 null. 같이 출격(D-7)할 때 쓴다.</summary>
+    public static int? HostSeed { get; private set; }
+
+    /// <summary>게스트로 주둔지에 있다 — 적·적재함·바닥 아이템은 호스트 것(비춤·거울). 판 리셋이 지우지 않는다.</summary>
+    public static bool MirrorsWorld => IsGuest && InGarrison;
+
+    // 호스트: 마지막으로 게스트 전원에게 보낸 시드.
+    private static int s_seedSent;
 
     private static void ClearSession()
     {
-        if (s_seedApplied && RunSession.SeedOverride == s_seedValue) RunSession.SeedOverride = null;
-        s_seedApplied = false;
-        s_seedValue = 0;
+        HostSeed = null;
+        s_seedSent = 0;
         ClearLoot();
+    }
+
+    // 호스트: 판 리셋으로 시드가 바뀌었으면 다시 보낸다(주둔지 밖에서도).
+    private static void TickHostSeed(NetworkManager nm)
+    {
+        int seed = RunSession.CurrentSeed;
+        if (seed == 0 || seed == s_seedSent || nm.ConnectedClientsIds.Count <= 1) return;
+        s_seedSent = seed;
+        SendToGuests(nm, KindSeed, JsonUtility.ToJson(new SeedWire { s = seed }));
     }
 
     private static void SendSeed(ulong clientId)
@@ -51,9 +65,7 @@ public static partial class NetWorldTransport
             if (!fromHost) return;
             SeedWire wire = JsonUtility.FromJson<SeedWire>(json);
             if (wire == null) return;
-            s_seedApplied = true;
-            s_seedValue = wire.s;
-            RunSession.SeedOverride = wire.s;
+            HostSeed = wire.s;
             return;
         }
 

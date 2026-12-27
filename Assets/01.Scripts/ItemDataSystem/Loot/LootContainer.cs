@@ -152,7 +152,29 @@ public class LootContainer : MonoBehaviour, IInteractable
         if (capacity > 0 && capacity != Inventory.Capacity) Inventory.Resize(capacity);
     }
 
-    public void Interact(Agent who) => OnOpenRequestedEvent?.Invoke(this, who);
+    /// <summary>협동 게스트의 거울 열기 — 호스트가 허락해야 연다(<see cref="NetWorldTransport"/>가 단다).</summary>
+    public interface INetCrates
+    {
+        void RequestOpen(LootContainer container, Agent who);
+    }
+
+    public static INetCrates Net { get; set; }
+
+    /// <summary>거울: 호스트가 이 컴퓨터에 뒤질 차례를 줬다. 풀리면 창이 닫힌다(<see cref="SectionLootingInventory"/>).</summary>
+    public bool ViewGranted { get; set; }
+
+    public void Interact(Agent who)
+    {
+        if (IsMirror && Net != null)
+        {
+            Net.RequestOpen(this, who);
+            return;
+        }
+        OnOpenRequestedEvent?.Invoke(this, who);
+    }
+
+    /// <summary>거울: 허락이 왔다 — 창을 연다.</summary>
+    public void OpenGranted(Agent who) => OnOpenRequestedEvent?.Invoke(this, who);
 
     /// <summary>창이 열렸다/닫혔다. 보는 사람이 있는 동안은 비어도 사라지지 않는다.</summary>
     public void SetViewing(Agent viewer, bool viewing)

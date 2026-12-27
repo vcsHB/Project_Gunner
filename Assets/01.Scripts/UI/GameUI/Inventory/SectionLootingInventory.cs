@@ -87,7 +87,8 @@ public class SectionLootingInventory : MonoBehaviour
             return;
         }
 
-        if (_interactor != null && !_interactor.IsInReach(_container))
+        // 협동 거울 — 호스트가 차례를 거뒀다(다른 사람·시간 초과·거절된 칸 바꿈).
+        if ((_interactor != null && !_interactor.IsInReach(_container)) || (_container.IsMirror && !_container.ViewGranted))
         {
             Close();
             return;

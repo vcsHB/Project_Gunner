@@ -39,6 +39,9 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
     /// <summary>몸이 부서졌다. 죽었지만 아직 추락 중이면 false.</summary>
     public bool IsWrecked { get; private set; }
 
+    /// <summary>협동 비춤: 죽어도(땅·추락 끝) 스스로 부서지지 않는다 — 호스트 소식(<see cref="ForceWreck"/>)을 기다린다. 잔해 그림이 거울 적재함과 같은 프레임에 붙게.</summary>
+    public bool HoldWreck { get; set; }
+
     /// <summary>대시/스폰 무적 등에서 외부가 켜고 끈다.</summary>
     public bool IsInvincible { get; set; }
 
@@ -411,13 +414,14 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
     public void ForceWreck()
     {
         if (!IsDead) Kill(false);
+        HoldWreck = false;
         Wreck();
     }
 
     /// <summary>몸이 부서진다. 추락이 땅에 닿을 때 <see cref="IDeathCrash"/>가 부른다. 되살아난 뒤에 늦게 와도 무시한다.</summary>
     private void Wreck()
     {
-        if (!IsDead || IsWrecked) return;
+        if (!IsDead || IsWrecked || HoldWreck) return;
 
         IsWrecked = true;
         OnWreckedEvent?.Invoke();

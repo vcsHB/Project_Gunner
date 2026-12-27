@@ -38,6 +38,7 @@ public static partial class NetWorldTransport
         public int t;          // 위협 등급
         public float x, y, f;  // 자리·바라보기
         public List<EntryWire> e = new();
+        public bool d;         // 이미 죽었다(늦게 들어온 게스트 — 떠 있으면 추락, 부서짐은 Despawn을 기다린다)
     }
 
     /// <summary>자세 묶음 — 적마다 <see cref="PoseStride"/>개 정수(<see cref="PackPose"/>).</summary>
@@ -218,6 +219,7 @@ public static partial class NetWorldTransport
     // 게스트
     private static readonly HashSet<int> s_rosterScratch = new();
     private static readonly Dictionary<int, float> s_wantAt = new();
+    private static readonly HashSet<int> s_deadIds = new(); // 죽음을 받았고 Despawn 전 — 다시 Want하지 않는다(유령 방지)
     private static float s_lastBundleAt = -1f;
 
     private static void ClearEnemies()
@@ -228,6 +230,7 @@ public static partial class NetWorldTransport
         s_nextPose = 0f;
         s_wasActive = false;
         s_wantAt.Clear();
+        s_deadIds.Clear();
         s_lastBundleAt = -1f;
     }
 
@@ -343,7 +346,15 @@ public static partial class NetWorldTransport
     {
         if (!s_known.TryGetValue(guest, out HashSet<int> known)) s_known[guest] = known = new HashSet<int>();
         if (!known.Add(t.id)) return;
-        s_channel.Send(nm, guest, KindSpawn, t.spawnJson);
+        bool dead = t.health != null && t.health.IsDead;
+        s_channel.Send(nm, guest, KindSpawn, dead ? DeadSpawnJson(t) : t.spawnJson);
+    }
+
+    private static string DeadSpawnJson(Tracked t)
+    {
+        SpawnWire wire = JsonUtility.FromJson<SpawnWire>(t.spawnJson);
+        wire.d = true;
+        return JsonUtility.ToJson(wire);
     }
 
     private static void SendEvent(Tracked t, byte kind, string json)
@@ -535,17 +546,21 @@ public static partial class NetWorldTransport
             case KindDespawn:
             {
                 DespawnWire wire = JsonUtility.FromJson<DespawnWire>(json);
-                NetEnemyView view = wire != null ? NetEnemyView.Find(wire.i) : null;
-                if (view == null) break;
-                Enemy body = view.Enemy;
-                view.Despawn(wire.w);
-                if (wire.w) OfferAnchor(body, wire.i, -1); // 거울 잔해 적재함에 잔해 그림을 붙인다(같은 프레임)
+                if (wire == null) break;
+                s_deadIds.Remove(wire.i);
+                NetEnemyView view = NetEnemyView.Find(wire.i);
+                Enemy body = view != null ? view.Enemy : null;
+                if (view != null) view.Despawn(wire.w);
+                if (wire.w) OfferAnchor(body, wire.i, -1); // 거울 잔해 적재함에 잔해 그림을 붙인다(같은 프레임). 몸이 없어도 표는 지운다
+                DropAnchors(wire.i);
                 break;
             }
             case KindDead:
             {
                 DespawnWire wire = JsonUtility.FromJson<DespawnWire>(json);
-                NetEnemyView view = wire != null ? NetEnemyView.Find(wire.i) : null;
+                if (wire == null) break;
+                s_deadIds.Add(wire.i);
+                NetEnemyView view = NetEnemyView.Find(wire.i);
                 if (view != null) view.Die();
                 break;
             }
@@ -620,8 +635,14 @@ public static partial class NetWorldTransport
             }
         }
 
-        NetEnemyView.Spawn(wire.i, unit, new Vector2(wire.x, wire.y), wire.f, wire.t, s_entryScratch);
+        if (s_deadIds.Contains(wire.i) && NetEnemyView.Find(wire.i) == null) return; // 죽은 뒤 늦게 온 Spawn — 유령을 세우지 않는다
+        NetEnemyView view = NetEnemyView.Spawn(wire.i, unit, new Vector2(wire.x, wire.y), wire.f, wire.t, s_entryScratch);
         s_entryScratch.Clear();
+        if (wire.d && view != null)
+        {
+            s_deadIds.Add(wire.i);
+            view.Die();
+        }
         s_wantAt.Remove(wire.i);
     }
 
@@ -644,12 +665,14 @@ public static partial class NetWorldTransport
                 continue;
             }
 
+            if (s_deadIds.Contains(id)) continue; // 죽어서 이미 부서진 비춤 — 다시 부르지 않는다
             if (s_wantAt.TryGetValue(id, out float at) && now - at < WantSeconds) continue;
             s_wantAt[id] = now;
             (want ??= new IdsWire()).ids.Add(id);
         }
 
         NetEnemyView.DestroyMissing(s_rosterScratch);
+        s_deadIds.RemoveWhere(id => !s_rosterScratch.Contains(id));
         if (want != null) s_channel.Send(nm, NetworkManager.ServerClientId, KindWant, JsonUtility.ToJson(want));
     }
 
