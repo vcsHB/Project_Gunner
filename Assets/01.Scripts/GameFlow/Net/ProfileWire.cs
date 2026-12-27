@@ -32,13 +32,16 @@ public static class ProfileWire
     public sealed class Assembler
     {
         private readonly List<byte[]> _parts = new();
+        private readonly int _maxChunks;
         private int _total;
+
+        public Assembler(int maxChunks = MaxChunks) => _maxChunks = maxChunks;
 
         /// <returns>다 모였으면 true와 JSON.</returns>
         public bool Add(int index, int total, byte[] data, out string json)
         {
             json = null;
-            if (total <= 0 || total > MaxChunks || index < 0 || index >= total || data == null) { Reset(); return false; }
+            if (total <= 0 || total > _maxChunks || index < 0 || index >= total || data == null) { Reset(); return false; }
 
             if (index == 0) Reset();
             if (index != _parts.Count || (_total != 0 && _total != total)) { Reset(); return false; }

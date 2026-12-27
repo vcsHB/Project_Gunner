@@ -1,0 +1,259 @@
+using System.Collections.Generic;
+using Unity.Netcode;
+using UnityEngine;
+
+/// <summary>
+/// 협동 주둔지 — 기지는 호스트 것 하나. 이름 붙은 메시지 하나(<see cref="MessageName"/>, <see cref="NetChannel"/>).
+///
+/// | 종류 | 방향 | 무엇 |
+/// |---|---|---|
+/// | Snapshot | 호스트 → 게스트 | 호스트 시각 + "\n" + 기지 JSON(<see cref="BaseState.CaptureSyncJson"/>). 틱마다 보되 1초에 한 번·글이 바뀌었을 때만(조작을 받았으면 다음 틱). 새 게스트에겐 바로, 안 바뀌어도 <see cref="KeepAliveSeconds"/>마다(시계) |
+/// | Command | 게스트 → 호스트 | <see cref="BaseCommand"/> JSON. 호스트가 그 게스트 프로필로 실행(<see cref="BaseCommands.Execute"/>) |
+/// | Reply | 호스트 → 게스트 | <see cref="BaseCommandReply"/> — 실패면 게스트가 토스트 |
+///
+/// 게스트는 첫 스냅샷에 자기 주둔지를 호스트 기지로 다시 연다(<see cref="BaseState.BeginMirror"/>, 주둔지에 있을 때만 — 아니면 들고 있다가). 그 뒤는 제자리에 입힌다(<see cref="BaseState.ApplyMirror"/>).
+/// 시계는 호스트를 따른다(<see cref="WorldClock.FollowHost"/>). 끝나면 비춤을 끄고 시계를 놓는다 — 자기 기지는 게스트 저장이 다시 읽는다(<see cref="SaveSystem.EndGuestSave"/>).
+/// 전부 상태 한 벌이라 어긋남이 쌓이지 않는다(대신 대역폭 — 건물 수백이면 차이만 보내기로).
+/// </summary>
+public static class NetBaseTransport
+{
+    public const string MessageName = "gunner.base";
+
+    private const byte KindSnapshot = 1;
+    private const byte KindCommand = 2;
+    private const byte KindReply = 3;
+
+    /// <summary>기지 한 벌 상한(조각 수) — 4 MiB.</summary>
+    public const int MaxChunks = 1024;
+
+    private const float SendSeconds = 1f;
+    private const float KeepAliveSeconds = 10f;
+
+    private static NetworkManager s_manager;
+    private static readonly NetChannel s_channel = new(MessageName, MaxChunks, HandleJson);
+
+    // 호스트
+    private static string s_lastJson;
+    private static float s_nextSend;
+    private static float s_nextKeepAlive;
+    private static bool s_dirty;
+    private static readonly HashSet<ulong> s_fresh = new();
+
+    // 게스트
+    private static BaseSnapshot s_pending;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        s_manager = null;
+        s_channel.Unregister();
+        s_lastJson = null;
+        s_nextSend = 0f;
+        s_nextKeepAlive = 0f;
+        s_dirty = false;
+        s_fresh.Clear();
+        s_pending = null;
+    }
+
+    /// <summary>NM을 만들었을 때(<see cref="NetSession"/>).</summary>
+    public static void Attach(NetworkManager nm)
+    {
+        s_manager = nm;
+        s_channel.Unregister();
+        s_lastJson = null;
+        s_fresh.Clear();
+        s_pending = null;
+        nm.OnServerStarted += HandleStarted;
+        nm.OnClientStarted += HandleStarted;
+    }
+
+    /// <summary>세션에서 NM을 뗐을 때. 게스트면 비춤을 끄고 시계를 놓는다(프로필 쪽 <see cref="ProfileService.EndGuest"/>보다 먼저).</summary>
+    public static void Detach(NetworkManager nm)
+    {
+        if (nm != null)
+        {
+            nm.OnServerStarted -= HandleStarted;
+            nm.OnClientStarted -= HandleStarted;
+            if (nm.NetworkTickSystem != null) nm.NetworkTickSystem.Tick -= HandleTick;
+        }
+
+        if (nm == s_manager || s_manager == null)
+        {
+            s_manager = null;
+            s_channel.Unregister();
+        }
+
+        s_lastJson = null;
+        s_fresh.Clear();
+        s_pending = null;
+        EndMirror();
+    }
+
+    /// <summary>호스트: 게스트가 붙었다 — 다음 틱에 기지 한 벌을 보낸다.</summary>
+    public static void HandleClientJoined(ulong clientId)
+    {
+        s_fresh.Add(clientId);
+        s_dirty = true;
+    }
+
+    /// <summary>호스트: 게스트가 나갔다.</summary>
+    public static void HandleClientLeft(ulong clientId)
+    {
+        s_fresh.Remove(clientId);
+        s_channel.Forget(clientId);
+    }
+
+    /// <summary>호스트: 기지가 바뀌었다(조작 실행) — 1초를 기다리지 않고 다음 틱에 보낸다.</summary>
+    public static void MarkDirty() => s_dirty = true;
+
+    private static void HandleStarted()
+    {
+        NetworkManager nm = s_manager;
+        if (nm == null || s_channel.IsRegistered || nm.CustomMessagingManager == null) return;
+
+        s_channel.Register(nm);
+        if (nm.NetworkTickSystem != null) nm.NetworkTickSystem.Tick += HandleTick;
+    }
+
+    private static void HandleTick()
+    {
+        NetworkManager nm = s_manager;
+        if (nm == null) return;
+
+        if (nm.IsServer) TickHost(nm);
+        else TryApplyPending();
+    }
+
+    private static void TickHost(NetworkManager nm)
+    {
+        if (nm.ConnectedClientsIds.Count <= 1) { s_lastJson = null; return; }
+        if (SceneFlow.IsLoading) return;
+
+        float now = Time.unscaledTime;
+        if (!s_dirty && now < s_nextSend) return;
+        s_nextSend = now + SendSeconds;
+        s_dirty = false;
+
+        string json = BaseState.Current.CaptureSyncJson();
+        bool changed = json != s_lastJson;
+        bool keepAlive = now >= s_nextKeepAlive;
+        if (!changed && !keepAlive && s_fresh.Count == 0) return;
+
+        s_lastJson = json;
+        s_nextKeepAlive = now + KeepAliveSeconds;
+        string text = WorldClock.NowMs + "\n" + json;
+
+        IReadOnlyList<ulong> ids = nm.ConnectedClientsIds;
+        for (int i = 0; i < ids.Count; i++)
+        {
+            ulong id = ids[i];
+            if (id == NetworkManager.ServerClientId) continue;
+            if (changed || keepAlive || s_fresh.Contains(id)) s_channel.Send(nm, id, KindSnapshot, text);
+        }
+        s_fresh.Clear();
+    }
+
+    private static void HandleJson(ulong sender, byte kind, string json)
+    {
+        NetworkManager nm = s_manager;
+        if (nm == null) return;
+
+        if (kind == KindSnapshot && !nm.IsServer && sender == NetworkManager.ServerClientId) ReceiveSnapshot(json);
+        else Debug.LogWarning($"[NetBase] {sender} — 받을 수 없는 종류 {kind}");
+    }
+
+    #region 게스트
+
+    private static void ReceiveSnapshot(string text)
+    {
+        int split = text.IndexOf('\n');
+        if (split <= 0 || !long.TryParse(text.Substring(0, split), out long hostMs))
+        {
+            Debug.LogWarning("[NetBase] 기지 스냅샷 머리를 못 읽음");
+            return;
+        }
+
+        BaseSnapshot snapshot;
+        try { snapshot = JsonUtility.FromJson<BaseSnapshot>(text.Substring(split + 1)); }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning($"[NetBase] 기지 스냅샷을 못 읽음: {e.Message}");
+            return;
+        }
+        if (snapshot == null) return;
+
+        WorldClock.FollowHost(hostMs);
+        s_pending = snapshot; // 밀린 것은 버린다 — 늘 한 벌 전체라 마지막 것만 입히면 된다
+        TryApplyPending();
+    }
+
+    private static void TryApplyPending()
+    {
+        if (s_pending == null || SceneFlow.IsLoading || s_manager == null) return;
+
+        if (BaseAuthority.IsMirror)
+        {
+            BaseSnapshot s = s_pending;
+            s_pending = null;
+            BaseState.Current.ApplyMirror(s);
+            return;
+        }
+
+        // 처음 — 주둔지에서만 갈아 끼운다(필드에 있으면 돌아올 때)
+        if (!SceneFlow.IsInGarrison) return;
+        BaseSnapshot first = s_pending;
+        s_pending = null;
+        BeginMirror(first, ProfileService.IdFor(s_manager.LocalClientId));
+    }
+
+    // 자기 주둔지 → 호스트 기지. 개인 것(창고·격납고 — 세워 둔 기체는 씬을 떠날 때 격납고에 적힌다)은 담았다가 새 레지스트리에 다시 만든다.
+    // 자기 수리 시설에 든 기체는 뺀다 — 집에 남는다(게스트 저장 PutProfile과 같은 판단).
+    private static void BeginMirror(BaseSnapshot snapshot, int localId)
+    {
+        SceneFlow.ReloadGarrison(() =>
+        {
+            PlayerPilot pilot = PlayerPilot.Local;
+            ProfileSnapshot mine = null;
+            if (pilot != null)
+            {
+                mine = ProfileSnapshot.Capture(pilot.Profile, null);
+                HashSet<uint> cores = new();
+                foreach (RepairJob job in BaseState.Current.Repairs.Values)
+                    if (job.coreInstanceId != 0) cores.Add(job.coreInstanceId);
+                mine.RemoveMechasHolding(cores);
+            }
+
+            BaseState.ResetForNewGame();
+            ItemInstanceRegistry.Clear();
+            BaseAuthority.BeginMirror();
+            BaseState.BeginMirror(snapshot);
+
+            if (pilot != null)
+            {
+                SetProfileId(pilot.Profile, localId);
+                mine.ApplyTo(pilot.Profile);
+            }
+            Debug.Log($"[NetBase] 호스트 기지로 열었다 (건물 {snapshot.buildings.Count}, 내 번호 {localId})");
+        });
+    }
+
+    private static void EndMirror()
+    {
+        WorldClock.StopFollowing();
+        if (!BaseAuthority.IsMirror) return;
+
+        BaseAuthority.EndMirror();
+        if (BaseState.Current != null) BaseState.Current.Storage.IsReadOnly = false;
+        if (PlayerPilot.Local != null) SetProfileId(PlayerPilot.Local.Profile, PlayerProfile.LocalId);
+    }
+
+    private static void SetProfileId(PlayerProfile profile, int id)
+    {
+        if (profile == null || profile.Id == id) return;
+        PlayerDirectory.Unregister(profile);
+        profile.Id = id;
+        PlayerDirectory.Register(profile);
+    }
+
+    #endregion
+}

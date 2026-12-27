@@ -115,7 +115,7 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
 
     private void Update()
     {
-        if (_table == null || SceneFlow.IsLoading) return;
+        if (_table == null || SceneFlow.IsLoading || BaseAuthority.IsMirror) return; // 습격은 호스트 것 — 협동 습격은 아직
 
         long skipped = WorldClock.SkippedMs - _lastSkip;
         _lastSkip = WorldClock.SkippedMs;

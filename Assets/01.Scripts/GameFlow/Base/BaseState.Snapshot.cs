@@ -275,6 +275,7 @@ public sealed partial class BaseState
         s_current?.CancelAllTimers();
         s_current = null;
         s_pendingPersonal = null;
+        ClearMirror();
     }
 
     /// <summary>걸어 둔 타이머(공사·수리·제작)를 전부 거둔다 — 갈아 끼우기 전에.</summary>

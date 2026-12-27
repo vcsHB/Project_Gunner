@@ -135,6 +135,7 @@ public class Fabricator : MonoBehaviour, IInteractable, IBeltSource
     // 반복 제작법이 대기열에 없으면(처음 켰을 때·재료가 모자라 멈췄을 때) 건다.
     private void Refill()
     {
+        if (BaseAuthority.IsMirror) return; // 호스트가 다시 건다
         FabricatorState state = State;
         if (state == null || state.RepeatRecipeId == 0 || state.HasQueued(state.RepeatRecipeId)) return;
         if (_building == null || !_building.IsOperational) return;

@@ -368,6 +368,7 @@ public sealed partial class BaseState
     /// <summary>지금 시각까지 거둔다. 몇 번 불러도 같다. 상한·창고에 막힌 몫은 버린다(마지막 시각을 지금으로).</summary>
     public void SettleTowerExtract()
     {
+        if (BaseAuthority.IsMirror) return; // 호스트가 정한다
         long now = WorldClock.NowMs;
         BuildingRecord tower = FindTower();
         bool stopped = tower != null && tower.IsBroken;
@@ -424,6 +425,7 @@ public sealed partial class BaseState
     /// </summary>
     public int SettleMiner(int buildingId)
     {
+        if (BaseAuthority.IsMirror) return 0; // 호스트가 정한다
         if (!Miners.TryGetValue(buildingId, out MinerState miner)) return 0;
 
         BuildingRecord record = Find(buildingId);
@@ -515,6 +517,7 @@ public sealed partial class BaseState
     /// </summary>
     public void SetBeltLines(List<BeltLine> lines)
     {
+        if (BaseAuthority.IsMirror) return; // 호스트가 정한다
         List<BeltLine> old = new(BeltLines);
         BeltLines.Clear();
 
@@ -563,6 +566,7 @@ public sealed partial class BaseState
     /// <summary>모든 줄을 거둔다 — 출발 채굴기를 먼저 거두고, 처리량만큼 싣고, 닿은 것은 센터타워로(<see cref="Deposit"/>).</summary>
     public void SettleBelts()
     {
+        if (BaseAuthority.IsMirror) return; // 호스트가 정한다
         long now = WorldClock.NowMs;
         for (int i = 0; i < BeltLines.Count; i++)
             SettleBelt(BeltLines[i], now);
@@ -897,6 +901,7 @@ public sealed partial class BaseState
     /// <summary>불러온 뒤 공사 타이머를 다시 건다. 끝 시각이 지난 것은 다음 프레임에 끝나고, 그 시각부터 다음 공사가 이어진다.</summary>
     public void ResumeTimers()
     {
+        if (BaseAuthority.IsMirror) return; // 호스트가 정한다
         for (int i = 0; i < Buildings.Count; i++)
             if (Buildings[i].IsWorking) Arm(Buildings[i]);
 

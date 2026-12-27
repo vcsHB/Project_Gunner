@@ -46,6 +46,7 @@ public static class ProjectService
     /// <summary>끝난 단계를 반영한다. 새로 끝난 것이 있으면 알린다.</summary>
     public static void Settle()
     {
+        if (BaseAuthority.IsMirror) return; // 호스트가 정한다
         ProjectState state = State;
         if (state == null) return;
 

@@ -97,6 +97,8 @@ public sealed class ResearchState
         OnJobsChangedEvent?.Invoke();
     }
 
+    internal void NotifyJobs() => OnJobsChangedEvent?.Invoke();
+
     internal void NotifyLevels()
     {
         TechEffects.Invalidate();

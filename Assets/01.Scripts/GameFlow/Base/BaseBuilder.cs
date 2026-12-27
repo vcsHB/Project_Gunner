@@ -84,6 +84,7 @@ public class BaseBuilder : MonoBehaviour
             for (int r = 0; r < State.Buildings.Count && record == null; r++)
                 if (State.Buildings[r].dataId == entry.data.Id && State.Buildings[r].ownerId == owner) record = State.Buildings[r];
 
+            if (record == null && BaseAuthority.IsMirror) continue; // 비춤 — 호스트 기록에 있는 것만
             record ??= State.AddBuilt(entry.data.Id, Grid.FootprintAt(entry.at.position, entry.data.Size), 1, MaxHealthOf(entry.data, 1), owner, DronesOf(entry.data, 1), entry.data.Size);
             record.drones = DronesOf(entry.data, record.level); // 밸런스 조정이 이미 선 건물에도 닿게
             Spawn(record);
@@ -116,7 +117,7 @@ public class BaseBuilder : MonoBehaviour
 
         if (Time.time < _nextRepair) return;
         _nextRepair = Time.time + RepairInterval;
-        if (!RaidDirector.IsUnderAttack) PlanRepairs();
+        if (!RaidDirector.IsUnderAttack && BaseAuthority.CanSimulate) PlanRepairs();
     }
 
     #region 고치기

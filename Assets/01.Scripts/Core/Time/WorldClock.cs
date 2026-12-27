@@ -69,6 +69,8 @@ public static class WorldClock
         s_heap.Clear();
         s_pending.Clear();
         s_source = SystemUtc;
+        s_follow = 0;
+        s_following = false;
         s_offset = 0;
         s_last = 0;
         s_suspendedAt = 0;
@@ -89,6 +91,30 @@ public static class WorldClock
 
     /// <summary>기준 시각을 바꾼다 — 멀티에서 호스트·서버 시각(UTC 밀리초). null이면 이 PC의 시각.</summary>
     public static void SetSource(Func<long> source) => s_source = source ?? SystemUtc;
+
+    private static long s_follow;
+    private static bool s_following;
+
+    /// <summary>호스트를 따라간다 — 협동 게스트. <paramref name="hostNowMs"/> = 호스트의 <see cref="NowMs"/>(보낸 순간). 1초 넘게 어긋날 때만 고친다(앞으로만 — 단조).</summary>
+    public static void FollowHost(long hostNowMs)
+    {
+        long delta = hostNowMs - SystemUtc() - s_offset;
+        if (s_following && Math.Abs(delta - s_follow) < 1000) return;
+
+        s_follow = delta;
+        s_following = true;
+        s_source = () => SystemUtc() + s_follow;
+    }
+
+    /// <summary>호스트 따라가기를 그만둔다 — 이 PC 시각으로. 단조 기준(마지막 읽은 값)도 놓는다: 호스트가 앞서 있었으면 그만큼 멈추지 않게(기지는 곧 자기 저장으로 다시 읽는다).</summary>
+    public static void StopFollowing()
+    {
+        if (!s_following) return;
+        s_following = false;
+        s_follow = 0;
+        s_source = SystemUtc;
+        s_last = 0;
+    }
 
     /// <summary>
     /// 데이터의 실수 초(SO의 짓는 시간·제작 시간)를 밀리초로. <b>들어오는 경계에서 한 번만</b> 부른다 — 기록에는 결과(정수)만 적는다.
