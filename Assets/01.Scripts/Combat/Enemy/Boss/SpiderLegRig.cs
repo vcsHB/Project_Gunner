@@ -19,9 +19,14 @@ using UnityEngine;
 /// 문턱·걸음 시간은 몸 속도에 따라 <see cref="_speedRef"/>까지 보간 — 빠르면 짧고 넓게.
 ///
 /// <b>그림만</b> — 판정(다리 <see cref="BossPart"/>·콜라이더)은 <c>Legs/Leg_i</c>에 따로. 다리 틀은 돌지 않는다. 몸 껍데기(<c>Head</c>)만 돈다.
-/// 부서진 다리는 걷지 않고 오그라든 채 끌려온다. 주저앉으면 발이 쉼 자리로 미끄러진다. 걷던 중 부서지거나 주저앉으면 걸음을 끊고 들림은 천천히 내린다.
+/// 부서진 다리(E-3)는 <b>떨어져 나간다</b> — 그림을 숨기고 어두운 복제본(<see cref="PartDebris"/>)을 다리 방향으로 튕겨 바닥에 남긴다(늦은 합류 맞춤이면 숨기기만).
+/// 남은 다리로 걸음을 다시 짠다: 이웃을 산 다리끼리 다시 잇고, 한쪽 마지막 디딘 발은 들지 않고(그쪽 다리가 하나뿐이면 예외), 같은 쪽을 잃은 다리는 걸음이 길고 느리다(절뚝임).
+/// 추진 = 디딘 다리 수·쪽마다 디딤에서 → <see cref="EnemyMoveController.GaitScale"/>. 속도는 이 결과로 떨어진다(다리마다 감속 수치 없음). 한쪽을 다 잃으면 끌며 기어간다.
+/// 몸 처짐 = 잃은 다리·들린 다리 쪽으로 늘어지는 용수철(흔들림) — 리그(엉덩이 포함)와 <see cref="_sagBodies"/>만 옮긴다. 판정(콜라이더·포구)은 안 옮긴다.
+/// 걸음 판단(쉼 자리·닿는 길이)은 처짐 없는 틀(<see cref="_frame"/>, 리그 부모) 기준 — 처짐이 판단에 되먹지 않게.
+/// 주저앉으면 발이 쉼 자리로 미끄러진다. 걷던 중 부서지거나 주저앉으면 걸음을 끊고 들림은 천천히 내린다.
 /// 죽으면 멈춘다(그 자세로 추락). 꺼질 때(풀 반납) 놓인 자세로 되돌린다.
-/// 상태는 그림뿐이라 동기화·저장 안 함(멀티에서 각자 그림). 무작위 없음.
+/// 그림 상태는 동기화·저장 안 함 — 게스트는 부위 비트로 같은 다리를 떼고 같은 규칙으로 걷는다. 추진은 호스트 몸에만 의미(게스트는 자리를 받음). 무작위 없음.
 /// </summary>
 public class SpiderLegRig : MonoBehaviour
 {
@@ -90,11 +95,41 @@ public class SpiderLegRig : MonoBehaviour
 
     [SerializeField] private BossController _boss;
 
-    [Header("부서진 다리")]
-    [Tooltip("부서진 다리의 발 자리 = 쉼 자리 비율 × 이 값(오그라듦).")]
-    [SerializeField, Range(0.5f, 1f)] private float _brokenCurl = 0.72f;
-    [Tooltip("부서진 다리·주저앉은 발이 따라오는 빠르기(1/초).")]
+    [Tooltip("주저앉은 발이 따라오는 빠르기(1/초).")]
     [SerializeField, Min(0.5f)] private float _follow = 5f;
+
+    [Header("다리 잃음 — 잔해")]
+    [SerializeField] private Color _debrisTint = new(0.3f, 0.28f, 0.27f, 1f);
+    [Tooltip("떨어진 다리가 다리 방향으로 튕기는 속도(유닛/초).")]
+    [SerializeField, Min(0f)] private float _debrisSpeed = 2.4f;
+    [Tooltip("떨어진 다리 회전(도/초). 방향은 무릎 꺾임 반대.")]
+    [SerializeField, Min(0f)] private float _debrisSpin = 140f;
+    [Tooltip("바닥에 남는 시간(초). 마지막 40% 동안 흐려진다.")]
+    [SerializeField, Min(1f)] private float _debrisLifetime = 90f;
+
+    [Header("다리 잃음 — 걸음")]
+    [Tooltip("같은 쪽에서 잃은 다리 하나마다 걸음 시간 +, 걸음 문턱 + 절반(절뚝임).")]
+    [SerializeField, Range(0f, 1f)] private float _hobble = 0.4f;
+    [Tooltip("추진 = 디딘 다리 수 p → 0.2 + 이 값 × p (최대 1). 성한 거미는 늘 셋 이상 디뎌 1.")]
+    [SerializeField, Range(0.1f, 0.5f)] private float _drivePerPlanted = 0.27f;
+    [Tooltip("다리가 남은 쪽에 디딘 발이 하나도 없을 때 추진.")]
+    [SerializeField, Range(0f, 1f)] private float _noFootDrive = 0.35f;
+    [Tooltip("한쪽 다리를 다 잃었을 때 추진 상한(배를 끌며 기어감).")]
+    [SerializeField, Range(0f, 1f)] private float _crawlDrive = 0.5f;
+    [Tooltip("잃은 다리가 있는 쪽 다리가 들려 있으면 추진 - 잃은 다리 수 × 이 값.")]
+    [SerializeField, Range(0f, 0.5f)] private float _weakLiftPenalty = 0.15f;
+
+    [Header("다리 잃음 — 처짐")]
+    [Tooltip("몸 그림(리그와 같이 처짐). Base/Visual·Head/Visual. 판정·포구는 넣지 않는다.")]
+    [SerializeField] private Transform[] _sagBodies;
+    [Tooltip("잃은 다리 하나마다 그쪽으로 처짐(유닛).")]
+    [SerializeField, Range(0f, 0.5f)] private float _sagPerLostLeg = 0.13f;
+    [Tooltip("잃은 다리가 있는 쪽 다리가 들릴 때 더 처짐(유닛, × 잃은 수 × 들림).")]
+    [SerializeField, Range(0f, 0.5f)] private float _sagLifted = 0.5f;
+    [SerializeField, Range(0f, 1f)] private float _sagMax = 0.42f;
+    [Tooltip("처짐 용수철 — 세기(1/초²)·감쇠(1/초). 감쇠가 작으면 휘청인다.")]
+    [SerializeField, Min(1f)] private float _sagStiffness = 55f;
+    [SerializeField, Min(0f)] private float _sagDamping = 6f;
 
     private Vector2[] _feet;
     private Vector2[] _stepFrom;
@@ -116,6 +151,16 @@ public class SpiderLegRig : MonoBehaviour
     private Quaternion[] _lowerRest;
     private Quaternion[] _footRestLocal;
     private float[] _lift;          // 지금 들림(0~_liftScale) — 걸음이 끊겨도 튀지 않게 따라간다
+    private Vector2[] _hipFrame;    // 엉덩이(틀 로컬, 처짐 없음)
+    private bool[] _detached;       // 떨어져 나감 — 그림 숨김, 걸음에서 빠짐
+    private int[] _lostSide;        // 같은 쪽에서 잃은 다리 수
+    private int _alive;
+    private Transform _frame;       // 처짐 없는 틀(리그 부모)
+    private Vector3 _rigRest;
+    private Vector3[] _sagRest;
+    private Vector2 _sag, _sagVelocity; // 틀 로컬
+    private float _drive = 1f;
+    private EnemyMoveController _move;
     private Health _health;
     private Vector2 _lastCenter;
     private Vector2 _velocity;      // 몸 속도(위치 차로, 부드럽게) — 물리·트랜스폼 이동 어느 쪽이든
@@ -126,6 +171,13 @@ public class SpiderLegRig : MonoBehaviour
     {
         if (_boss == null) _boss = GetComponentInParent<BossController>(true);
         _health = GetComponentInParent<Health>(true);
+        Agent owner = GetComponentInParent<Agent>(true);
+        _move = owner != null ? owner.GetComponentInChildren<EnemyMoveController>(true) : null;
+        _frame = transform.parent != null ? transform.parent : transform;
+        _rigRest = transform.localPosition;
+        int bodies = _sagBodies != null ? _sagBodies.Length : 0;
+        _sagRest = new Vector3[bodies];
+        for (int j = 0; j < bodies; j++) if (_sagBodies[j] != null) _sagRest[j] = _sagBodies[j].localPosition;
         int n = _legs != null ? _legs.Length : 0;
         _feet = new Vector2[n];
         _stepFrom = new Vector2[n];
@@ -147,6 +199,9 @@ public class SpiderLegRig : MonoBehaviour
         _lowerRest = new Quaternion[n];
         _footRestLocal = new Quaternion[n];
         _lift = new float[n];
+        _hipFrame = new Vector2[n];
+        _detached = new bool[n];
+        _lostSide = new int[n];
         float toLocal = 1f / Scale;
         float rigZ = transform.eulerAngles.z;
         var hipLocal = new Vector2[n];
@@ -157,7 +212,8 @@ public class SpiderLegRig : MonoBehaviour
             if (leg.hip == null || leg.lower == null || leg.foot == null) continue;
             Vector2 hip = leg.hip.position, knee = leg.lower.position, foot = leg.foot.position;
             hipLocal[i] = transform.InverseTransformPoint(hip);
-            _restLocal[i] = transform.InverseTransformPoint(foot);
+            _hipFrame[i] = _frame.InverseTransformPoint(hip);
+            _restLocal[i] = _frame.InverseTransformPoint(foot);
             _upperLen[i] = Mathf.Max(0.01f, (knee - hip).magnitude * toLocal);
             _lowerLen[i] = Mathf.Max(0.01f, (foot - knee).magnitude * toLocal);
             _hipOffset[i] = leg.hip.eulerAngles.z - Angle(knee - hip);
@@ -169,22 +225,93 @@ public class SpiderLegRig : MonoBehaviour
             _lowerRest[i] = leg.lower.localRotation;
             _footRestLocal[i] = leg.foot.localRotation;
         }
-        BuildNeighbors(hipLocal);
+        _hipLocal = hipLocal;
+        RebuildGait();
+
+        for (int i = 0; i < n; i++)
+            if (_legs[i].part != null) _legs[i].part.OnBrokenEvent += HandleLegBroken;
+    }
+
+    private Vector2[] _hipLocal;
+
+    private void OnDestroy()
+    {
+        if (_legs == null) return;
+        for (int i = 0; i < _legs.Length; i++)
+            if (_legs[i].part != null) _legs[i].part.OnBrokenEvent -= HandleLegBroken;
+    }
+
+    /// <summary>이 다리 부위가 이 리그 것인가(보스가 감속 수치를 걸지 않게).</summary>
+    public bool Owns(BossPart part)
+    {
+        if (part == null || _legs == null) return false;
+        for (int i = 0; i < _legs.Length; i++) if (_legs[i].part == part) return true;
+        return false;
+    }
+
+    private void HandleLegBroken(BossPart part)
+    {
+        for (int i = 0; i < _legs.Length; i++)
+            if (_legs[i].part == part && !_detached[i]) Detach(i, _boss == null || !_boss.IsBreakingQuietly);
+    }
+
+    // 다리를 떼어 낸다 — 그림 숨김(+ 연출이면 잔해), 걸음에서 뺀 뒤 남은 다리로 다시 짠다.
+    private void Detach(int i, bool debris)
+    {
+        Leg leg = _legs[i];
+        _detached[i] = true;
+        _stepT[i] = -1f;
+        _lift[i] = 0f;
+        if (leg.hip != null)
+        {
+            var renderers = leg.hip.GetComponentsInChildren<SpriteRenderer>(false);
+            if (debris && renderers.Length > 0 && isActiveAndEnabled)
+            {
+                var piece = new GameObject("SpiderLegDebris");
+                piece.transform.position = leg.hip.position;
+                for (int r = 0; r < renderers.Length; r++) PartBreakFeedback.CopyInto(piece.transform, renderers[r], _debrisTint);
+                Vector2 dir = (_feet != null ? _feet[i] : (Vector2)leg.foot.position) - (Vector2)leg.hip.position;
+                dir = dir.sqrMagnitude > 1e-4f ? dir.normalized : Vector2.up;
+                piece.AddComponent<PartDebris>().Launch(dir * _debrisSpeed + _velocity * 0.5f, _debrisSpin * (leg.bend >= 0f ? -1f : 1f), _debrisLifetime);
+            }
+            for (int r = 0; r < renderers.Length; r++) renderers[r].enabled = false;
+        }
+        RebuildGait();
+    }
+
+    // 산 다리 수·쪽마다 잃은 수·이웃을 다시.
+    private void RebuildGait()
+    {
+        int n = _legs.Length;
+        _alive = 0;
+        for (int i = 0; i < n; i++)
+        {
+            _lostSide[i] = 0;
+            if (!_detached[i] && _legs[i].hip != null) _alive++;
+        }
+        for (int i = 0; i < n; i++)
+            for (int k = 0; k < n; k++)
+                if (k != i && _detached[k] && Side(_hipLocal[k]) == Side(_hipLocal[i])) _lostSide[i]++;
+        BuildNeighbors(_hipLocal);
     }
 
     // 이웃 = 같은 쪽(x 부호)에서 y 순서로 바로 앞뒤 + 맞은편 같은 순번. 6다리면 RF·RB·LM / RM·LB·LF 두 무리가 된다.
+    // 떨어진 다리는 빼고 순번을 다시 매긴다 — 가운데를 잃으면 앞뒤가 서로 이웃이 된다.
     private void BuildNeighbors(Vector2[] hipLocal)
     {
         int n = hipLocal.Length;
         var rank = new int[n];
         for (int i = 0; i < n; i++)
+        {
+            _neighbors[i] = 0;
             for (int k = 0; k < n; k++)
-                if (k != i && Side(hipLocal[k]) == Side(hipLocal[i]) && (hipLocal[k].y > hipLocal[i].y || (hipLocal[k].y == hipLocal[i].y && k < i)))
+                if (k != i && !_detached[k] && Side(hipLocal[k]) == Side(hipLocal[i]) && (hipLocal[k].y > hipLocal[i].y || (hipLocal[k].y == hipLocal[i].y && k < i)))
                     rank[i]++;
+        }
         for (int i = 0; i < n; i++)
             for (int k = 0; k < n; k++)
             {
-                if (k == i) continue;
+                if (k == i || _detached[i] || _detached[k]) continue;
                 bool sameSide = Side(hipLocal[k]) == Side(hipLocal[i]);
                 if ((sameSide && Mathf.Abs(rank[k] - rank[i]) == 1) || (!sameSide && rank[k] == rank[i]))
                     _neighbors[i] |= 1 << k;
@@ -207,9 +334,17 @@ public class SpiderLegRig : MonoBehaviour
             leg.lower.localRotation = _lowerRest[i];
             leg.lower.localScale = _lowerScale[i];
             if (leg.foot != null) leg.foot.localRotation = _footRestLocal[i];
+            if (_detached[i])
+                foreach (var r in leg.hip.GetComponentsInChildren<SpriteRenderer>(true)) r.enabled = true;
+            _detached[i] = false;
             _stepT[i] = -1f;
             _lift[i] = 0f;
         }
+        RebuildGait();
+        _sag = _sagVelocity = Vector2.zero;
+        ApplySag();
+        _drive = 1f;
+        if (_move != null) _move.GaitScale = 1f;
         _planted = false;
     }
 
@@ -228,7 +363,7 @@ public class SpiderLegRig : MonoBehaviour
     {
         if (_legs == null || _legs.Length == 0 || dt <= 0f) return;
 
-        Vector2 center = transform.position;
+        Vector2 center = _frame.position;
         if (!_planted || (center - _lastCenter).sqrMagnitude > _teleportDistance * _teleportDistance)
         {
             PlantAll();
@@ -251,15 +386,20 @@ public class SpiderLegRig : MonoBehaviour
         float rigZ = transform.eulerAngles.z;
         _idleTime = speed < _idleSpeed ? _idleTime + dt : 0f;
         bool settle = _idleTime >= _settleDelay;
+        int maxLifted = Mathf.Min(_maxLifted, Mathf.Max(1, _alive / 2));
 
         for (int i = 0; i < _legs.Length; i++)
         {
             Leg leg = _legs[i];
             if (leg.hip == null || leg.lower == null || leg.foot == null) continue;
 
-            bool broken = leg.part != null && leg.part.IsBroken;
-            // 걷던 중 부서지거나 주저앉음 — 걸음을 그 자리에서 끊는다(아래 끌려옴·미끄러짐이 이어받음).
-            if (_stepT[i] >= 0f && (broken || collapsed)) EndStep(i, rigZ);
+            // 부위 비트로만 부서진 경우(이벤트 전 켜짐 등)도 같은 다리를 뗀다.
+            if (!_detached[i] && leg.part != null && leg.part.IsBroken) Detach(i, false);
+            if (_detached[i]) continue;
+
+            // 걷던 중 주저앉음 — 걸음을 그 자리에서 끊는다(아래 미끄러짐이 이어받음).
+            if (_stepT[i] >= 0f && collapsed) EndStep(i, rigZ);
+            float hobble = 1f + _hobble * _lostSide[i];
 
             if (_stepT[i] >= 0f)
             {
@@ -270,12 +410,6 @@ public class SpiderLegRig : MonoBehaviour
                 _feet[i] = Vector2.Lerp(_stepFrom[i], to, s);
                 _footAngle[i] = Mathf.LerpAngle(_footFrom[i], FootAngleAt(i, to, rigZ), s);
                 if (_stepT[i] >= 1f) EndStep(i, rigZ);
-            }
-            else if (broken)
-            {
-                // 늘어진 다리 — 박지 않고 몸 옆에 오그라든 채 끌려온다(박혀 있으면 몸이 지나가며 다리가 몸을 가로지른다).
-                _feet[i] = Vector2.Lerp(_feet[i], RestPoint(i, _restReach * _brokenCurl), k);
-                _footAngle[i] = Mathf.LerpAngle(_footAngle[i], FootAngleAt(i, _feet[i], rigZ), k);
             }
             else if (collapsed)
             {
@@ -289,17 +423,17 @@ public class SpiderLegRig : MonoBehaviour
                 // 닿는 길이 밖(늘어남) 또는 안쪽 한계(마디 길이 차) 근처 — 둘 다 IK가 발 끝을 못 맞춘다.
                 float reach = (_upperLen[i] + _lowerLen[i]) * Scale;
                 float inner = Mathf.Abs(_upperLen[i] - _lowerLen[i]) * Scale;
-                float hipDist = ((Vector2)leg.hip.position - _feet[i]).magnitude;
+                float hipDist = (HipPoint(i) - _feet[i]).magnitude;
                 float span = reach - inner;
                 bool strained = hipDist > inner + span * _reachLimit || hipDist < inner + span * (1f - _reachLimit);
                 bool nearLimit = hipDist > inner + span * _reachSoft || hipDist < inner + span * (1f - _reachSoft);
                 bool turned = Mathf.Abs(Mathf.DeltaAngle(_plantRot[i], rigZ)) > _turnAngle;
-                bool wants = strained || nearLimit || turned || off > threshold || (settle && off > _settleDistance);
-                if (wants && LiftedCount() < _maxLifted && (strained || !NeighborLifted(i)))
+                bool wants = strained || nearLimit || turned || off > threshold * (1f + 0.5f * (hobble - 1f)) || (settle && off > _settleDistance);
+                if (wants && LiftedCount() < maxLifted && (strained || !NeighborLifted(i)) && !LastFootOnSide(i))
                 {
                     _stepFrom[i] = _feet[i];
                     _footFrom[i] = _footAngle[i];
-                    _stepLen[i] = duration;
+                    _stepLen[i] = duration * hobble;
                     _stepT[i] = 0f;
 #if UNITY_EDITOR
                     if (strained) DebugStrained++;
@@ -308,12 +442,98 @@ public class SpiderLegRig : MonoBehaviour
             }
 
             _lift[i] = _stepT[i] >= 0f ? Mathf.Sin(_stepT[i] * Mathf.PI) * _liftScale : Mathf.Lerp(_lift[i], 0f, k);
-            Pose(i);
         }
+
+        UpdateSag(dt);
+        for (int i = 0; i < _legs.Length; i++)
+            if (!_detached[i] && _legs[i].hip != null && _legs[i].lower != null && _legs[i].foot != null) Pose(i);
+        UpdateDrive(dt, collapsed);
 #if UNITY_EDITOR
         Track();
 #endif
     }
+
+    // 한쪽에 남은 디딘 발이 이것뿐인가(그쪽 다리가 둘 이상 남았을 때만 막는다 — 하나뿐이면 들어야 걷는다).
+    private bool LastFootOnSide(int i)
+    {
+        int side = Side(_hipLocal[i]), alive = 0, planted = 0;
+        for (int k = 0; k < _legs.Length; k++)
+        {
+            if (_detached[k] || _legs[k].hip == null || Side(_hipLocal[k]) != side) continue;
+            alive++;
+            if (k != i && _stepT[k] < 0f) planted++;
+        }
+        return alive > 1 && planted == 0;
+    }
+
+    // 추진 — 디딘 다리 수와 쪽마다의 디딤에서. 떨어질 땐 빠르게, 오를 땐 천천히(휘청이며 밀고 나감).
+    private void UpdateDrive(float dt, bool collapsed)
+    {
+        float target = 1f;
+        if (!collapsed && _alive < _legs.Length)
+        {
+            int planted = 0;
+            int aliveR = 0, aliveL = 0, plantedR = 0, plantedL = 0, liftedWeakR = 0, liftedWeakL = 0;
+            for (int i = 0; i < _legs.Length; i++)
+            {
+                if (_detached[i] || _legs[i].hip == null) continue;
+                bool right = Side(_hipLocal[i]) > 0;
+                bool down = _stepT[i] < 0f;
+                if (down) planted++;
+                if (right) { aliveR++; if (down) plantedR++; else liftedWeakR = Mathf.Max(liftedWeakR, _lostSide[i]); }
+                else { aliveL++; if (down) plantedL++; else liftedWeakL = Mathf.Max(liftedWeakL, _lostSide[i]); }
+            }
+            target = Mathf.Min(1f, 0.2f + _drivePerPlanted * planted);
+            target = Mathf.Min(target, SideDrive(aliveR, plantedR, liftedWeakR));
+            target = Mathf.Min(target, SideDrive(aliveL, plantedL, liftedWeakL));
+        }
+        float rate = target < _drive ? 14f : 4f;
+        _drive = Mathf.Lerp(_drive, target, 1f - Mathf.Exp(-rate * dt));
+        if (_move != null) _move.GaitScale = _drive;
+    }
+
+    private float SideDrive(int alive, int planted, int liftedWeak)
+    {
+        if (alive == 0) return _crawlDrive;
+        if (planted == 0) return _noFootDrive;
+        return 1f - _weakLiftPenalty * liftedWeak;
+    }
+
+    // 처짐 — 잃은 다리 쪽 + 약한 쪽 들린 다리 쪽으로 늘어지는 용수철.
+    private void UpdateSag(float dt)
+    {
+        Vector2 target = Vector2.zero;
+        for (int i = 0; i < _legs.Length; i++)
+        {
+            if (_legs[i].hip == null) continue;
+            Vector2 dir = _hipLocal[i].sqrMagnitude > 1e-6f ? _hipLocal[i].normalized : Vector2.zero;
+            if (_detached[i]) target += dir * _sagPerLostLeg;
+            else if (_lostSide[i] > 0 && _liftScale > 0f) target += dir * (_sagLifted * _sagPerLostLeg * _lostSide[i] * (_lift[i] / _liftScale));
+        }
+        target = Vector2.ClampMagnitude(target, _sagMax);
+        float h = Mathf.Min(dt, 0.05f);
+        _sagVelocity += (_sagStiffness * (target - _sag) - _sagDamping * _sagVelocity) * h;
+        _sag += _sagVelocity * h;
+        _sag = Vector2.ClampMagnitude(_sag, _sagMax * 1.3f);
+        ApplySag();
+    }
+
+    private void ApplySag()
+    {
+        if (_frame == transform) return;
+        transform.localPosition = _rigRest + (Vector3)_sag;
+        if (_sagBodies == null) return;
+        Vector3 world = _frame.TransformVector(_sag);
+        for (int j = 0; j < _sagBodies.Length; j++)
+        {
+            Transform t = _sagBodies[j];
+            if (t == null || t.parent == null) continue;
+            t.position = t.parent.TransformPoint(_sagRest[j]) + world;
+        }
+    }
+
+    /// <summary>처짐 없는 엉덩이 자리(월드) — 걸음 판단용.</summary>
+    private Vector2 HipPoint(int i) => _frame.TransformPoint(_hipFrame[i]);
 
     private void EndStep(int i, float rigZ)
     {
@@ -323,15 +543,15 @@ public class SpiderLegRig : MonoBehaviour
 
     private Vector2 RestPoint(int i, float ratio)
     {
-        Vector2 hip = _legs[i].hip.position;
-        Vector2 rest = transform.TransformPoint(_restLocal[i]);
+        Vector2 hip = HipPoint(i);
+        Vector2 rest = _frame.TransformPoint(_restLocal[i]);
         return hip + (rest - hip) * ratio;
     }
 
     // 발 그림 각 = 몸 방향 + 놓인 각 + (지금 다리 방향 - 놓인 다리 방향)을 ±_footSwing로 자름.
     private float FootAngleAt(int i, Vector2 foot, float rigZ)
     {
-        Vector2 hip = _legs[i].hip.position;
+        Vector2 hip = HipPoint(i);
         float swing = Mathf.Clamp(Mathf.DeltaAngle(rigZ + _restDir[i], Angle(foot - hip)), -_footSwing, _footSwing);
         return rigZ + _footRest[i] + swing;
     }
@@ -356,7 +576,7 @@ public class SpiderLegRig : MonoBehaviour
         float rigZ = transform.eulerAngles.z;
         for (int i = 0; i < _legs.Length; i++)
         {
-            if (_legs[i].hip == null) continue;
+            if (_legs[i].hip == null || _detached[i]) continue;
             _feet[i] = RestPoint(i, _restReach);
             _footAngle[i] = FootAngleAt(i, _feet[i], rigZ);
             _plantRot[i] = rigZ;
@@ -412,6 +632,15 @@ public class SpiderLegRig : MonoBehaviour
     /// <summary>발 자리(월드, 확인용).</summary>
     public Vector2 FootOf(int i) => _feet != null && i >= 0 && i < _feet.Length ? _feet[i] : Vector2.zero;
 
+    /// <summary>지금 추진(확인용).</summary>
+    public float Drive => _drive;
+
+    /// <summary>지금 처짐(틀 로컬, 확인용).</summary>
+    public Vector2 Sag => _sag;
+
+    /// <summary>떨어져 나간 다리인가(확인용).</summary>
+    public bool IsDetached(int i) => _detached != null && i >= 0 && i < _detached.Length && _detached[i];
+
     /// <summary>걷는 중인 다리 수(확인용).</summary>
     public int SteppingCount => _stepT != null ? LiftedCount() : 0;
 
@@ -442,7 +671,7 @@ public class SpiderLegRig : MonoBehaviour
         bool both = false;
         for (int i = 0; i < n; i++)
         {
-            if (_legs[i].foot == null) continue;
+            if (_legs[i].foot == null || _detached[i]) continue;
             bool planted = _stepT[i] < 0f;
             bool broken = _legs[i].part != null && _legs[i].part.IsBroken;
             if (planted && _debugWasPlanted[i] && !broken) DebugMaxPlantedDrift = Mathf.Max(DebugMaxPlantedDrift, (_feet[i] - _debugLast[i]).magnitude);

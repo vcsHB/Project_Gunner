@@ -184,6 +184,9 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     /// <summary>선회 속도 배율(0~1). 날개를 잃은 몸(<see cref="WingFlight"/>)이 낮춘다.</summary>
     public float TurnScale { get; set; } = 1f;
 
+    /// <summary>걸음이 내는 추진(0~1). 다리를 잃은 몸(<see cref="SpiderLegRig"/>)이 디딘 다리 수에 따라 매 프레임 정한다 — 정해진 감속이 아니라 걸음의 결과.</summary>
+    public float GaitScale { get; set; } = 1f;
+
     /// <summary>몸 쪽 좌표(<see cref="VisualRoot"/> 로컬)로 움직일 때 더해지는 쏠림 속도(유닛/초). 날개 하나 잃으면 그쪽으로.</summary>
     public Vector2 LocalDrift { get; set; }
 
@@ -314,7 +317,7 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         Vector2 desired = moves ? _moveDirection + Separation() * _separationStrength : Vector2.zero;
         if (desired.sqrMagnitude > 1f) desired.Normalize();
 
-        Vector2 target = desired * CurrentSpeed * (_moveDirection.sqrMagnitude > 0f ? _speedScale : 1f);
+        Vector2 target = desired * CurrentSpeed * GaitScale * (_moveDirection.sqrMagnitude > 0f ? _speedScale : 1f);
         if (moves && LocalDrift.sqrMagnitude > 0f) target += LocalToWorld(LocalDrift);
 
         Vector2 velocity = _locomotion == EnemyLocomotion.Fixed

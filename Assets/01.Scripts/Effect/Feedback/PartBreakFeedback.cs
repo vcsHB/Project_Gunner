@@ -202,7 +202,8 @@ public class PartBreakFeedback : MonoBehaviour
         OnAnyBrokenEvent?.Invoke(root.position, true);
     }
 
-    private static void CopyInto(Transform parent, SpriteRenderer source, Color tint)
+    /// <summary>스프라이트 하나를 어둡게 칠한 복제본으로 <paramref name="parent"/> 밑에. 진영 발광은 끈다(죽은 쇠붙이). 보스 다리 잔해(<see cref="SpiderLegRig"/>)도 쓴다.</summary>
+    public static void CopyInto(Transform parent, SpriteRenderer source, Color tint)
     {
         GameObject piece = new(source.name);
         piece.transform.SetParent(parent, false);
@@ -217,7 +218,15 @@ public class PartBreakFeedback : MonoBehaviour
         copy.sortingLayerID = source.sortingLayerID;
         copy.sortingOrder = source.sortingOrder;
         copy.color = source.color * tint;
+        if (copy.sharedMaterial != null && copy.sharedMaterial.HasProperty(GlowStrengthId))
+        {
+            var block = new MaterialPropertyBlock();
+            block.SetFloat(GlowStrengthId, 0f);
+            copy.SetPropertyBlock(block);
+        }
     }
+
+    private static readonly int GlowStrengthId = Shader.PropertyToID("_GlowStrength");
 
     private static Vector3 Divide(Vector3 a, Vector3 b)
         => new(a.x / Safe(b.x), a.y / Safe(b.y), a.z / Safe(b.z));

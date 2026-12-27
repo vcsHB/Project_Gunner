@@ -167,6 +167,8 @@ public class BossController : MonoBehaviour, IAgentComponent
     public bool AllPartsBroken => _nonWingParts > 0 && _brokenNonWing >= _nonWingParts;
 
     private WingFlight _flight;
+
+    private SpiderLegRig _legRig;
     private int _nonWingParts;
     private int _brokenNonWing;
 
@@ -211,6 +213,7 @@ public class BossController : MonoBehaviour, IAgentComponent
         if (_primary != null) _primary.FireGate = CanFirePrimary;
         _move = _owner.GetCompo<EnemyMoveController>();
         _flight = _owner.GetCompo<WingFlight>();
+        _legRig = GetComponentInChildren<SpiderLegRig>(true);
 
         _nonWingParts = 0;
         if (_parts != null)
@@ -411,8 +414,8 @@ public class BossController : MonoBehaviour, IAgentComponent
         bool wing = _flight != null && _flight.IsWing(part);
         if (!wing) _brokenNonWing++;
 
-        // 날개 느려짐은 WingFlight가 추력으로.
-        if (!wing && _owner.AgentStatus != null)
+        // 날개 느려짐은 WingFlight가 추력으로, 다리는 SpiderLegRig가 걸음으로(GaitScale).
+        if (!wing && (_legRig == null || !_legRig.Owns(part)) && _owner.AgentStatus != null)
             _owner.AgentStatus.MoveSpeed.AddModifier(part, _slowPerBrokenPart, ModifierMode.Percent);
 
         Vector2 at = part.transform.position;
@@ -493,6 +496,9 @@ public class BossController : MonoBehaviour, IAgentComponent
     /// <summary>순번의 부위. 범위 밖이면 null.</summary>
     public BossPart PartAt(int index)
         => _parts != null && index >= 0 && index < _parts.Length ? _parts[index] : null;
+
+    /// <summary>늦은 합류 맞춤으로 부위를 부수는 중(연출 없음). 다리 잔해가 본다.</summary>
+    public bool IsBreakingQuietly => _quietBreak;
 
     /// <summary>날개 추락 진행(0~100 정수, 협동 전송). 안 떨어지면 0.</summary>
     public int FallProgress100 => _move != null ? Mathf.RoundToInt(_move.Fall01 * 100f) : 0;

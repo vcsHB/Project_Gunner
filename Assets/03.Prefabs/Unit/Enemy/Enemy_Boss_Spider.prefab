@@ -2377,8 +2377,24 @@ MonoBehaviour:
   _settleDistance: 0.12
   _footSwing: 8
   _boss: {fileID: 6132360025163075408}
-  _brokenCurl: 0.72
   _follow: 5
+  _debrisTint: {r: 0.3, g: 0.28, b: 0.27, a: 1}
+  _debrisSpeed: 2.4
+  _debrisSpin: 140
+  _debrisLifetime: 90
+  _hobble: 0.4
+  _drivePerPlanted: 0.27
+  _noFootDrive: 0.35
+  _crawlDrive: 0.5
+  _weakLiftPenalty: 0.15
+  _sagBodies:
+  - {fileID: 1134732056074156055}
+  - {fileID: 8438736794558958651}
+  _sagPerLostLeg: 0.13
+  _sagLifted: 0.5
+  _sagMax: 0.42
+  _sagStiffness: 55
+  _sagDamping: 6
 --- !u!1 &5154060421397370393
 GameObject:
   m_ObjectHideFlags: 0
