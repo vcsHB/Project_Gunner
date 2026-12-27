@@ -75,6 +75,9 @@ public class GarrisonUILoader : MonoBehaviour
             SpawnHud("HudBaseResources");
             SpawnHud("HudMinimap");
             SpawnHud("HudRaid");
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            SpawnHud("HudNetDebug", true); // [개발] 협동 시험 — F8
+#endif
         }
         else if (FieldMap.Current != null)
         {
