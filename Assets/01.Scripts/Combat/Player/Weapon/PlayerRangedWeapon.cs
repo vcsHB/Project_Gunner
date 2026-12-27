@@ -303,6 +303,26 @@ public class PlayerRangedWeapon : PlayerWeaponBase
         return true;
     }
 
+    /// <summary>
+    /// 협동 발사 길(<see cref="NetMechaTransport"/>가 세션 동안 붙인다). 혼자면 null — 예전 그대로 이 컴퓨터에서 판정한다.
+    /// </summary>
+    public interface INetShots
+    {
+        /// <summary>이 발을 선에 실을지. true면 시드(주인·기체·팔·발 번호)와 보이기만 할지(호스트가 아니면 true)를 준다.</summary>
+        bool TryClaim(PlayerRangedWeapon weapon, int shotIndex, out int seed, out bool visualOnly);
+
+        /// <summary>이 컴퓨터에서 쏜 직후 — 남들에게 보낸다.</summary>
+        void Send(PlayerRangedWeapon weapon, ShotWire shot);
+    }
+
+    public static INetShots NetShots { get; set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => NetShots = null;
+
+    // 이 무기가 쏜 발 수 — 협동 시드의 한 몫. 무기가 새로 붙으면 0부터(시드에 기체·팔도 섞여 겹치지 않는다).
+    private int _shotIndex;
+
     private void FireProjectiles(float powerRatio)
     {
         PoolType pool = ResolveProjectilePool();
@@ -314,38 +334,87 @@ public class PlayerRangedWeapon : PlayerWeaponBase
 
         Vector2 origin = Muzzle.position;
         Vector2 aim = FireDirection;
-
-        int count = Mathf.Max(1, Mathf.RoundToInt(Status.Value(WeaponStatType.ProjectileCount)));
-
         float spread = Mathf.Max(0f, Status.Value(WeaponStatType.Spread));
+        DamageProfile profile = ResolveDamageProfile();
 
+        ShotWire shot = new()
+        {
+            i = _shotIndex++,
+            t = WorldClock.NowMs,
+            pool = (int)pool,
+            ox = origin.x, oy = origin.y,
+            dx = aim.x, dy = aim.y,
+            n = Mathf.Max(1, Mathf.RoundToInt(Status.Value(WeaponStatType.ProjectileCount))),
+            sp = spread,
+            v = Mathf.Max(0.01f, Status.Value(WeaponStatType.ProjectileSpeed)) * powerRatio,
+            rg = Mathf.Max(0.01f, Status.Value(WeaponStatType.Range)),
+            dmg = Status.Value(WeaponStatType.Damage) * powerRatio * Enemy.WeaponDamageScaleOf(Owner), // 조립 적만 — 플레이어는 1
+            cr = Status.Value(WeaponStatType.CriticalRate),
+            kb = Mathf.Max(0f, Status.Value(WeaponStatType.Knockback)),
+            pen = Mathf.Max(0, Mathf.RoundToInt(Status.Value(WeaponStatType.Penetration))),
+            ex = Mathf.Max(0f, Status.Value(WeaponStatType.ExplosionRadius)),
+            rc = Status.Value(WeaponStatType.Recoil),
+            pf = profile,
+        };
+
+        if (_aim is IAimPointProvider point)
+        {
+            shot.hp = true;
+            shot.px = point.AimPosition.x;
+            shot.py = point.AimPosition.y;
+        }
+
+        // 협동이면 시드를 정해 선에 싣는다(호스트가 아니면 내 탄은 보이기만). 혼자면 판정 난수에서 한 번 — 퍼짐이 있을 때만 뽑는다.
+        INetShots net = NetShots;
+        bool visualOnly = false;
+        bool claimed = net != null && net.TryClaim(this, shot.i, out shot.sd, out visualOnly);
+        if (!claimed && spread > 0f) shot.sd = GameRandom.Combat.Range(int.MinValue, int.MaxValue);
+
+        LaunchShot(shot, ResolveHitFactions(), FindLockOnTarget(origin, aim, shot.hp ? shot.AimPoint : (Vector2?)null), visualOnly);
+
+        if (claimed) net.Send(this, shot);
+    }
+
+    /// <summary>발 하나의 알갱이를 다 띄운다 — 이 컴퓨터에서 쏜 것과 남이 보낸 것(<see cref="FireRemote"/>)이 같은 길.</summary>
+    private void LaunchShot(ShotWire shot, FactionType? hitFactions, TargetBase homingTarget, bool visualOnly)
+    {
         ProjectileLaunchData data = new()
         {
             owner = Owner,
-            speed = Mathf.Max(0.01f, Status.Value(WeaponStatType.ProjectileSpeed)) * powerRatio,
-            range = Mathf.Max(0.01f, Status.Value(WeaponStatType.Range)),
-            power = new CastPower(
-                Status.Value(WeaponStatType.Damage) * powerRatio * Enemy.WeaponDamageScaleOf(Owner), // 조립 적만 — 플레이어는 1
-                Status.Value(WeaponStatType.CriticalRate),
-                ResolveDamageProfile())
-            {
-                knockback = Mathf.Max(0f, Status.Value(WeaponStatType.Knockback)),
-            },
-            penetration = Mathf.Max(0, Mathf.RoundToInt(Status.Value(WeaponStatType.Penetration))),
-            explosionRadius = Mathf.Max(0f, Status.Value(WeaponStatType.ExplosionRadius)),
-            hitFactions = ResolveHitFactions(),
-            homingTarget = FindLockOnTarget(origin, aim),
+            speed = shot.v,
+            range = shot.rg,
+            power = new CastPower(shot.dmg, shot.cr, shot.pf) { knockback = shot.kb },
+            penetration = shot.pen,
+            explosionRadius = shot.ex,
+            hitFactions = hitFactions,
+            homingTarget = homingTarget,
+            visualOnly = visualOnly,
         };
 
-        for (int i = 0; i < count; i++)
+        Vector2 origin = shot.Origin;
+        for (int i = 0; i < shot.n; i++)
         {
-            data.direction = ApplySpread(aim, spread);
+            data.direction = shot.DirectionAt(i);
 
-            Projectile projectile = ObjectPool.Get(pool) as Projectile;
+            Projectile projectile = ObjectPool.Get((PoolType)shot.pool) as Projectile;
             if (projectile == null) return;
 
             projectile.Launch(origin, data);
         }
+    }
+
+    /// <summary>
+    /// 협동: 주인 컴퓨터에서 쏜 발을 이 비춤 기체의 무기로 다시 띄운다(<see cref="NetMechaTransport"/>). 열·탄·쿨타임은 안 본다(주인 몫).
+    /// 호스트면 판정(<paramref name="visualOnly"/> false, 락온은 받은 조준점으로 여기서 찾음), 아니면 보이기만. 총구 연출은 같은 이벤트로.
+    /// </summary>
+    public void FireRemote(ShotWire shot, bool visualOnly)
+    {
+        if (shot == null || Data == null) return;
+
+        TargetBase homing = visualOnly ? null : FindLockOnTarget(shot.Origin, shot.Aim, shot.hp ? shot.AimPoint : (Vector2?)null);
+        LaunchShot(shot, ResolveHitFactions(), homing, visualOnly);
+
+        OnFiredEvent?.Invoke(shot.rc);
     }
 
     /// <summary>
@@ -364,14 +433,12 @@ public class PlayerRangedWeapon : PlayerWeaponBase
     /// 락온(<see cref="PlayerWeaponDataSO.LockOnRadius"/> &gt; 0) — 조준점에서 반경 안의 가장 가까운 적. 쏠 때 한 번 잡는다.
     /// Agent가 있는 대상만(미사일 몸 빼고), 내 편·중립 빼고. 조준점을 모르면 총구 앞 사거리 절반.
     /// </summary>
-    private TargetBase FindLockOnTarget(Vector2 origin, Vector2 aim)
+    private TargetBase FindLockOnTarget(Vector2 origin, Vector2 aim, Vector2? aimPoint)
     {
         float radius = Data.LockOnRadius;
         if (radius <= 0f) return null;
 
-        Vector2 point = _aim is IAimPointProvider provider
-            ? provider.AimPosition
-            : origin + aim * (Status.Value(WeaponStatType.Range) * 0.5f);
+        Vector2 point = aimPoint ?? origin + aim * (Status.Value(WeaponStatType.Range) * 0.5f);
 
         TargetBase self = Owner != null ? Owner.GetCompo<TargetBase>() : null;
         FactionType selfFaction = self != null ? self.Faction : FactionType.Player;
@@ -419,19 +486,5 @@ public class PlayerRangedWeapon : PlayerWeaponBase
             return ammo.ProjectilePool;
 
         return Data.DefaultProjectile;
-    }
-
-    /// <summary>
-    /// 산탄 각도. UnityEngine.Random이 아니라 시드 난수를 쓴다 —
-    /// 멀티에서 클라마다 탄이 다른 곳으로 날아가면 안 된다.
-    /// </summary>
-    private static Vector2 ApplySpread(Vector2 direction, float spreadDegrees)
-    {
-        if (spreadDegrees <= 0f) return direction;
-
-        float half = spreadDegrees * 0.5f;
-        float angle = GameRandom.Combat.Range(-half, half);
-
-        return (Vector2)(Quaternion.Euler(0f, 0f, angle) * direction);
     }
 }

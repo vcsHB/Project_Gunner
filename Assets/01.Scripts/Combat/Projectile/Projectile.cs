@@ -119,12 +119,14 @@ public class Projectile : PoolableMono
 
             ApplyTargetTypes(_caster, data.targetTypes);
             ApplyFactions(_caster, data.hitFactions);
+            _caster.VisualOnly = data.visualOnly;
         }
 
         if (_explosionCaster != null)
         {
             ApplyTargetTypes(_explosionCaster, data.targetTypes);
             ApplyFactions(_explosionCaster, data.hitFactions);
+            _explosionCaster.VisualOnly = data.visualOnly;
         }
 
         if (_body != null)
@@ -190,7 +192,7 @@ public class Projectile : PoolableMono
         {
             // 직격 몫 — 폭발탄은 폭발이 깎는다.
             bool explodes = _explosionCaster != null && (_data.explosionRadius > 0f || _explosionCaster.Radius > 0f);
-            if (!explodes && MapBlocks.Current != null)
+            if (!explodes && !_data.visualOnly && MapBlocks.Current != null)
                 MapBlocks.Current.Damage(wall.Cell, DirectDamage(), _data.owner);
 
             OnWallHitEvent?.Invoke(wall.Point, wall.Normal);
@@ -318,6 +320,7 @@ public class Projectile : PoolableMono
         {
             _caster.Owner = null;
             _caster.Power = null;
+            _caster.VisualOnly = false;
         }
 
         if (_explosionCaster != null)
@@ -325,6 +328,7 @@ public class Projectile : PoolableMono
             _explosionCaster.Owner = null;
             _explosionCaster.Power = null;
             _explosionCaster.ResetHitFactions();
+            _explosionCaster.VisualOnly = false;
         }
     }
 

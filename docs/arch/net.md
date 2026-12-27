@@ -132,6 +132,7 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(D-7까지 컴퓨터마다 SceneF
 | 3 Want | 받는 쪽→가진 쪽 | 판 모르는 기체 조립 요청(1초 스로틀). 호스트는 표에서 답하거나 주인에게 다시 묻는다 |
 | 4 Hit | 호스트→주인 게스트 | `HitWire.From/ToData` 피해·부위·치명·초치명·방향·맞은 점/장갑 점(기체 기준 차이)·hitShield·파츠 실드 칸(ps, -1 없음 → 주인 쪽 같은 칸 PartShield)·입사각(-1 모름 유지)·법선·`DamageProfile`. origin·bossPart 없음 |
 | 5 Condition | 호스트→주인 게스트 | `ConditionWire` 종류·레벨·지속 → 주인 `AgentConditionEffector.AddCondition` |
+| 6 Fire | 게스트→호스트→다른 게스트, 호스트→게스트 | `FireWire` o(주인)·k(기체 키)·s(EquipSlotType) + `ShotWire`(발 번호·WorldClock ms·풀·총구·방향·조준점·알갱이 수·퍼짐·시드·속도·사거리·피해·치명·넉백·관통·폭발·반동·DamageProfile) |
 
 - 대상 = 주둔지(`InGarrison` = 로딩 아님 + GarrisonZone + MechaSpawner)의 비춤 아닌 `Player` 전부(세워 둔 것·탄 것). 주둔지 밖이면 빈 목록 → 남들 화면에서 지워짐
 - 판 = 컴퓨터 전체 `s_revCounter`(오르기만, 목록 비워도 안 겹침)
@@ -139,7 +140,14 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(D-7까지 컴퓨터마다 SceneF
 - `NetMechaView.Begin`: PlayerMoveController·MechaBoardable·InventoryController(줍기)·PlayerInteractor·MechaRepair 끔, Rigidbody2D Kinematic. `Push` → 표본 8개, 0.15초 뒤를 보간(최대 0.25초 외삽) `MovePosition`. `RemotePiloted`·`PlayerMoveController.ApplyRemote(mode, lift)`·`PlayerAimController.ApplyRemote(aim, viewYaw, hullYaw)`·`Health.SetRange`
 - `Player.IsControlled` = IsPiloted || RemotePiloted — `MechaArmAim` 조준점 판정이 이걸 봄
 - 체력: 주인이 진짜 값, 자세에 실어 복제. 호스트 비춤 `Health.Ignores`·`AgentConditionEffector.Ignores` = 주인에게 넘긴 뒤 true(주인 컴퓨터에서 ApplyDamage·AddCondition), 게스트 비춤 = 늘 무시. 넉백 없음(기체는 안 밀림). 게스트 주둔지엔 적이 없어(RaidDirector IsMirror) 이중 적용 없음
-- 과열: 주인 값 `HeatRatios` 표시용만(사격 D-5)
+- 과열: 주인이 셈, 자세 `ht`로 복제 → `HeatRatios` 표시. 호스트 검사 안 함(협동 믿음)
+- 사격(D-5): `PlayerRangedWeapon.FireProjectiles` → `ShotWire` 만들기 → `NetShots.TryClaim`(온라인 + InGarrison + 주인 Player 비춤 아님) → 시드 `ShotRandom.SeedOf(LocalClientId, 기체 키, 칸, 발 번호)`, visualOnly = !IsServer → `LaunchShot`(알갱이 i 방향 = `ShotWire.DirectionAt(i)`) → `Send`. Attach에서 `NetShots` 꽂고 Detach·ResetStatics에서 뺌
+  - 게스트 발: 호스트로만. 호스트 `ReceiveFire` o=보낸 사람 강제 → `Sanitize`(NaN·풀·범위) → 다른 게스트에 중계(판정 전) → 비춤 `PlayerHandController.Get(s)` 무기 `FireRemote(shot, false)` = 진짜 판정(Owner = 비춤 Agent, 락온은 호스트가 조준점으로 찾음)
+  - 호스트 발: 로컬 판정 그대로 + 게스트 전부에. 게스트는 `FireRemote(shot, true)` 보이기만
+  - `FireRemote` → `OnFiredEvent(rc)` → 총구 번쩍·소리·반동 연출(카메라 흔들림은 LocalMecha만)
+  - visualOnly 탄(`ProjectileLaunchData.visualOnly` → `CasterBase.VisualOnly`): 찾기·멈춤·폭발 연출은 함, 이펙터·블럭 피해·폭발 피해 없음. OnDespawn 리셋
+  - 사람끼리 오사 없음 — `CasterBase.ResolveHits`가 `Player.SamePerson` 아니면 건너뜀(`Player.RemoteOwner` = 비춤 주인 clientId)
+  - 필드·오프라인: TryClaim false → 예전 그대로(시드 = GameRandom.Combat 한 번)
 - 개체: 비춤 OnDestroy가 자기가 만든 개체만 Release(registry가 같은 물체일 때). `PlayerPilot.CollectPersistentInstances` ← `NetMechaView.CollectInstanceIds`(ClearExcept에 안 지워짐)
 - 비춤 거르기(`IsRemoteView`): PlayerPilot.ParkMechas, SaveSystem parked, BaseCheats, BuildPlacementController.MechaAt, RepairBay.FindMecha, AssemblyStation, SupplyMecha, TutorialCondition, MechaDetailView.IsShowable, MechaBoardable.CanInteract, GarrisonBootstrap(`Player.AnyLocal`). HudMinimap = 하늘색
 - 정리 `ForgetOwner`(비춤·조립·요청 시각·본 시각): 호스트 DropStale 3초(게스트 자세 끊김)·`HandleClientLeft`, 게스트 = 묶음에 빠진 주인·`s_ownerSeen` 3초 넘김(호스트 로딩). 없어진 내 기체·빠진 기체 조립도 지움. `Detach` → 전부. NetSession 떼기·나감 순서 = 기체 먼저(프로필 저장·되읽기 전)
@@ -149,7 +157,9 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(D-7까지 컴퓨터마다 SceneF
 - 호스트 쪽 게스트 기체 맞음 연출(번쩍임·이펙트) 없음 — Ignores가 먼저 끊음. 도탄 굴림은 주인 쪽 난수
 - 부품 내구도는 서명에서 뺌 → 비춤 부품 깨짐 표시는 다시 세울 때까지 안 바뀜
 - 게스트가 주둔지를 나가면 그 기체(세워 둔 것 포함)가 남 화면에서 사라짐(D-7 같이 출격에서 다시)
+- 사격: 호스트가 게스트 위력 값 믿음(범위만 자름). 지연 보정 없음(t는 싣기만). 탄 출발 = 주인 진짜 총구 → 보간 중인 비춤보다 살짝 앞. 게스트 화면엔 적이 없어 맞음 불꽃·피해 숫자 없음(D-6). 블럭 깨짐은 게스트에 기지 스냅샷으로만. 비춤 유도탄은 보이기만이면 직진
+- 게스트 자기 발이 호스트 쪽 자기 다른 비춤(세워 둔 기체)은 맞힘 — 오프라인 자기 기체끼리와 같음(SamePerson)
 
-## 다음 (SPEC D-5~)
+## 다음 (SPEC D-6~)
 
-사격 → 적·월드 → 같이 출격. 씬 전환은 아직 NGO 씬 관리와 안 엮였다(D-7).
+적·월드 → 같이 출격. 씬 전환은 아직 NGO 씬 관리와 안 엮였다(D-7).

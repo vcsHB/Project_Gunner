@@ -29,6 +29,12 @@ public abstract class CasterBase : MonoBehaviour
     /// <summary>직전 Cast에서 실제로 효과가 들어간 대상 수. 히트박스 중복은 이미 접힌 뒤의 값이다.</summary>
     public int LastHitCount { get; private set; }
 
+    /// <summary>
+    /// 보이기만 하는 탄(<see cref="ProjectileLaunchData.visualOnly"/>) — 대상은 찾되(<see cref="LastHitCount"/>, 맞으면 멈춤) 이펙터는 안 돈다.
+    /// 쓰는 쪽(<see cref="Projectile"/>)이 발사마다 정하고 풀로 돌아갈 때 끈다.
+    /// </summary>
+    public bool VisualOnly { get; set; }
+
     private ICastEffector[] _castEffectors;
     private readonly Collider2D[] _colliderBuffer = new Collider2D[MaxTargetCount];
     private ContactFilter2D _contactFilter;
@@ -161,6 +167,9 @@ public abstract class CasterBase : MonoBehaviour
             // 편 거르기. 레이어로는 못 나눈다 — 플레이어와 적이 둘 다 지상 유닛이라 같은 레이어다.
             if ((HitFactions & hit.Target.Faction) == 0) continue;
 
+            // 협동: 사람 사이 아군 사격 없음 — 플레이어 기체의 공격은 다른 사람 기체를 안 맞힌다. 혼자면 늘 같은 사람.
+            if (Owner is Player shooter && hit.Target.Owner is Player victim && !Player.SamePerson(shooter, victim)) continue;
+
             if (!CanAffect(hit.Target)) continue;
 
             if (_hitIndices.TryGetValue(hit.Target, out int index))
@@ -209,6 +218,8 @@ public abstract class CasterBase : MonoBehaviour
 
     private void ApplyEffectors()
     {
+        if (VisualOnly) return;
+
         for (int i = 0; i < _castEffectors.Length; i++)
         {
             for (int j = 0; j < _hits.Count; j++)

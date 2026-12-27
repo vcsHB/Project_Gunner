@@ -44,4 +44,10 @@ public struct ProjectileLaunchData
 
     /// <summary>유도탄이 쫓을 대상. 유도하지 않는 탄(<see cref="Projectile"/>의 꺾는 각도 0)은 무시한다.</summary>
     public TargetBase homingTarget;
+
+    /// <summary>
+    /// 보이기만 하는 탄 — 날고, 맞으면(벽·대상) 멈추고 터지는 연출까지만. 피해·상태이상·블록 깎기는 없다.
+    /// 협동에서 판정은 호스트 몫이라 호스트가 아닌 컴퓨터의 탄(내가 쏜 것 포함)이 이렇다(D-5). 혼자면 늘 false.
+    /// </summary>
+    public bool visualOnly;
 }

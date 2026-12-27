@@ -66,7 +66,9 @@ PlayerRangedWeapon ──(발사 시점의 스탯을 값으로 복사)──▶ 
 
 점사(`Burst`)는 묶음이 도는 동안 쿨타임을 보지 않고 `BurstInterval`로 돌다가, 묶음이 끝난 뒤에 `AttackCooltime`을 한 번 겁니다.
 
-산탄 각도와 치명타는 **`GameRandom.Combat`** 을 씁니다. `UnityEngine.Random`은 프로세스 전역이라 멀티에서 클라마다 탄이 다른 곳으로 날아갑니다.
+산탄 각도 = `ShotRandom`(상태 없는 정수 해시) — 발마다 시드 하나(`ShotWire.sd`), 알갱이 i 각도 = `ShotWire.Direction(aim, sp, sd, i)`. 시드: 협동 주둔지 = `ShotRandom.SeedOf(주인, 기체 키, 칸, 발 번호)`, 그 밖 = `GameRandom.Combat` 한 번. 치명타는 `GameRandom.Combat`(판정하는 컴퓨터에서만). `UnityEngine.Random` 금지.
+
+`ProjectileLaunchData.visualOnly`(D-5) → 탄·폭발 캐스터 `VisualOnly`: 찾기·멈춤은 함, `ApplyEffectors` 안 함, 벽 블럭 피해 안 함. 협동에서 호스트 아닌 컴퓨터의 탄. 상세 arch/net.md 기체.
 
 ### 플레이어 전용 탄 (11-1)
 

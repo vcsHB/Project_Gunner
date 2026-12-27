@@ -43,6 +43,20 @@ public class Player : Agent
         base.Awake();
     }
 
+    /// <summary>비춤 기체의 주인 클라 번호(<see cref="NetMechaView.Begin"/>). 내 기체면 뜻 없음.</summary>
+    public ulong RemoteOwner { get; internal set; }
+
+    /// <summary>
+    /// 같은 사람의 기체인가 — 내 것끼리, 또는 같은 주인의 비춤끼리. 사람 사이 아군 사격을 막는다(<see cref="CasterBase"/>, D-5).
+    /// 혼자면 비춤이 없어 늘 true.
+    /// </summary>
+    public static bool SamePerson(Player a, Player b)
+    {
+        if (a == null || b == null) return true;
+        if (a.IsRemoteView != b.IsRemoteView) return false;
+        return !a.IsRemoteView || a.RemoteOwner == b.RemoteOwner;
+    }
+
     /// <summary>비추는 기체를 주인이 타고 있다(조준점을 쓴다). 내 기체면 <see cref="IsPiloted"/>.</summary>
     public bool RemotePiloted { get; internal set; }
 

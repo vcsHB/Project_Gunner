@@ -207,3 +207,5 @@ final = max(damage - defense, floor) * (1 - clamp01(resistance))
 
 **탄은 쏜 쪽이 편을 정한다** (2026-11-25). 탄 프리팹(`Bullet_0`)은 플레이어와 적이 같이 써서 프리팹 값은 "전부"다. 단일 기체 무기는 `UnitWeaponSO._hitFactions`를 `ProjectileLaunchData.hitFactions`로 실어 보내고 `CasterBase.OverrideHitFactions`가 덮는다(풀에서 다시 나오면 `ResetHitFactions`). 팔에 플레이어 무기를 단 메카 적도 실어 보낸다(2026-11-26) — `PlayerRangedWeapon`이 주인 편이 적이면 "적 제외". 플레이어 손에서는 지정하지 않는다(PVP).
 
+사람끼리 오사 없음(D-5, 협동 전제): `CasterBase.ResolveHits`가 Owner·맞은 쪽 둘 다 `Player`이고 `Player.SamePerson` 아니면 건너뜀(비춤 = `RemoteOwner` 비교). 자기 기체끼리는 예전 그대로.
+

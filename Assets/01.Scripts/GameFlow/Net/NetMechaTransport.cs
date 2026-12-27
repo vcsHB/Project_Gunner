@@ -16,6 +16,10 @@ using UnityEngine;
 /// | Want | 게스트 → 호스트, 호스트 → 주인 게스트 | <see cref="WantWire"/> — 모르는 조립 판을 달라 |
 /// | Hit | 호스트 → 주인 게스트 | <see cref="HitWire"/> — 호스트 쪽 비춤 기체가 맞은 것(맞은 맥락 전부). 주인이 깎는다 |
 /// | Condition | 호스트 → 주인 게스트 | <see cref="ConditionWire"/> — 호스트 쪽 비춤 기체에 걸린 상태이상. 주인이 건다 |
+/// | Fire | 주인 → 호스트 → 다른 게스트, 호스트 → 게스트 | <see cref="FireWire"/> — 쏜 발 하나(<see cref="ShotWire"/>). 호스트 = 비춤 무기로 판정, 게스트 = 보이기만 |
+///
+/// 사격(D-5): 주인이 쏘고 열을 센다(열은 자세로 표시만). 주둔지에서 내 기체가 쏜 발은 <see cref="PlayerRangedWeapon.NetShots"/>로 잡혀
+/// 호스트가 아니면 내 화면에서도 보이기만 한다(<see cref="ProjectileLaunchData.visualOnly"/>). 판정은 호스트 하나.
 ///
 /// 자세 <see cref="PoseSeconds"/>마다, 조립 확인 <see cref="AssemblySeconds"/>마다. 소식이 <see cref="StaleSeconds"/> 넘게 없으면 그 주인 기체를 없앤다
 /// (호스트 = 게스트별 마지막 자세 시각, 게스트 = 묶음에서 주인별로 마지막 본 시각 <c>s_ownerSeen</c>).
@@ -37,6 +41,7 @@ public static class NetMechaTransport
     private const byte KindWant = 3;
     private const byte KindHit = 4;
     private const byte KindCondition = 5;
+    private const byte KindFire = 6;
 
     #region 선
 
@@ -152,7 +157,67 @@ public static class NetMechaTransport
         public float du;
     }
 
+    /// <summary>쏜 발 하나 — 주인·기체·팔 + 발 값.</summary>
+    [Serializable]
+    public sealed class FireWire
+    {
+        public long o;
+        public int k;
+        public int s;   // EquipSlotType
+        public ShotWire shot = new();
+    }
+
     #endregion
+
+    /// <summary>무기 → 선. 세션 동안 <see cref="PlayerRangedWeapon.NetShots"/>에 꽂힌다.</summary>
+    private sealed class Shots : PlayerRangedWeapon.INetShots
+    {
+        public bool TryClaim(PlayerRangedWeapon weapon, int shotIndex, out int seed, out bool visualOnly)
+        {
+            seed = 0;
+            visualOnly = false;
+
+            NetworkManager nm = s_manager;
+            if (nm == null || !s_channel.IsRegistered || (!nm.IsServer && !nm.IsConnectedClient)) return false;
+            if (!InGarrison) return false; // 필드는 아직 혼자 판(D-7) — 그 컴퓨터가 판정
+            if (weapon == null || !(weapon.Owner is Player mecha) || mecha.IsRemoteView) return false;
+
+            seed = ShotRandom.SeedOf(nm.LocalClientId, mecha.GetInstanceID(), (int)weapon.Slot, shotIndex);
+            visualOnly = !nm.IsServer;
+            return true;
+        }
+
+        public void Send(PlayerRangedWeapon weapon, ShotWire shot)
+        {
+            NetworkManager nm = s_manager;
+            if (nm == null || weapon == null || !(weapon.Owner is Player mecha)) return;
+
+            FireWire wire = new() { o = (long)nm.LocalClientId, k = mecha.GetInstanceID(), s = (int)weapon.Slot, shot = shot };
+            string json = JsonUtility.ToJson(wire);
+
+            if (!nm.IsServer)
+            {
+                s_channel.Send(nm, NetworkManager.ServerClientId, KindFire, json);
+                return;
+            }
+
+            SendToGuests(nm, json, NetworkManager.ServerClientId);
+        }
+    }
+
+    private static readonly Shots s_shots = new();
+
+    // 호스트: 게스트 전부에게(뺄 사람 하나).
+    private static void SendToGuests(NetworkManager nm, string json, ulong except)
+    {
+        IReadOnlyList<ulong> ids = nm.ConnectedClientsIds;
+        for (int i = 0; i < ids.Count; i++)
+        {
+            ulong to = ids[i];
+            if (to == NetworkManager.ServerClientId || to == except) continue;
+            s_channel.Send(nm, to, KindFire, json);
+        }
+    }
 
     /// <summary>내 기체 하나 — 조립 판을 센다.</summary>
     private sealed class LocalMecha
@@ -190,6 +255,7 @@ public static class NetMechaTransport
         s_manager = null;
         s_revCounter = 0;
         s_channel.Unregister();
+        PlayerRangedWeapon.NetShots = null;
         ClearState();
     }
 
@@ -213,6 +279,7 @@ public static class NetMechaTransport
         s_manager = nm;
         s_channel.Unregister();
         ClearState();
+        PlayerRangedWeapon.NetShots = s_shots;
         nm.OnServerStarted += HandleStarted;
         nm.OnClientStarted += HandleStarted;
     }
@@ -230,6 +297,7 @@ public static class NetMechaTransport
         {
             s_manager = null;
             s_channel.Unregister();
+            PlayerRangedWeapon.NetShots = null;
         }
 
         ClearState();
@@ -509,6 +577,7 @@ public static class NetMechaTransport
                 case KindWant: ReceiveWant(nm, sender, JsonUtility.FromJson<WantWire>(json)); break;
                 case KindHit: ReceiveHit(nm, sender, JsonUtility.FromJson<HitWire>(json)); break;
                 case KindCondition: ReceiveCondition(nm, sender, JsonUtility.FromJson<ConditionWire>(json)); break;
+                case KindFire: ReceiveFire(nm, sender, JsonUtility.FromJson<FireWire>(json)); break;
                 default: Debug.LogWarning($"[NetMecha] {sender} — 모르는 종류 {kind}"); break;
             }
         }
@@ -731,6 +800,35 @@ public static class NetMechaTransport
 
         AgentConditionEffector conditions = entry.mecha.GetCompo<AgentConditionEffector>();
         if (conditions != null) conditions.AddCondition((ConditionType)wire.t, wire.lv, wire.du);
+    }
+
+    // 쏜 발 — 호스트: 게스트 것을 그 비춤 무기로 판정하고 다른 게스트에게 넘긴다. 게스트: 남의 발을 보이기만.
+    private static void ReceiveFire(NetworkManager nm, ulong sender, FireWire wire)
+    {
+        if (wire == null || wire.shot == null) return;
+
+        if (nm.IsServer)
+        {
+            if (sender == NetworkManager.ServerClientId) return;
+            wire.o = (long)sender; // 남의 이름으로 쏜 것은 믿지 않는다
+        }
+        else if (sender != NetworkManager.ServerClientId) return;
+
+        ulong owner = (ulong)wire.o;
+        if (owner == nm.LocalClientId) return;
+        if (!wire.shot.Sanitize()) { Debug.LogWarning($"[NetMecha] {owner}의 발 — 값이 깨져 버림"); return; }
+
+        // 중계는 판정과 상관없이(호스트가 그 기체를 아직 못 세웠어도 다른 게스트는 세웠을 수 있다).
+        if (nm.IsServer) SendToGuests(nm, JsonUtility.ToJson(wire), owner);
+
+        if (!InGarrison) return;
+        NetMechaView view = NetMechaView.Find(owner, wire.k);
+        if (view == null || view.Mecha == null) return;
+
+        PlayerHandController hands = view.Mecha.GetCompo<PlayerHandController>();
+        if (hands == null || !(hands.Get((EquipSlotType)wire.s) is PlayerRangedWeapon weapon)) return;
+
+        weapon.FireRemote(wire.shot, visualOnly: !nm.IsServer);
     }
 
     #endregion

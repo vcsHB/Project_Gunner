@@ -56,7 +56,7 @@ public class NetMechaView : MonoBehaviour
 
     public Player Mecha => _mecha;
 
-    /// <summary>팔 칸별 열(0~1). 표시용 — 사격이 호스트로 가기 전(D-5)까지 주인 값.</summary>
+    /// <summary>팔 칸별 열(0~1). 표시용 — 열은 주인이 센다(호스트는 검사하지 않음).</summary>
     public IReadOnlyList<float> HeatRatios => _heat;
     private readonly List<float> _heat = new();
 
@@ -75,6 +75,7 @@ public class NetMechaView : MonoBehaviour
         _mecha = GetComponent<Player>();
         _rigidbody = GetComponent<Rigidbody2D>();
         _mecha.IsRemoteView = true;
+        _mecha.RemoteOwner = owner;
         _aim = _mecha.GetCompo<PlayerAimController>();
         _move = _mecha.GetCompo<PlayerMoveController>();
         _health = _mecha.GetCompo<Health>();
