@@ -90,7 +90,7 @@ UI는 적재함을 직접 부르지 않고 적재함도 UI를 부르지 않습�
 | 죽음 → 그 자리 새 판 | `RunController.RespawnPlayer` 3단계 | 안전 슬롯 + 판 밖 |
 
 - 기록 없는 주둔지 진입(새 게임·불러오기)은 리셋 안 함 — 전과 같음
-- `MechaSpawner.Spawn`·`BeginFromRecord`는 리셋 안 함(`resetWorld` 인자 삭제) — 기체를 몇 대 세워도 안전
+- `MechaSpawner.Spawn`·`BeginFromRecord`는 리셋 안 함(`resetWorld` 인자 삭제) — 기체를 몇 대 세워도 안전. 단 `EnterScene`은 조종권마다 돈다 → 조종권 여럿이면 각자 리셋(멀티: 판 리셋은 서버만, 넷코드 단계)
 - 시드 = `RunSession.SeedOverride ?? Environment.TickCount`. 서버 시드·재현 시험은 리셋 전에 `SeedOverride`
 - 넷코드 단계: 판 리셋은 서버만, 개인 리스폰은 리셋 없이 분리
 
@@ -136,7 +136,7 @@ UI는 적재함을 직접 부르지 않고 적재함도 UI를 부르지 않습�
 
 | 들어올 때 | 어떻게 |
 |---|---|
-| 기체를 들고 왔다(`Sortie`) | 조종권이 `sceneLoaded`에서 도착 지점에 **세우기만 한다**(지휘 모드, 2026-12-14) — 이 기체만 월드를 되돌린다(`resetWorld`). 적재함은 창고로 내린다(`StorageRoute.UnloadCargo` — 출격 보급품 `StaysInCargo`(탄약·수리 키트)는 남김) |
+| 기체를 들고 왔다(`Sortie`) | 조종권이 `sceneLoaded`에서 도착 지점에 **세우기만 한다**(지휘 모드, 2026-12-14) — 세우기 전에 조종권이 `RunSession.ResetWorld`. 적재함은 창고로 내린다(`StorageRoute.UnloadCargo` — 출격 보급품 `StaysInCargo`(탄약·수리 키트)는 남김) |
 | 기체 없이 왔다(파괴·첫 실행) | 아무것도 타지 않는다 — 지휘 모드 그대로 |
 | 세워 둔 기체(`Hangar`) | `GarrisonZone.Start`가 기록 자리에 다시 세운다(월드 리셋 없이). 다 세운 뒤 목록을 비운다 |
 

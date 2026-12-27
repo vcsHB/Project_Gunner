@@ -23,6 +23,10 @@ public static class RunSession
     /// </summary>
     public static int? SeedOverride { get; set; }
 
+    // 도메인 리로드를 끈 플레이 모드에서도 지난 세션의 주입값이 남지 않게.
+    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => SeedOverride = null;
+
     /// <summary>
     /// 새 판. 이전 판의 아이템 인스턴스를 지우고 시드를 다시 뿌린다.
     /// <paramref name="keepInstances"/>는 판을 건너 살아남는 것(안전 슬롯). 창고·격납고·출고함은 알아서 남긴다.

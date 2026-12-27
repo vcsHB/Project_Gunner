@@ -49,7 +49,7 @@ MechaPartController  ← PartDataSO.Deltas 를 AgentStatus modifier 로
 
 `AfterInitialize`가 아니라 **`Start`에서** 적용합니다. 컴포넌트 초기화 순서는 보장되지 않아서, `AfterInitialize`에서 장착하면 아직 구독하지 않은 컴포넌트가 장착 이벤트를 통째로 놓칩니다. (`MechaPartController`는 그래도 안전하도록 구독 직후 현재 상태를 한 번 훑습니다.)
 
-**여기가 "새 판 시작" 지점입니다.** 월드 상태를 되돌릴 유일한 자리라 `ItemInstanceRegistry.Clear()`와 `GameRandom.Reseed()`를 같이 부릅니다. 안 부르면 플레이 모드를 들락거릴 때마다 이전 판의 인스턴스가 쌓입니다 — 정적이라 플레이 모드를 나가도 남습니다.
+**기체는 월드를 되돌리지 않습니다.** 새 판(레지스트리 `ClearExcept` + `GameRandom.Reseed`)은 `RunSession.ResetWorld` 한 곳 — `PlayerPilot.EnterScene`(씬 진입)·`RunController`(새 판)가 부른다([arch/run](run.md#판-리셋--runsession-gameflow-정적)). 레지스트리는 정적이라 플레이 모드를 나가도 남는다.
 
 무기처럼 `RequiresInstance`인 아이템은 `ItemInstanceRegistry.CreateStack`으로 만듭니다. 그냥 `ItemStack`을 만들면 모딩·내구도가 붙을 자리가 없습니다.
 
