@@ -4,6 +4,8 @@
 
 ## 적
 
+- 협동 비춤(D-6): 게스트 적 = `Enemy.CreateRemote` + `NetEnemyView` — `Enemy.IsRemoteView`, AI·이동 꺼짐(`BecomeRemoteView`/`RemoteDriven`), DropLoot·OnAnyDeadEvent 없음, `UnitWeapon.FireRemote`·`UnitDetonator` VisualOnly. `Enemy.All` 목록. → [net](net.md#적월드--networldtransportpartial-4파일--netenemyview-gameflownet)
+
 플레이어와 **같은 부품**을 쓴다. `Agent` 컴포지션, `Health`, `TargetBase`, `HitBox`,
 캐스터, `Status<T>` — 적만 다른 길을 쓰면 같은 지형·상태이상·방어력에 서로 다르게 반응한다.
 

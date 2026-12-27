@@ -64,6 +64,7 @@
 
 - `EnemyAIController.SetDirector` → 대상(`PickTarget`)·방향(`MarchDirection`)을 바깥이 준다. 없으면 필드 AI 그대로
 - 구현 = `RaidDirector`, `OutpostSite`(사거리 안 포탑·탄 기체만)
+- 협동(D-6): 습격은 호스트만, 적은 `NetWorldTransport`로 게스트에 비춤. `Nearest`가 `NetMechaView.All`도 노림. 게스트 `OutpostSite` = 거울(체력 무시, MirrorTick)
 - 세워 둔 기체는 안 노린다(빗나간 탄은 맞음)
 
 ## 주둔지 기체 대파 — `MechaSpawner.Protect`

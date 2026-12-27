@@ -1,4 +1,4 @@
-# 멀티 — 세션(`NetSession`) · 개인 프로필 · 주둔지 비춤 · 기지 명령 · 기체 · 디버그 판
+# 멀티 — 세션(`NetSession`) · 개인 프로필 · 주둔지 비춤 · 기지 명령 · 기체 · 적·월드 · 디버그 판
 
 [아키텍처 목차](../ARCHITECTURE.md)로 돌아가기. 구현 현황은 [STATUS.md](../STATUS.md)에 있습니다. 규칙은 [RULES 멀티플레이](../RULES.md#멀티플레이-대비).
 
@@ -139,7 +139,7 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(D-7까지 컴퓨터마다 SceneF
 - 비춤 세우기 = 로컬 registry에 개체 새로 만들고 `MechaRecord.FromSnapshot` + `DropData(MapOrZero)` → `Player.SpawningRemoteView` 켜고 `MechaSpawner.Spawn`(Awake부터 IsRemoteView, 조립 경로 같음) → `NetMechaView.Begin`
 - `NetMechaView.Begin`: PlayerMoveController·MechaBoardable·InventoryController(줍기)·PlayerInteractor·MechaRepair 끔, Rigidbody2D Kinematic. `Push` → 표본 8개, 0.15초 뒤를 보간(최대 0.25초 외삽) `MovePosition`. `RemotePiloted`·`PlayerMoveController.ApplyRemote(mode, lift)`·`PlayerAimController.ApplyRemote(aim, viewYaw, hullYaw)`·`Health.SetRange`
 - `Player.IsControlled` = IsPiloted || RemotePiloted — `MechaArmAim` 조준점 판정이 이걸 봄
-- 체력: 주인이 진짜 값, 자세에 실어 복제. 호스트 비춤 `Health.Ignores`·`AgentConditionEffector.Ignores` = 주인에게 넘긴 뒤 true(주인 컴퓨터에서 ApplyDamage·AddCondition), 게스트 비춤 = 늘 무시. 넉백 없음(기체는 안 밀림). 게스트 주둔지엔 적이 없어(RaidDirector IsMirror) 이중 적용 없음
+- 체력: 주인이 진짜 값, 자세에 실어 복제. 호스트 비춤 `Health.Ignores`·`AgentConditionEffector.Ignores` = 주인에게 넘긴 뒤 true(주인 컴퓨터에서 ApplyDamage·AddCondition), 게스트 비춤 = 늘 무시. 넉백 없음(기체는 안 밀림). 게스트 주둔지 적은 비춤(피해 안 냄, D-6) → 이중 적용 없음
 - 과열: 주인이 셈, 자세 `ht`로 복제 → `HeatRatios` 표시. 호스트 검사 안 함(협동 믿음)
 - 사격(D-5): `PlayerRangedWeapon.FireProjectiles` → `ShotWire` 만들기 → `NetShots.TryClaim`(온라인 + InGarrison + 주인 Player 비춤 아님 + 호스트면 게스트 1명 이상 — 아니면 JSON·전송 없음) → 시드 `ShotRandom.SeedOf(LocalClientId, 기체 키, 칸, 발 번호)`, visualOnly = !IsServer → `LaunchShot`(알갱이 i 방향 = `ShotWire.DirectionAt(i)`) → `Send`. Attach에서 `NetShots` 꽂고 Detach·ResetStatics에서 뺌
   - 게스트 발: 호스트로만. 호스트 `ReceiveFire` o=보낸 사람 강제 → `Sanitize`(NaN·풀·하한·상한 `ShotWire.Max*`·DamageProfile 유한·0~1/0~10) → 다른 게스트에 중계(판정 전) → 비춤 `PlayerHandController.Get(s)` 무기 `FireRemote(shot, false)` = 진짜 판정(Owner = 비춤 Agent, 락온은 호스트가 조준점으로 찾음)
@@ -161,9 +161,53 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(D-7까지 컴퓨터마다 SceneF
 - 호스트 쪽 게스트 기체 맞음 연출(번쩍임·이펙트) 없음 — Ignores가 먼저 끊음. 도탄 굴림은 주인 쪽 난수
 - 부품 내구도는 서명에서 뺌 → 비춤 부품 깨짐 표시는 다시 세울 때까지 안 바뀜
 - 게스트가 주둔지를 나가면 그 기체(세워 둔 것 포함)가 남 화면에서 사라짐(D-7 같이 출격에서 다시)
-- 사격: 호스트가 게스트 위력 값 믿음(범위만 자름). 지연 보정 없음(t는 싣기만). 탄 출발 = 주인 진짜 총구 → 보간 중인 비춤보다 살짝 앞. 게스트 화면엔 적이 없어 맞음 불꽃·피해 숫자 없음(D-6). 블럭 깨짐은 게스트에 기지 스냅샷으로만. 비춤 유도탄은 보이기만이면 직진
+- 사격: 호스트가 게스트 위력 값 믿음(범위만 자름). 지연 보정 없음(t는 싣기만). 탄 출발 = 주인 진짜 총구 → 보간 중인 비춤보다 살짝 앞. 게스트 맞음 불꽃·숫자 = 호스트 Hits(D-6). 블럭 깨짐은 기지 스냅샷(이벤트면 0.25초). 비춤 유도탄은 보이기만이면 직진
 - 게스트 자기 발이 호스트 쪽 자기 다른 비춤(세워 둔 기체)은 맞힘 — 오프라인 자기 기체끼리와 같음(SamePerson)
 
-## 다음 (SPEC D-6~)
+## 적·월드 — `NetWorldTransport`(partial 4파일) · `NetEnemyView` (`GameFlow/Net/`)
 
-적·월드 → 같이 출격. 씬 전환은 아직 NGO 씬 관리와 안 엮였다(D-7).
+메시지 `gunner.world` 하나(NetChannel JSON, 순서 보장). 호스트 권한 — 적 AI·피해·전리품 굴림 호스트만. 게스트 = 적 비춤 + 거울 적재함·바닥 아이템. 혼자 = 안 붙음(`UnitWeapon.Net`·`WorldItem.Net` null), 게스트 없는 호스트 = 안 보냄(`HostActive`). 범위 지금 주둔지만(`InGarrison`), D-7 필드는 장면 조건만 넓혀 같은 선.
+
+| 종류 | 값 | 방향 | 내용 |
+|---|---|---|---|
+| 적 1~11 | Spawn·Poses·Want·Despawn·Dead·Hits·Condition·UnitFire·HandFire·Phase·Part | 호스트→게스트(Want만 반대) | 아래 |
+| Seed | 20 | 호스트→게스트 | `SeedWire` s = `RunSession.CurrentSeed`. 0(판 리셋 전, 주둔지)이면 안 보냄 → 게스트 `SeedOverride`. ClearSession이 우리가 건 것만 되돌림 |
+| Loot | 21 | 호스트→게스트 | `LootWire` 적재함(`CrateWire` 번호=GetInstanceID·자리·칸 수·잠김 ms·출처 적/부위·보는 사람·편집 q·칸 내용) + 바닥(`ItemWire` NetId·Id·개수·개체·자리·떨군 게스트 꼬리표 o/g) + `InstanceSnapshot`. 바뀌면 0.1초, 1초 keep-alive |
+| Drop | 22 | 게스트→호스트 | `DropWire` t(떨굼 번호)·스택·자리·개체 → 호스트가 바닥에 만들고 꼬리표 → 게스트가 자기 임시 물건을 그 NetId로 입양. 5초 답 없으면 임시 물건 그대로 |
+| Pick / Granted / Denied | 23·24·25 | 게스트→호스트→게스트 | 바닥 줍기. 호스트가 물건 없앰 → Granted에 스택·개체 → 게스트 TryPickup, 남는 건 다시 Drop. 1.5초 시간 초과 |
+| View | 26 | 게스트→호스트 | 적재함 열기/닫기. 한 번에 한 사람(`LootContainer.RemoteBusy` → 남은 못 엶) |
+| Edit | 27 | 게스트→호스트 | 칸 하나 새 값 + seq q. 호스트 q 뒤처지면 버림 |
+
+적
+- 호스트 `Tracked`(Enemy.All 중 비춤 아님): 번호 오름, 게스트마다 Spawn 보낸 집합. `SpawnWire` 유닛 Id·위협·자리·장착 칸별 Id(굴린 구성) → 게스트 `Enemy.CreateRemote` → `NetEnemyView.Spawn`
+- Poses 0.1초 정수 묶음 `PackPose`(PoseStride 11: id·위치·속도 ×100·facing ×10·조준각 ×10(NoAim 99999)·hp·max·hover ×100·burrowed) = 명단 — 없는 번호 비춤 Discard. 모르는 번호 → Want(1초)
+- `NetEnemyView`: AI 끔(`EnemyAIController.BecomeRemoteView`)·`EnemyMoveController.RemoteDriven`(FixedUpdate 건너뜀, `ApplyRemote` facing·hover·속도)·Health 무시. 표본 8, 0.1초 뒤 보간, 0.25초 외삽
+- Hits: `Health.OnAnyDamagedEvent`(호스트, 추적 적) → 틱마다 `HitFxWire`(=`HitWire`+실드·장갑 피해·막힘·도탄·가드·반사) 묶음 → 게스트 `Health.PlayRemoteHit` → 불꽃·숫자 같은 구독 경로. D-5 빈 곳 메움
+- 적 공격: 호스트에서만 판정 — 게스트 기체 비춤 맞음 → D-4 Hit 넘김. 게스트 비춤 사격 = 보이기만: 유닛 무기 `UnitWeapon.INetFire`(각도째 UnitFire → `FireRemote`), 손 무기는 `NetMechaTransport.TryClaim`이 적 주인이면 `TryClaimEnemyShot`(호스트만) → HandFire(ShotWire) visualOnly. Phase = 예고 박자
+- Dead/Despawn: 죽음(떠 있으면 추락) / 사라짐(w=부서짐 연출). 게스트 `UnitDetonator` 폭발 VisualOnly. 비춤은 DropLoot·OnAnyDeadEvent 안 냄(Wreck/PartWreckLoot 일찍 끝)
+- RaidDirector `Nearest`가 `NetMechaView.All`도 봄 → 습격 적이 게스트 기체도 노림. 습격 적은 Enemy.All이라 그대로 비춤으로 보임
+- OutpostSite 게스트 = 거울(체력 무시, MirrorTick)
+
+전리품
+- 호스트 `CaptureLoot` = `LootContainer.All`(사라지는 중·거울 뺌) + `WorldItem.Active`(NetId 없으면 붙임). 부서짐 적재함 출처는 `WreckLoot/PartWreckLoot.OnSpawnedEvent`에서 바로(`NoteCrateSource` → 바로 보냄) → 게스트가 잔해 부서지는 같은 프레임에 `OfferSpawned`(파편 붙이기)
+- 게스트 `GuestApplyLoot`: 적재함 = "WreckMirror" + `LootContainer.BecomeMirror(cap)`(비어도 안 사라짐) → 칸 바뀌면 Edit. 바닥 = `SpawnMirrorItem`(scatter 0, `s_spawningMirror`로 Drop 안 냄) `WorldItem.IsMirror` → TryPickup = `Net.RequestPick`. 개체 = host→local 맵(`s_instMap`), 사라지면 Release
+- 못 받음 3초·주둔지 밖 → 거울 전부 지움(`ClearMirrors`). 게스트 자기 떨굼은 꼬리표로 입양
+- 받은 사람 = 그 게스트 자기 인벤(→ 자기 프로필/적재함). 호스트는 남의 인벤 안 건드림
+
+기타
+- 시드: `RunSession.CurrentSeed`(ResetWorld = SeedOverride ?? TickCount). 판 리셋 게스트 안 함(`RunController.ClearWorld` IsGuest 이른 return)
+- 기지 블럭: `NetBaseTransport` 건물·광맥 이벤트 → 0.25초 안에 스냅샷(`SendSoon`)
+- `InventoryController` — 비춤 기체(`Player.IsRemoteView`)는 자동 줍기 안 함
+- NetSession: 붙임 = 기체 뒤, 뗌 = 기체 앞, 참가 → `HandleClientJoined`(Spawn 다시·전리품 바로), 나감 → `HandleClientLeft`(보던 적재함 풂)
+
+주의
+- 믿음 있는 선 하나 — 비신뢰·차이 전송 아님. 적 수십이면 자세 묶음 커짐(적당 11 int)
+- 게스트 DefenseTurret이 비춤 적을 쏨(보이기만, 피해 없음). 적 유도탄 게스트 직진
+- 게스트 Outpost 무너짐 토스트 늘 "잔해 남김" 문구
+- 적재함 재적용마다 개체 다시 만듦(바뀐 때만). 두 사람이 ~0.1초 안에 같은 적재함 열면 한 사람만 → 경쟁 창 짧게 남음
+- 게스트가 참가 전 자기 바닥 물건은 공유 안 됨(첫 Loot에서 사라지지 않고 로컬로 남음)
+- 필드 블럭 변경 차이(MapBlocks delta)는 D-7
+
+## 다음 (SPEC D-7)
+
+같이 출격·죽음·탈출. 씬 전환은 아직 NGO 씬 관리와 안 엮였다. 필드에서 이 선(적·전리품·시드)을 장면 조건만 넓혀 재사용.
