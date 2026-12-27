@@ -10,11 +10,12 @@ using UnityEngine;
 /// |---|---|
 /// | 게스트 연결됨 | <see cref="ProfileService.BeginGuest"/> → 호스트로 Join |
 /// | 호스트가 Join 받음 | <see cref="ProfileService.AddRemote"/>(보낸 클라 번호) |
-/// | 호스트 틱 | 바뀐 게스트 프로필 → 그 게스트에게 Update |
-/// | 게스트가 Update 받음 | <see cref="ProfileService.ReceiveFromHost"/>(자기 저장에 씀) |
+/// | 호스트 틱(1초에 한 번) | 담은 JSON이 지난번과 다른 게스트 → 그 게스트에게 Update(<see cref="ProfileService.TakeChanged"/>) |
+/// | 게스트가 Update 받음 | <see cref="ProfileService.ReceiveFromHost"/>(자기 저장에 모아서 끼움) |
 /// | 게스트 나감(호스트) | <see cref="ProfileService.RemoveRemote"/> |
 /// | 세션 끝 | 호스트 = 게스트 프로필 전부 버림, 게스트 = <see cref="ProfileService.EndGuest"/> |
 ///
+/// 받는 쪽은 길이를 먼저 본다 — 깨진 패킷은 버리고 그 보낸 이의 조립도 버린다.
 /// <see cref="NetSession"/>만 부른다. 혼자 하기는 여기를 안 지난다.
 /// </summary>
 public static class NetProfileTransport
@@ -27,7 +28,12 @@ public static class NetProfileTransport
     private static NetworkManager s_manager;
     private static bool s_registered;
     private static readonly Dictionary<ulong, ProfileWire.Assembler> s_incoming = new();
-    private static readonly List<ulong> s_dirty = new();
+    private const float SendSeconds = 1f;
+    private const int HeaderBytes = 1 + 2 + 2 + 4; // kind, index, total, length
+
+    private static readonly List<ulong> s_changedIds = new();
+    private static readonly List<string> s_changedJsons = new();
+    private static float s_nextSend;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
@@ -35,7 +41,9 @@ public static class NetProfileTransport
         s_manager = null;
         s_registered = false;
         s_incoming.Clear();
-        s_dirty.Clear();
+        s_changedIds.Clear();
+        s_changedJsons.Clear();
+        s_nextSend = 0f;
     }
 
     /// <summary>NM을 만들었을 때(<see cref="NetSession"/>). 시작 뒤에 메시지 처리기를 건다.</summary>
@@ -94,20 +102,20 @@ public static class NetProfileTransport
         if (nm.IsServer && nm.NetworkTickSystem != null) nm.NetworkTickSystem.Tick += HandleTick;
     }
 
-    // 호스트: 바뀐 게스트 프로필을 돌려보낸다. 한 틱에 모인 변경은 한 번에.
+    // 호스트: 바뀐 게스트 프로필을 돌려보낸다 — 1초에 한 번, 담은 JSON이 지난번과 다를 때만(수동 표시 없이 격납고·지원·튜토리얼까지).
     private static void HandleTick()
     {
         NetworkManager nm = s_manager;
         if (nm == null || !nm.IsServer) return;
+        if (Time.unscaledTime < s_nextSend) return;
+        s_nextSend = Time.unscaledTime + SendSeconds;
 
-        s_dirty.Clear();
-        ProfileService.TakeDirty(s_dirty);
-        for (int i = 0; i < s_dirty.Count; i++)
+        ProfileService.TakeChanged(s_changedIds, s_changedJsons);
+        for (int i = 0; i < s_changedIds.Count; i++)
         {
-            ulong clientId = s_dirty[i];
+            ulong clientId = s_changedIds[i];
             if (!nm.ConnectedClients.ContainsKey(clientId)) continue;
-            ProfileSnapshot snapshot = ProfileService.CaptureRemote(clientId);
-            if (snapshot != null) Send(nm, clientId, KindUpdate, JsonUtility.ToJson(snapshot));
+            Send(nm, clientId, KindUpdate, s_changedJsons[i]);
         }
     }
 
@@ -135,18 +143,27 @@ public static class NetProfileTransport
         }
     }
 
+    private static void Drop(ulong sender, string why)
+    {
+        s_incoming.Remove(sender);
+        Debug.LogWarning($"[NetProfile] {sender}의 깨진 패킷 버림 — {why}");
+    }
+
     private static void HandleMessage(ulong sender, FastBufferReader reader)
     {
         NetworkManager nm = s_manager;
         if (nm == null) return;
 
-        reader.ReadValueSafe(out byte kind);
-        reader.ReadValueSafe(out ushort index);
-        reader.ReadValueSafe(out ushort total);
-        reader.ReadValueSafe(out int length);
-        if (length < 0 || length > ProfileWire.ChunkBytes) return;
+        if (!reader.TryBeginRead(HeaderBytes)) { Drop(sender, "머리가 짧다"); return; }
+        reader.ReadValue(out byte kind);
+        reader.ReadValue(out ushort index);
+        reader.ReadValue(out ushort total);
+        reader.ReadValue(out int length);
+        if (kind != KindJoin && kind != KindUpdate) { Drop(sender, $"모르는 종류 {kind}"); return; }
+        if (length < 0 || length > ProfileWire.ChunkBytes) { Drop(sender, $"길이 {length}"); return; }
+        if (!reader.TryBeginRead(length)) { Drop(sender, "본문이 짧다"); return; }
         byte[] data = new byte[length];
-        reader.ReadBytesSafe(ref data, length);
+        reader.ReadBytes(ref data, length);
 
         if (!s_incoming.TryGetValue(sender, out ProfileWire.Assembler assembler))
             s_incoming[sender] = assembler = new ProfileWire.Assembler();
@@ -159,6 +176,7 @@ public static class NetProfileTransport
             Debug.LogWarning($"[NetProfile] {sender}의 프로필을 못 읽음: {e.Message}");
             return;
         }
+        if (snapshot == null) return;
 
         if (kind == KindJoin && nm.IsServer && sender != NetworkManager.ServerClientId)
         {

@@ -68,6 +68,14 @@ public static class NetSession
         Application.quitting += HandleQuitting;
     }
 
+    // 타이틀로·새 게임 — 세션을 먼저 끊게(ProfileService는 넷을 모른다). ProfileService가 SubsystemRegistration에서 비운 뒤에 건다
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void HookProfileLeave()
+    {
+        ProfileService.OnLeaveRequestEvent -= Leave;
+        ProfileService.OnLeaveRequestEvent += Leave;
+    }
+
     private static void HandleQuitting() => s_attempt++;
 
     private static bool IsCurrent(int attempt) => attempt == s_attempt && Application.isPlaying;

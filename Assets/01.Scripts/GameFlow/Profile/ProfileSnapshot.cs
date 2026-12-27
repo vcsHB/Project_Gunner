@@ -79,6 +79,28 @@ public sealed class ProfileSnapshot
         foreach (InstanceSnapshot inst in instances) inst.id = map(inst.id);
     }
 
+    /// <summary>기체 하나가 <paramref name="ids"/>의 개체를 하나라도 달고 있나(수리 중 = 코어 번호).</summary>
+    public static bool Holds(MechaSnapshot mecha, ICollection<uint> ids)
+    {
+        if (mecha == null || ids == null || ids.Count == 0) return false;
+        foreach (ItemStack st in mecha.equipped)
+            if (st.instanceId != 0 && ids.Contains(st.instanceId)) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// <paramref name="ids"/>의 개체를 단 기체를 뺀다(자기 기지 수리 시설에 든 기체 — 집에 남는다). 빼고 남은 칸이 안 가리키는 개체도 뺀다.
+    /// </summary>
+    public void RemoveMechasHolding(ICollection<uint> ids)
+    {
+        if (ids == null || ids.Count == 0) return;
+        if (hangar.RemoveAll(m => Holds(m, ids)) == 0) return;
+
+        HashSet<uint> used = new();
+        CollectIds(used);
+        instances.RemoveAll(inst => !used.Contains(inst.id));
+    }
+
     /// <summary>깊은 복사(JSON 왕복). 담은 것을 고쳐도 원본이 안 바뀌게.</summary>
     public ProfileSnapshot Clone() => UnityEngine.JsonUtility.FromJson<ProfileSnapshot>(UnityEngine.JsonUtility.ToJson(this));
 
@@ -102,7 +124,8 @@ public sealed class ProfileSnapshot
                 map[inst.id] = created.InstanceId;
             }
 
-            remap = stack => DropMissing(stack, map);
+            // 못 만든 개체(지워진 데이터)의 번호는 0으로 — 남의 레지스트리 번호를 그대로 두면 여기 개체를 가리킨다
+            remap = stack => DropData(MapOrZero(stack, map));
         }
 
         profile.Storage.Clear();
@@ -125,8 +148,26 @@ public sealed class ProfileSnapshot
     /// </summary>
     public static ItemStack DropMissing(ItemStack stack, Dictionary<uint, uint> map)
     {
-        if (!stack.IsEmpty && ItemDatabaseSO.Instance != null && !ItemDatabaseSO.Instance.TryGet(stack.itemId, out _)) return ItemStack.Empty;
+        stack = DropData(stack);
         if (stack.instanceId != 0 && map.TryGetValue(stack.instanceId, out uint id)) stack.instanceId = id;
+        return stack;
+    }
+
+    /// <summary>지워진 아이템(데이터 없음) = 빈 칸. 데이터베이스가 없으면(테스트) 그대로.</summary>
+    public static ItemStack DropData(ItemStack stack)
+    {
+        if (!stack.IsEmpty && ItemDatabaseSO.Instance != null && !ItemDatabaseSO.Instance.TryGet(stack.itemId, out _)) return ItemStack.Empty;
+        return stack;
+    }
+
+    /// <summary>
+    /// 다른 레지스트리에서 온 칸 — 새로 만든 개체 번호로 바꾸고, 못 만든 것(<paramref name="map"/>에 없음)은 0으로.
+    /// 남의 번호를 그대로 두면 여기 레지스트리의 엉뚱한 개체를 가리킨다.
+    /// </summary>
+    public static ItemStack MapOrZero(ItemStack stack, Dictionary<uint, uint> map)
+    {
+        if (stack.instanceId == 0) return stack;
+        stack.instanceId = map != null && map.TryGetValue(stack.instanceId, out uint id) ? id : 0;
         return stack;
     }
 }

@@ -52,23 +52,24 @@
 
 | 파일 | |
 |---|---|
-| `Profile/ProfileSnapshot.cs` | 전송·끼우기 단위. `Capture(profile, parked)`·`ApplyTo(profile, remap?)`(remap 없으면 개체 새로 만듦)·`CollectIds`·`RemapIds`·`Clone`·`DropMissing` |
-| `Profile/ProfileService.cs` | 정적, 넷코드 모름. 호스트 = `s_remote`(clientId → `PlayerProfile`, Id = clientId+1 = `IdFor`, `PlayerDirectory` 등록, 창고 바뀜 → dirty). 게스트 = `BeginGuest`/`ReceiveFromHost`/`EndGuest` |
+| `Profile/ProfileSnapshot.cs` | 전송·끼우기 단위. `Capture(profile, parked)`·`ApplyTo(profile, remap?)`(remap 없으면 개체 새로 만듦, 못 만든 번호 = 0 `MapOrZero`)·`CollectIds`·`RemapIds`·`Clone`·`DropMissing`/`DropData`·`Holds`/`RemoveMechasHolding`(수리 중 기체 빼기) |
+| `Profile/ProfileService.cs` | 정적, 넷코드 모름. 호스트 = `s_remote`(clientId → `PlayerProfile`, Id = clientId+1 = `IdFor`, `PlayerDirectory` 등록), `s_sent`(마지막 보낸 JSON) → `TakeChanged`. 게스트 = `BeginGuest`/`ReceiveFromHost`/`EndGuest`. `RequestLeave(LeaveMode Reload/Keep/Discard)` → `OnLeaveRequestEvent`(=`NetSession.Leave`, BeforeSceneLoad에 건다) + 정리 |
 | `Net/ProfileWire.cs` | UTF-8 4KB 조각 `Split` + `Assembler`(순서 어긋남·0번 = 처음부터, 상한 256조각 = 1MiB) |
-| `Net/NetProfileTransport.cs` | 이름 메시지 `gunner.profile` = kind(1 Join 게스트→호스트, 2 Update 호스트→게스트)·ushort index·ushort total·int len·bytes, `ReliableFragmentedSequenced` |
+| `Net/NetProfileTransport.cs` | 이름 메시지 `gunner.profile` = kind(1 Join 게스트→호스트, 2 Update 호스트→게스트)·ushort index·ushort total·int len·bytes, `ReliableFragmentedSequenced`. 받기 = `TryBeginRead(9)`·kind·len 0..4096·`TryBeginRead(len)`, 깨지면 `Drop`(그 보낸 이 조립 버림) |
 
 흐름 (`NetSession`이 부름, 혼자 하기는 안 지남)
-- `CreateManager` → `Attach(nm)` → `OnServerStarted`/`OnClientStarted`에 처리기 등록, 호스트는 `NetworkTickSystem.Tick`에 flush
-- 게스트 `Client` 됨 → `SendJoin` = `BeginGuest`(정상 저장 한 번 = 참가 시점 → `CaptureLocalProfile`, 씬에 세운 기체 포함) → 호스트 `AddRemote(sender)`
-- 호스트 틱 → `TakeDirty` → `CaptureRemote` → Update → 게스트 `ReceiveFromHost` → `SaveSystem.WriteGuestProfile`(자기 파일의 개인 부분만 `PutProfile`로 갈아 끼움). 게스트 런타임 프로필은 D-2에선 안 바뀜
-- 게스트 나감(호스트) → `RemoveRemote`(디렉터리 빼기, 개체 Release). `Detach`(끊기·멈춤) → `ClearRemote` + `EndGuest`(호스트가 바꿨으면 `SaveSystem.ReloadFromSave`)
+- `CreateManager` → `Attach(nm)` → `OnServerStarted`/`OnClientStarted`에 처리기 등록, 호스트는 `NetworkTickSystem.Tick`(1초 스로틀)
+- 게스트 `Client` 됨 → `SendJoin` = `BeginGuest` → `SaveSystem.BeginGuestSave`(참가 시점 정상 저장, 습격 중이면 끼우기 + 회전 → `CaptureLocalProfile` − 수리 중 기체) → 호스트 `AddRemote(sender)`
+- 호스트 틱 → `TakeChanged`(capture JSON ≠ `s_sent`) → Update → 게스트 `ReceiveFromHost` → `SaveSystem.QueueHostProfile`(주둔지에서만, 밖이면 버림) → `FlushGuest` 3초 모아 끼우기. 게스트 런타임 프로필은 D-2에선 안 바뀜
+- 게스트 나감(호스트) → `RemoveRemote`(디렉터리 빼기, 개체 Release). `Detach`(끊기·멈춤) → `ClearRemote` + `EndGuest` → `SaveSystem.EndGuestSave(mode)`([save](save.md#개인-프로필-나누기-d-2))
 - 호스트 저장 = 호스트 것만(`s_remote`는 안 담음). 원격 개체는 `PlayerPilot.CollectPersistentInstances` → `ProfileService.CollectInstanceIds`로 레지스트리 비우기에서 보호
-- dirty = 창고만 자동. 격납고·지원 선택을 호스트가 바꾸면 `MarkDirty(profile)` 직접(D-3/D-4)
 
 주의
-- 게스트 동안 정상 저장 막힘(`SaveSystem.WritesBlocked` = `IsGuest || ReloadPending`) — 기지 부분은 참가 시점 그대로. 참가 중 자기 기지에 한 일은 나갈 때(되읽기) 사라짐(기지는 호스트 것)
-- 끼울 때 번호가 기지 개체와 겹치면 새 번호 — 자기 수리 시설에 든 기체가 게스트 동안 바뀌면 수리 작업 개체와 갈라질 수 있음
-- 호스트가 세션 중 새 게임/타이틀로 → `s_remote`의 칸 번호가 비어진 레지스트리를 가리킬 수 있음(D-3에서 세션 중 막을 것)
+- 게스트 동안 기지 부분은 참가 시점 그대로. 참가 중 자기 기지에 한 일은 나갈 때(되읽기) 사라짐(기지는 호스트 것)
+- 호스트 Update를 받은 뒤엔 `s_guestHostAhead` — 게스트 주둔지에서 손에 든 프로필 변경은 파일에 안 감(호스트가 권위). D-3에서 런타임에 적용하면 풀림
+- 게스트가 주둔지 밖일 때 온 Update는 버림(출격 결과와 엇갈림)
+- `savedMs`는 참가 시점 그대로 — 되읽으면 자리 비움 알림이 세션 길이만큼 뜰 수 있음
+- 호스트 타이틀·새 게임 = `RequestLeave` 먼저 → `s_remote` 비우고 개체 Release
 - `SaveGarrison`의 parked = 씬 `Player` 전부 — D-4에서 게스트 기체 빼야 함
 
 ## 다음 (SPEC D-3~)

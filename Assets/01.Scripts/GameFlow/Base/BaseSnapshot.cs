@@ -111,27 +111,46 @@ public sealed class BaseSnapshot
         return p.Clone();
     }
 
+    /// <summary>수리 시설에 걸린 기체들의 코어 개체 번호.</summary>
+    public void CollectRepairCores(ICollection<uint> into)
+    {
+        foreach (RepairJob r in repairs)
+            if (r.coreInstanceId != 0) into.Add(r.coreInstanceId);
+    }
+
     /// <summary>
     /// 개인 프로필 부분을 <paramref name="profile"/>로 갈아 끼운다. 기지 것은 그대로.
-    /// 옛 개인 것만 가리키던 개체는 지우고, 새 개체의 번호가 남은 기지 개체와 겹치면 비는 번호로 바꾼다 —
-    /// 다른 레지스트리(호스트)에서 담은 프로필을 게스트 자기 파일에 넣을 때.
+    /// - 이 파일의 수리 시설에 든 기체는 집에 남는다 — 옛 것을 그대로 두고, 들어온 것에 같은 기체가 있으면 뺀다(수리 작업 번호가 끊기지 않게)
+    /// - 옛 개인 것만 가리키던 개체는 지운다
+    /// - 들어온 번호가 남는 번호(기지 칸·남는 기체 — 개체가 없는 번호도)와 겹치면 비는 번호로 — 다른 레지스트리(호스트)에서 담은 프로필을 게스트 자기 파일에 넣을 때
     /// </summary>
     public void PutProfile(ProfileSnapshot profile)
     {
         ProfileSnapshot p = (profile ?? new ProfileSnapshot()).Clone();
 
+        HashSet<uint> cores = new();
+        CollectRepairCores(cores);
+        List<MechaSnapshot> home = new();
+        if (hangar != null)
+            foreach (MechaSnapshot m in hangar)
+                if (ProfileSnapshot.Holds(m, cores)) home.Add(m);
+        p.RemoveMechasHolding(cores);
+
         HashSet<uint> keep = new();
         CollectBaseIds(keep);
+        ProfileSnapshot homeIds = new() { hangar = home };
+        homeIds.CollectIds(keep);
         instances.RemoveAll(inst => !keep.Contains(inst.id));
 
-        HashSet<uint> taken = new();
+        HashSet<uint> taken = new(keep);
         uint max = 0;
+        foreach (uint id in keep) if (id > max) max = id;
         foreach (InstanceSnapshot inst in instances)
         {
             taken.Add(inst.id);
             if (inst.id > max) max = inst.id;
         }
-        // 개체가 빠진 칸 번호도 — 기지 개체를 가리키게 되면 안 된다
+        // 개체가 빠진 칸 번호도 — 남는 개체를 가리키게 되면 안 된다
         HashSet<uint> incoming = new();
         p.CollectIds(incoming);
         foreach (InstanceSnapshot inst in p.instances) incoming.Add(inst.id);
@@ -146,6 +165,7 @@ public sealed class BaseSnapshot
 
         personal = p.personal;
         hangar = p.hangar;
+        hangar.AddRange(home);
         supportPicks = p.supportPicks;
         tutorial = p.tutorial ?? new TutorialSnapshot();
         instances.AddRange(p.instances);

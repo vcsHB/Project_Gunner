@@ -280,6 +280,8 @@ public static class SceneFlow
             return;
         }
 
+        // 협동 세션부터 나온다 — 호스트는 게스트 개체를 정리, 게스트는 개인 것만 끼우고 평소 저장을 막는다
+        ProfileService.RequestLeave(ProfileService.LeaveMode.Keep);
         SaveSystem.SaveGarrison();
 
         // 조종권은 DontDestroyOnLoad라 씬과 함께 사라지지 않는다 — 다음에 주둔지가 열리면 씬의 조종권이 새로 선다.

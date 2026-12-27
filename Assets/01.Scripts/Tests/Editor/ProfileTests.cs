@@ -105,6 +105,66 @@ public class ProfileTests
     }
 
     [Test]
+    public void PutProfile_RepairMecha_StaysHome()
+    {
+        BaseSnapshot s = Sample();
+        s.repairs.Add(new RepairJob { buildingId = 1, ownerId = 1, coreInstanceId = 3, instanceIds = new List<uint> { 3 } });
+
+        ProfileSnapshot p = new();
+        MechaSnapshot dup = new(); // 호스트가 돌려준 프로필에 같은 기체가 또 있어도
+        dup.equipped.Add(new ItemStack(300, 1, 3));
+        MechaSnapshot other = new();
+        other.equipped.Add(new ItemStack(301, 1, 8));
+        p.hangar.Add(dup);
+        p.hangar.Add(other);
+        p.instances.Add(Inst(3, 300));
+        p.instances.Add(Inst(8, 301));
+
+        s.PutProfile(p);
+
+        Assert.AreEqual(2, s.hangar.Count, "수리 중 기체 하나 + 새 기체 하나");
+        Assert.AreEqual(1, s.hangar.Count(m => m.equipped.Any(e => e.instanceId == 3)), "수리 기체는 하나만, 번호 그대로");
+        Assert.AreEqual(300u, s.instances.Single(i => i.id == 3).itemId);
+        Assert.AreEqual(8u, s.hangar.Single(m => m.equipped[0].itemId == 301).equipped[0].instanceId);
+        Assert.AreEqual(s.instances.Count, s.instances.Select(i => i.id).Distinct().Count());
+    }
+
+    [Test]
+    public void PutProfile_BaseIdWithoutInstance_CountsAsTaken()
+    {
+        BaseSnapshot s = Sample();
+        s.storage.Add(Slot(1, 101, 9)); // 개체 기록 없이 번호만 쓰는 기지 칸
+
+        ProfileSnapshot p = new();
+        p.personal.Add(Slot(0, 201, 9));
+        p.instances.Add(Inst(9, 201));
+
+        s.PutProfile(p);
+
+        Assert.AreNotEqual(9u, s.personal[0].stack.instanceId, "기지가 쓰는 번호는 피한다");
+        Assert.AreEqual(9u, s.storage[1].stack.instanceId);
+    }
+
+    [Test]
+    public void MapOrZero_Unmapped_IsZero()
+    {
+        Dictionary<uint, uint> map = new() { { 5, 50 } };
+        Assert.AreEqual(50u, ProfileSnapshot.MapOrZero(new ItemStack(1, 1, 5), map).instanceId);
+        Assert.AreEqual(0u, ProfileSnapshot.MapOrZero(new ItemStack(1, 1, 6), map).instanceId, "못 옮긴 번호를 그대로 두지 않는다");
+        Assert.AreEqual(0u, ProfileSnapshot.MapOrZero(new ItemStack(1, 1, 0), map).instanceId);
+    }
+
+    [Test]
+    public void RemoveMechasHolding_PrunesInstances()
+    {
+        ProfileSnapshot p = Sample().TakeProfile(); // 개인 2, 기체 3
+        p.RemoveMechasHolding(new HashSet<uint> { 3 });
+
+        Assert.AreEqual(0, p.hangar.Count);
+        CollectionAssert.AreEquivalent(new uint[] { 2 }, p.instances.Select(i => i.id).ToArray());
+    }
+
+    [Test]
     public void Wire_SplitAssemble_RoundTrip()
     {
         foreach (int length in new[] { 0, 10, ProfileWire.ChunkBytes, ProfileWire.ChunkBytes * 3 + 17 })
