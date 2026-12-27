@@ -1,13 +1,14 @@
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
+using UnityEditor.U2D.Sprites;
 using UnityEngine;
 
 /// <summary>
 /// 슬롯 표 맞추기 + <see cref="ArtSlotTableSO.ArtFolder"/>(PixelLab 출력 자리) 대체 경로.
 /// 표: 줄 = <see cref="ArtSlotCatalogSO"/> 슬롯. <see cref="ArtSlotTableSO.Entry.art"/>의 원본 = 창에서 이은 스프라이트(<see cref="ArtSlotWindow.Link"/>, 어느 폴더든 — 건드리지 않는다).
 /// 칸이 비었을 때만 <c>Art/&lt;슬롯&gt;.png</c>로 채운다. 지운 에셋을 가리키면 비운다. Art 폴더에 카탈로그에 없는 이름은 경고.
-/// 들여오기 설정(Art 폴더 안만): Sprite Single, Point, 압축 없음, 밉맵 끔, Full Rect, PPU = <see cref="ArtSlotTableSO.PixelsPerUnit"/>. 들여올 때마다 덮어쓴다.
+/// 들여오기 설정(Art 폴더 안만): Sprite Single(<c>*_Work</c> = Multiple, 높이×높이 칸 가로 격자 <c>&lt;이름&gt;_0..N</c>, 피벗 가운데), Point, 압축 없음, 밉맵 끔, Full Rect, PPU = <see cref="ArtSlotTableSO.PixelsPerUnit"/>. 들여올 때마다 덮어쓴다.
 /// </summary>
 public class ArtSlotImporter : AssetPostprocessor
 {
@@ -33,6 +34,52 @@ public class ArtSlotImporter : AssetPostprocessor
         ti.ReadTextureSettings(s);
         s.spriteMeshType = SpriteMeshType.FullRect;
         ti.SetTextureSettings(s);
+
+        if (Path.GetFileNameWithoutExtension(assetPath).EndsWith(WorkSuffix)) SliceWorkSheet(ti);
+    }
+
+    // 작업 시트(외피 위에 겹치는 동작 프레임) — 가로 한 줄, 칸 = 높이×높이.
+    private const string WorkSuffix = "_Work";
+
+    private void SliceWorkSheet(TextureImporter ti)
+    {
+        ti.GetSourceTextureWidthAndHeight(out int w, out int h);
+        if (h <= 0 || w % h != 0)
+        {
+            Debug.LogWarning($"[ArtSlot] '{assetPath}' — 작업 시트는 가로 한 줄, 칸 = 높이×높이여야 한다({w}×{h}).");
+            return;
+        }
+        ti.spriteImportMode = SpriteImportMode.Multiple;
+
+        SpriteDataProviderFactories factories = new();
+        factories.Init();
+        ISpriteEditorDataProvider dp = factories.GetSpriteEditorDataProviderFromObject(ti);
+        dp.InitSpriteEditorDataProvider();
+        SpriteRect[] old = dp.GetSpriteRects();
+        string baseName = Path.GetFileNameWithoutExtension(assetPath);
+        int n = w / h;
+
+        // 같은 칸이면 그대로(spriteID 유지 — 참조가 안 끊긴다).
+        bool same = old.Length == n;
+        for (int i = 0; same && i < n; i++)
+            same = old[i].name == baseName + "_" + i && old[i].rect == new Rect(i * h, 0, h, h) && old[i].alignment == SpriteAlignment.Center;
+        if (same) return;
+
+        SpriteRect[] rects = new SpriteRect[n];
+        for (int i = 0; i < n; i++)
+        {
+            SpriteRect keep = i < old.Length ? old[i] : null;
+            rects[i] = new SpriteRect
+            {
+                name = baseName + "_" + i,
+                rect = new Rect(i * h, 0, h, h),
+                alignment = SpriteAlignment.Center,
+                pivot = new Vector2(0.5f, 0.5f),
+                spriteID = keep != null ? keep.spriteID : GUID.Generate(),
+            };
+        }
+        dp.SetSpriteRects(rects);
+        dp.Apply();
     }
 
     private static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)

@@ -345,6 +345,143 @@ MonoBehaviour:
     placeholderNote: "\uC0C9 \uB124\uBAA8 + Unit_Turret_Base"
     notes: "\uC9C0\uAE08 \uC0C9 \uB124\uBAA8\uB77C \uAD11\uB9E5 \uBE14\uB85D\uACFC
       \uD5F7\uAC08\uB9B0\uB2E4(\uB2E4\uB4EC\uAE30 1). 1\uCE78 = 16px"
+  - slot: Building_Workshop
+    category: 4
+    usedBy: "\uC8FC\uB454\uC9C0 \uACF5\uBC29(3\xD73) \uD0D1\uBDF0"
+    sizePx: {x: 48, y: 48}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: 
+    notes: "\uAC15\uC870\uC0C9 \uC62C\uB9AC\uBE0C. 1\uCE78 = 16px"
+  - slot: Building_GunTurret_Barrel
+    category: 4
+    usedBy: "\uAE30\uAD00\uD3EC \uD3EC\uD0D1 \uD3EC\uC2E0 \u2014 Building_TurretBase
+      \uC704\uC5D0\uC11C \uB3C8\uB2E4. \uD53C\uBC97 \uAC00\uC6B4\uB370(16,16), \uCD1D\uAD6C
+      +X"
+    sizePx: {x: 32, y: 32}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: 
+    notes: "\uD3EC\uD0D1 \uACF5\uC6A9 \uD314\uB808\uD2B8 + \uBE68\uAC15 \uAC15\uC870"
+  - slot: Building_GrenadeTurret_Barrel
+    category: 4
+    usedBy: "\uC720\uD0C4 \uD3EC\uD0D1 \uD3EC\uC2E0 \u2014 Building_TurretBase \uC704\uC5D0\uC11C
+      \uB3C8\uB2E4. \uD53C\uBC97 \uAC00\uC6B4\uB370(16,16), \uCD1D\uAD6C +X"
+    sizePx: {x: 32, y: 32}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: 
+    notes: "\uD3EC\uD0D1 \uACF5\uC6A9 \uD314\uB808\uD2B8 + \uBE68\uAC15 \uAC15\uC870"
+  - slot: Building_Assembler_Work
+    category: 4
+    usedBy: "Building_Assembler \uC678\uD53C \uC704\uC5D0 \uACB9\uCE58\uB294 \uC791\uC5C5
+      \uB3D9\uC791(\uC9D1\uAC8C \uD314) \u2014 \uAC00\uB85C \uC2DC\uD2B8, 0\uBC88
+      = \uC27C"
+    sizePx: {x: 48, y: 48}
+    frames: 6
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: 
+    notes: "\uD22C\uBA85 \uBC30\uACBD, \uC678\uD53C\uC640 \uAC19\uC740 \uCE78. \uB4E4\uC5EC\uC624\uAE30\uAC00
+      Multiple\uB85C \uC790\uB978\uB2E4(_0..N)"
+  - slot: Building_Fabricator_Work
+    category: 4
+    usedBy: "Building_Fabricator \uC678\uD53C \uC704\uC5D0 \uACB9\uCE58\uB294 \uC791\uC5C5
+      \uB3D9\uC791(\uD5E4\uB4DC \uC655\uBCF5 + \uCE35 \uC313\uAE30) \u2014 \uAC00\uB85C
+      \uC2DC\uD2B8, 0\uBC88 = \uC27C"
+    sizePx: {x: 48, y: 48}
+    frames: 6
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: 
+    notes: "\uD22C\uBA85 \uBC30\uACBD, \uC678\uD53C\uC640 \uAC19\uC740 \uCE78. \uB4E4\uC5EC\uC624\uAE30\uAC00
+      Multiple\uB85C \uC790\uB978\uB2E4(_0..N)"
+  - slot: Building_Refinery_Work
+    category: 4
+    usedBy: "Building_Refinery \uC678\uD53C \uC704\uC5D0 \uACB9\uCE58\uB294 \uC791\uC5C5
+      \uB3D9\uC791(\uD1B5 \uB053\uC74C + \uBC30\uAD00 \uB9E5\uB3D9) \u2014 \uAC00\uB85C
+      \uC2DC\uD2B8, 0\uBC88 = \uC27C"
+    sizePx: {x: 48, y: 48}
+    frames: 6
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: 
+    notes: "\uD22C\uBA85 \uBC30\uACBD, \uC678\uD53C\uC640 \uAC19\uC740 \uCE78. \uB4E4\uC5EC\uC624\uAE30\uAC00
+      Multiple\uB85C \uC790\uB978\uB2E4(_0..N)"
+  - slot: Building_ResearchLab_Work
+    category: 4
+    usedBy: "Building_ResearchLab \uC678\uD53C \uC704\uC5D0 \uACB9\uCE58\uB294 \uC791\uC5C5
+      \uB3D9\uC791(\uC5F0\uAD6C \uB3D9\uC791) \u2014 \uAC00\uB85C \uC2DC\uD2B8, 0\uBC88
+      = \uC27C"
+    sizePx: {x: 48, y: 48}
+    frames: 6
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: 
+    notes: "\uD22C\uBA85 \uBC30\uACBD, \uC678\uD53C\uC640 \uAC19\uC740 \uCE78. \uB4E4\uC5EC\uC624\uAE30\uAC00
+      Multiple\uB85C \uC790\uB978\uB2E4(_0..N)"
+  - slot: Building_RepairBay_Work
+    category: 4
+    usedBy: "Building_RepairBay \uC678\uD53C \uC704\uC5D0 \uACB9\uCE58\uB294 \uC791\uC5C5
+      \uB3D9\uC791(\uC6A9\uC811 \uBD88\uAF43 + \uD314 \uD68C\uC804) \u2014 \uAC00\uB85C
+      \uC2DC\uD2B8, 0\uBC88 = \uC27C"
+    sizePx: {x: 48, y: 48}
+    frames: 6
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: 
+    notes: "\uD22C\uBA85 \uBC30\uACBD, \uC678\uD53C\uC640 \uAC19\uC740 \uCE78. \uB4E4\uC5EC\uC624\uAE30\uAC00
+      Multiple\uB85C \uC790\uB978\uB2E4(_0..N)"
+  - slot: Building_Workshop_Work
+    category: 4
+    usedBy: "Building_Workshop \uC678\uD53C \uC704\uC5D0 \uACB9\uCE58\uB294 \uC791\uC5C5
+      \uB3D9\uC791(\uD1B1\uB2C8\xB7\uBCA8\uD2B8) \u2014 \uAC00\uB85C \uC2DC\uD2B8,
+      0\uBC88 = \uC27C"
+    sizePx: {x: 48, y: 48}
+    frames: 6
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: 
+    notes: "\uD22C\uBA85 \uBC30\uACBD, \uC678\uD53C\uC640 \uAC19\uC740 \uCE78. \uB4E4\uC5EC\uC624\uAE30\uAC00
+      Multiple\uB85C \uC790\uB978\uB2E4(_0..N)"
+  - slot: Building_AutoMiner_Work
+    category: 4
+    usedBy: "Building_AutoMiner \uC678\uD53C \uC704\uC5D0 \uACB9\uCE58\uB294 \uC791\uC5C5
+      \uB3D9\uC791(\uCC44\uAD74 \uD1B1\uB2C8) \u2014 \uAC00\uB85C \uC2DC\uD2B8, 0\uBC88
+      = \uC27C"
+    sizePx: {x: 32, y: 32}
+    frames: 4
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: 
+    notes: "\uD22C\uBA85 \uBC30\uACBD, \uC678\uD53C\uC640 \uAC19\uC740 \uCE78. \uB4E4\uC5EC\uC624\uAE30\uAC00
+      Multiple\uB85C \uC790\uB978\uB2E4(_0..N)"
+  - slot: Building_CenterTower_Work
+    category: 4
+    usedBy: "Building_CenterTower \uC678\uD53C \uC704\uC5D0 \uACB9\uCE58\uB294 \uC791\uC5C5
+      \uB3D9\uC791(\uCF54\uC5B4 \uB9E5\uB3D9) \u2014 \uAC00\uB85C \uC2DC\uD2B8, 0\uBC88
+      = \uC27C"
+    sizePx: {x: 96, y: 96}
+    frames: 4
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: 
+    notes: "\uD22C\uBA85 \uBC30\uACBD, \uC678\uD53C\uC640 \uAC19\uC740 \uCE78. \uB4E4\uC5EC\uC624\uAE30\uAC00
+      Multiple\uB85C \uC790\uB978\uB2E4(_0..N)"
   - slot: Prologue_01
     category: 7
     usedBy: "\uD504\uB864\uB85C\uADF8 1 \u2014 \uD589\uC131 \uADA4\uB3C4\uC5D0\uC11C
