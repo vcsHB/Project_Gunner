@@ -33,13 +33,17 @@ Health.OnWreckedEvent — 몸이 부서짐(땅에 닿음)
 
 ## 잔해 적재함 — `LootContainer` (2026-11-25)
 
-적이 부서지면 잔해(`PartBreakFeedback`가 만든 모양)에 `WreckLoot`가 **적재함**을 얹습니다.
+적이 부서지면 `WreckLoot`가 **적재함**을 만듭니다(게임 쪽, P-3 2026-12-27).
+
+- 생성 = 게임: `WreckLoot`·`PartWreckLoot`가 `IAgentComponent` — `AfterInitialize`(Agent.Awake)에서 `Health.OnWreckedEvent`·`MechaPartHealth.OnPartDestroyedEvent` 직접 구독 → `LootWreckSpawner.Spawn` = 그림 없는 GO + `LootContainer`, 자리 = **멈출 자리** 고정(`RestPoint`: 속도 `GameRandom.World`, 끌림 3·`MapGrid.ClampVelocity` 미리 굴림). 자리 난수는 내용이 비어도 늘 굴린다
+- 그림 = 연출: `PartBreakFeedback`(Start 구독 → 게임보다 뒤)이 조각을 만들고 `TryTakeSpawned`(같은 프레임만)로 받아 `PartDebris.AnchorTo` — 적재함 자식, 오프셋이 끌림만큼 줄어 그 자리에 멈춤. 조각 속도·회전은 `UnityEngine.Random`
+- **순서 의존**: 게임 구독(Awake) → 연출 구독(Start). 연출을 Awake 구독으로 바꾸면 그림이 안 붙는다
 
 | | |
 |---|---|
 | 내용 | 유닛 데이터 전리품 표(`UnitDataSO._loot`) — **특수 부품**([items](items.md#특수-부품--salvagedataso-2026-12-16)) + **고철** 0~2. 가공재(강철·회로…)는 나오지 않는다(2026-12-16 자원 분리 — 예전의 코어 재료 25~60%는 뺐다) |
 | 부위 잔해 | `PartWreckLoot` — **적 부위만**, 그 부위 계열 1등급 50% ×1(팔 = 무기, 추진체 = 추진, 코어 = 코어). 플레이어 부위 잔해는 비어 있다(자기 파츠로 특수 부품을 만드는 길을 막는다) |
-| 수명 | **비지 않은 동안 남는다**(`PartDebris.MakePersistent`). 비면 더 열 수 없고(`CanInteract`), **보던 사람이 창을 닫은 뒤** `_emptyLinger`(2초) 있다가 잔해째 흐려져 사라진다(`PartDebris.FadeOut`). 다 꺼내는 순간 창을 닫지 않는다 — 무슨 일이 났는지 헷갈린다. 새 판이 `LootContainer.ClearAll()` |
+| 수명 | **비지 않은 동안 남는다**(`PartDebris.AnchorTo`). 비면 더 열 수 없고(`CanInteract`), **보던 사람이 창을 닫은 뒤** `_emptyLinger`(2초) 있다가 잔해째 흐려져 사라진다(`LootContainer.OnVanishingEvent` → `PartDebris.FadeOut`, GO는 흐려질 시간 뒤 Destroy. 구독 없으면 바로 Destroy — 상자). 다 꺼내는 순간 창을 닫지 않는다 — 무슨 일이 났는지 헷갈린다. 새 판이 `LootContainer.ClearAll()` |
 | 열기 | 가까이 가면 `PlayerInteractor`가 가장 가까운 하나를 고르고 `PartInteractPrompt`가 "[E] 탐색"(상자는 "열기"). 창 제목 = `LootContainer.Title`. E → `LootContainer.OnOpenRequestedEvent` → `PanelInventory`가 오른쪽에 `SectionLootingInventory`를 붙여 연다. 활공 중에는 고르지 않는다. 멀어지면 닫힌다 |
 | 탐색 | 처음 연 사람에게 안의 것이 전부 가려지고(`?`) 앞에서부터 하나씩 드러난다(0.5초 + 등급×0.35초). 진행은 쿨타임 막대를 빌려 보인다. **보는 사람마다** 따로, 상태는 잔해에. 닫았다 열면 이어서 |
 | 옮기기 | 드래그, 또는 Shift+클릭(`ItemQuickMove` → `ItemTransfer.QuickMove`) — 반대편 적재함으로. 꽉 차면 사용 칸 표시가 깜빡인다. 가려진 칸은 드래그·툴팁·메뉴·놓기 전부 막힌다 |

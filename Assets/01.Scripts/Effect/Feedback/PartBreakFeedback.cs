@@ -5,7 +5,9 @@ using UnityEngine;
 ///
 /// 부서진 부위의 스프라이트를 어둡게 칠한 <b>복제본</b>(<see cref="PartDebris"/>)으로 날려 보내고, 원래 스프라이트는 숨긴다.
 /// 원본은 곧 사라진다 — 부서진 파츠는 슬롯에서 빠지고 조립이 그 부위를 지운다. 숨기는 것은 그 사이 한 프레임 겹쳐 보이지 않게.
-/// 떨어진 조각은 <b>잔해</b>다 — <see cref="OnPartWreckSpawnedEvent"/>를 듣는 쪽(<see cref="PartWreckLoot"/>)이 재료 일부를 얹으면 비울 때까지 남는다.
+/// <b>그림만 만든다.</b> 잔해 적재함(게임 상태)은 게임 쪽(<see cref="PartWreckLoot"/>·<see cref="WreckLoot"/>)이 같은 이벤트에서 먼저 만든다.
+/// 만들어졌으면 받아서(<c>TryTakeSpawned</c>) 조각을 거기 붙인다(<see cref="PartDebris.AnchorTo"/>) — 그 자리로 끌려가 비울 때까지 남는다. 아니면 날아가 흐려진다.
+/// 여기 난수는 전부 연출(<c>UnityEngine.Random</c>)이다 — 판정 자리는 게임 쪽이 <see cref="GameRandom.World"/>로 정했다.
 ///
 /// 화면 흔들림은 여기가 아니다 — 내 화면만 흔들려야 하므로 카메라 쪽(<see cref="PartBreakCameraShake"/>)이 듣는다.
 /// </summary>
@@ -19,12 +21,6 @@ public class PartBreakFeedback : MonoBehaviour
 
     /// <summary>이 컴포넌트 밖에서 부위가 떨어졌다(보스 부위 <see cref="BossController"/>). 같은 화면 연출을 받게.</summary>
     public static void RaiseBroken(Vector2 at, bool wreck) => OnAnyBrokenEvent?.Invoke(at, wreck);
-
-    /// <summary>잔해 오브젝트를 만들었다. 잔해에 적재함을 얹는 쪽(<see cref="WreckLoot"/>)이 듣는다.</summary>
-    public event System.Action<GameObject> OnWreckSpawnedEvent;
-
-    /// <summary>부위 조각을 만들었다(부위, 조각). 아직 파츠가 슬롯에 있을 때 온다 — 듣는 쪽이 파츠를 읽을 수 있다.</summary>
-    public event System.Action<EquipSlotType, GameObject> OnPartWreckSpawnedEvent;
 
     [Header("Debris")]
     [Tooltip("떨어져 나간 조각에 곱하는 색. 어둡게.")]
@@ -53,6 +49,8 @@ public class PartBreakFeedback : MonoBehaviour
     private MechaPartHealth _parts;
     private MechaAssembler _assembler;
     private Health _health;
+    private PartWreckLoot _partLoot;
+    private WreckLoot _wreckLoot;
 
     private void Start()
     {
@@ -62,6 +60,8 @@ public class PartBreakFeedback : MonoBehaviour
         _parts = owner.GetCompo<MechaPartHealth>();
         _assembler = owner.GetCompo<MechaAssembler>();
         _health = owner.GetCompo<Health>();
+        _partLoot = owner.GetCompo<PartWreckLoot>();
+        _wreckLoot = owner.GetCompo<WreckLoot>();
 
         if (_health != null)
             _health.OnWreckedEvent += HandleWrecked;
@@ -110,12 +110,13 @@ public class PartBreakFeedback : MonoBehaviour
             source.enabled = false;
         }
 
-        debris.AddComponent<PartDebris>().Launch(velocity, spin, _lifetime);
+        PartDebris pieces = debris.AddComponent<PartDebris>();
+        pieces.Launch(velocity, spin, _lifetime);
+        if (_partLoot != null && _partLoot.TryTakeSpawned(slot, out LootContainer loot)) pieces.AnchorTo(loot);
 
         EffectPlayer.Play(_breakEffect, partCenter, outward);
         SoundManager.Play(_breakSound, partCenter);
 
-        OnPartWreckSpawnedEvent?.Invoke(slot, debris);
         OnAnyBrokenEvent?.Invoke(partCenter, false);
     }
 
@@ -148,12 +149,13 @@ public class PartBreakFeedback : MonoBehaviour
 
         Vector2 drift = Random.insideUnitCircle * 0.6f;
         float spin = Random.Range(-40f, 40f);
-        wreck.AddComponent<PartDebris>().Launch(drift, spin, _wreckLifetime);
+        PartDebris pieces = wreck.AddComponent<PartDebris>();
+        pieces.Launch(drift, spin, _wreckLifetime);
+        if (_wreckLoot != null && _wreckLoot.TryTakeSpawned(out LootContainer loot)) pieces.AnchorTo(loot);
 
         EffectPlayer.Play(_wreckEffect, root.position, Vector2.up);
         SoundManager.Play(_wreckSound, root.position);
 
-        OnWreckSpawnedEvent?.Invoke(wreck);
         OnAnyBrokenEvent?.Invoke(root.position, true);
     }
 

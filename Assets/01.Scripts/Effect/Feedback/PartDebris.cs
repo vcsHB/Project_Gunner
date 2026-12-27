@@ -3,6 +3,9 @@ using UnityEngine;
 /// <summary>
 /// 떨어져 나간 부위 조각. 튕겨 나가며 돌다가 느려지고, 끝에 흐려져 사라진다.
 /// 부위파괴는 드문 일이라 풀링하지 않는다 — 만들고 부순다. 잦아지면 풀로 옮길 것.
+///
+/// <b>잔해 적재함에 붙으면</b>(<see cref="AnchorTo"/>) 그 자리(게임 쪽이 정한 멈출 자리)로 끌려가 멈추고, 적재함이 사라질 때(<see cref="LootContainer.OnVanishingEvent"/>) 흐려진다.
+/// 적재함의 자식이라 새 판에 적재함이 치워지면 같이 사라진다.
 /// </summary>
 public class PartDebris : MonoBehaviour
 {
@@ -13,11 +16,14 @@ public class PartDebris : MonoBehaviour
     private SpriteRenderer[] _renderers;
     private float[] _baseAlpha;
 
+    private LootContainer _anchor;
+    private Vector2 _offset; // 붙은 동안 적재함 자리에서 떨어진 정도. 끌림만큼 줄어든다
+
     // 마지막 이 비율 동안 흐려진다.
     private const float FadeRatio = 0.4f;
     // 초당 남는 속도 비율. 바닥에 끌리며 멈추는 느낌.
-    private const float Drag = 3f;
-    private const float WallRadius = 0.5f;
+    private const float Drag = LootWreckSpawner.Drag;
+    private const float WallRadius = LootWreckSpawner.WallRadius;
 
     public void Launch(Vector2 velocity, float spin, float lifetime)
     {
@@ -41,8 +47,26 @@ public class PartDebris : MonoBehaviour
         _lifetime = lifetime;
     }
 
-    /// <summary>흐려져 사라지지 않게 한다. 적재함이 붙은 잔해 — 비울 때까지 남고, 비우면 적재함이 지운다.</summary>
-    public void MakePersistent() => _lifetime = float.PositiveInfinity;
+    /// <summary>
+    /// 잔해 적재함의 그림이 된다 — 그 자식으로 들어가 적재함 자리로 끌려가 멈추고(같은 끌림이라 튕겨 나가는 모양은 같다), 적재함이 사라질 때까지 남는다.
+    /// <see cref="Launch"/> 뒤에 부른다. 속도는 버린다 — 자리는 게임 쪽이 정했다.
+    /// </summary>
+    public void AnchorTo(LootContainer container)
+    {
+        if (container == null) return;
+
+        _anchor = container;
+        _lifetime = float.PositiveInfinity;
+        _velocity = Vector2.zero;
+        transform.SetParent(container.transform, true);
+        _offset = (Vector2)transform.position - (Vector2)container.transform.position;
+        container.OnVanishingEvent += FadeOut;
+    }
+
+    private void OnDestroy()
+    {
+        if (_anchor != null) _anchor.OnVanishingEvent -= FadeOut;
+    }
 
     private void Update()
     {
@@ -53,9 +77,18 @@ public class PartDebris : MonoBehaviour
         _velocity *= damping;
         _spin *= damping;
 
-        // 벽 속에 박힌 잔해는 뒤질 수 없다.
-        _velocity = MapGrid.ClampVelocity(transform.position, _velocity, dt, WallRadius);
-        transform.position += (Vector3)(_velocity * dt);
+        if (_anchor != null)
+        {
+            _offset *= damping;
+            transform.position = (Vector2)_anchor.transform.position + _offset;
+        }
+        else
+        {
+            // 벽 속에 박힌 잔해는 뒤질 수 없다.
+            _velocity = MapGrid.ClampVelocity(transform.position, _velocity, dt, WallRadius);
+            transform.position += (Vector3)(_velocity * dt);
+        }
+
         transform.Rotate(0f, 0f, _spin * dt);
 
         float fadeStart = _lifetime * (1f - FadeRatio);

@@ -16,9 +16,9 @@ public static class WorldItemSpawner
             return null;
         }
 
-        // 흩뿌리기는 연출이라 시드를 쓰지 않는다. 멀티에서는 서버가 위치를 정하게 될 자리다.
+        // 떨어진 자리 = 줍는 판정 위치라 월드 시드(GameRandom.World). 멀티에서는 서버가 같은 시드로 정한다.
         if (scatter > 0f)
-            position += Random.insideUnitCircle * scatter;
+            position += GameRandom.World.InsideUnitCircle() * scatter;
 
         item.transform.position = position;
         item.Setup(stack);

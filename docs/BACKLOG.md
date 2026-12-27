@@ -17,9 +17,6 @@
 
 > **해야 하는 시점** — 아이템이 100개를 넘어가거나 로딩이 눈에 띌 때. Addressables로 옮기면 `ItemDatabaseSO`의 로더만 갈면 됩니다.
 
-### `WorldItemSpawner` 흩뿌리기는 `UnityEngine.Random`
-연출이라 판정 순서에 끼면 오히려 재현이 깨져서 남겨 둠. 위치가 동기화 상태가 되면(멀티) 시드로.
-
 ### `PlayerInput`이 SO라 로컬 1인 전용
 에셋 하나를 공유하므로 플레이어가 둘 이상이면 입력이 섞입니다.
 

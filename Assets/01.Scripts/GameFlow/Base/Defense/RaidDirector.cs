@@ -42,8 +42,11 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
     private IRandomSource _random;
     private int _scoreAtStart;
     private int _toSpawn;
-    private float _spawnLeft;
-    private float _waveTime;
+    // 파도 타이머는 WorldClock 끝 시각(정수 ms). 저장하지 않는다(진행 중엔 저장 안 함).
+    // 싱글 멈춤·감기·앱 내려감 동안은 끝 시각을 그만큼 민다(ShiftTimers) — 전처럼 게임 시간으로 흐르게. 멀티는 멈춤이 없다.
+    private long _nextSpawnMs;
+    private long _waveEndMs;   // 0 = 아직 다 안 나왔다(타임아웃은 마지막 적이 나온 뒤부터)
+    private long _pausedAtMs = -1;
     private int _killed;
     private int _broken;
     private bool _towerFell;
@@ -88,6 +91,8 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         BaseState.OnBuildingChangedEvent += HandleBuildingChanged;
         BaseState.OnBuildingRemovedEvent += HandleBuildingChanged;
         BaseState.OnBuildingBrokenEvent += HandleBuildingBroken;
+        GameTime.OnPausedChangedEvent += HandlePausedChanged;
+        WorldClock.OnResumedEvent += HandleClockResumed;
         if (_table == null) Debug.LogError("[RaidDirector] 습격 표가 없습니다.", this);
     }
 
@@ -96,7 +101,35 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         BaseState.OnBuildingChangedEvent -= HandleBuildingChanged;
         BaseState.OnBuildingRemovedEvent -= HandleBuildingChanged;
         BaseState.OnBuildingBrokenEvent -= HandleBuildingBroken;
+        GameTime.OnPausedChangedEvent -= HandlePausedChanged;
+        WorldClock.OnResumedEvent -= HandleClockResumed;
         if (Current == this) Current = null;
+    }
+
+    private void HandlePausedChanged(bool paused)
+    {
+        if (paused)
+        {
+            _pausedAtMs = WorldClock.NowMs;
+            return;
+        }
+
+        if (_pausedAtMs >= 0) ShiftTimers(WorldClock.NowMs - _pausedAtMs);
+        _pausedAtMs = -1;
+    }
+
+    // 감기(F1)·앱이 쉬었다 돌아옴. 멈춤 중이면 멈춤이 풀릴 때 한꺼번에 민다.
+    private void HandleClockResumed(long ms)
+    {
+        if (_pausedAtMs < 0) ShiftTimers(ms);
+    }
+
+    private void ShiftTimers(long ms)
+    {
+        if (Phase != RaidPhase.Active || ms <= 0) return;
+
+        _nextSpawnMs += ms;
+        if (_waveEndMs > 0) _waveEndMs += ms;
     }
 
     private void HandleBuildingChanged(BuildingRecord record) => _flowDirty = true;
@@ -293,8 +326,11 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
     {
         Wave++;
         _toSpawn = _first ? _table.FirstRaidCount(Wave) : _table.CountFor(_scoreAtStart);
-        _spawnLeft = 0f;
-        _waveTime = 0f;
+        _nextSpawnMs = WorldClock.NowMs; // 첫 적은 바로
+        _waveEndMs = 0;
+
+        if (_toSpawn == 0) // 낼 적이 없는 파도 — 타임아웃을 바로 건다
+            _waveEndMs = _nextSpawnMs + WorldClock.SecondsToMs(Wave >= WaveCount ? _table.LastWaveTimeout : _table.WaveTimeout);
     }
 
     private void TickRaid()
@@ -314,27 +350,35 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
             return;
         }
 
+        if (GameTime.IsPaused) return; // 멈춘 동안은 끝 시각이 밀린다(HandlePausedChanged)
+
+        long now = WorldClock.NowMs;
+        bool last = Wave >= WaveCount;
+
         if (_toSpawn > 0)
         {
-            _spawnLeft -= Time.deltaTime;
-            if (_spawnLeft > 0f) return;
+            if (now < _nextSpawnMs) return;
 
-            _spawnLeft = _spawnInterval;
+            _nextSpawnMs = now + WorldClock.SecondsToMs(_spawnInterval);
             _toSpawn--;
             SpawnOne();
+
+            // 다 나온 순간부터 타임아웃을 잰다.
+            if (_toSpawn == 0)
+                _waveEndMs = now + WorldClock.SecondsToMs(last ? _table.LastWaveTimeout : _table.WaveTimeout);
             return;
         }
-
-        _waveTime += Time.deltaTime;
-        bool last = Wave >= WaveCount;
 
         if (_alive.Count == 0)
         {
             if (last) Finish(won: true);
             else NextWave();
         }
-        else if (!last && _waveTime >= _table.WaveTimeout) NextWave();
-        else if (last && _waveTime >= _table.LastWaveTimeout) Finish(won: true);
+        else if (_waveEndMs > 0 && now >= _waveEndMs)
+        {
+            if (last) Finish(won: true);
+            else NextWave();
+        }
     }
 
     private void SpawnOne()

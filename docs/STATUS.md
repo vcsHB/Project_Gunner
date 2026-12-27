@@ -122,7 +122,7 @@
 | Inventory | ✅ | 칸 기반, 스택 병합, 인스턴스 아이템 단독 칸 |
 | EquipmentController | ✅ | 슬롯 관리만. 효과는 `MechaPartController`가 붙임 |
 | 장비 슬롯 구성 | ✅ | 코어 / 좌팔 / 우팔 / 추진체 |
-| 월드 아이템 (드랍/줍기) | ✅ | `WorldItem` + `WorldItemSpawner`. 풀 등록 필요 |
+| 월드 아이템 (드랍/줍기) | ✅ | `WorldItem` + `WorldItemSpawner`. 풀 등록 필요. 흩뿌리기 = `GameRandom.World`(P-3) |
 | 디버그 지급/드랍 | ✅ | `DebugItemSpawner` — 단축키로 지급 |
 | 인벤토리 칸 수 | ✅ | `AgentStatus.InventorySize` 스탯. 줄면 넘친 건 바닥에 |
 | 내구도 | ✅ | `ItemInstance.Durability`. 무기는 발사마다 감소, 0이면 사용 불가 |
@@ -229,7 +229,7 @@ TextMeshPro와 UI 스프라이트 시트가 들어와 있습니다.
 | 비용 칸 | 🟡 (2026-12-06) `CostStrip` — 요구 자원은 [아이콘 ×개수] 가로 칸. 건설 줄·제작법 줄·건물 창·수리 안내. 재료 11종 임시 아이콘(2026-12-08), 아이콘 누르면 도감 ([ui](arch/ui.md#비용-칸--coststrip-2026-12-06)) |
 | 건물 내구도 | 🟡 (2026-12-22) 맞음·부서짐·기능 정지·드론 자동 수리. 멈춤/재개(제작 남은 시간 유지) 코드 확인 ✅ ([defense](arch/defense.md)) |
 | 방어 시설 | 🟡 (2026-12-22) 기관포·유탄 포탑, 방벽(11~13), 창고 탄 소비. 코드 확인 ✅. **손 확인 전, 아트 재사용** ([defense](arch/defense.md#포탑--defenseturret)) |
-| 습격 | 🟡 (2026-12-22, 첫 습격 2026-12-24) 시계·예고·파도·길 지도·성공/실패, `HudRaid`·미니맵. 새 게임 안내 = 시계 세움(`RaidState.held`) → 안내 19가 정해진 첫 습격(드론만 2파도 2·3, 약화, 건물 피해 ×0.5 — 센터타워 ~5분) → 끝나면 `firstRaidDone`·평소 시계. 틈/막힘 경로·실패·성공·저장 왕복 확인 ✅(코드로). **난이도 손 확인 전** ([defense](arch/defense.md#습격--raiddirector-씬-defense)) |
+| 습격 | 🟡 (2026-12-22, 첫 습격 2026-12-24) 시계·예고·파도·길 지도·성공/실패, `HudRaid`·미니맵. 파도 타이머 = `WorldClock` 끝 시각(P-3, 멈춤·감기만큼 민다). 새 게임 안내 = 시계 세움(`RaidState.held`) → 안내 19가 정해진 첫 습격(드론만 2파도 2·3, 약화, 건물 피해 ×0.5 — 센터타워 ~5분) → 끝나면 `firstRaidDone`·평소 시계. 틈/막힘 경로·실패·성공·저장 왕복 확인 ✅(코드로). **난이도 손 확인 전** ([defense](arch/defense.md#습격--raiddirector-씬-defense)) |
 | 전초기지 | 🟡 (2026-12-22) 파괴 → 특수 부품 → 60분 뒤 단계 +1. 확인 ✅(치트로 부숨). **직접 싸워 부수기 전** ([defense](arch/defense.md#전초기지--outpostsite)) |
 | 주둔지 시작 구성(개발용) | ✅ (2026-12-06) `GarrisonLoadoutSO` + `GarrisonBootstrap` — 새 판 밖 상태에 한 번: 창고(자원·탄·파츠), 탄 기체, 건물(제작소), 드론 수 ([base](arch/base.md#주둔지-시작-구성--garrisonloadoutso--garrisonbootstrap-2026-12-06-개발용)) |
 | 지휘 모드 | 🟡 (2026-12-14) 주둔지 기본 = 기체 없이 건설 시점. 건물 클릭 → 열기·출고함 받기, 코어 클릭 → 센터타워 창(격납고), 기체 클릭 → `PopupMechaInfo`(출격·탑승·수리). 가장자리 스크롤(2026-12-16). 아무것도 저절로 타지 않음, 귀환 적재함은 창고로(탄약·수리 키트 남김). 탑승 중 B = 내리기. 플레이 확인 ✅(코드로: 출격→귀환→세워짐·짐 내림, 수리 걸기, 조립, 제작 창·출고함). **마우스 클릭·카메라·가장자리 스크롤 손 확인 전** ([base](arch/base.md#지휘-모드-2026-12-14)) |
@@ -256,7 +256,7 @@ TextMeshPro와 UI 스프라이트 시트가 들어와 있습니다.
 | 시스템 | 상태 |
 |---|---|
 | 활공 중 사망 = 추락 | ✅ (2026-11-25) 조종을 잃고 연기를 끌며 그때 속도로 날아가다 고도 0에서 폭발 → 잔해. `IDeathCrash`(`PlayerMoveController`), 죽음 2단계 `OnDeadEvent` / `OnWreckedEvent`. 연기·폭발은 **임시 코드 파티클**(`DeathCrashFeedback`, 적도 붙음). 나는 적은 드론 때 |
-| 잔해 루팅 | ✅ (2026-11-25) `WreckLoot`(적 프리팹 4종 + 드론 2종) → 잔해에 `LootContainer`. 전리품 표(특수 부품) + 고철 0~2 — 가공재는 안 나온다(2026-12-16). 비지 않으면 남음. **비면 더 열 수 없고, 창을 닫은 뒤 2초 있다 흐려지며 사라짐**(다 꺼내도 창이 안 닫힌다). E 탐색(`PlayerInteractor`, `PartInteractPrompt`) → 루팅 구역. 하나씩 드러남(보는 사람마다), Shift+클릭 빠른 이동, 꽉 차면 깜빡임 ([arch/run](arch/run.md)) |
+| 잔해 루팅 | ✅ (2026-11-25) `WreckLoot`(적 프리팹 4종 + 드론 2종) → 잔해에 `LootContainer`. 적재함은 게임 쪽이 만들고(자리 = `GameRandom.World`, P-3) 그림 조각이 붙는다. 전리품 표(특수 부품) + 고철 0~2 — 가공재는 안 나온다(2026-12-16). 비지 않으면 남음. **비면 더 열 수 없고, 창을 닫은 뒤 2초 있다 흐려지며 사라짐**(다 꺼내도 창이 안 닫힌다). E 탐색(`PlayerInteractor`, `PartInteractPrompt`) → 루팅 구역. 하나씩 드러남(보는 사람마다), Shift+클릭 빠른 이동, 꽉 차면 깜빡임 ([arch/run](arch/run.md)) |
 | 바닥 종류 | 🟡 (M-1, 2026-12-27) `FloorDefSO` 6(Concrete 기본·Dirt·Metal·Sand·Moss·Rubble) + `Resources/Map/FloorDatabase`(커서 Id). `MapDataSO._floor`(옛 맵 = 전부 0) → `MapGrid.GetFloor` → 칸 텍스처 `_MapCells` + `FloorAtlas`(텍스처 배열·Id 표) → 셰이더 `Gunner/MapTerrain`이 색×노이즈·경계 흐리기(M-2, 바닥끼리 ±0.4칸 계단 경계, 벽·구렁으로 ~0.2칸 파고듦). 판정 없음. 칠하는 도구 없음(M-3 에디터). 값 확인 ✅(OuterRuins 구역 칠해 렌더 픽셀로 경계 줄마다 −0.25~+0.38칸 굽음). **그림 임시**(슬롯 `Floor_*`) ([map](arch/map.md#바닥--floordefso--floordatabaseso-그림만-판정-없음)) |
 | 벽 종류 | 🟡 (W-1, 2026-12-27) `WallDefSO` + `Resources/Map/WallDatabase`(기본 외벽 0·약한 벽 1, 커서 2, 판정 = TerrainType 하나 고름). 칸별 벽 Id(`MapDataSO`·`MapGrid`·`MapDocument`, 되돌리기) → 칸 텍스처 B → 셰이더 색·노이즈·그림. `.gmap` v2(`layers.wall`·`walls`, v1 = 기본). 에디터 팔레트·미니맵·상태 줄. 값 확인 ✅(임시 모양 칠해 칸 B·Info 줄·화면, OuterRuins 벽 B 전부 기본). **그림 임시**(슬롯 `Wall_*`) ([map](arch/map.md#벽-종류--walldefso--walldatabaseso-판정은-terraintype)) |
 | 맵 파일 | 🟡 (M-3a, 2026-12-27) `.gmap`(JSON + 층 Deflate base64, 판 2) — `MapFile.Read/Write/Save/Load` · `MapFileConvert.ToMap/FromMap`(안정 Id: 아이템 Id·바닥 키·`MapRefCatalogSO` 소대/상자 키) · `MapLibrary`(StreamingAssets/Maps 내장, persistentDataPath/Maps 사용자, `SafeFileName`). `StreamingAssets/Maps/OuterRuins.gmap` 내보냄 — 되읽은 SO가 원본과 칸·표시 전부 같음 ✅. 출격은 아직 SO(전환 M-5). 믿지 못할 입력 상한(적 수·목록·원점·이름·파일 크기, Block→Floor)·원자 저장·저장 경로 꼬리 `_2`. 테스트 `MapFileTests` 22 ([map](arch/map.md#맵-파일--gmap)) |

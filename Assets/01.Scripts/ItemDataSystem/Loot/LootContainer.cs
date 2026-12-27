@@ -23,6 +23,9 @@ public class LootContainer : MonoBehaviour, IInteractable
     /// <summary>비었다(true) / 다시 뭔가 들어갔다(false).</summary>
     public event Action<bool> OnEmptyChangedEvent;
 
+    /// <summary>비어서 사라지기 시작한다(흐려지는 초). 붙은 그림(<see cref="PartDebris"/>)이 듣고 흐려진다 — 게임 쪽은 그림을 모른다.</summary>
+    public event Action<float> OnVanishingEvent;
+
     private static readonly List<LootContainer> s_all = new();
 
     [SerializeField, Min(1)] private int _capacity = 12;
@@ -232,15 +235,20 @@ public class LootContainer : MonoBehaviour, IInteractable
         if (_emptyTimer >= _emptyLinger) Vanish();
     }
 
-    /// <summary>흐려지며 사라진다. 잔해 조각(<see cref="PartDebris"/>)이면 그쪽에 맡긴다.</summary>
+    /// <summary>흐려지며 사라진다. 그림이 붙어 있으면(<see cref="OnVanishingEvent"/> — 잔해 조각) 흐려질 시간만큼 뒤에 지운다.</summary>
     private void Vanish()
     {
         _vanishing = true;
         InteractableRegistry.Unregister(this);
 
-        PartDebris debris = GetComponent<PartDebris>();
-        if (debris != null) debris.FadeOut(_fadeDuration);
-        else Destroy(gameObject);
+        if (OnVanishingEvent == null)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        OnVanishingEvent.Invoke(_fadeDuration);
+        Destroy(gameObject, _fadeDuration);
     }
 
     /// <summary>새 판. 남은 적재함(잔해·상자)을 전부 치운다. 상자는 맵이 다시 깔며 새로 놓는다(<see cref="FieldMap"/>).</summary>

@@ -12,50 +12,68 @@ using UnityEngine;
 /// 가공재(강철·회로…)는 나오지 않는다 — 기지(가공소)에서만 만든다(PLAN 게임의 고리: 필드 = 질, 기지 = 양).
 /// 달고 있던 파츠·무기가 통째로 나오지도 않는다.
 ///
-/// 굴림은 <see cref="GameRandom.World"/>다(전리품은 월드를 만드는 판정).
-/// 잔해의 모양은 <see cref="PartBreakFeedback"/>가 만든다. 여기는 그 오브젝트에 적재함을 얹고, 비지 않은 동안 사라지지 않게 붙잡는다.
+/// 굴림·멈출 자리는 <see cref="GameRandom.World"/>다(전리품·판정 위치는 월드를 만드는 판정).
+/// <b>게임 쪽이다</b> — 부서지는 순간(<see cref="Health.OnWreckedEvent"/>)을 직접 듣고 적재함 오브젝트를 만든다(<see cref="LootWreckSpawner"/>).
+/// 구독이 <see cref="AfterInitialize"/>(Agent.Awake)라 연출(<see cref="PartBreakFeedback"/>, Start 구독)보다 먼저 — 연출은 <see cref="TryTakeSpawned"/>로 받아 잔해 그림을 붙인다.
 /// </summary>
-public class WreckLoot : MonoBehaviour
+public class WreckLoot : MonoBehaviour, IAgentComponent
 {
     [SerializeField] private ItemDataSO _scrap;
     [SerializeField] private Vector2Int _scrapCount = new(0, 2);
 
+    [Tooltip("잔해가 미끄러지는 처음 속도의 최대(유닛/초, 원 안 무작위). 멈추는 거리 = 속도 / 3.")]
+    [SerializeField, Min(0f)] private float _drift = 0.6f;
+
     private Agent _owner;
-    private PartBreakFeedback _visual;
+    private Health _health;
+    private MechaAssembler _assembler;
+
+    private LootContainer _fresh;
+    private int _freshFrame = -1;
 
     private static readonly List<ItemStack> s_buffer = new();
 
     public bool HandlesLoot => isActiveAndEnabled;
 
-    private void Start()
-    {
-        _owner = GetComponentInParent<Agent>();
-        _visual = GetComponent<PartBreakFeedback>();
+    public void Initialize(Agent owner) => _owner = owner;
 
-        if (_visual != null)
-            _visual.OnWreckSpawnedEvent += HandleWreckSpawned;
-        else
-            Debug.LogWarning($"[WreckLoot] {name}에 PartBreakFeedback이 없어 잔해를 만들 수 없습니다.", this);
+    public void AfterInitialize()
+    {
+        _health = _owner.GetCompo<Health>();
+        _assembler = _owner.GetCompo<MechaAssembler>();
+
+        if (_health != null) _health.OnWreckedEvent += HandleWrecked;
     }
 
-    private void OnDestroy()
+    public void Dispose()
     {
-        if (_visual != null)
-            _visual.OnWreckSpawnedEvent -= HandleWreckSpawned;
+        if (_health != null) _health.OnWreckedEvent -= HandleWrecked;
     }
 
-    private void HandleWreckSpawned(GameObject wreck)
+    /// <summary>이번 프레임 만든 잔해가 있으면 넘긴다(한 번만). 연출이 잔해 그림을 붙인다.</summary>
+    public bool TryTakeSpawned(out LootContainer container)
     {
+        container = _freshFrame == Time.frameCount ? _fresh : null;
+        _fresh = null;
+        return container != null;
+    }
+
+    private void HandleWrecked()
+    {
+        if (!HandlesLoot) return;
+
         s_buffer.Clear();
         Roll(s_buffer);
 
-        if (s_buffer.Count == 0) return; // 빈 잔해는 원래대로 흐려져 사라진다
+        // 자리는 항상 굴린다 — 호출 횟수가 결과에 따라 달라지지 않게.
+        Vector2 velocity = GameRandom.World.InsideUnitCircle() * _drift;
 
-        PartDebris debris = wreck.GetComponent<PartDebris>();
-        if (debris != null) debris.MakePersistent();
+        // 메카는 코어 자리(연출이 잔해를 거기서 만든다), 단일 기체는 유닛 자리.
+        MechaPartView core = _assembler != null ? _assembler.Core : null;
+        Vector2 start = core != null ? (Vector2)core.transform.position : (Vector2)_owner.transform.position;
 
-        LootContainer container = wreck.AddComponent<LootContainer>();
-        container.Fill(s_buffer);
+        _fresh = LootWreckSpawner.Spawn("Wreck", start, velocity, s_buffer); // 비면 null — 빈 잔해는 그림만 흐려진다
+        _freshFrame = Time.frameCount;
 
         s_buffer.Clear();
     }
