@@ -75,6 +75,7 @@
 - `BuildingDataSO` — `Id`(**재사용 금지**, 아이템 Id와 따로), 크기, 프리팹, 레벨별 비용(`ItemAmount`)·짓는 초. 레벨 1 = 처음 짓기
 - `Building` — 씬 표현. 상태는 기록에 있다. 짓는 중/완성 비주얼 전환. 기능 컴포넌트(수리 시설 등)는 `IsOperational`·`Level`·`OnChangedEvent`를 본다. 업그레이드 중에는 이전 레벨로 계속 돈다
 - `Building` 비주얼 세 칸: 짓기 전(`_constructionVisual`) / 다 지음(`_builtVisual`) / 드론 기다림(`_planMark`). 빔 받는 곳 `_workPoint`
+- 그림: BuiltVisual = 아트 슬롯 `Building_*`(칸 크기 Sliced) + 자식 `Work` 작동 시트 — `IBuildingActivity.IsBusy`(Fabricator·Workshop·ResearchLab·RepairBay·AutoMiner·CenterTower·AssemblyStation, 표현 전용)일 때만 돈다 ([rendering](rendering.md#아트-슬롯--artslottableso-결정-i))
 - `BaseBuilder` — 기지 씬에 하나. 계획의 확인·지불(계획하는 사람의 창고에서), 기록 → 오브젝트, 드론 수 맞추기·배정. 카탈로그는 컴포넌트의 목록(전역 조회 SO를 만들지 않았다)
 
 ### 씬 구성 (주둔지)

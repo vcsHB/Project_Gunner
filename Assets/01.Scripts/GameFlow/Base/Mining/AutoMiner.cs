@@ -15,7 +15,7 @@ using UnityEngine;
 /// 캘 블록은 <b>계획할 때</b> 씬에서 찾아 적는다(<see cref="Prepare"/>) — 블록의 아이템·양은 씬의 생성기가 시드로 정하기 때문.
 /// </summary>
 [RequireComponent(typeof(Building))]
-public class AutoMiner : MonoBehaviour, IInteractable, IBeltSource
+public class AutoMiner : MonoBehaviour, IInteractable, IBeltSource, IBuildingActivity
 {
     [Tooltip("레벨별 한 개 캐는 실제 시간(초). [0] = 레벨 1. 모자라면 마지막 값.")]
     [SerializeField] private List<float> _secondsPerItem = new() { 60f, 40f };
@@ -34,6 +34,9 @@ public class AutoMiner : MonoBehaviour, IInteractable, IBeltSource
     private bool _periodsSynced;
 
     public Building Building => _building;
+
+    /// <summary>캘 블록이 남았다(작동 그림).</summary>
+    public bool IsBusy => State != null && !State.exhausted;
 
     public MinerState State => _building != null && _building.Record != null ? BaseState.Current.FindMiner(_building.Record.id) : null;
     public OutputBin Output => _building != null && _building.Record != null ? BaseState.Current.FindOutput(_building.Record.id) : null;

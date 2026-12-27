@@ -17,7 +17,7 @@ using UnityEngine;
 /// 짓는 중(레벨 0)에는 열리지 않는다. 동시 제작 수 = 레벨.
 /// </summary>
 [RequireComponent(typeof(Building))]
-public class Fabricator : MonoBehaviour, IInteractable, IBeltSource
+public class Fabricator : MonoBehaviour, IInteractable, IBeltSource, IBuildingActivity
 {
     /// <summary>창을 열어 달라.</summary>
     public static event Action<Fabricator> OnOpenRequestedEvent;
@@ -39,6 +39,19 @@ public class Fabricator : MonoBehaviour, IInteractable, IBeltSource
 
     public Vector2 InteractPosition => _interactPoint != null ? _interactPoint.position : transform.position;
     public string InteractLabel => Localization.Get("ui.interact.fabricate", "제작");
+
+    /// <summary>도는 주문이 있다(작동 그림).</summary>
+    public bool IsBusy
+    {
+        get
+        {
+            FabricatorState state = State;
+            if (state == null) return false;
+            foreach (FabricationJob job in state.Queue)
+                if (job.IsWorking) return true;
+            return false;
+        }
+    }
 
     private void Awake() => _building = GetComponent<Building>();
 

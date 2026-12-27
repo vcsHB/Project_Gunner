@@ -16,7 +16,7 @@ using UnityEngine;
 /// 새 기체는 <see cref="_buildPoint"/>에 선다(차 있으면 옆으로). 타고 있던 기체는 그 자리에 남는다(격납).
 /// 화면은 <see cref="PanelAssembly"/>가 그린다 — 여기는 고를 것을 모으고 실행한다. 타고 있으면 E로, 지휘 모드에서는 건물 창의 열기 버튼으로(<see cref="PopupBuildingInfo"/>).
 /// </summary>
-public class AssemblyStation : MonoBehaviour, IInteractable
+public class AssemblyStation : MonoBehaviour, IInteractable, IBuildingActivity
 {
     public enum OptionKind
     {
@@ -50,6 +50,14 @@ public class AssemblyStation : MonoBehaviour, IInteractable
 
     [Tooltip("새 기체를 세울 때 다른 기체와 이만큼 떨어진 자리를 찾는다.")]
     [SerializeField, Min(0.5f)] private float _clearance = 2.5f;
+
+    [Tooltip("세우거나 태운 뒤 작동 그림을 돌리는 시간(초). 표현 전용.")]
+    [SerializeField, Min(0f)] private float _busySeconds = 1.5f;
+
+    private float _busyUntil;
+
+    /// <summary>방금 세웠거나 태웠다(작동 그림).</summary>
+    public bool IsBusy => Time.time < _busyUntil;
 
     public Vector2 InteractPosition => _interactPoint != null ? (Vector2)_interactPoint.position : (Vector2)transform.position;
     public string InteractLabel => Localization.Get("ui.interact.assemble", "조립");
@@ -137,6 +145,13 @@ public class AssemblyStation : MonoBehaviour, IInteractable
 
     /// <summary>고른 것을 실행한다. 새 기체를 세웠거나 탔으면 true.</summary>
     public bool Execute(Option option)
+    {
+        bool done = ExecuteOption(option);
+        if (done) _busyUntil = Time.time + _busySeconds;
+        return done;
+    }
+
+    private bool ExecuteOption(Option option)
     {
         PlayerPilot pilot = PlayerPilot.Local;
         if (pilot == null) return false;

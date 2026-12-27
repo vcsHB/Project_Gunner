@@ -20,7 +20,7 @@ using UnityEngine;
 /// 기체는 코어 개체 번호로 찾는다 — 격납에서 다시 선 기체도 수리 중이면 다시 묶는다. 연출(드론·빔)은 <see cref="RepairDrone"/>.
 /// </summary>
 [RequireComponent(typeof(Building))]
-public class RepairBay : MonoBehaviour, IInteractable, IInteractCost
+public class RepairBay : MonoBehaviour, IInteractable, IInteractCost, IBuildingActivity
 {
     [Tooltip("수리받는 기체가 서는 자리. 상호작용 거리도 여기서 잰다. 비우면 건물 가운데.")]
     [SerializeField] private Transform _dock;
@@ -73,6 +73,9 @@ public class RepairBay : MonoBehaviour, IInteractable, IInteractCost
     public static bool IsUnderRepair(Player mecha) => BaseState.Current.FindRepairOf(CoreInstanceIdOf(mecha)) != null;
 
     #endregion
+
+    /// <summary>수리 중(작동 그림).</summary>
+    public bool IsBusy => Job != null;
 
     private void Awake() => _building = GetComponent<Building>();
 

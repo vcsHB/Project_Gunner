@@ -16,7 +16,7 @@ using UnityEngine;
 /// 모듈 = 무기·코어·추진체(<see cref="ModdableItemInstance"/> — 파츠는 <see cref="PartItemInstance"/>). 개량은 무기만(<see cref="WeaponItemInstance"/>).
 /// </summary>
 [RequireComponent(typeof(Building))]
-public class Workshop : MonoBehaviour, IInteractable, IBeltSource
+public class Workshop : MonoBehaviour, IInteractable, IBeltSource, IBuildingActivity
 {
     public static event Action<Workshop> OnOpenRequestedEvent;
 
@@ -33,6 +33,9 @@ public class Workshop : MonoBehaviour, IInteractable, IBeltSource
 
     public Vector2 InteractPosition => _interactPoint != null ? _interactPoint.position : transform.position;
     public string InteractLabel => Localization.Get("ui.interact.workshop", "작업장");
+
+    /// <summary>개량 중인 무기가 있다(작동 그림).</summary>
+    public bool IsBusy => State != null && State.Jobs.Count > 0;
 
     private void Awake() => _building = GetComponent<Building>();
 

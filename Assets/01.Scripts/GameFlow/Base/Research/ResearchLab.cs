@@ -9,7 +9,7 @@ using UnityEngine;
 /// 동시 연구 수 = 다 지은 연구소 레벨의 합(<see cref="Slots"/>). 필요 연구소 레벨 = 가장 높은 연구소 레벨.
 /// </summary>
 [RequireComponent(typeof(Building))]
-public class ResearchLab : MonoBehaviour, IInteractable
+public class ResearchLab : MonoBehaviour, IInteractable, IBuildingActivity
 {
     public static event Action<ResearchLab> OnOpenRequestedEvent;
 
@@ -24,6 +24,9 @@ public class ResearchLab : MonoBehaviour, IInteractable
 
     public Vector2 InteractPosition => _interactPoint != null ? _interactPoint.position : transform.position;
     public string InteractLabel => Localization.Get("ui.interact.research", "연구");
+
+    /// <summary>연구가 돌고 있다(작동 그림). 연구는 기지 전체 것이라 도는 연구소가 다 같이 움직인다.</summary>
+    public bool IsBusy => State.Jobs.Count > 0 && !State.IsPaused;
 
     private void Awake() => _building = GetComponent<Building>();
 

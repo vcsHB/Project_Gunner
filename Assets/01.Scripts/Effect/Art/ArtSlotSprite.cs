@@ -13,6 +13,12 @@ public class ArtSlotSprite : MonoBehaviour
     [Tooltip("켜면 임시 그림의 크기에 맞춰 늘린다(Transform 그대로, 판정 유지). 끄면 그린 크기(px / PPU) 그대로.")]
     [SerializeField] private bool _fitPlaceholderBox = true;
 
+    [Tooltip("켜면 그림으로 바꿀 때 색을 흰색으로 — 임시 그림의 구분 색이 그림을 물들이지 않게.")]
+    [SerializeField] private bool _clearTint;
+
+    [Tooltip("그림으로 바꾸면 끄는 임시 조각들(그림 한 장이 대신하는 것). 그림이 없으면 그대로 둔다.")]
+    [SerializeField] private GameObject[] _hideWithArt;
+
     public string Slot => _slot;
 
     /// <summary>
@@ -37,6 +43,10 @@ public class ArtSlotSprite : MonoBehaviour
         SpriteRenderer sr = GetComponent<SpriteRenderer>();
         Sprite before = sr.sprite;
         sr.sprite = art;
+        if (_clearTint) sr.color = Color.white;
+        if (_hideWithArt != null)
+            foreach (GameObject go in _hideWithArt)
+                if (go != null) go.SetActive(false);
 
         // Sliced/Tiled는 이미 size가 크기를 정한다.
         if (sr.drawMode != SpriteDrawMode.Simple || !_fitPlaceholderBox || before == null) return;

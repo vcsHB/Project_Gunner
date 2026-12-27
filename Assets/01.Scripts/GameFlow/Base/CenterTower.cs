@@ -15,7 +15,7 @@ using UnityEngine;
 /// 들어오는 일은 기지 상태가 한다 — 씬이 없어도(필드에 있어도) 쌓인다. 이건 창구와 찾기다.
 /// </summary>
 [RequireComponent(typeof(Building))]
-public class CenterTower : MonoBehaviour, IInteractable
+public class CenterTower : MonoBehaviour, IInteractable, IBuildingActivity
 {
     [System.Serializable]
     public class ExtractEntry
@@ -65,6 +65,9 @@ public class CenterTower : MonoBehaviour, IInteractable
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetOnPlay() => Current = null;
+
+    /// <summary>늘 돈다(작동 그림) — 부서짐은 보는 쪽이 거른다.</summary>
+    public bool IsBusy => true;
 
     private void Awake() => _building = GetComponent<Building>();
 
