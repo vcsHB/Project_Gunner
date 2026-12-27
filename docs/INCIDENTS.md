@@ -434,4 +434,5 @@ assets.Sort((a, b) => {
 ## 플레이 모드 검증이 사용자 실제 저장을 덮었다 (2026-12-27, P-3)
 
 - 증상: 습격 검증으로 `RaidDirector.Begin()` 4회 → `Finish`가 `SaveSystem.SaveGarrison()` → `%USERPROFILE%/AppData/LocalLow/DefaultCompany/Project_Gunner/Save/save.json` 덮음(raid.count 3, 센터타워 파손, 패배 손실 20%). `save.prev.json`도 같은 시각이라 깨끗한 백업 없음
-- 결론: 저장을 부르는 경로(습격 끝·귀환·건설 등)를 플레이 모드로 검증하기 **전에** Save 폴더를 scratchpad로 복사, 끝나면 되돌린다. 에이전트 지시에 포함
+- 플레이 모드 종료만으로도 save.json·save.prev.json이 바뀐다(종료 시 저장)
+- 결론: 플레이 모드 검증 **전에** 항상 Save 폴더를 scratchpad로 복사, 끝나면 되돌린다. 에이전트 지시에 포함
