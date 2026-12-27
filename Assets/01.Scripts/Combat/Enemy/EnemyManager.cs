@@ -212,6 +212,8 @@ public class EnemyManager : MonoBehaviour
     /// <summary>이 종류 하나를 이 자리에. 테스트·배치용.</summary>
     public Enemy SpawnAt(UnitDataSO data, Vector2 position, int threat = RegionThreat.Min)
     {
+        if (NetWorldTransport.MirrorsWorld) return null; // 협동 게스트 — 적은 호스트 것만(NetEnemyView)
+
         Enemy enemy = Enemy.Create(data, position, threat);
         if (enemy == null) return null;
 

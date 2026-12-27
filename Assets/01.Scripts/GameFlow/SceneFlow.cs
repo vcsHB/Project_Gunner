@@ -91,7 +91,10 @@ public static class SceneFlow
         }
 
         if (!ConfirmLoadout(PlayerPilot.LocalMecha)) return;
-        if (SortieMap.PendingName == null && !ResolveDestination()) return;
+
+        // 협동 게스트 — 호스트가 필드면 그 판(지역·위협·시드)으로 합류한다. 아니면 혼자 판.
+        NetWorldTransport.PrepareSortie();
+        if (!NetWorldTransport.IsJoined && SortieMap.PendingName == null && !ResolveDestination()) return;
 
         Go(FieldScene, carryMecha: true);
     }
@@ -363,6 +366,10 @@ public static class SceneFlow
     {
         IsLoading = false;
         // 플레이 시작 첫 씬은 mode가 Single이 아니다(에디터 4) — Additive만 거른다.
-        if (mode != LoadSceneMode.Additive && scene.name == GarrisonScene) SortieMap.PreloadRegions();
+        if (mode != LoadSceneMode.Additive && scene.name == GarrisonScene)
+        {
+            SortieMap.PreloadRegions();
+            NetWorldTransport.HandleGarrisonLoaded(); // 같이 출격한 판이 끝났다
+        }
     }
 }

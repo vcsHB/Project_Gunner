@@ -113,7 +113,7 @@ public class RunController : MonoBehaviour
 
     private static void ClearWorld()
     {
-        // 협동 게스트가 주둔지에 있다 — 적·적재함·바닥 아이템은 호스트 것(비춤·거울)이라 여기서 지우지 않는다. 혼자 나간 필드 판은 지운다.
+        // 협동 게스트가 주둔지에 있거나 호스트 판에 합류했다 — 적·적재함·바닥 아이템은 호스트 것(비춤·거울)이라 여기서 지우지 않는다. 혼자 나간 필드 판은 지운다.
         if (NetWorldTransport.MirrorsWorld) return;
 
         EnemyManager enemies = FindAnyObjectByType<EnemyManager>();

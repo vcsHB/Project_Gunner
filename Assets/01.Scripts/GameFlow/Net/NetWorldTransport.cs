@@ -46,6 +46,7 @@ public static partial class NetWorldTransport
         LootContainer.Net = null;
         Health.OnAnyDamagedEvent -= HandleAnyDamaged;
         ClearState();
+        ClearJoin();
     }
 
     private static void ClearState()
@@ -103,6 +104,7 @@ public static partial class NetWorldTransport
     {
         s_channel.Forget(clientId);
         s_known.Remove(clientId);
+        s_guestPlaces.Remove(clientId);
         LootClientLeft(clientId);
     }
 
@@ -153,6 +155,7 @@ public static partial class NetWorldTransport
         if (!nm.IsServer && !nm.IsConnectedClient) return;
 
         float now = Time.unscaledTime;
+        TickPlace(nm, now);
         if (nm.IsServer)
         {
             TickHostSeed(nm);

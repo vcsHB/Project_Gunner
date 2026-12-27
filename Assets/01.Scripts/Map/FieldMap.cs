@@ -128,8 +128,18 @@ public class FieldMap : MonoBehaviour
     }
 
     // 목적지 = 기지의 고른 지역(BaseState.SelectedRegion). 지역 맵이 없으면 대체 맵(_fallbackMapFile) 그대로.
+    // 협동 게스트가 호스트 판에 합류했으면 호스트 판의 지역·위협(NetWorldTransport.JoinedRegion).
     private void PickRegion()
     {
+        RegionDataSO joined = NetWorldTransport.JoinedRegion;
+        if (joined != null && joined.HasMap)
+        {
+            Region = joined;
+            _map = joined.Map;
+            Threat = NetWorldTransport.JoinedThreat;
+            return;
+        }
+
         RegionDataSO region = BaseState.Current.SelectedRegion;
         if (region == null || !region.IsOpen) return;
 
@@ -169,6 +179,7 @@ public class FieldMap : MonoBehaviour
     private void PlaceCrates()
     {
         if (_crates != null) Destroy(_crates.gameObject);
+        if (NetWorldTransport.IsJoined) { _crates = null; return; } // 합류 게스트 — 상자는 호스트 것의 거울
         _crates = new GameObject("Crates").transform;
         _crates.SetParent(transform, false);
 

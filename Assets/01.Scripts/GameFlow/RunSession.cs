@@ -26,11 +26,15 @@ public static class RunSession
     /// <summary>마지막 리셋에 뿌린 시드. 협동 호스트가 게스트에게 보낸다(<see cref="NetWorldTransport"/>).</summary>
     public static int CurrentSeed { get; private set; }
 
+    /// <summary>다음 리셋 한 번만 쓸 시드(쓰면 비움). 협동 게스트가 호스트 판에 합류할 때(<see cref="NetWorldTransport"/>). <see cref="SeedOverride"/>보다 앞선다.</summary>
+    public static int? NextSeed { get; set; }
+
     // 도메인 리로드를 끈 플레이 모드에서도 지난 세션의 주입값이 남지 않게.
     [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
         SeedOverride = null;
+        NextSeed = null;
         CurrentSeed = 0;
     }
 
@@ -45,7 +49,8 @@ public static class RunSession
         PlayerPilot.CollectPersistentInstances(keep);
 
         ItemInstanceRegistry.ClearExcept(keep);
-        CurrentSeed = SeedOverride ?? Environment.TickCount;
+        CurrentSeed = NextSeed ?? SeedOverride ?? Environment.TickCount;
+        NextSeed = null;
         GameRandom.Reseed(CurrentSeed);
     }
 }

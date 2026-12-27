@@ -1613,3 +1613,21 @@ MonoBehaviour:
     - "\uC774\uBBF8 \uB05D\uB0AC\uAC70\uB098 \uBC1B\uC9C0 \uC54A\uC740 \uC758\uB8B0\uB77C
       \uBCF4\uC0C1\uC744 \uBC1B\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4"
     - "Contract already closed or not accepted \u2014 no reward"
+  - key: ui.net.joinRun
+    values:
+    - "\uD638\uC2A4\uD2B8 \uD310\uC5D0 \uD569\uB958\uD569\uB2C8\uB2E4"
+    - Joining the host's run
+  - key: ui.net.joinNoMap
+    values:
+    - "\uD638\uC2A4\uD2B8 \uC9C0\uC5ED\uC744 \uC5F4 \uC218 \uC5C6\uC5B4 \uD63C\uC790
+      \uCD9C\uACA9\uD569\uB2C8\uB2E4"
+    - "Can't open the host's region \u2014 sortieing solo"
+  - key: ui.net.hostSortie
+    values:
+    - "\uD638\uC2A4\uD2B8\uAC00 \uCD9C\uACA9\uD588\uC2B5\uB2C8\uB2E4 \u2014 \uCD9C\uACA9\uD558\uBA74
+      \uD569\uB958\uD569\uB2C8\uB2E4"
+    - "The host has sortied \u2014 sortie to join"
+  - key: ui.net.hostLeftField
+    values:
+    - "\uD638\uC2A4\uD2B8\uAC00 \uD544\uB4DC\uB97C \uB5A0\uB0AC\uC2B5\uB2C8\uB2E4"
+    - The host has left the field
