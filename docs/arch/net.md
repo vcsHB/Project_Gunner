@@ -226,15 +226,26 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(컴퓨터마다 SceneFlow) → N
 - 게스트 `SceneFlow.Sortie` → `PrepareSortie`: 호스트 판 자리가 필드(r > 0) + 테스트 맵 고름 아님 + 지역 `HasMap` → `JoinedSeed/JoinedRegion/JoinedThreat` + `IsJoined`(따로 bool) + `RunSession.NextSeed` = 호스트 시드, 토스트 `ui.net.joinRun`. 합류면 `ResolveDestination`(BaseState 고른 지역) 건너뜀. 아니면 혼자 판(지역 없음 → `ui.net.joinNoMap`)
 - `FieldMap.PickRegion` = JoinedRegion·JoinedThreat 우선. `PlaceCrates` = 합류면 안 놓음(호스트 상자 = 거울). 지형·블럭은 같은 맵 + 같은 시드 → `ResourceFieldGenerator`·스포너 자리 같음. 적은 `SpawnAt` 막힘. 합류면 `FieldEnemySpawner` 자리 안 깨움(Update·SpawnAll 이른 return — 빈 무리 = 거짓 '다 잡음' 방지)
 - 풀기 = `ClearJoin`(NextSeed도 비움): PrepareSortie 첫 줄, 주둔지 씬 열림(`HandleGarrisonLoaded`), 합류 필드 새 판(`RunController.StartNewRun` → `HandleNewRun` → 혼자 판: ClearWorld가 거울 지우고 FieldMap.Lay가 상자·적 깜), 세션 끊김(`ClearSession`)
-- 끊김 = 합류 필드면 혼자 판 상태로 남음(이미 깐 판엔 적·상자 없음 — 처리는 D-7b 탈출)
+- 끊김 = 합류 필드면 혼자 판 상태로 + 탈출 처리(아래 죽음·탈출)
 - `PlaceWire.Same` 필드 = 시드 + 지역 r
 - 호스트 스포너 깨우기·재우기 거리 = 로컬 기체 + `HostSharesWith(view.Owner)`인 `NetMechaView` 중 최단(`NearestMecha`)
 - 필드 씬 `MechaSpawner`(IngameScene/Environment/Managers) = 원격 기체 세우기 전용. `PlayerPilot.EnterScene` 세워 두기·리셋 분기는 `SceneFlow.IsInGarrison` 기준
-- 토스트: 주둔지 게스트에게 호스트가 새 필드 판(`ui.net.hostSortie`), 같이 있던 필드를 호스트가 떠남(`ui.net.hostLeftField` — 선 끊김, 게스트 필드는 빈 판으로 남음)
+- 토스트: 주둔지 게스트에게 호스트가 새 필드 판(`ui.net.hostSortie`)
 - 늦은 합류: 호스트가 필드인 동안 언제든 — 같은 판 되면 Spawn(d=죽음 포함)·전리품 묶음 다시
 
-주의 (다음: SPEC D-7b·D-7c)
+### 죽음·탈출 (D-7b)
+- 개인 죽음·각자 탈출 = 혼자 하기 경로 그대로. 각 컴퓨터 `RunController`·`ExtractionZone`·`DeathCameraShake`·`CameraFollowEffector`는 `PlayerPilot.LocalMecha`만 봄 → 남의 죽음·탈출이 내 카메라·결과·판 리셋 안 건드림. 비춤 기체 체력은 `SetRange(max, ≥1)`라 남 화면에선 안 죽음(사라질 때까지 대파 1)
+- 게스트가 필드를 떠나면 판 자리 바뀜 → 호스트 `HandleGuestPlaceChanged`·`ReceivePoses`(다른 판 → `DestroyAll(owner)`)가 비춤 치움. 끊김 = `NetMechaTransport.HandleClientLeft`
+- 게스트 전리품: 연결 중 = D-3 귀환 내리기(호스트 사본 정본), 끊긴 뒤 = `SaveSystem.ResumeAfterGuest`(들고 온 것 끼우고 다시 읽기)
+- 호스트 판 리셋은 호스트 판이 끝날 때만 — 게스트 죽음은 게스트만 주둔지로(`ReturnToGarrison(false)`), 호스트 적·상자 그대로
+- 합류 판 끝남 = `JoinLostNote`(까닭 문구):
+  - 호스트가 떠남 — `TickJoinLost`(게스트 틱 + 판 자리 받을 때): IsJoined + 판 다 깜(`FieldMap.Grid`, CurrentSeed == JoinedSeed) + 호스트 자리 ≠ (필드, JoinedSeed, 지역) → `ui.net.hostLeftField`. 호스트 탈출·죽음(3초 뒤 주둔지)·필드 새 판·씬 여는 중에 떠난 것 모두
+  - 끊김 — `ClearSession`에서 IsJoined + 주둔지 아님 → `ui.net.lostField` (ClearJoin 전에)
+  - 풂: PrepareSortie·HandleGarrisonLoaded·HandleNewRun·ResetStatics
+- `RunController.TickJoinLost`(Update 맨 위): 노트 있고 로컬 기체 살아 있고 리스폰 대기 아님 → `TakeJoinLost` → `ReturnToGarrison(true)` → `LastResult.Note` = 까닭(`PanelRunResult` 맨 위 한 줄). 죽는 중이면 안 꺼냄 → 죽음대로, 주둔지에서 풂
+- 끊겨 돌아온 게스트 결과 화면: `ReloadOwnGarrison`이 `ClearProfile` 전에 `LastResult`를 들고 `DetachInstances`(개체 번호 0 — 다시 읽으면 번호가 새로 매겨져 남의 개체를 가리킴) → 읽은 뒤 되돌림. 결과 칸 툴팁은 모듈 없는 맨 이름
+
+주의 (다음: SPEC D-7c)
 - 게스트 HiveAlert·ContractTracker·SupportCaller = 로컬(경보 적은 SpawnAt 막혀 안 나옴, 지원 상자는 로컬 상자). 합류 중 의뢰 적 목표(KillRatio·DestroyStrongholds)는 진행 0 — 호스트 진행 공유는 D-7c
-- 호스트가 필드를 떠나도 게스트는 필드에 남음(빈 판) — 탈출·죽음·호스트 떠남 처리는 D-7b
 - 늦은 합류 적의 부서진 부위·상태이상, 보스 페이즈, 필드 블럭 차이는 D-7c
 - 같은 판 판정은 호스트 기준 — 게스트끼리 주둔지에 있고 호스트가 필드면 게스트끼리도 서로 안 보임

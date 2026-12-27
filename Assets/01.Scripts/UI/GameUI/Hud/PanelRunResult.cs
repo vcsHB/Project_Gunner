@@ -116,6 +116,8 @@ public class PanelRunResult : UIPanelBase
 
         _builder.Clear();
 
+        if (!string.IsNullOrEmpty(result.Note)) _builder.Append(result.Note).Append("\n\n");
+
         int total = Mathf.FloorToInt(result.Duration);
         _builder.AppendFormat(_durationFormat, total / 60, total % 60).Append("\n\n");
 

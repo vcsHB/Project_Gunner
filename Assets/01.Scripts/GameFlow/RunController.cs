@@ -80,6 +80,7 @@ public class RunController : MonoBehaviour
 
     private void Update()
     {
+        TickJoinLost();
         if (_respawnTimer < 0f) return;
 
         _respawnTimer -= Time.deltaTime;
@@ -95,6 +96,20 @@ public class RunController : MonoBehaviour
         }
 
         StartNewRun();
+    }
+
+    // 협동 게스트 — 합류한 호스트 판이 끝났다(호스트가 필드를 떠남·연결 끊김). 살아 있으면 탈출로 처리한다(들고 있던 것 유지, 결과 화면에 까닭).
+    // 죽는 중이면 죽음대로 간다 — 표시는 주둔지·새 판이 푼다. 판정은 이 화면의 기체(_player = LocalMecha)만.
+    private void TickJoinLost()
+    {
+        if (NetWorldTransport.JoinLostNote == null || SceneFlow.IsLoading) return;
+        if (_player == null || _player.IsDead || IsWaitingRespawn) return;
+
+        NetWorldTransport.TakeJoinLost(out string note);
+        SceneFlow.ReturnToGarrison(withMecha: true);
+
+        RunResult result = PlayerPilot.Local != null ? PlayerPilot.Local.Profile.LastResult : null;
+        if (result != null && result.Extracted) result.Note = note;
     }
 
     /// <summary>새 판. 죽음 뒤에 자동으로 불리고, 디버그로 밖에서 불러도 된다.</summary>

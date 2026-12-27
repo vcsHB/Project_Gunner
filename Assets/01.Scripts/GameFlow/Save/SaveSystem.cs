@@ -544,6 +544,10 @@ public static class SaveSystem
         ReloadPending = true;
         SceneFlow.ReloadGarrison(() =>
         {
+            // 필드에서 끊겨 돌아온 판의 결과 — 다시 읽은 뒤에도 결과 화면이 뜨게. 개체는 새 번호로 읽히니 떼어 낸다(이름·개수만).
+            RunResult result = PlayerPilot.Local != null ? PlayerPilot.Local.Profile.LastResult : null;
+            result?.DetachInstances();
+
             BaseState.ResetForNewGame();
             for (int i = 0; i < PlayerPilot.All.Count; i++) ClearProfile(PlayerPilot.All[i].Profile);
             ItemInstanceRegistry.Clear();
@@ -560,6 +564,7 @@ public static class SaveSystem
                 Continued = false;
             }
 
+            if (result != null && PlayerPilot.Local != null) PlayerPilot.Local.Profile.LastResult = result;
             SessionOpen = true;
         });
     }
@@ -624,6 +629,10 @@ public static class SaveSystem
 
         SceneFlow.ReloadGarrison(() =>
         {
+            // 필드에서 끊겨 돌아온 판의 결과 — 다시 읽은 뒤에도 결과 화면이 뜨게. 개체는 새 번호로 읽히니 떼어 낸다(이름·개수만).
+            RunResult result = PlayerPilot.Local != null ? PlayerPilot.Local.Profile.LastResult : null;
+            result?.DetachInstances();
+
             BaseState.ResetForNewGame();
 
             for (int i = 0; i < PlayerPilot.All.Count; i++)

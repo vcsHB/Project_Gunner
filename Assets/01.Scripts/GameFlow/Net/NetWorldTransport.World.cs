@@ -123,6 +123,7 @@ public static partial class NetWorldTransport
     public static void PrepareSortie()
     {
         ClearJoin(); // 지난 출격이 씬을 못 열고 남긴 NextSeed도 지운다
+        JoinLostNote = null;
         if (!HostInField || SortieMap.PendingName != null) return;
 
         RegionDataSO region = RegionDatabaseSO.Find(s_hostPlace.r);
@@ -141,10 +142,48 @@ public static partial class NetWorldTransport
     }
 
     /// <summary>주둔지가 열렸다(<see cref="SceneFlow"/>) — 합류 판이 끝났다.</summary>
-    public static void HandleGarrisonLoaded() => ClearJoin();
+    public static void HandleGarrisonLoaded()
+    {
+        ClearJoin();
+        JoinLostNote = null;
+    }
 
     /// <summary>합류 필드에서 새 판(<see cref="RunController.StartNewRun"/>) — 시드가 바뀌어 공유가 끊기니 혼자 판으로.</summary>
-    public static void HandleNewRun() => ClearJoin();
+    public static void HandleNewRun()
+    {
+        ClearJoin();
+        JoinLostNote = null;
+    }
+
+    /// <summary>
+    /// 게스트: 합류 판이 끝났다 — 호스트가 그 필드를 떠났거나(탈출·파괴·새 판) 연결이 끊겼다. 까닭 문구, 없으면 null.
+    /// 필드의 <see cref="RunController"/>가 가져가 탈출로 처리한다(들고 있던 것 유지, 결과 화면). 주둔지·출격 준비·새 판에 풂.
+    /// </summary>
+    public static string JoinLostNote { get; private set; }
+
+    /// <summary>합류 판이 끝났으면 까닭을 꺼낸다(한 번).</summary>
+    public static bool TakeJoinLost(out string note)
+    {
+        note = JoinLostNote;
+        JoinLostNote = null;
+        return note != null;
+    }
+
+    // 게스트: 합류해 판을 다 깐 뒤 호스트 판 자리가 그 판이 아니다 — 탈출 처리를 건다. 씬을 여는 동안 호스트가 떠난 것도 여기서 잡는다.
+    private static void TickJoinLost()
+    {
+        if (!IsJoined || JoinLostNote != null || SceneFlow.IsLoading || SceneFlow.IsInGarrison) return;
+
+        FieldMap map = FieldMap.Current;
+        if (map == null || map.Grid == null || RunSession.CurrentSeed != JoinedSeed) return; // 아직 판을 까는 중
+
+        PlaceWire host = s_hostPlace;
+        int region = JoinedRegion != null ? JoinedRegion.Id : 0;
+        if (host != null && host.p == PlaceField && host.s == JoinedSeed && host.r == region) return;
+
+        JoinLostNote = Localization.Get("ui.net.hostLeftField", "호스트가 필드를 떠나 탈출했습니다");
+        Debug.Log("[NetWorld] 호스트가 합류 판을 떠났다 — 탈출 처리");
+    }
 
     private static void ClearJoin()
     {
@@ -235,9 +274,8 @@ public static partial class NetWorldTransport
         if (nowField && !wasField && InGarrison)
             Toast.Show(Localization.Get("ui.net.hostSortie", "호스트가 출격했습니다 — 출격하면 합류합니다"));
 
-        // 같이 있던 필드를 호스트가 떠났다 — 선은 끊긴다. 남은 게스트 필드는 빈 판(탈출 처리는 아직).
-        if (wasShared && !InHostRun)
-            Toast.Warn(Localization.Get("ui.net.hostLeftField", "호스트가 필드를 떠났습니다"));
+        // 같이 있던 필드를 호스트가 떠났다 — 남은 게스트는 탈출 처리(TickJoinLost가 매 틱 본다, 씬을 여는 중에 떠난 것도).
+        if (wasShared && !InHostRun) TickJoinLost();
     }
 
     // 호스트: 게스트가 다른 판으로 옮겼다 — 그 게스트 몫 적 명단을 처음부터(같은 판에 들어오면 Spawn을 다시), 적재함 차례를 풀고 전리품을 다시.
@@ -265,7 +303,13 @@ public static partial class NetWorldTransport
         s_seedSent = 0;
         ClearPlaces();
         ClearLoot();
-        ClearJoin(); // 합류 필드에서 끊기면 혼자 판 상태로(적·상자 없는 판 처리는 D-7b 탈출)
+        // 합류 필드에서 끊겼다 — 혼자 판 상태로 두고 탈출 처리(RunController). 주둔지에서 끊긴 것은 해당 없음.
+        if (IsJoined && !SceneFlow.IsInGarrison)
+        {
+            JoinLostNote = Localization.Get("ui.net.lostField", "연결이 끊겨 탈출했습니다");
+            Debug.Log("[NetWorld] 합류 중 연결 끊김 — 탈출 처리");
+        }
+        ClearJoin();
     }
 
     // 호스트: 판 리셋으로 시드가 바뀌었으면 다시 보낸다(주둔지 밖에서도).

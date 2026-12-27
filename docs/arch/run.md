@@ -185,7 +185,7 @@ UI는 적재함을 직접 부르지 않고 적재함도 UI를 부르지 않습�
 - 주둔지에 들어오면 `GarrisonUILoader`가 결과가 있을 때만 `PanelRunResult`를 만들어 띄운다([ui](ui.md#주둔지-창은-처음-쓸-때-만든다--garrisonuiloader-2026-12-06)). 클릭·ESC로 닫으면 결과를 비우고 창도 없앤다. 게임플레이 입력을 막는다
 - HUD `PartExtractionStatus`(필드 GameCanvas 위쪽) — 안이면 "탈출 중 N% — M초", 나갔으면 "탈출 중단 N%"
 - `RunController._returnToGarrisonOnDeath` 끄면 예전처럼 필드 새 판(필드 씬만 시험할 때). 주둔지 씬이 빌드에 없어도 새 판
-- 지점은 지금 이 화면의 기체 하나만 본다. 파티 탈출은 멀티 때
+- 지점은 이 화면의 기체 하나만 본다 — 협동도 각자 탈출. 합류 판이 끝나면(호스트 떠남·끊김) `RunController.TickJoinLost`가 탈출로 처리([net](net.md#죽음탈출-d-7b))
 
 ## 안전 슬롯
 

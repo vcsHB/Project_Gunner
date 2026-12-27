@@ -18,6 +18,9 @@ public class RunResult
 {
     public bool Extracted { get; private set; }
 
+    /// <summary>판이 끝난 까닭 한 줄(협동 — 호스트가 필드를 떠나 탈출 처리 등). 보통은 null.</summary>
+    public string Note { get; set; }
+
     /// <summary>필드에 있던 시간(초).</summary>
     public float Duration { get; private set; }
 
@@ -48,6 +51,25 @@ public class RunResult
     /// <summary>이번 출격에 쓴 프로토타입 모듈 이름(없으면 null)과 남은 출격 수(0 = 소진되어 사라짐).</summary>
     public string PrototypeName { get; set; }
     public int PrototypeLeft { get; set; }
+
+    /// <summary>개체 번호를 뗀다 — 레지스트리를 비우고 다시 읽을 때(게스트가 필드에서 끊겨 돌아옴) 남의 개체를 가리키지 않게. 이름·개수만 남는다.</summary>
+    public void DetachInstances()
+    {
+        Detach(Items);
+        Detach(Kept);
+        Detach(LostParts);
+        Detach(Gained);
+    }
+
+    private static void Detach(List<ItemStack> stacks)
+    {
+        for (int i = 0; i < stacks.Count; i++)
+        {
+            ItemStack stack = stacks[i];
+            stack.instanceId = 0;
+            stacks[i] = stack;
+        }
+    }
 
     /// <param name="departure">출격할 때의 적재함. 없으면(필드에서 바로 시작) 전부 얻은 것으로 본다.</param>
     public static RunResult Capture(Agent mecha, bool extracted, float duration, IReadOnlyList<ItemStack> departure = null)
