@@ -16,8 +16,9 @@ MonoBehaviour:
   _idGuid: 72e6c76a937d0db4585ff0a0acac0a20
   _key: PerforatedPlate
   _displayName: "\uD380\uCE6D \uCCA0\uD310"
-  _sprites: []
+  _sprites:
+  - {fileID: 21300000, guid: 210eb69e146264745813321a3e6dee0e, type: 3}
   _borderSheet: {fileID: 0}
-  _tint: {r: 0.5, g: 0.86, b: 0.8, a: 1}
+  _tint: {r: 1, g: 1, b: 1, a: 1}
   _noise: 0.03
   _mapColor: {r: 0.18, g: 0.42, b: 0.38, a: 1}

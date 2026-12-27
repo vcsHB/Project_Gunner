@@ -16,8 +16,9 @@ MonoBehaviour:
   _idGuid: b6e73646dbabf6b4aa646a75f4557eb8
   _key: Dirt
   _displayName: "\uD759"
-  _sprites: []
+  _sprites:
+  - {fileID: 21300000, guid: e9d7b98d0880360429b2dccc3cb1e03d, type: 3}
   _borderSheet: {fileID: 0}
-  _tint: {r: 0.9, g: 0.68, b: 0.46, a: 1}
+  _tint: {r: 1, g: 1, b: 1, a: 1}
   _noise: 0.08
   _mapColor: {r: 0.4, g: 0.29, b: 0.19, a: 1}

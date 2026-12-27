@@ -16,8 +16,9 @@ MonoBehaviour:
   _idGuid: ffe087a701611e44ea218bfaba319080
   _key: TreadPlate
   _displayName: "\uC904\uBB34\uB2AC \uCCA0\uD310"
-  _sprites: []
+  _sprites:
+  - {fileID: 21300000, guid: 8dc028349d8213f48ace80d2b0813fdf, type: 3}
   _borderSheet: {fileID: 0}
-  _tint: {r: 0.6, g: 0.74, b: 0.92, a: 1}
+  _tint: {r: 1, g: 1, b: 1, a: 1}
   _noise: 0.02
   _mapColor: {r: 0.22, g: 0.32, b: 0.46, a: 1}

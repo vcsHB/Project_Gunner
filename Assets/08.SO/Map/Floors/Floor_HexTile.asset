@@ -16,8 +16,9 @@ MonoBehaviour:
   _idGuid: 7107e8b727731194cbafebec98eeda40
   _key: HexTile
   _displayName: "\uC721\uAC01 \uD0C0\uC77C"
-  _sprites: []
+  _sprites:
+  - {fileID: 21300000, guid: 98b974efb2d267a45a903083a84372ec, type: 3}
   _borderSheet: {fileID: 0}
-  _tint: {r: 0.72, g: 0.7, b: 1, a: 1}
+  _tint: {r: 1, g: 1, b: 1, a: 1}
   _noise: 0.03
   _mapColor: {r: 0.34, g: 0.32, b: 0.54, a: 1}

@@ -16,8 +16,9 @@ MonoBehaviour:
   _idGuid: 86b9a032344e8e649aaf8e37e0936509
   _key: Gravel
   _displayName: "\uC790\uAC08"
-  _sprites: []
+  _sprites:
+  - {fileID: 21300000, guid: f88f2cca291554543bb61070459c6757, type: 3}
   _borderSheet: {fileID: 0}
-  _tint: {r: 0.86, g: 0.84, b: 0.8, a: 1}
+  _tint: {r: 1, g: 1, b: 1, a: 1}
   _noise: 0.16
   _mapColor: {r: 0.46, g: 0.45, b: 0.43, a: 1}

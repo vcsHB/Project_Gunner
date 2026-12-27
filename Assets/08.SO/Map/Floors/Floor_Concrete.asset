@@ -16,7 +16,9 @@ MonoBehaviour:
   _idGuid: 0e2131377c7529948963f058f68eb1e8
   _key: Concrete
   _displayName: "\uCF58\uD06C\uB9AC\uD2B8"
-  _sprites: []
+  _sprites:
+  - {fileID: 21300000, guid: 8f5c6a80d6ca252418735e07d2f7b300, type: 3}
+  _borderSheet: {fileID: 0}
   _tint: {r: 1, g: 1, b: 1, a: 1}
   _noise: 0
   _mapColor: {r: 0.29, g: 0.325, b: 0.38, a: 1}

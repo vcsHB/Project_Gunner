@@ -16,8 +16,9 @@ MonoBehaviour:
   _idGuid: 4afae8e7ef38faa479958ad0621798a9
   _key: HiveMembrane
   _displayName: "\uD558\uC774\uBE0C \uC0DD\uCCB4\uB9C9"
-  _sprites: []
+  _sprites:
+  - {fileID: 21300000, guid: 67cc1f48ab58b1649970013c27f157db, type: 3}
   _borderSheet: {fileID: 0}
-  _tint: {r: 0.92, g: 0.46, b: 0.78, a: 1}
+  _tint: {r: 1, g: 1, b: 1, a: 1}
   _noise: 0.1
   _mapColor: {r: 0.46, g: 0.16, b: 0.38, a: 1}

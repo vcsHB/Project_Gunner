@@ -17,7 +17,7 @@ MonoBehaviour:
   _key: HazardRed
   _displayName: "\uACBD\uACE0 \uC904\uBB34\uB2AC \uBE68\uAC15"
   _sprites: []
-  _borderSheet: {fileID: 21300000, guid: 7d390e3b24b4d9c48ad0f34b32f5936a, type: 3}
-  _tint: {r: 0.96, g: 0.32, b: 0.26, a: 1}
+  _borderSheet: {fileID: 21300000, guid: 7fa77163f85db49409d37ece02d4d7b3, type: 3}
+  _tint: {r: 1, g: 1, b: 1, a: 1}
   _noise: 0
   _mapColor: {r: 0.6, g: 0.12, b: 0.1, a: 1}

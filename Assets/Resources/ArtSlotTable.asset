@@ -164,43 +164,43 @@ MonoBehaviour:
   - slot: World_FieldCrate
     art: {fileID: 0}
   - slot: Floor_Concrete
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: 8f5c6a80d6ca252418735e07d2f7b300, type: 3}
   - slot: Floor_Dirt
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: e9d7b98d0880360429b2dccc3cb1e03d, type: 3}
   - slot: Floor_Metal
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: e0af4cbfe0f572f4782e907556e49f20, type: 3}
   - slot: Floor_Sand
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: 0efee2d7edac3604cb9cbcfd9819b60b, type: 3}
   - slot: Floor_Moss
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: e4cd2c3505328e145b23cadb644e3f88, type: 3}
   - slot: Floor_Rubble
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: 904f6424397bf214fb311233d262d0ec, type: 3}
   - slot: Floor_Gravel
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: f88f2cca291554543bb61070459c6757, type: 3}
   - slot: Floor_CrackedRock
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: eba7b45d96a5f294f8c561661f0b57d6, type: 3}
   - slot: Floor_HiveMembrane
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: 67cc1f48ab58b1649970013c27f157db, type: 3}
   - slot: Floor_TreadPlate
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: 8dc028349d8213f48ace80d2b0813fdf, type: 3}
   - slot: Floor_RivetPanel
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: 01e184f9ce3b1674ca80aa00c820f714, type: 3}
   - slot: Floor_PerforatedPlate
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: 210eb69e146264745813321a3e6dee0e, type: 3}
   - slot: Floor_Grating
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: 00a93e7a916bfec4ca2dbc9b7fdc347d, type: 3}
   - slot: Floor_HexTile
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: 98b974efb2d267a45a903083a84372ec, type: 3}
   - slot: Floor_GroovedPlate
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: e634701846383ac4188a01c222fb32ed, type: 3}
   - slot: Floor_RustPlate
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: cd27d1ea012601c42b9ded9553474107, type: 3}
   - slot: Floor_HazardYellow
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: 943397c1fe000a84db2f590178083e13, type: 3}
   - slot: Floor_HazardRed
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: 7fa77163f85db49409d37ece02d4d7b3, type: 3}
   - slot: Floor_AngledPanel
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: c6c217889ba57e347920f367c3922310, type: 3}
   - slot: Wall_Outer
     art: {fileID: 0}
   - slot: Wall_Weak
