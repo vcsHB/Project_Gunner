@@ -73,6 +73,7 @@ UI는 적재함을 직접 부르지 않고 적재함도 UI를 부르지 않습�
 - **되살림**은 `Health.ResetHealth`가 죽어 있던 경우에만 `OnRevivedEvent`를 쏘고, `Agent`가 이걸 듣고 `IsDead`를 내립니다
 - 진입 구성은 지금 기본 로드아웃(`Loadout_Test`)입니다. 격납고가 생기면 `MechaPartController.PendingLoadout`이 대신합니다
 - 플레이어별 상태는 `RunController`에 두지 않습니다(RULES). 멀티에서는 플레이어마다 따로 부르면 됩니다
+- 카메라 스냅 싱글 동치(P-2): `RunController`·`CameraFollowEffector` 둘 다 `PlayerPilot.OnLocalMechaChangedEvent`로 같은 기체(`LocalMecha`)에 붙음 → 리스폰 기체 = 카메라 기체. 지휘 모드(주둔지, 안 탐)는 `LocalMecha` null → `RunController._player` null, 리스폰 없음. `FieldMap.Teleport`도 `LocalMecha` 기준 — 필드는 `PlayerPilot.EnterScene`이 항상 태움(주둔지만 지휘). null이면 옛 코드도 기체를 안 옮겼다(스냅만 = 카메라 그대로 자리). 차이 날 경로 없음
 
 ### 인스턴스 레지스트리 — 안전 슬롯은 남긴다
 

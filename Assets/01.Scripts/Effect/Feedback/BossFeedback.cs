@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// 보스 연출 — 부위 부서짐 폭발, 부서진 부위 연기, 포격 섬광·착탄 폭발. <b>보스 루트(<see cref="BossController"/>와 같은 오브젝트)에 붙인다.</b>
+/// 보스 연출 — 부위 부서짐 폭발, 부서진 부위 연기, 포격 섬광·착탄 폭발. <b>보스 유닛 루트에 붙인다</b> — 보스·포격은 유닛 아래 어디서든 찾는다.
 /// 보스는 이 컴포넌트를 모른다 — 여기가 <see cref="BossController.OnPartBrokenEvent"/>·<see cref="BossBarrage.OnLaunchedEvent"/>·<see cref="BossBarrage.OnShellImpactEvent"/>를 듣는다.
 /// 포격이 없는 보스(거미)는 포격 칸을 안 쓴다. 화면 흔들림·멈칫은 <see cref="PartBreakFeedback.RaiseBroken"/> 쪽.
 /// </summary>
@@ -24,8 +24,12 @@ public class BossFeedback : MonoBehaviour
 
     private void Awake()
     {
-        _boss = GetComponent<BossController>();
-        _barrage = GetComponent<BossBarrage>();
+        // 둘 다 IAgentComponent라 유닛 아래 어디에 있어도 된다 — 유닛 루트에서 찾는다(등록 순서와 무관하게).
+        Agent owner = GetComponentInParent<Agent>();
+        Transform root = owner != null ? owner.transform : transform;
+        _boss = root.GetComponentInChildren<BossController>(true);
+        _barrage = root.GetComponentInChildren<BossBarrage>(true);
+        if (_boss == null) Debug.LogWarning($"[BossFeedback] {name}: 유닛 아래에 BossController가 없다 — 부위 연출이 안 난다.", this);
     }
 
     private void OnEnable()
