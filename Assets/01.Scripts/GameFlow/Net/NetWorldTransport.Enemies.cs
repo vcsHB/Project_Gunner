@@ -69,17 +69,20 @@ public static partial class NetWorldTransport
         public NetMechaTransport.HitWire h = new();
         public float sd, ad;          // 실드·장갑 피해
         public bool bs, ri, gu, re;   // 실드에 막힘·도탄·가드·반사
+        public int bp = -1;           // 보스 부위 순번(BossController.Parts), -1 없음 — 맞은 부위만 번쩍임
 
-        public static HitFxWire From(int id, in DamageData data, Vector2 basePosition) => new()
+        public static HitFxWire From(int id, in DamageData data, Vector2 basePosition, int bossPart = -1) => new()
         {
             h = NetMechaTransport.HitWire.From(id, data, basePosition),
             sd = data.shieldDamage, ad = data.armorDamage,
             bs = data.blockedByShield, ri = data.ricocheted, gu = data.guarded, re = data.reflected,
+            bp = bossPart,
         };
 
-        public DamageData ToData(Vector2 basePosition, Func<EquipSlotType, PartShield> findShield)
+        public DamageData ToData(Vector2 basePosition, Func<EquipSlotType, PartShield> findShield, Func<int, BossPart> findBossPart = null)
         {
             DamageData data = h.ToData(basePosition, findShield);
+            if (bp >= 0 && findBossPart != null) data.bossPart = findBossPart(bp);
             data.shieldDamage = sd;
             data.armorDamage = ad;
             data.blockedByShield = bs;
@@ -447,7 +450,8 @@ public static partial class NetWorldTransport
         Tracked t = Track(enemy);
         if (t == null) return;
 
-        s_hits.list.Add(HitFxWire.From(t.id, data, enemy.transform.position));
+        int bossPart = data.bossPart != null && t.boss != null ? t.boss.IndexOfPart(data.bossPart) : -1;
+        s_hits.list.Add(HitFxWire.From(t.id, data, enemy.transform.position, bossPart));
     }
 
     private static void TickHostEnemies(NetworkManager nm, float now)
@@ -766,7 +770,8 @@ public static partial class NetWorldTransport
             if (view == null) continue;
 
             NetEnemyView v = view;
-            view.PlayHit(hit.ToData(view.transform.position, slot => FindShield(v, slot)));
+            BossController boss = hit.bp >= 0 ? view.GetComponent<BossController>() : null;
+            view.PlayHit(hit.ToData(view.transform.position, slot => FindShield(v, slot), boss != null ? (Func<int, BossPart>)boss.PartAt : null));
         }
     }
 

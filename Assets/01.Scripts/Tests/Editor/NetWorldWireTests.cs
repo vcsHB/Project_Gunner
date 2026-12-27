@@ -84,6 +84,10 @@ public class NetWorldWireTests
         Assert.IsTrue(back.ricocheted);
         Assert.IsFalse(back.guarded);
         Assert.IsTrue(back.reflected);
+
+        NetWorldTransport.HitFxWire wire = RoundTrip(NetWorldTransport.HitFxWire.From(3, data, Vector2.zero, 4));
+        Assert.AreEqual(4, wire.bp);
+        Assert.AreEqual(-1, RoundTrip(NetWorldTransport.HitFxWire.From(3, data, Vector2.zero)).bp);
     }
 
     [Test]

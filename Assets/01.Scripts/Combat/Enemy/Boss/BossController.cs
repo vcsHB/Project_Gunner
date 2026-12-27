@@ -208,6 +208,7 @@ public class BossController : MonoBehaviour, IAgentComponent
                 if (_parts[i] != null) _parts[i].OnBrokenEvent += HandlePartBroken;
 
         SetWeakPoints(false);
+        MakePartCollidersPassThrough();
 
         if (_owner.AgentHealth != null)
         {
@@ -416,6 +417,43 @@ public class BossController : MonoBehaviour, IAgentComponent
     }
 
     private bool _quietBreak;
+
+    /// <summary>
+    /// 부위·약점 판정은 트리거로 — 몸 밖으로 뻗은 판정(거미 다리 상자 ≈3)이 기체를 밀어내 보이지 않는 벽이 되던 것(E-1).
+    /// 캐스터는 트리거도 찾는다(<c>useTriggers</c>, 실드 원과 같음). 몸(그 밖의 콜라이더, 보통 <c>Base</c>)만 부딪힌다.
+    /// 약점 = <see cref="_weakPoints"/> 아래이거나 피해 배율 &gt; 1인 히트박스(공성자 방열판).
+    /// </summary>
+    private void MakePartCollidersPassThrough()
+    {
+        Collider2D[] colliders = GetComponentsInChildren<Collider2D>(true);
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            Collider2D c = colliders[i];
+            HitBox hitBox = c.GetComponent<HitBox>();
+            if (c.GetComponentInParent<BossPart>(true) != null || UnderWeakPoint(c.transform)
+                || (hitBox != null && hitBox.DamageMultiplier > 1f))
+                c.isTrigger = true;
+        }
+    }
+
+    private bool UnderWeakPoint(Transform t)
+    {
+        if (_weakPoints == null) return false;
+        for (int i = 0; i < _weakPoints.Length; i++)
+            if (_weakPoints[i] != null && t.IsChildOf(_weakPoints[i].transform)) return true;
+        return false;
+    }
+
+    /// <summary>부위의 순번(<see cref="Parts"/>). 없으면 -1. 협동 맞음 연출이 부위를 실어 보낸다.</summary>
+    public int IndexOfPart(BossPart part)
+    {
+        if (part == null || _parts == null) return -1;
+        return System.Array.IndexOf(_parts, part);
+    }
+
+    /// <summary>순번의 부위. 범위 밖이면 null.</summary>
+    public BossPart PartAt(int index)
+        => _parts != null && index >= 0 && index < _parts.Length ? _parts[index] : null;
 
     /// <summary>부서진 부위 비트(<see cref="Parts"/> 순번). 협동 전송.</summary>
     public int BrokenMask

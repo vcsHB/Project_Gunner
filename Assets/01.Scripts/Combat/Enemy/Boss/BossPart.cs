@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -31,6 +32,9 @@ public class BossPart : MonoBehaviour
     public float Current => _current;
     public float Max => _maxHealth;
     public bool IsBroken { get; private set; }
+
+    /// <summary>이 부위의 그림(맞은 부위만 번쩍임 — <see cref="HitFlashFeedback"/>). Awake 뒤에 채워진다.</summary>
+    public IReadOnlyList<SpriteRenderer> Visuals => _visuals;
 
     private void Awake()
     {

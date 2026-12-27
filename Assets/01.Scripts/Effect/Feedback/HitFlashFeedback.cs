@@ -2,7 +2,13 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 맞으면 몸 전체가 <b>잠깐 밝게</b> 번쩍인다. 유닛 루트(<see cref="Health"/>와 같은 오브젝트)에 붙인다.
+/// 맞으면 <b>맞은 부위만</b> 잠깐 밝게 번쩍인다(E-1 — 어디를 쳤는지). 유닛 루트(<see cref="Health"/>와 같은 오브젝트)에 붙인다.
+///
+/// 범위 — 보스 부위(<see cref="DamageData.bossPart"/>)면 그 부위 그림(<see cref="BossPart.Visuals"/>)만, 보스 몸이면 부위 그림을 뺀 나머지.
+/// 메카는 렌더러가 속한 소켓 슬롯(<see cref="HitBox.Part"/>와 같은 규칙 — 가장 가까운 상위 <see cref="MechaSocket"/>, 없으면 코어)이
+/// <see cref="DamageData.hitPart"/>와 같은 것만. 소켓 없는 유닛은 전부 코어 = 몸 전체(예전과 같음). 맞은 자리 없는 피해(지속 피해)도 몸 전체.
+/// 게스트 화면은 호스트가 보낸 맞음(<see cref="Health.PlayRemoteHit"/>)이 부위째 오므로 같은 길.
+/// 번쩍이는 중 다른 부위가 맞으면 더한다(먼저 번쩍이던 부위도 같이 끝난다).
 ///
 /// 두 길 — 렌더러 재질이
 /// - <c>Gunner/CommonUnit</c>(두께 재질)이면 재질은 그대로, 렌더러별 <see cref="MaterialPropertyBlock"/>으로 <c>_HitBlinkLevel</c>만 올린다.
@@ -25,6 +31,7 @@ public class HitFlashFeedback : MonoBehaviour
     [SerializeField, Min(0.01f)] private float _duration = 0.06f;
 
     private Health _health;
+    private BossController _boss;
     private float _until = -1f;
     private bool _flashing;
 
@@ -42,7 +49,11 @@ public class HitFlashFeedback : MonoBehaviour
     public static Material OriginalMaterial(SpriteRenderer r)
         => s_originals.TryGetValue(r, out Material m) ? m : r.sharedMaterial;
 
-    private void Awake() => _health = GetComponent<Health>();
+    private void Awake()
+    {
+        _health = GetComponent<Health>();
+        _boss = GetComponent<BossController>();
+    }
 
     private void OnEnable()
     {
@@ -62,30 +73,71 @@ public class HitFlashFeedback : MonoBehaviour
         if (data.armorDamage <= 0f) return;
 
         _until = Time.unscaledTime + _duration;
-        if (_flashing) return;
 
-        GetComponentsInChildren(false, s_buffer);
-        for (int i = 0; i < s_buffer.Count; i++)
+        if (data.bossPart != null && data.bossPart.Visuals != null && data.bossPart.Visuals.Count > 0)
         {
-            SpriteRenderer r = s_buffer[i];
-            if (!r.enabled || r.sprite == null || r.sharedMaterial == null) continue;
-            if (r.GetComponentInParent<Shadow>() != null || r.GetComponentInParent<ShieldHitArea>() != null) continue;
+            IReadOnlyList<SpriteRenderer> visuals = data.bossPart.Visuals;
+            for (int i = 0; i < visuals.Count; i++) Flash(visuals[i]);
+        }
+        else
+        {
+            bool whole = !data.hasHitPoint;
+            EquipSlotType part = data.hitPart == EquipSlotType.None ? EquipSlotType.Core : data.hitPart;
 
-            if (r.sharedMaterial.shader.name == CommonUnitShader)
+            GetComponentsInChildren(false, s_buffer);
+            for (int i = 0; i < s_buffer.Count; i++)
             {
-                _blocked.Add(r);
-                SetLevel(r, _strength);
+                SpriteRenderer r = s_buffer[i];
+                if (r.GetComponentInParent<Shadow>() != null || r.GetComponentInParent<ShieldHitArea>() != null) continue;
+                if (!whole && (InBossPart(r) || SlotOf(r) != part)) continue;
+                Flash(r);
             }
-            else if (_flashMaterial != null && !s_originals.ContainsKey(r))
-            {
-                _swapped.Add(r);
-                s_originals[r] = r.sharedMaterial;
-                r.sharedMaterial = _flashMaterial;
-            }
+
+            s_buffer.Clear();
         }
 
-        s_buffer.Clear();
-        _flashing = true;
+        _flashing = _blocked.Count > 0 || _swapped.Count > 0;
+    }
+
+    private void Flash(SpriteRenderer r)
+    {
+        if (r == null || !r.enabled || r.sprite == null || r.sharedMaterial == null) return;
+
+        if (r.sharedMaterial.shader.name == CommonUnitShader)
+        {
+            if (_blocked.Contains(r)) return;
+            _blocked.Add(r);
+            SetLevel(r, _strength);
+        }
+        else if (_flashMaterial != null && !s_originals.ContainsKey(r))
+        {
+            _swapped.Add(r);
+            s_originals[r] = r.sharedMaterial;
+            r.sharedMaterial = _flashMaterial;
+        }
+    }
+
+    /// <summary>렌더러가 속한 부위 — <see cref="HitBox.Part"/>와 같은 규칙.</summary>
+    private static EquipSlotType SlotOf(SpriteRenderer r)
+    {
+        MechaSocket socket = r.GetComponentInParent<MechaSocket>();
+        return socket != null && socket.Slot != EquipSlotType.None ? socket.Slot : EquipSlotType.Core;
+    }
+
+    /// <summary>보스 부위의 그림인가(몸을 맞았을 때 뺀다).</summary>
+    private bool InBossPart(SpriteRenderer r)
+    {
+        if (_boss == null || _boss.Parts == null) return false;
+        IReadOnlyList<BossPart> parts = _boss.Parts;
+        for (int i = 0; i < parts.Count; i++)
+        {
+            BossPart p = parts[i];
+            if (p == null || p.Visuals == null) continue;
+            IReadOnlyList<SpriteRenderer> visuals = p.Visuals;
+            for (int k = 0; k < visuals.Count; k++)
+                if (visuals[k] == r) return true;
+        }
+        return false;
     }
 
     private void Update()
