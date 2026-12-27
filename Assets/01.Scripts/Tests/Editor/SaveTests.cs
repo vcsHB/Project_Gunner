@@ -96,6 +96,23 @@ public class SaveTests
         Assert.IsFalse(again.HasExtracted);
     }
 
+    /// <summary>개인 프로필 전송 단위(<see cref="ProfileSnapshot"/>) — 게스트 ↔ 호스트가 같은 JsonUtility로 오간다.</summary>
+    [Test]
+    public void ProfileSnapshot_RoundTripAndMissingKeys()
+    {
+        int counter = 0;
+        var profile = (ProfileSnapshot)Fill(typeof(ProfileSnapshot), ref counter, 0);
+        var back = JsonUtility.FromJson<ProfileSnapshot>(JsonUtility.ToJson(profile));
+
+        var mismatches = new List<string>();
+        Compare(profile, back, "ProfileSnapshot", mismatches, 0);
+        Assert.IsEmpty(mismatches, string.Join("\n", mismatches));
+
+        var nulls = new List<string>();
+        CheckEmptyJson(typeof(ProfileSnapshot), "ProfileSnapshot", nulls, new HashSet<Type>(), 0);
+        Assert.IsEmpty(nulls, string.Join("\n", nulls));
+    }
+
     [Test]
     public void VersionIsStable()
     {

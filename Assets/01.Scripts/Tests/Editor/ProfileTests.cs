@@ -1,0 +1,152 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using NUnit.Framework;
+
+/// <summary>
+/// 개인 프로필 나누기·합치기(<see cref="BaseSnapshot.TakeProfile"/>·<see cref="BaseSnapshot.PutProfile"/>)와 전송 조각(<see cref="ProfileWire"/>).
+/// 스냅샷만 — 레지스트리·싱글턴은 안 건드린다.
+/// </summary>
+public class ProfileTests
+{
+    private static SlotSnapshot Slot(int index, uint itemId, uint instanceId = 0) =>
+        new() { index = index, stack = new ItemStack(itemId, 1, instanceId) };
+
+    private static InstanceSnapshot Inst(uint id, uint itemId) => new() { id = id, itemId = itemId };
+
+    /// <summary>기지 창고 = 개체 1, 개인 창고 = 개체 2, 격납고 기체 = 개체 3.</summary>
+    private static BaseSnapshot Sample()
+    {
+        BaseSnapshot s = new();
+        s.storage.Add(Slot(0, 100, 1));
+        s.personal.Add(Slot(0, 200, 2));
+        MechaSnapshot m = new();
+        m.equipped.Add(new ItemStack(300, 1, 3));
+        s.hangar.Add(m);
+        s.supportPicks.Add(1);
+        s.instances.Add(Inst(1, 100));
+        s.instances.Add(Inst(2, 200));
+        s.instances.Add(Inst(3, 300));
+        return s;
+    }
+
+    [Test]
+    public void TakeProfile_OnlyPersonalInstances_DeepCopy()
+    {
+        BaseSnapshot s = Sample();
+        ProfileSnapshot p = s.TakeProfile();
+
+        CollectionAssert.AreEquivalent(new uint[] { 2, 3 }, p.instances.Select(i => i.id).ToArray());
+        Assert.AreEqual(1, p.personal.Count);
+        Assert.AreEqual(1, p.hangar.Count);
+
+        p.personal.Clear();
+        p.instances.Clear();
+        Assert.AreEqual(1, s.personal.Count, "떼어 낸 것을 고쳐도 원본은 그대로");
+        Assert.AreEqual(3, s.instances.Count);
+    }
+
+    [Test]
+    public void PutProfile_ReplacesPersonal_KeepsBase()
+    {
+        BaseSnapshot s = Sample();
+        ProfileSnapshot p = new();
+        p.personal.Add(Slot(4, 201, 7));
+        p.supportPicks.Add(2);
+        p.instances.Add(Inst(7, 201));
+
+        s.PutProfile(p);
+
+        Assert.AreEqual(1, s.storage.Count);
+        Assert.AreEqual(1u, s.storage[0].stack.instanceId, "기지 칸 번호는 그대로");
+        Assert.AreEqual(201u, s.personal[0].stack.itemId);
+        Assert.AreEqual(7u, s.personal[0].stack.instanceId);
+        Assert.AreEqual(0, s.hangar.Count);
+        CollectionAssert.AreEqual(new[] { 2 }, s.supportPicks);
+        CollectionAssert.AreEquivalent(new uint[] { 1, 7 }, s.instances.Select(i => i.id).ToArray(), "옛 개인 개체(2·3)는 지운다");
+    }
+
+    [Test]
+    public void PutProfile_CollidingIds_Remapped()
+    {
+        BaseSnapshot s = Sample();
+        ProfileSnapshot p = new();
+        p.personal.Add(Slot(0, 201, 1)); // 기지 개체 1과 겹침
+        p.personal.Add(Slot(1, 202, 5));
+        p.instances.Add(Inst(1, 201));
+        p.instances.Add(Inst(5, 202));
+
+        s.PutProfile(p);
+
+        uint moved = s.personal[0].stack.instanceId;
+        Assert.AreNotEqual(1u, moved);
+        Assert.AreNotEqual(5u, moved, "옮긴 번호가 새 프로필의 다른 번호와도 안 겹친다");
+        Assert.AreEqual(5u, s.personal[1].stack.instanceId);
+
+        InstanceSnapshot baseInst = s.instances.Single(i => i.id == 1);
+        Assert.AreEqual(100u, baseInst.itemId, "기지 개체는 그대로");
+        Assert.AreEqual(201u, s.instances.Single(i => i.id == moved).itemId);
+        Assert.AreEqual(s.instances.Count, s.instances.Select(i => i.id).Distinct().Count(), "번호가 겹치지 않는다");
+        Assert.AreEqual(1u, p.personal[0].stack.instanceId, "넘긴 프로필은 안 바뀐다");
+    }
+
+    [Test]
+    public void TakePut_RoundTrip_SameJson()
+    {
+        BaseSnapshot s = Sample();
+        string before = UnityEngine.JsonUtility.ToJson(s);
+        s.PutProfile(s.TakeProfile());
+
+        ProfileSnapshot a = Sample().TakeProfile();
+        ProfileSnapshot b = s.TakeProfile();
+        Assert.AreEqual(UnityEngine.JsonUtility.ToJson(a), UnityEngine.JsonUtility.ToJson(b));
+        Assert.AreEqual(UnityEngine.JsonUtility.FromJson<BaseSnapshot>(before).storage[0].stack.instanceId, s.storage[0].stack.instanceId);
+        Assert.AreEqual(3, s.instances.Count);
+    }
+
+    [Test]
+    public void Wire_SplitAssemble_RoundTrip()
+    {
+        foreach (int length in new[] { 0, 10, ProfileWire.ChunkBytes, ProfileWire.ChunkBytes * 3 + 17 })
+        {
+            StringBuilder sb = new();
+            for (int i = 0; i < length; i++) sb.Append((char)('a' + i % 26));
+            if (length > 0) sb.Append("한글"); // 여러 바이트 글자
+            string json = sb.ToString();
+
+            List<byte[]> chunks = ProfileWire.Split(json);
+            Assert.GreaterOrEqual(chunks.Count, 1);
+            Assert.IsTrue(chunks.All(c => c.Length <= ProfileWire.ChunkBytes));
+
+            ProfileWire.Assembler asm = new();
+            string got = null;
+            for (int i = 0; i < chunks.Count; i++)
+            {
+                bool done = asm.Add(i, chunks.Count, chunks[i], out got);
+                Assert.AreEqual(i == chunks.Count - 1, done);
+            }
+            Assert.AreEqual(json, got);
+        }
+    }
+
+    [Test]
+    public void Wire_OutOfOrderOrTooMany_Rejected()
+    {
+        string json = new string('x', ProfileWire.ChunkBytes * 2 + 1);
+        List<byte[]> chunks = ProfileWire.Split(json);
+        Assert.AreEqual(3, chunks.Count);
+
+        ProfileWire.Assembler asm = new();
+        Assert.IsFalse(asm.Add(0, 3, chunks[0], out _));
+        Assert.IsFalse(asm.Add(2, 3, chunks[2], out _), "건너뛴 조각");
+        Assert.IsFalse(asm.Add(1, 3, chunks[1], out _), "끊긴 뒤 이어 받지 않는다");
+
+        // 0번부터 다시 오면 처음부터
+        Assert.IsFalse(asm.Add(0, 3, chunks[0], out _));
+        Assert.IsFalse(asm.Add(1, 3, chunks[1], out _));
+        Assert.IsTrue(asm.Add(2, 3, chunks[2], out string got));
+        Assert.AreEqual(json, got);
+
+        Assert.IsFalse(new ProfileWire.Assembler().Add(0, ProfileWire.MaxChunks + 1, chunks[0], out _), "너무 많은 조각");
+    }
+}

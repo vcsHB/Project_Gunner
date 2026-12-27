@@ -221,6 +221,7 @@ public static class NetSession
         nm.OnTransportFailure += HandleTransportFailure;
         nm.OnServerStopped += _ => HandleStopped(nm);
         nm.OnClientStopped += _ => HandleStopped(nm);
+        NetProfileTransport.Attach(nm);
         s_manager = nm;
     }
 
@@ -249,6 +250,7 @@ public static class NetSession
         nm.OnClientConnectedCallback -= HandleClientConnected;
         nm.OnClientDisconnectCallback -= HandleClientDisconnected;
         nm.OnTransportFailure -= HandleTransportFailure;
+        NetProfileTransport.Detach(nm);
         return nm;
     }
 
@@ -272,6 +274,7 @@ public static class NetSession
         if (State == NetSessionState.Connecting && !s_manager.IsServer && clientId == s_manager.LocalClientId)
         {
             SetState(NetSessionState.Client, Localization.Get("net.status.client", "참가함"));
+            NetProfileTransport.SendJoin(s_manager);
             return;
         }
         OnStateChangedEvent?.Invoke(); // 호스트: 인원 바뀜
@@ -282,6 +285,7 @@ public static class NetSession
         if (s_manager == null) return;
         if (s_manager.IsServer && clientId != NetworkManager.ServerClientId)
         {
+            NetProfileTransport.HandleClientLeft(clientId);
             OnStateChangedEvent?.Invoke();
             return;
         }

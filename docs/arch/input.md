@@ -169,7 +169,9 @@ PlayerInput ──▶ PlayerHandController ──┬─▶ ArmLeft  (좌클릭)
 
 `PlayerInput`은 SO이고 `Controls.IPlayerActions`를 구현해 **입력을 읽어 이벤트로 뿌리기만** 합니다. 게임 로직은 넣지 않습니다.
 
-`OnDisable`에서 눌린 상태를 초기화합니다. SO는 플레이 모드를 나가도 살아있어서, 공격 버튼을 누른 채로 정지하면 다음 플레이에 눌린 상태로 시작합니다.
+**조종권마다 사본**(D-2) — `PlayerInput.asset` = 틀. `PlayerPilot.Awake`가 `Instantiate(_inputAsset)`(이름 `PlayerInput (<pilot>)`), OnDestroy에서 Destroy. 장치 읽기는 `BindDevices()`(로컬 조종권만, `_isLocal`) — 에셋 자체·남의 사본은 장치 안 읽음(`ReadsDevices` false). 원격 조종권 사본은 D-4가 값을 넣는다. 같은 PC 두 사람(장치 나눠 갖기) 없음 — 협동은 온라인.
+
+`ReleaseDevices`(=`OnDisable`)에서 눌린 상태를 초기화합니다.
 
 조준은 지금 마우스 전용입니다(`Look` 액션 없음). 패드 조준을 넣으려면 `Look`을 추가하고 `PlayerInput.PointerPosition` 자리를 갈아끼우세요.
 
@@ -177,7 +179,7 @@ PlayerInput ──▶ PlayerHandController ──┬─▶ ArmLeft  (좌클릭)
 
 ## 조종권 — `PlayerPilot` / 기체 — `Player` (2026-11-27)
 
-**플레이어 = 조종권(`PlayerPilot`), 기체(`Player`) = 타는 것.** 기체 밖의 플레이어는 없습니다 — 늘 기체 안이거나, 기체가 없으면 아무것도 조종하지 않습니다(조립기 화면, M5). 씬의 `Managers/PlayerPilot`에 있고 `PlayerInput.asset`을 듭니다.
+**플레이어 = 조종권(`PlayerPilot`), 기체(`Player`) = 타는 것.** 기체 밖의 플레이어는 없습니다 — 늘 기체 안이거나, 기체가 없으면 아무것도 조종하지 않습니다(조립기 화면, M5). 씬의 `Managers/PlayerPilot`에 있고 `PlayerInput.asset`(틀, `_inputAsset`)을 듭니다 — 입력은 그 사본.
 
 | | 하는 일 |
 |---|---|

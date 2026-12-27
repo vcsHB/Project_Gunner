@@ -48,6 +48,15 @@
 
 확인(2026-12-18, 플레이): 이어 하기(건물·창고·공사 중) · 끌 때 저장 · 출격 → 저장 inSortie·격납고 0 → 필드에서 끔 → 켜면 기체 0 · 새 게임 두 번 → 시작 구성(건물 3·기체 1) · 새 게임 버튼 = 종료 버튼 복제(레이아웃 그룹 안, 계속하기와 종료 사이)
 
+## 개인 프로필 나누기 (D-2)
+
+파일 형식 그대로(Version 1) — 개인 필드(`personal`·`hangar`·`supportPicks`·`tutorial`)는 `BaseSnapshot`에 평평하게. 나누기·합치기는 `ProfileSnapshot` 거침([net](net.md#개인-프로필--profileservice--netprofiletransport-d-2)).
+- `BaseState.Capture` = 기지 칸 개체(`CollectBaseIds`) + `AppendProfile(ProfileSnapshot.Capture(profile, parked))`(겹친 개체 한 번만 — 수리 시설에 든 기체)
+- `BaseState.Restore` = 개체 전부 한 번에 만들고 맵 하나 → `TakeProfile().ApplyTo(p, Remap)`(보류 `s_pendingPersonal` 그대로)
+- `BaseSnapshot.TakeProfile`(깊은 복사, 개인 칸 개체만) / `PutProfile`(옛 개인 전용 개체 지움, 남은 기지 개체와 겹치는 번호는 max+1로)
+- 게스트: `WriteGuestProfile`(main→prev 읽어 `PutProfile` → `Write`). 게스트 동안 `SaveGarrison`·`SaveBeforeSortie`·끌 때 저장 안 씀(`WritesBlocked`)
+- `ReloadFromSave` — 게스트를 끝냈고 호스트가 바꿨으면. 주둔지·로딩 아님이면 바로 `ReloadGarrison`(새 게임처럼 비우고 `TryLoad` + `ApplyPendingPersonal`, 실패 = 새 게임 구성), 아니면 `ReloadPending` → `SaveDriver.Update`가 주둔지에서 처리. 대기 중엔 저장 안 씀
+
 ## 습격 중 저장 금지
 
 `RaidDirector.IsUnderAttack`이면 저장 안 함(시작 때 예고 직전 상태로 한 번). `raid`·`outpost`·`researchPausedMs`·`bossKills`(List<uint>, `BaseState.BossKills` — `BaseState.Bosses.cs`, 풀 때 `RecordBossKill`로 중복 거름)는 덧붙인 필드라 `Version` 1 유지 — 옛 저장은 기본값으로 읽힌다. `tutorial`(`TutorialSnapshot`, 로컬 플레이어 것, `finished` 기본 **true** → 옛 저장 = 안내 끝남)도 같음. [tutorial](tutorial.md) [defense](defense.md)

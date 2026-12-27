@@ -5,8 +5,9 @@ using UnityEngine.InputSystem;
 /// <summary>
 /// 입력을 읽어 이벤트로 뿌리기만 한다. 게임 로직은 여기에 두지 않는다.
 ///
-/// 에셋 하나를 공유하므로 지금은 로컬 1인 기준이다.
-/// 멀티에서는 플레이어마다 다른 입력원이 필요하다.
+/// <b>조종권마다 한 벌</b> — 에셋은 틀이고, <see cref="PlayerPilot"/>가 런타임 사본을 만들어 든다.
+/// 장치(키보드·마우스·패드)는 이 화면 주인의 사본만 읽는다(<see cref="BindDevices"/>). 남의 조종권 사본은 장치를 안 읽어 누가 눌러도 안 움직인다.
+/// 에셋 자체는 장치를 읽지 않는다.
 /// </summary>
 [CreateAssetMenu(menuName = "SO/Input/PlayerInput")]
 public class PlayerInput : ScriptableObject, Controls.IPlayerActions
@@ -81,7 +82,11 @@ public class PlayerInput : ScriptableObject, Controls.IPlayerActions
 
     #endregion
 
-    private void OnEnable()
+    /// <summary>장치를 읽고 있는가 — 이 화면 주인의 입력.</summary>
+    public bool ReadsDevices => _controls != null;
+
+    /// <summary>장치를 읽기 시작한다. 이 화면 주인의 조종권만 부른다.</summary>
+    public void BindDevices()
     {
         if (_controls != null) return;
 
@@ -90,7 +95,10 @@ public class PlayerInput : ScriptableObject, Controls.IPlayerActions
         _controls.Player.Enable();
     }
 
-    private void OnDisable()
+    private void OnDisable() => ReleaseDevices();
+
+    /// <summary>장치를 놓고 눌린 상태를 지운다. 사본이 없어질 때(OnDisable) 저절로.</summary>
+    public void ReleaseDevices()
     {
         if (_controls == null) return;
 

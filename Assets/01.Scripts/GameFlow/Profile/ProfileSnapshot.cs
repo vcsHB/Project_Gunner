@@ -1,0 +1,132 @@
+using System;
+using System.Collections.Generic;
+
+/// <summary>
+/// 개인 프로필 한 벌 — 개인 창고·격납고·지원 선택·안내 진행 + 거기 든 아이템 개체.
+/// 저장 파일(<see cref="BaseSnapshot"/>)에서는 같은 이름의 필드로 평평하게 들어가 있다(형식 유지) — <see cref="BaseSnapshot.TakeProfile"/>·<see cref="BaseSnapshot.PutProfile"/>가 오간다.
+/// 협동에서 게스트 → 호스트(참가 때), 호스트 → 게스트(바뀐 것)로 오가는 단위이기도 하다(<see cref="ProfileService"/>).
+/// 기지 것(공용 창고·건물·연구)은 들지 않는다.
+/// </summary>
+[Serializable]
+public sealed class ProfileSnapshot
+{
+    public List<SlotSnapshot> personal = new();
+    public List<MechaSnapshot> hangar = new();
+    public List<int> supportPicks = new();
+    public TutorialSnapshot tutorial = new();
+
+    /// <summary>위 칸들이 가리키는 개체만. 번호는 담은 쪽 레지스트리의 것 — 푸는 쪽이 새 번호로 다시 만든다.</summary>
+    public List<InstanceSnapshot> instances = new();
+
+    /// <summary>
+    /// <paramref name="profile"/>(+ <paramref name="parked"/> = 씬에 세워 둔 기체, 아직 격납고에 안 적힌 것)을 담는다.
+    /// 개체는 지금 레지스트리에서. 둘 다 null이면 빈 것.
+    /// </summary>
+    public static ProfileSnapshot Capture(PlayerProfile profile, List<MechaRecord> parked)
+    {
+        ProfileSnapshot s = new();
+        if (profile != null)
+        {
+            for (int i = 0; i < profile.Storage.Capacity; i++)
+                if (!profile.Storage[i].IsEmpty) s.personal.Add(new SlotSnapshot { index = i, stack = profile.Storage[i] });
+            for (int i = 0; i < profile.Hangar.Count; i++) s.hangar.Add(profile.Hangar[i].ToSnapshot());
+            s.supportPicks.AddRange(profile.SupportPicks);
+            s.tutorial = profile.Tutorial.ToSnapshot();
+        }
+
+        if (parked != null)
+            for (int i = 0; i < parked.Count; i++) s.hangar.Add(parked[i].ToSnapshot());
+
+        HashSet<uint> ids = new();
+        s.CollectIds(ids);
+        foreach (uint id in ids)
+            if (ItemInstanceRegistry.TryGet(id, out ItemInstance inst))
+                s.instances.Add(InstanceSnapshot.Of(id, inst));
+
+        return s;
+    }
+
+    /// <summary>칸들이 가리키는 개체 번호.</summary>
+    public void CollectIds(ICollection<uint> into)
+    {
+        void Add(ItemStack stack) { if (stack.instanceId != 0) into.Add(stack.instanceId); }
+
+        foreach (SlotSnapshot slot in personal) Add(slot.stack);
+        foreach (MechaSnapshot m in hangar)
+        {
+            foreach (ItemStack st in m.equipped) Add(st);
+            foreach (ItemStack st in m.cargo) Add(st);
+            foreach (ItemStack st in m.safe) Add(st);
+        }
+    }
+
+    /// <summary>칸들의 개체 번호를 바꿔 끼운다(<see cref="instances"/>의 번호까지).</summary>
+    public void RemapIds(Func<uint, uint> map)
+    {
+        ItemStack Re(ItemStack stack)
+        {
+            if (stack.instanceId != 0) stack.instanceId = map(stack.instanceId);
+            return stack;
+        }
+
+        foreach (SlotSnapshot slot in personal) slot.stack = Re(slot.stack);
+        foreach (MechaSnapshot m in hangar)
+        {
+            for (int i = 0; i < m.equipped.Count; i++) m.equipped[i] = Re(m.equipped[i]);
+            for (int i = 0; i < m.cargo.Count; i++) m.cargo[i] = Re(m.cargo[i]);
+            for (int i = 0; i < m.safe.Count; i++) m.safe[i] = Re(m.safe[i]);
+        }
+        foreach (InstanceSnapshot inst in instances) inst.id = map(inst.id);
+    }
+
+    /// <summary>깊은 복사(JSON 왕복). 담은 것을 고쳐도 원본이 안 바뀌게.</summary>
+    public ProfileSnapshot Clone() => UnityEngine.JsonUtility.FromJson<ProfileSnapshot>(UnityEngine.JsonUtility.ToJson(this));
+
+    /// <summary>
+    /// <paramref name="profile"/>을 이 내용으로 갈아 끼운다. 개체는 새 번호로 다시 만든다.
+    /// <paramref name="remap"/>을 주면(정식 저장 풀기 — 기지와 같이 이미 만든 개체) 다시 만들지 않고 그걸로 번호를 바꾼다.
+    /// </summary>
+    public void ApplyTo(PlayerProfile profile, Func<ItemStack, ItemStack> remap = null)
+    {
+        if (profile == null) return;
+
+        if (remap == null)
+        {
+            Dictionary<uint, uint> map = new();
+            foreach (InstanceSnapshot inst in instances)
+            {
+                if (ItemDatabaseSO.Instance == null || !ItemDatabaseSO.Instance.TryGet(inst.itemId, out ItemDataSO data)) continue;
+                ItemInstance created = ItemInstanceRegistry.Create(data);
+                if (created == null) continue;
+                inst.ApplyTo(created);
+                map[inst.id] = created.InstanceId;
+            }
+
+            remap = stack => DropMissing(stack, map);
+        }
+
+        profile.Storage.Clear();
+        foreach (SlotSnapshot slot in personal) profile.Storage.SetAt(slot.index, remap(slot.stack));
+
+        profile.Hangar.Clear();
+        foreach (MechaSnapshot m in hangar) profile.Hangar.Add(MechaRecord.FromSnapshot(m, remap));
+        profile.Sortie = null;
+
+        profile.SupportPicks.Clear();
+        if (supportPicks != null)
+            for (int i = 0; i < supportPicks.Count && profile.SupportPicks.Count < SupportService.Slots; i++)
+                if (supportPicks[i] != (int)SupportType.None) profile.SupportPicks.Add(supportPicks[i]);
+        profile.SupportLoaded.Clear();
+        profile.Tutorial.Restore(tutorial);
+    }
+
+    /// <summary>
+    /// 개체 번호 바꿔 끼우기. 지워진 아이템(데이터 없음)은 빈 칸으로 — 빈 데이터로 칸을 차지하면 UI가 null을 만난다.
+    /// </summary>
+    public static ItemStack DropMissing(ItemStack stack, Dictionary<uint, uint> map)
+    {
+        if (!stack.IsEmpty && ItemDatabaseSO.Instance != null && !ItemDatabaseSO.Instance.TryGet(stack.itemId, out _)) return ItemStack.Empty;
+        if (stack.instanceId != 0 && map.TryGetValue(stack.instanceId, out uint id)) stack.instanceId = id;
+        return stack;
+    }
+}

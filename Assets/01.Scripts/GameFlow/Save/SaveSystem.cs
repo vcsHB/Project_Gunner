@@ -55,6 +55,15 @@ public static class SaveSystem
     /// </summary>
     public static bool SessionOpen { get; private set; }
 
+    /// <summary>
+    /// 협동 세션을 나온 게스트 — 호스트가 바꾼 프로필이 파일에만 있다. 주둔지에 오면 다시 읽는다(<see cref="ReloadFromSave"/>, <see cref="SaveDriver"/>).
+    /// 그때까지는 쓰지 않는다 — 손에 든 프로필(참가 전 것)이 파일을 덮지 않게.
+    /// </summary>
+    public static bool ReloadPending { get; private set; }
+
+    // 게스트 중이거나 다시 읽기 전 — 이 실행의 상태로 파일을 쓰지 않는다(ProfileService).
+    private static bool WritesBlocked => ProfileService.IsGuest || ReloadPending;
+
     /// <summary>저장했다(화면 표시용).</summary>
     public static event Action OnSavedEvent;
 
@@ -75,6 +84,7 @@ public static class SaveSystem
         Enabled = false;
         Continued = false;
         SessionOpen = false;
+        ReloadPending = false;
         OnSavedEvent = null;
         s_notices.Clear();
     }
@@ -255,6 +265,7 @@ public static class SaveSystem
     {
         if (!Enabled || !SessionOpen || !SceneFlow.IsInGarrison || SceneFlow.IsLoading) return;
         if (RaidDirector.IsUnderAttack) return; // 습격 중에 끄면 그 습격은 없던 일 — 시작할 때 적은 저장이 남는다
+        if (WritesBlocked) return;
 
         PlayerPilot pilot = PlayerPilot.Local;
         if (pilot == null) return;
@@ -262,12 +273,89 @@ public static class SaveSystem
         BaseState.Current.SettleAllMiners();
         BaseState.Current.SettleBelts();
 
-        // 주둔지에 있는 동안 격납고 기록은 비어 있다(기체가 씬에 서 있다, GarrisonZone) — 씬에서 적는다.
+        Write(BaseState.Current.Capture(pilot.Profile, CaptureParked()), inSortie: false, sortieName: null);
+    }
+
+    // 주둔지에 있는 동안 격납고 기록은 비어 있다(기체가 씬에 서 있다, GarrisonZone) — 씬에서 적는다.
+    private static List<MechaRecord> CaptureParked()
+    {
         List<MechaRecord> parked = new();
+        if (!SceneFlow.IsInGarrison) return parked;
+
         foreach (Player mecha in UnityEngine.Object.FindObjectsByType<Player>(FindObjectsSortMode.None))
             if (mecha != null && !mecha.IsDead) parked.Add(MechaRecord.Capture(mecha));
+        return parked;
+    }
 
-        Write(BaseState.Current.Capture(pilot.Profile, parked), inSortie: false, sortieName: null);
+    /// <summary>로컬 플레이어의 프로필 한 벌 — 주둔지면 씬에 선 기체까지(<see cref="SaveGarrison"/>와 같은 모양). 협동 참가 때 호스트로 보낸다.</summary>
+    public static ProfileSnapshot CaptureLocalProfile()
+    {
+        PlayerPilot pilot = PlayerPilot.Local;
+        return ProfileSnapshot.Capture(pilot != null ? pilot.Profile : null, CaptureParked());
+    }
+
+    /// <summary>
+    /// 게스트 — 호스트가 돌려준 프로필을 자기 저장 파일의 프로필 부분에 쓴다. 기지 부분은 파일 것(참가 시점) 그대로.
+    /// 파일이 없거나 못 읽으면 쓰지 않는다(경고).
+    /// </summary>
+    public static void WriteGuestProfile(ProfileSnapshot profile)
+    {
+        if (!Enabled || !SessionOpen || profile == null) return;
+
+        SaveFile file = TryRead(PathMain) ?? TryRead(PathPrev);
+        if (file == null || file.version != Version)
+        {
+            Debug.LogWarning("[SaveSystem] 게스트 프로필 — 자기 저장을 못 읽어 쓰지 않았다.");
+            return;
+        }
+
+        file.data.PutProfile(profile);
+        Write(file.data, file.inSortie, file.sortieName);
+    }
+
+    /// <summary>
+    /// 자기 저장을 다시 읽어 주둔지를 연다 — 협동을 나온 게스트(호스트가 프로필을 바꿈). 주둔지가 아니면 <see cref="ReloadPending"/>로 미룬다.
+    /// 조종권은 남기고 프로필만 비웠다가 파일 것으로 채운다(새 게임과 같은 길).
+    /// </summary>
+    public static void ReloadFromSave()
+    {
+        if (!Enabled || !SessionOpen) return;
+
+        if (!SceneFlow.IsInGarrison || SceneFlow.IsLoading)
+        {
+            ReloadPending = true;
+            return;
+        }
+
+        ReloadPending = false;
+        SceneFlow.ReloadGarrison(() =>
+        {
+            BaseState.ResetForNewGame();
+            for (int i = 0; i < PlayerPilot.All.Count; i++) ClearProfile(PlayerPilot.All[i].Profile);
+            ItemInstanceRegistry.Clear();
+
+            if (TryLoad())
+            {
+                if (PlayerPilot.Local != null) BaseState.ApplyPendingPersonal(PlayerPilot.Local.Profile);
+            }
+            else
+            {
+                Debug.LogError("[SaveSystem] 다시 읽기 실패 — 빈 주둔지로 연다.");
+                GarrisonBootstrap.AllowAgain();
+                Continued = false;
+            }
+
+            SessionOpen = true;
+        });
+    }
+
+    private static void ClearProfile(PlayerProfile profile)
+    {
+        profile.Storage.Clear();
+        profile.Hangar.Clear();
+        profile.Sortie = null;
+        profile.LastResult = null;
+        profile.DepartureCargo.Clear();
     }
 
     /// <summary>
@@ -276,7 +364,7 @@ public static class SaveSystem
     /// </summary>
     public static void SaveBeforeSortie()
     {
-        if (!Enabled || !SessionOpen) return;
+        if (!Enabled || !SessionOpen || WritesBlocked) return;
 
         PlayerPilot pilot = PlayerPilot.Local;
         if (pilot == null) return;
@@ -334,7 +422,7 @@ public static class SaveSystem
     private static void HandleQuitting()
     {
         // 필드에서 끄면 쓰지 않는다 — 출격 직전 저장이 남아 있다.
-        if (Enabled && SceneFlow.IsInGarrison && !SceneFlow.IsLoading) SaveGarrison();
+        if (Enabled && SceneFlow.IsInGarrison && !SceneFlow.IsLoading) SaveGarrison(); // 게스트·다시 읽기 전이면 안 쓴다
     }
 
     #endregion
@@ -399,11 +487,7 @@ public static class SaveSystem
             for (int i = 0; i < PlayerPilot.All.Count; i++)
             {
                 PlayerProfile profile = PlayerPilot.All[i].Profile;
-                profile.Storage.Clear();
-                profile.Hangar.Clear();
-                profile.Sortie = null;
-                profile.LastResult = null;
-                profile.DepartureCargo.Clear();
+                ClearProfile(profile);
                 profile.Tutorial.Reset(); // 새 게임 구성이 다시 켠다(GarrisonBootstrap)
             }
 
@@ -413,6 +497,7 @@ public static class SaveSystem
             Enabled = true;
             Continued = false;
             SessionOpen = true;
+            ReloadPending = false;
         });
     }
 

@@ -72,6 +72,86 @@ public sealed class BaseSnapshot
         string path = PathOf(slot);
         return File.Exists(path) ? JsonUtility.FromJson<BaseSnapshot>(File.ReadAllText(path)) : null;
     }
+
+    #region 개인 프로필 나누기·합치기
+
+    /// <summary>기지 칸들(개인 것 빼고)이 가리키는 개체 번호.</summary>
+    public void CollectBaseIds(ICollection<uint> into)
+    {
+        void Add(ItemStack stack) { if (stack.instanceId != 0) into.Add(stack.instanceId); }
+
+        foreach (SlotSnapshot slot in storage) Add(slot.stack);
+        foreach (OutputSnapshot o in outputs) foreach (ItemStack st in o.items) Add(st);
+        foreach (FabricatorSnapshot f in fabricators) foreach (FabricationJob j in f.queue) foreach (ItemStack st in j.paid) Add(st);
+        foreach (BeltLine line in belts) foreach (BeltCargo c in line.cargo) Add(c.stack);
+        foreach (WorkshopSnapshot w in workshops) foreach (UpgradeJob j in w.jobs) Add(j.weapon);
+        foreach (RepairJob r in repairs)
+        {
+            if (r.coreInstanceId != 0) into.Add(r.coreInstanceId);
+            foreach (uint id in r.instanceIds) into.Add(id);
+        }
+    }
+
+    /// <summary>개인 프로필 부분을 떼어 본다(깊은 복사 — 고쳐도 이 스냅샷은 그대로). 개체는 개인 칸이 가리키는 것만.</summary>
+    public ProfileSnapshot TakeProfile()
+    {
+        ProfileSnapshot p = new()
+        {
+            personal = personal ?? new List<SlotSnapshot>(),
+            hangar = hangar ?? new List<MechaSnapshot>(),
+            supportPicks = supportPicks ?? new List<int>(),
+            tutorial = tutorial ?? new TutorialSnapshot(),
+        };
+
+        HashSet<uint> ids = new();
+        p.CollectIds(ids);
+        foreach (InstanceSnapshot inst in instances)
+            if (ids.Contains(inst.id)) p.instances.Add(inst);
+
+        return p.Clone();
+    }
+
+    /// <summary>
+    /// 개인 프로필 부분을 <paramref name="profile"/>로 갈아 끼운다. 기지 것은 그대로.
+    /// 옛 개인 것만 가리키던 개체는 지우고, 새 개체의 번호가 남은 기지 개체와 겹치면 비는 번호로 바꾼다 —
+    /// 다른 레지스트리(호스트)에서 담은 프로필을 게스트 자기 파일에 넣을 때.
+    /// </summary>
+    public void PutProfile(ProfileSnapshot profile)
+    {
+        ProfileSnapshot p = (profile ?? new ProfileSnapshot()).Clone();
+
+        HashSet<uint> keep = new();
+        CollectBaseIds(keep);
+        instances.RemoveAll(inst => !keep.Contains(inst.id));
+
+        HashSet<uint> taken = new();
+        uint max = 0;
+        foreach (InstanceSnapshot inst in instances)
+        {
+            taken.Add(inst.id);
+            if (inst.id > max) max = inst.id;
+        }
+        // 개체가 빠진 칸 번호도 — 기지 개체를 가리키게 되면 안 된다
+        HashSet<uint> incoming = new();
+        p.CollectIds(incoming);
+        foreach (InstanceSnapshot inst in p.instances) incoming.Add(inst.id);
+        foreach (uint id in incoming)
+            if (id > max) max = id; // 옮긴 번호가 새 프로필의 다른 번호와도 안 겹치게
+
+        Dictionary<uint, uint> moved = new();
+        foreach (uint id in incoming)
+            if (taken.Contains(id)) moved[id] = ++max;
+        if (moved.Count > 0)
+            p.RemapIds(id => moved.TryGetValue(id, out uint n) ? n : id);
+
+        personal = p.personal;
+        hangar = p.hangar;
+        supportPicks = p.supportPicks;
+        tutorial = p.tutorial ?? new TutorialSnapshot();
+        instances.AddRange(p.instances);
+    }
+
+    #endregion
 }
 
 [Serializable]

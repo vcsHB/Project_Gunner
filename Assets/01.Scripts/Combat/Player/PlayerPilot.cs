@@ -8,6 +8,7 @@ using UnityEngine.SceneManagement;
 ///
 /// 기체 밖의 플레이어는 없다 — 늘 어떤 기체 안에 있거나, 기체가 없으면 아무것도 조종하지 않는다(조립기 화면).
 /// 입력(<see cref="PlayerInput"/>)은 여기 붙어 있고, 탄 기체가 <see cref="Player.Input"/>으로 빌려 쓴다.
+/// 입력은 조종권마다 한 벌 — 에셋(<see cref="_inputAsset"/>)의 사본을 만들고, 이 화면 주인(<see cref="_isLocal"/>)의 것만 장치를 읽는다.
 /// 내린 기체는 입력이 끊겨 서 있는다 — 월드에 그대로 남는다(격납고에 세워 둔 기체).
 ///
 /// HUD·카메라·인벤토리 화면은 기체를 직접 찾지 않고 <see cref="LocalMecha"/>를 보고,
@@ -39,7 +40,12 @@ public class PlayerPilot : MonoBehaviour
     /// <summary>이 조종권이 갈아탔다. 내렸으면 null.</summary>
     public event Action<Player> OnMechaChangedEvent;
 
-    [SerializeField] private PlayerInput _input;
+    [Tooltip("입력 틀. 조종권마다 사본을 만든다.")]
+    [UnityEngine.Serialization.FormerlySerializedAs("_input")]
+    [SerializeField] private PlayerInput _inputAsset;
+
+    // 이 조종권의 입력(틀의 사본). 남의 조종권 것은 장치를 안 읽는다.
+    private PlayerInput _input;
 
     [Tooltip("시작할 때 탈 기체. 비우면 씬에서 찾는다.")]
     [SerializeField] private Player _startMecha;
@@ -78,6 +84,9 @@ public class PlayerPilot : MonoBehaviour
         for (int i = 0; i < s_all.Count; i++)
             s_all[i].Profile.CollectInstanceIds(into);
 
+        // 협동 호스트가 든 게스트 프로필.
+        ProfileService.CollectInstanceIds(into);
+
         // 기지 출고함의 완성 파츠 — 플레이어 것이 아니지만 판이 바뀌어도 남는다.
         BaseState.Current.CollectInstanceIds(into);
     }
@@ -95,8 +104,12 @@ public class PlayerPilot : MonoBehaviour
             return;
         }
 
-        if (_input == null)
+        if (_inputAsset == null)
             Debug.LogError("[PlayerPilot] PlayerInput이 지정되지 않았습니다.", this);
+
+        _input = _inputAsset != null ? Instantiate(_inputAsset) : ScriptableObject.CreateInstance<PlayerInput>();
+        _input.name = $"PlayerInput ({name})";
+        if (_isLocal) _input.BindDevices();
 
         if (!s_all.Contains(this)) s_all.Add(this);
 
@@ -143,6 +156,10 @@ public class PlayerPilot : MonoBehaviour
 
         if (Mecha != null && Mecha.Pilot == this)
             Mecha.SetPilot(null);
+
+        // 기체가 놓은 뒤에 없앤다 — 내릴 때 구독을 거두며 입력을 한 번 더 본다.
+        if (_input != null) Destroy(_input);
+        _input = null;
 
         s_all.Remove(this);
         PlayerDirectory.Unregister(Profile);

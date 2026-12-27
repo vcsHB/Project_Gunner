@@ -65,43 +65,31 @@ public sealed partial class BaseState
         s.extracts.AddRange(TowerExtracts);
         s.drones.AddRange(Drones);
 
-        if (profile != null)
-        {
-            AddSlots(profile.Storage, s.personal);
-            for (int i = 0; i < profile.Hangar.Count; i++) s.hangar.Add(profile.Hangar[i].ToSnapshot());
-            s.supportPicks.AddRange(profile.SupportPicks);
-            s.tutorial = profile.Tutorial.ToSnapshot();
-        }
-
-        if (parked != null)
-            for (int i = 0; i < parked.Count; i++) s.hangar.Add(parked[i].ToSnapshot());
-
-        // 든 개체 — 내구도 + 무기의 모듈·개량.
+        // 든 개체 — 내구도 + 무기의 모듈·개량. 기지 칸 것 먼저, 개인 것은 프로필 한 벌로(같은 레지스트리라 번호가 안 겹친다).
         HashSet<uint> ids = new();
-        void Add(ItemStack stack) { if (stack.instanceId != 0) ids.Add(stack.instanceId); }
-        foreach (SlotSnapshot slot in s.storage) Add(slot.stack);
-        foreach (SlotSnapshot slot in s.personal) Add(slot.stack);
-        foreach (OutputSnapshot o in s.outputs) foreach (ItemStack st in o.items) Add(st);
-        foreach (FabricatorSnapshot f in s.fabricators) foreach (FabricationJob j in f.queue) foreach (ItemStack st in j.paid) Add(st);
-        foreach (BeltLine line in s.belts) foreach (BeltCargo c in line.cargo) Add(c.stack);
-        foreach (WorkshopSnapshot w in s.workshops) foreach (UpgradeJob j in w.jobs) Add(j.weapon);
-        foreach (MechaSnapshot m in s.hangar)
-        {
-            foreach (ItemStack st in m.equipped) Add(st);
-            foreach (ItemStack st in m.cargo) Add(st);
-            foreach (ItemStack st in m.safe) Add(st);
-        }
-        foreach (RepairJob r in s.repairs)
-        {
-            if (r.coreInstanceId != 0) ids.Add(r.coreInstanceId);
-            foreach (uint id in r.instanceIds) ids.Add(id);
-        }
-
+        s.CollectBaseIds(ids);
         foreach (uint id in ids)
             if (ItemInstanceRegistry.TryGet(id, out ItemInstance inst))
                 s.instances.Add(InstanceSnapshot.Of(id, inst));
 
+        if (profile != null || parked != null)
+            AppendProfile(s, ProfileSnapshot.Capture(profile, parked));
+
         return s;
+    }
+
+    // 같은 레지스트리에서 담은 프로필을 붙인다 — 기지와 같이 가리키는 개체(수리 중인 기체 파츠)는 한 번만.
+    private static void AppendProfile(BaseSnapshot s, ProfileSnapshot p)
+    {
+        s.personal = p.personal;
+        s.hangar = p.hangar;
+        s.supportPicks = p.supportPicks;
+        s.tutorial = p.tutorial;
+
+        HashSet<uint> have = new();
+        foreach (InstanceSnapshot inst in s.instances) have.Add(inst.id);
+        foreach (InstanceSnapshot inst in p.instances)
+            if (have.Add(inst.id)) s.instances.Add(inst);
     }
 
     private static void AddSlots(Inventory inventory, List<SlotSnapshot> into)
@@ -137,13 +125,8 @@ public sealed partial class BaseState
             map[inst.id] = created.InstanceId;
         }
 
-        ItemStack Remap(ItemStack stack)
-        {
-            // 지워진 아이템(예: Heavy270 탄약, 2026-12-18)은 버린다 — 빈 데이터로 칸을 차지하면 UI가 null을 만난다.
-            if (!stack.IsEmpty && ItemDatabaseSO.Instance != null && !ItemDatabaseSO.Instance.TryGet(stack.itemId, out _)) return ItemStack.Empty;
-            if (stack.instanceId != 0 && map.TryGetValue(stack.instanceId, out uint id)) stack.instanceId = id;
-            return stack;
-        }
+        // 지워진 아이템(예: Heavy270 탄약)은 버린다 — ProfileSnapshot.DropMissing.
+        ItemStack Remap(ItemStack stack) => ProfileSnapshot.DropMissing(stack, map);
 
         uint RemapId(uint id) => id != 0 && map.TryGetValue(id, out uint n) ? n : id;
 
@@ -265,22 +248,9 @@ public sealed partial class BaseState
         st.ResumeTimers();
         st.Research.NotifyLevels();
 
-        void Personal(PlayerProfile p)
-        {
-            p.Storage.Clear();
-            foreach (SlotSnapshot slot in s.personal) p.Storage.SetAt(slot.index, Remap(slot.stack));
-
-            p.Hangar.Clear();
-            foreach (MechaSnapshot m in s.hangar) p.Hangar.Add(MechaRecord.FromSnapshot(m, Remap));
-            p.Sortie = null;
-
-            p.SupportPicks.Clear();
-            if (s.supportPicks != null)
-                for (int i = 0; i < s.supportPicks.Count && p.SupportPicks.Count < SupportService.Slots; i++)
-                    if (s.supportPicks[i] != (int)SupportType.None) p.SupportPicks.Add(s.supportPicks[i]);
-            p.SupportLoaded.Clear();
-            p.Tutorial.Restore(s.tutorial);
-        }
+        // 개인 것 — 기지와 같은 번호표(map)로. 개체는 위에서 이미 다 만들었다.
+        ProfileSnapshot personal = s.TakeProfile();
+        void Personal(PlayerProfile p) => personal.ApplyTo(p, Remap);
 
         if (profile != null) Personal(profile);
         else s_pendingPersonal = Personal;

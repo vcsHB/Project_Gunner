@@ -51,7 +51,8 @@ internal sealed class SaveDriver : MonoBehaviour
         {
             _nextSave = Time.unscaledTime + SaveSystem.AutosaveSeconds;
             SaveSystem.FlushNotices();
-            SaveSystem.SaveGarrison();
+            if (SaveSystem.ReloadPending) SaveSystem.ReloadFromSave(); // 협동을 나온 게스트 — 호스트가 바꾼 프로필을 읽는다
+            else SaveSystem.SaveGarrison();
         }
 
         if (_mark != null && _mark.gameObject.activeSelf)
