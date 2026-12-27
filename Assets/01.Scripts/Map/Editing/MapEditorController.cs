@@ -143,13 +143,13 @@ public class MapEditorController : MonoBehaviour
         Changed();
     }
 
-    // 스포이트로 바꾸기 전 도구 — I로 다시 누르거나 스포이트가 값을 집으면 돌아간다(지우개였으면 붓).
+    // 스포이트로 바꾸기 전 도구 — I로 끄면 그대로(지우개 포함), 값을 집으면(팔레트·스포이트) 돌아가되 지우개였으면 붓.
     private MapToolType _toolBeforePicker = MapToolType.Brush;
 
-    private MapToolType AfterPicker => _toolBeforePicker is MapToolType.Picker or MapToolType.Eraser ? MapToolType.Brush : _toolBeforePicker;
+    private MapToolType AfterPick => _toolBeforePicker == MapToolType.Eraser ? MapToolType.Brush : _toolBeforePicker;
 
-    /// <summary>I — 스포이트 켜고 끄기. 끄면 그 전 도구로.</summary>
-    public void TogglePicker() => SetTool(Tool == MapToolType.Picker ? AfterPicker : MapToolType.Picker);
+    /// <summary>I — 스포이트 켜고 끄기. 끄면 바로 그 전 도구로.</summary>
+    public void TogglePicker() => SetTool(Tool == MapToolType.Picker ? _toolBeforePicker : MapToolType.Picker);
 
     /// <summary>도구 단축키(B·G·L·E·I) — 사각형 둘은 없음. 화면 버튼 글에도 붙인다.</summary>
     public static string ToolKey(MapToolType tool) => tool switch
@@ -176,7 +176,7 @@ public class MapEditorController : MonoBehaviour
         _layerPaint[(int)paint.Layer] = paint;
         Layer = paint.Layer;
         if (!keepTool && Tool == MapToolType.Eraser) Tool = MapToolType.Brush;
-        else if (!keepTool && Tool == MapToolType.Picker) Tool = AfterPicker;
+        else if (!keepTool && Tool == MapToolType.Picker) Tool = AfterPick;
         Changed();
     }
 
@@ -551,12 +551,15 @@ public class MapEditorController : MonoBehaviour
         if (ctrl && k.gKey.wasPressedThisFrame) { ToggleGrid(); return; } // G는 채우기라 격자는 Ctrl+G
         if (ctrl) return;
 
-        // 도구 — E는 카메라(WASD·화살표)와 안 겹친다
-        if (k.bKey.wasPressedThisFrame) SetTool(MapToolType.Brush);
-        if (k.gKey.wasPressedThisFrame) SetTool(MapToolType.Fill);
-        if (k.lKey.wasPressedThisFrame) SetTool(MapToolType.Line);
-        if (k.eKey.wasPressedThisFrame) SetTool(MapToolType.Eraser);
-        if (k.iKey.wasPressedThisFrame) TogglePicker();
+        // 도구 — E는 카메라(WASD·화살표)와 안 겹친다. Alt(집기 중)·획/끌기 중엔 안 받음(바꾸면 CancelDrag가 획을 끊는다)
+        if (!k.altKey.isPressed && !_painting && !DragStart.HasValue)
+        {
+            if (k.bKey.wasPressedThisFrame) SetTool(MapToolType.Brush);
+            if (k.gKey.wasPressedThisFrame) SetTool(MapToolType.Fill);
+            if (k.lKey.wasPressedThisFrame) SetTool(MapToolType.Line);
+            if (k.eKey.wasPressedThisFrame) SetTool(MapToolType.Eraser);
+            if (k.iKey.wasPressedThisFrame) TogglePicker();
+        }
         if (k.leftBracketKey.wasPressedThisFrame) SetBrushSize(BrushSize - 1);
         if (k.rightBracketKey.wasPressedThisFrame) SetBrushSize(BrushSize + 1);
         if (k.escapeKey.wasPressedThisFrame) CancelDrag();
@@ -598,7 +601,7 @@ public class MapEditorController : MonoBehaviour
     public void Press(Vector2Int cell, bool pick = false)
     {
         CursorCell = cell;
-        if (pick && Tool != MapToolType.Picker)
+        if (pick) // 스포이트 자신이어도 그대로 스포이트
         {
             Pick(cell, true);
             return;
