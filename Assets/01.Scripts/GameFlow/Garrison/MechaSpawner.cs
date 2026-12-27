@@ -18,6 +18,9 @@ public class MechaSpawner : MonoBehaviour
 
     public static MechaSpawner Current { get; private set; }
 
+    /// <summary>기체를 세웠다(이 컴퓨터 — 원격 기체 포함). 표현이 듣는다(조립기 작동 그림).</summary>
+    public static event System.Action<Player> OnSpawnedEvent;
+
     /// <summary>주둔지에 들어온 기체가 서는 자리 — <b>센터타워 앞</b>. 타워가 없으면 이 씬의 도착 지점.</summary>
     public Vector2 ArrivalPosition
     {
@@ -31,6 +34,9 @@ public class MechaSpawner : MonoBehaviour
     }
 
     private void Awake() => Current = this;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => OnSpawnedEvent = null;
 
     private void OnDestroy()
     {
@@ -52,6 +58,7 @@ public class MechaSpawner : MonoBehaviour
         if (parts != null) parts.BeginFromRecord(record, leftover);
         if (GarrisonZone.Current != null) GarrisonZone.Protect(mecha);
 
+        OnSpawnedEvent?.Invoke(mecha);
         return mecha;
     }
 }

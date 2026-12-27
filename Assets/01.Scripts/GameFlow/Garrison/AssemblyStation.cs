@@ -56,8 +56,18 @@ public class AssemblyStation : MonoBehaviour, IInteractable, IBuildingActivity
 
     private float _busyUntil;
 
-    /// <summary>방금 세웠거나 태웠다(작동 그림).</summary>
+    /// <summary>
+    /// 방금 세웠거나 태웠다(작동 그림). 세우기는 기체가 생긴 걸로 본다(<see cref="MechaSpawner.OnSpawnedEvent"/>, 세운 자리 근처) — 같이 하기에서 남이 세운 원격 기체도 같다.
+    /// 태우기는 이 컴퓨터에서 탄 사람만(남의 탑승은 신호가 없다). 표현 전용이라 Time.time.
+    /// </summary>
     public bool IsBusy => Time.time < _busyUntil;
+
+    private void HandleMechaSpawned(Player mecha)
+    {
+        if (mecha == null) return;
+        float reach = _clearance * 2f;
+        if (((Vector2)mecha.transform.position - BuildOrigin).sqrMagnitude <= reach * reach) _busyUntil = Time.time + _busySeconds;
+    }
 
     public Vector2 InteractPosition => _interactPoint != null ? (Vector2)_interactPoint.position : (Vector2)transform.position;
     public string InteractLabel => Localization.Get("ui.interact.assemble", "조립");
@@ -67,12 +77,14 @@ public class AssemblyStation : MonoBehaviour, IInteractable, IBuildingActivity
     {
         if (!s_all.Contains(this)) s_all.Add(this);
         InteractableRegistry.Register(this);
+        MechaSpawner.OnSpawnedEvent += HandleMechaSpawned;
     }
 
     private void OnDisable()
     {
         s_all.Remove(this);
         InteractableRegistry.Unregister(this);
+        MechaSpawner.OnSpawnedEvent -= HandleMechaSpawned;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

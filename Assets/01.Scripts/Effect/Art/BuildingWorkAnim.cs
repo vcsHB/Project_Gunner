@@ -74,9 +74,13 @@ public class BuildingWorkAnim : MonoBehaviour
         Sprite[] frames = null;
         if (art != null && art.texture != null)
         {
+            // 가정: 시트 = 텍스처 한 장 전체(가로 한 줄, Art 폴더는 아틀라스에 안 넣음 — ArtSlotImporter). 칸은 텍스처 왼쪽 끝부터.
+            // 아틀라스에 넣으면 texture가 아틀라스가 되어 깨진다 — 그때는 표에 칸 전부를 담을 것.
             Texture2D tex = art.texture;
             int cell = Mathf.RoundToInt(art.rect.height);
             int count = cell > 0 ? tex.width / cell : 0;
+            if (cell > 0 && (tex.width % cell != 0 || tex.height != cell))
+                Debug.LogWarning($"[BuildingWorkAnim] {slot} 시트가 가로 정사각 칸 한 줄이 아니다({tex.width}x{tex.height}, 칸 {cell}).");
             if (count > 0)
             {
                 frames = new Sprite[count];

@@ -92,12 +92,19 @@ public class PartDebris : MonoBehaviour
         return go;
     }
 
-    /// <summary>판 잔해를 다 지운다(적재함에 붙은 것은 적재함과 같이 간다).</summary>
+    /// <summary>
+    /// 판 잔해를 다 지운다. 적재함에 붙은 것은 <see cref="AnchorTo"/>가 적재함 밑으로 옮겨 여기 없다 — 적재함과 같이 간다(거울 판이면 호스트가 치울 때).
+    /// 혹시 남아 있어도 붙은 것은 건너뛴다.
+    /// </summary>
     public static void ClearRun()
     {
         if (s_runRoot == null) return;
         for (int i = s_runRoot.childCount - 1; i >= 0; i--)
-            Destroy(s_runRoot.GetChild(i).gameObject);
+        {
+            GameObject child = s_runRoot.GetChild(i).gameObject;
+            if (child.TryGetComponent(out PartDebris debris) && debris._anchor != null) continue;
+            Destroy(child);
+        }
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

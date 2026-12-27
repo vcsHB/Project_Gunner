@@ -300,11 +300,11 @@ public class SpiderLegRig : MonoBehaviour
         for (int i = 0; i < n; i++)
         {
             _lostSide[i] = 0;
-            if (!_detached[i] && _legs[i].hip != null) _alive++;
+            if (!Lost(i)) _alive++;
         }
         for (int i = 0; i < n; i++)
             for (int k = 0; k < n; k++)
-                if (k != i && _detached[k] && Side(_hipLocal[k]) == Side(_hipLocal[i])) _lostSide[i]++;
+                if (k != i && Lost(k) && Side(_hipLocal[k]) == Side(_hipLocal[i])) _lostSide[i]++;
         BuildNeighbors(_hipLocal);
     }
 
@@ -318,13 +318,13 @@ public class SpiderLegRig : MonoBehaviour
         {
             _neighbors[i] = 0;
             for (int k = 0; k < n; k++)
-                if (k != i && !_detached[k] && Side(hipLocal[k]) == Side(hipLocal[i]) && (hipLocal[k].y > hipLocal[i].y || (hipLocal[k].y == hipLocal[i].y && k < i)))
+                if (k != i && !Lost(k) && Side(hipLocal[k]) == Side(hipLocal[i]) && (hipLocal[k].y > hipLocal[i].y || (hipLocal[k].y == hipLocal[i].y && k < i)))
                     rank[i]++;
         }
         for (int i = 0; i < n; i++)
             for (int k = 0; k < n; k++)
             {
-                if (k == i || _detached[i] || _detached[k]) continue;
+                if (k == i || Lost(i) || Lost(k)) continue;
                 bool sameSide = Side(hipLocal[k]) == Side(hipLocal[i]);
                 if ((sameSide && Mathf.Abs(rank[k] - rank[i]) == 1) || (!sameSide && rank[k] == rank[i]))
                     _neighbors[i] |= 1 << k;
@@ -337,6 +337,8 @@ public class SpiderLegRig : MonoBehaviour
     {
         _planted = false;
         _driveSnap = true; // 첫 고정 틱에 그 자리 값으로(반납 뒤 다시 나온 판이 꺼질 때의 하한에서 천천히 오르지 않게)
+        // 첫 고정 틱 전에 이동이 먼저 돌아도 지금 다리 상태의 값으로(꺼질 때 남긴 하한이 아니라).
+        if (_move != null && _stepT != null && _legs != null) _move.GaitScale = _drive = DriveTarget(_boss != null && _boss.IsCollapsed, true);
     }
 
     // 풀 반납·끄기 — 놓인 자세로. 다음 켜짐에 발을 다시 박는다.
@@ -477,7 +479,7 @@ public class SpiderLegRig : MonoBehaviour
         int side = Side(_hipLocal[i]), alive = 0, planted = 0;
         for (int k = 0; k < _legs.Length; k++)
         {
-            if (_detached[k] || _legs[k].hip == null || Side(_hipLocal[k]) != side) continue;
+            if (Lost(k) || Side(_hipLocal[k]) != side) continue;
             alive++;
             if (k != i && _stepT[k] < 0f) planted++;
         }
@@ -507,7 +509,7 @@ public class SpiderLegRig : MonoBehaviour
         if (_move != null) _move.GaitScale = _drive;
     }
 
-    // 추진 목표 — 디딘 다리 수와 쪽마다의 디딤에서. 부서졌는데 아직 안 뗀 다리(켜지기 전 등)도 잃은 것으로 센다.
+    // 추진 목표 — 디딘 다리 수와 쪽마다의 디딤에서. 부서졌는데 아직 안 뗀 다리(켜지기 전 등)도 잃은 것으로 센다(Lost — 걸음·처짐·이웃도 같은 규칙).
     // allPlanted = 남은 다리가 다 디딘 셈(리그가 꺼진 동안의 하한).
     private float DriveTarget(bool collapsed, bool allPlanted)
     {
@@ -547,7 +549,7 @@ public class SpiderLegRig : MonoBehaviour
         {
             if (_legs[i].hip == null) continue;
             Vector2 dir = _hipLocal[i].sqrMagnitude > 1e-6f ? _hipLocal[i].normalized : Vector2.zero;
-            if (_detached[i]) target += dir * _sagPerLostLeg;
+            if (Lost(i)) target += dir * _sagPerLostLeg;
             else if (_lostSide[i] > 0 && _liftScale > 0f) target += dir * (_sagLifted * _sagPerLostLeg * _lostSide[i] * (_lift[i] / _liftScale));
         }
         target = Vector2.ClampMagnitude(target, _sagMax);

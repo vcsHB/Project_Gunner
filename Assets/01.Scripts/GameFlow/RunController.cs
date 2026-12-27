@@ -133,7 +133,7 @@ public class RunController : MonoBehaviour
 
     private static void ClearWorld()
     {
-        PartDebris.ClearRun(); // 적재함에 안 붙은 잔해(보스 다리 등). 제 화면 연출이라 거울 판이어도 지운다
+        PartDebris.ClearRun(); // 적재함에 안 붙은 잔해(보스 다리 등)만 — 제 화면 연출이라 거울 판이어도 지운다. 적재함에 붙은 것은 적재함 밑이라 적재함과 같이 간다
 
         // 협동 게스트가 주둔지에 있거나 호스트 판에 합류했다 — 적·적재함·바닥 아이템은 호스트 것(비춤·거울)이라 여기서 지우지 않는다. 혼자 나간 필드 판은 지운다.
         if (NetWorldTransport.MirrorsWorld) return;
