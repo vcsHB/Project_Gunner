@@ -249,7 +249,7 @@ TextMeshPro와 UI 스프라이트 시트가 들어와 있습니다.
 | 작업 현황 창 | 🟡 (2026-12-17) `PanelBaseTasks` — 센터타워 창 "작업 현황" 버튼. 주둔지 시간 작업 전부 한 목록, 줄 누름 = 그 건물 고르기·카메라. 보기 전용. 플레이 확인 ✅ ([ui](arch/ui.md)) |
 | 프로토타입 모듈 | 🟡 (2026-12-17) 기체 칸 `Prototype`, 4종(12000~), 출격마다 −1 → 0이면 사라짐. `MechaBonusController` ([mecha](arch/mecha.md#프로토타입-칸기체-밖-보너스-2026-12-17)) |
 | 작업장 | 🟡 (2026-12-17) `Workshop`·`WorkshopState`·`PanelWorkshop`. 모듈 즉시(개인 창고 ↔ 무기, 기체 팔도), 개량 = 시간 작업(개인 창고 무기만, 자리 = 레벨) → 출고함. 미리보기(마우스). 스냅샷에 모듈·개량. 코드 확인 ✅. **손 확인 전** ([production](arch/production.md#작업장--workshop-2026-12-17)) |
-| 치트 창 | ✅ (2026-11-30) `Tools > Cheats` — `[Cheat]` 정적 메서드 자동 수집. 시간·기지·아이템 ([base](arch/base.md#치트--tools--cheats)) |
+| 치트 창 | ✅ (2026-11-30) `Tools > Cheats` — `[Cheat]` 정적 메서드 자동 수집. 시간·기지·아이템·기체(시험 무기 PartBreaker — 부위 1발) ([base](arch/base.md#치트--tools--cheats)) |
 
 ## 그 외
 

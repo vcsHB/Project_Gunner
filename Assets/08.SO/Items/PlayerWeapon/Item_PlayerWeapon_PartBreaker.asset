@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e73577e8272034c4e8e39fed2052b455, type: 3}
+  m_Name: Item_PlayerWeapon_PartBreaker
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerWeaponDataSO
+  _id: 1010
+  <ItemGrade>k__BackingField: 3
+  <ItemCategory>k__BackingField: 3
+  <IconSprite>k__BackingField: {fileID: 21300000, guid: c9a94a537d4ce404d8c051262e775774, type: 3}
+  _worldSprite: {fileID: -7846986129049372994, guid: 6b20b914aa1e8cc4589280e68ee7e8a1, type: 3}
+  _maxStackCount: 1
+  _editorName: PartBreaker
+  _displayName: "\uC2DC\uD5D8 \uD30C\uAD34\uD3EC"
+  _description: "\uAC1C\uBC1C \uC2DC\uD5D8\uC6A9. \uD55C \uBC1C\uC5D0 \uBCF4\uC2A4
+    \uBD80\uC704 \uD558\uB098\uB97C \uBD80\uC21C\uB2E4. \uB4DC\uB86D\xB7\uC0C1\uC810\xB7\uC81C\uC791\uC5D0
+    \uC5C6\uB2E4."
+  _localizationKey: item.weapon.partbreaker
+  _composition: []
+  _disassemblable: 0
+  _allowedSlots: 0100000002000000
+  _partHealth: 150
+  _armor:
+    armorClass: 0
+    fireproof: 0
+    deflective: 0
+  playerWeaponPrefab: {fileID: 1014361397215951198, guid: e84f8ad3f2588314894a1c863760eba3, type: 3}
+  _category: 4
+  _moduleSlots: 
+  _allowedUpgrades: []
+  _fireModes: 01000000
+  _calibers: 
+  _defaultProjectile: 12
+  _stats:
+    damage: 9999
+    attackCooltime: 0.25
+    range: 55
+    aimRange: 24
+    maxTargetCount: 1
+    criticalRate: 0
+    heatPerShot: 1
+    heatCapacity: 100
+    heatCooling: 50
+    overheatLockTime: 2.5
+    magazineSize: 1
+    reloadTime: 1.8
+    recoil: 0
+    spread: 0
+    burstCount: 3
+    burstInterval: 0.06
+    projectileCount: 1
+    projectileSpeed: 60
+    penetration: 0
+    chargeTime: 0
+    explosionRadius: 0
+    knockback: 0.6
+    shieldPenetration: 1
+    ricochetChance: 0
+  _damageProfile:
+    element: 0
+    shieldPenetration: 1
+    ricochetChance: 0
+    lightArmorMultiplier: 1
+    heavyArmorMultiplier: 1.3
+    shieldMultiplier: 1
+    ignites: 0
+    valid: 1
+  _lockOnRadius: 0

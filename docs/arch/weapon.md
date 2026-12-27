@@ -86,6 +86,12 @@ ModdingController  ← 살아있는 무기에 반영 (스탯 modifier, 모듈 �
 - 이름 키 `item.weapon.{fireant,firefly,heron,osprey}.name/.desc`(KR·EN)
 - 적 구성표에는 안 넣음
 
+## 시험 무기 — PartBreaker (2026-12-28)
+
+- `Item_PlayerWeapon_PartBreaker` Id 1010 = Heron 사본(손 프리팹·Rail_0 12). Single, 피해 9999, 0.25s, 열 1/냉각 50, 관통 0(부위 하나만), 차지 0, p 1, 도탄 0. 모듈 칸·개량·구성 재료 없음
+- 드롭·상점·제작·적 구성표 어디에도 없음 — 치트 `기체 > 시험 무기 장착(부위 파괴)`(`MechaCheats`)와 템플릿 `08.SO/Mecha/Loadout_PartBreak`(Loadout_Test 사본, 좌·우만 교체)만
+- 확인 ✅: 거미 다리 1발 BROKEN(본체 생존), 선회자 Wing_Front_Left 1발 BROKEN
+
 ## 탄약
 
 재장전은 없습니다. 구경·탄종 두 층은 그대로 남고, 탄창이 사라져 적재함에서 **자동 급탄**합니다.
