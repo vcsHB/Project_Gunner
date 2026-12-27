@@ -102,6 +102,8 @@ public class RunController : MonoBehaviour
     {
         if (_player == null) return;
 
+        // 합류 판이었으면 시드가 바뀌며 호스트 판과 끊긴다 — 혼자 판으로(적·상자를 제가 깐다). 거울 적·상자는 ClearWorld가 지운다.
+        if (NetWorldTransport.IsJoined) NetWorldTransport.HandleNewRun();
         ClearWorld();
         BaseState.Current.EndRunBossKills(false); // 부서진 판의 보스 처치는 남지 않는다
         RespawnPlayer();

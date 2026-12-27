@@ -46,7 +46,6 @@ public static partial class NetWorldTransport
         LootContainer.Net = null;
         Health.OnAnyDamagedEvent -= HandleAnyDamaged;
         ClearState();
-        ClearJoin();
     }
 
     private static void ClearState()

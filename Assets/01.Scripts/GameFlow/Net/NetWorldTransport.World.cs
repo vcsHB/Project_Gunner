@@ -37,7 +37,7 @@ public static partial class NetWorldTransport
         public int t;
 
         public bool Same(PlaceWire other)
-            => other != null && p == other.p && (p != PlaceField || s == other.s);
+            => other != null && p == other.p && (p != PlaceField || (s == other.s && r == other.r));
 
         public bool Equal(PlaceWire other)
             => other != null && p == other.p && s == other.s && r == other.r && t == other.t;
@@ -60,10 +60,11 @@ public static partial class NetWorldTransport
 
     #region 판 자리
 
-    /// <summary>게스트: 이번 필드 판은 호스트 판에 합류한 것(출격 때 굳음, 주둔지에 돌아오면 풂). 0 = 혼자 판.</summary>
-    public static int JoinedSeed { get; private set; }
+    /// <summary>게스트: 이번 필드 판은 호스트 판에 합류한 것(출격 때 굳음, 주둔지·새 판·연결 끊김에 풂).</summary>
+    public static bool IsJoined { get; private set; }
 
-    public static bool IsJoined => JoinedSeed != 0;
+    /// <summary>합류 판의 시드. <see cref="IsJoined"/>일 때만 뜻이 있다.</summary>
+    public static int JoinedSeed { get; private set; }
 
     /// <summary>게스트 합류 판의 지역·위협 — <see cref="FieldMap"/>이 고른 지역 대신 쓴다. 합류 아니면 null.</summary>
     public static RegionDataSO JoinedRegion { get; private set; }
@@ -121,7 +122,7 @@ public static partial class NetWorldTransport
     /// </summary>
     public static void PrepareSortie()
     {
-        ClearJoin();
+        ClearJoin(); // 지난 출격이 씬을 못 열고 남긴 NextSeed도 지운다
         if (!HostInField || SortieMap.PendingName != null) return;
 
         RegionDataSO region = RegionDatabaseSO.Find(s_hostPlace.r);
@@ -131,6 +132,7 @@ public static partial class NetWorldTransport
             return;
         }
 
+        IsJoined = true;
         JoinedSeed = s_hostPlace.s;
         JoinedRegion = region;
         JoinedThreat = Mathf.Max(RegionThreat.Min, s_hostPlace.t);
@@ -139,14 +141,15 @@ public static partial class NetWorldTransport
     }
 
     /// <summary>주둔지가 열렸다(<see cref="SceneFlow"/>) — 합류 판이 끝났다.</summary>
-    public static void HandleGarrisonLoaded()
-    {
-        ClearJoin();
-        RunSession.NextSeed = null; // 출격이 씬을 못 열었으면 남았을 수 있다
-    }
+    public static void HandleGarrisonLoaded() => ClearJoin();
+
+    /// <summary>합류 필드에서 새 판(<see cref="RunController.StartNewRun"/>) — 시드가 바뀌어 공유가 끊기니 혼자 판으로.</summary>
+    public static void HandleNewRun() => ClearJoin();
 
     private static void ClearJoin()
     {
+        RunSession.NextSeed = null; // 합류 시드가 다음 혼자 판에 새지 않게
+        IsJoined = false;
         JoinedSeed = 0;
         JoinedRegion = null;
         JoinedThreat = RegionThreat.Min;
@@ -262,6 +265,7 @@ public static partial class NetWorldTransport
         s_seedSent = 0;
         ClearPlaces();
         ClearLoot();
+        ClearJoin(); // 합류 필드에서 끊기면 혼자 판 상태로(적·상자 없는 판 처리는 D-7b 탈출)
     }
 
     // 호스트: 판 리셋으로 시드가 바뀌었으면 다시 보낸다(주둔지 밖에서도).

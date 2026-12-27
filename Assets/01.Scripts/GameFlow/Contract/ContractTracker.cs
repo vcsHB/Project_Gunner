@@ -129,6 +129,14 @@ public class ContractTracker : MonoBehaviour
         ContractDataSO c = track.contract;
         int amount = c.Amount;
 
+        // 합류 게스트 — 적은 호스트 것이라 이쪽 스포너가 세지 않는다. 적 기반 목표는 진행하지 않는다(호스트 진행 공유는 D-7c).
+        if (NetWorldTransport.IsJoined
+            && (c.Objective == ContractObjectiveType.KillRatio || c.Objective == ContractObjectiveType.DestroyStrongholds))
+        {
+            met = false;
+            return 0;
+        }
+
         switch (c.Objective)
         {
             case ContractObjectiveType.Explore:

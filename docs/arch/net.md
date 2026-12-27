@@ -223,14 +223,18 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(컴퓨터마다 SceneFlow) → N
 
 ## 같이 출격 — 판 자리·합류 (`NetWorldTransport.World.cs`)
 
-- 게스트 `SceneFlow.Sortie` → `PrepareSortie`: 호스트 판 자리가 필드(r > 0) + 테스트 맵 고름 아님 + 지역 `HasMap` → `JoinedSeed/JoinedRegion/JoinedThreat` + `RunSession.NextSeed` = 호스트 시드, 토스트 `ui.net.joinRun`. 합류면 `ResolveDestination`(BaseState 고른 지역) 건너뜀. 아니면 혼자 판(지역 없음 → `ui.net.joinNoMap`)
-- `FieldMap.PickRegion` = JoinedRegion·JoinedThreat 우선. `PlaceCrates` = 합류면 안 놓음(호스트 상자 = 거울). 지형·블럭은 같은 맵 + 같은 시드 → `ResourceFieldGenerator`·스포너 자리 같음. 적은 `SpawnAt` 막힘 → 스포너 자리는 깨워져도 빈 무리
-- 풀기: 주둔지 씬 열림(`SceneFlow.HandleSceneLoaded` → `HandleGarrisonLoaded`, NextSeed도 비움), Detach
+- 게스트 `SceneFlow.Sortie` → `PrepareSortie`: 호스트 판 자리가 필드(r > 0) + 테스트 맵 고름 아님 + 지역 `HasMap` → `JoinedSeed/JoinedRegion/JoinedThreat` + `IsJoined`(따로 bool) + `RunSession.NextSeed` = 호스트 시드, 토스트 `ui.net.joinRun`. 합류면 `ResolveDestination`(BaseState 고른 지역) 건너뜀. 아니면 혼자 판(지역 없음 → `ui.net.joinNoMap`)
+- `FieldMap.PickRegion` = JoinedRegion·JoinedThreat 우선. `PlaceCrates` = 합류면 안 놓음(호스트 상자 = 거울). 지형·블럭은 같은 맵 + 같은 시드 → `ResourceFieldGenerator`·스포너 자리 같음. 적은 `SpawnAt` 막힘. 합류면 `FieldEnemySpawner` 자리 안 깨움(Update·SpawnAll 이른 return — 빈 무리 = 거짓 '다 잡음' 방지)
+- 풀기 = `ClearJoin`(NextSeed도 비움): PrepareSortie 첫 줄, 주둔지 씬 열림(`HandleGarrisonLoaded`), 합류 필드 새 판(`RunController.StartNewRun` → `HandleNewRun` → 혼자 판: ClearWorld가 거울 지우고 FieldMap.Lay가 상자·적 깜), 세션 끊김(`ClearSession`)
+- 끊김 = 합류 필드면 혼자 판 상태로 남음(이미 깐 판엔 적·상자 없음 — 처리는 D-7b 탈출)
+- `PlaceWire.Same` 필드 = 시드 + 지역 r
+- 호스트 스포너 깨우기·재우기 거리 = 로컬 기체 + `HostSharesWith(view.Owner)`인 `NetMechaView` 중 최단(`NearestMecha`)
+- 필드 씬 `MechaSpawner`(IngameScene/Environment/Managers) = 원격 기체 세우기 전용. `PlayerPilot.EnterScene` 세워 두기·리셋 분기는 `SceneFlow.IsInGarrison` 기준
 - 토스트: 주둔지 게스트에게 호스트가 새 필드 판(`ui.net.hostSortie`), 같이 있던 필드를 호스트가 떠남(`ui.net.hostLeftField` — 선 끊김, 게스트 필드는 빈 판으로 남음)
 - 늦은 합류: 호스트가 필드인 동안 언제든 — 같은 판 되면 Spawn(d=죽음 포함)·전리품 묶음 다시
 
 주의 (다음: SPEC D-7b·D-7c)
-- 게스트 HiveAlert·ContractTracker·SupportCaller = 로컬(경보 적은 SpawnAt 막혀 안 나옴, 지원 상자는 로컬 상자)
+- 게스트 HiveAlert·ContractTracker·SupportCaller = 로컬(경보 적은 SpawnAt 막혀 안 나옴, 지원 상자는 로컬 상자). 합류 중 의뢰 적 목표(KillRatio·DestroyStrongholds)는 진행 0 — 호스트 진행 공유는 D-7c
 - 호스트가 필드를 떠나도 게스트는 필드에 남음(빈 판) — 탈출·죽음·호스트 떠남 처리는 D-7b
 - 늦은 합류 적의 부서진 부위·상태이상, 보스 페이즈, 필드 블럭 차이는 D-7c
 - 같은 판 판정은 호스트 기준 — 게스트끼리 주둔지에 있고 호스트가 필드면 게스트끼리도 서로 안 보임

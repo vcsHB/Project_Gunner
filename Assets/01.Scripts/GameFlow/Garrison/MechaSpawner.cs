@@ -3,6 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// 기록(<see cref="MechaRecord"/>)으로 기체 오브젝트를 세운다. 씬에 하나. 주둔지가 쓴다 — 도착한 기체, 세워 둔 기체, 조립기가 만든 기체.
+/// 필드 씬에도 하나 — 원격 기체(<see cref="NetMechaView"/>) 세우기 전용. 세워 두기(<see cref="PlayerPilot"/> 진입)는 주둔지에서만.
 ///
 /// 세우는 순서가 중요하다 — <c>Instantiate</c> 직후(기체의 Start 전)에 <see cref="MechaPartController.BeginFromRecord"/>를 불러야
 /// 기본 구성이 덮지 않는다. 세운 기체에는 아무도 타지 않는다. 타는 건 부르는 쪽(<see cref="PlayerPilot.Board"/>).

@@ -349,7 +349,9 @@ public class PlayerPilot : MonoBehaviour
 
         // 판 리셋(RunSession) — 씬에 기체가 들어올 때 한 번. 기록을 입히기 <b>전</b>이고 기록(Profile.Sortie)은 판 밖 상태라 인스턴스가 남는다.
         // 기록 없이 씬의 기체로 시작(필드 씬 직접 시작)해도 새 판. 기록 없는 주둔지 진입(새 게임·불러오기)은 되돌리지 않는다.
-        if (mecha != null || (sortie != null && MechaSpawner.Current != null))
+        // 세워 두기는 주둔지에서만 — 필드의 MechaSpawner는 원격 기체 세우기 전용(NetMechaView)이고 필드엔 기체가 놓여 있다.
+        bool park = command && sortie != null && MechaSpawner.Current != null;
+        if (mecha != null || park)
             RunSession.ResetWorld();
 
         if (mecha != null && sortie != null)
@@ -357,7 +359,7 @@ public class PlayerPilot : MonoBehaviour
             MechaPartController parts = mecha.GetCompo<MechaPartController>();
             if (parts != null) parts.BeginFromRecord(sortie, leftover);
         }
-        else if (mecha == null && sortie != null && MechaSpawner.Current != null)
+        else if (park)
         {
             // 씬에 놓인 기체가 없다(주둔지) — 들고 온 기록으로 도착 지점에 세운다.
             // 지휘 모드 — 세우기만 하고 타지 않는다. 들고 온 짐은 창고로 내린다(탄약은 다음 출격용으로 남긴다).

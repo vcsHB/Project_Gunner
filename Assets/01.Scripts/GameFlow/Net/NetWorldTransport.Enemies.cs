@@ -387,7 +387,8 @@ public static partial class NetWorldTransport
         {
             if (s_wasActive)
             {
-                // 주둔지를 떠났다(출격 등) — 게스트 화면의 적을 비운다(빈 명단).
+                // 호스트가 더는 적을 보내지 않는다(씬 로딩·게스트 없음·자리 없음) — 추적을 비우고 빈 명단을 보낸다.
+                // 빈 명단은 SendToGuests라 같은 판 게스트에게만 간다. 다른 자리의 게스트는 SharesWithHost가 거짓이 되며 제 쪽에서 비운다.
                 s_wasActive = false;
                 UntrackAll();
                 s_known.Clear();

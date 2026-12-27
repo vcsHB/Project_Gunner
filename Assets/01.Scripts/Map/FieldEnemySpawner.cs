@@ -106,6 +106,9 @@ public class FieldEnemySpawner : MonoBehaviour
         if (Time.time < _nextCheck || _map == null || _map.Grid == null) return;
         _nextCheck = Time.time + _checkInterval;
 
+        // 합류 게스트 — 적은 호스트 것(거울)이라 자리를 깨우지도 세지도 않는다. 깨우면 빈 무리가 '다 잡음'으로 읽힌다.
+        if (NetWorldTransport.IsJoined) return;
+
         int held = 0;
         for (int i = 0; i < _sites.Count; i++)
         {
@@ -180,6 +183,7 @@ public class FieldEnemySpawner : MonoBehaviour
     /// <summary>자리를 전부 깨운다(치트). 먼 것은 다음 검사에서 멈춘다.</summary>
     public void SpawnAll()
     {
+        if (NetWorldTransport.IsJoined) return;
         for (int i = 0; i < _sites.Count; i++)
             if (!_sites[i].spawned) Spawn(_sites[i]);
     }
@@ -218,8 +222,19 @@ public class FieldEnemySpawner : MonoBehaviour
 
     private static float NearestMecha(Vector2 at)
     {
-        // 지금은 로컬 기체 하나. 멀티에서는 기체 목록을 돈다.
+        // 로컬 기체 + (호스트) 같은 판 게스트 기체. 혼자면 로컬 하나.
+        float best = float.PositiveInfinity;
         Player mecha = PlayerPilot.LocalMecha;
-        return mecha != null ? Vector2.Distance(mecha.transform.position, at) : float.PositiveInfinity;
+        if (mecha != null) best = Vector2.Distance(mecha.transform.position, at);
+
+        IReadOnlyList<NetMechaView> views = NetMechaView.All;
+        for (int i = 0; i < views.Count; i++)
+        {
+            NetMechaView view = views[i];
+            if (view == null || view.Mecha == null || !NetWorldTransport.HostSharesWith(view.Owner)) continue;
+            float d = Vector2.Distance(view.Mecha.transform.position, at);
+            if (d < best) best = d;
+        }
+        return best;
     }
 }
