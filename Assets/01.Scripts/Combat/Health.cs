@@ -398,6 +398,22 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
         Wreck();
     }
 
+    /// <summary>
+    /// 협동 비춤(<see cref="NetEnemyView"/>): 호스트에서 맞은 것을 연출로만 — 체력은 안 바뀐다(값은 자세가 맞춘다). 불꽃·숫자·번쩍임이 듣는 두 이벤트를 그대로 낸다.
+    /// </summary>
+    public void PlayRemoteHit(DamageData damageData)
+    {
+        if (IsDead) return;
+        RaiseDamaged(damageData);
+    }
+
+    /// <summary>협동 비춤: 호스트에서 부서졌다 — 추락 중이어도 지금 부순다(죽지 않았으면 먼저 죽인다, 추락 없이).</summary>
+    public void ForceWreck()
+    {
+        if (!IsDead) Kill(false);
+        Wreck();
+    }
+
     /// <summary>몸이 부서진다. 추락이 땅에 닿을 때 <see cref="IDeathCrash"/>가 부른다. 되살아난 뒤에 늦게 와도 무시한다.</summary>
     private void Wreck()
     {

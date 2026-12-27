@@ -43,6 +43,56 @@ public class Enemy : Agent
     /// <summary>의뢰 처치율에 세나(<see cref="ContractTracker"/>). 보스가 부른 적은 false — 맵 적 수(분모)에 없다.</summary>
     public bool CountsForContracts { get; set; } = true;
 
+    private static readonly List<Enemy> s_all = new();
+
+    /// <summary>살아 있는 적 전부(비춤 포함). 협동 호스트가 자세를 모아 보낸다(<c>NetWorldTransport</c>).</summary>
+    public static IReadOnlyList<Enemy> All => s_all;
+
+    /// <summary>
+    /// 협동 손님 쪽 비춤(<see cref="NetEnemyView"/>) — 판단·피해·전리품은 호스트에 있고 여기는 보이기만. 오프라인·호스트는 항상 false.
+    /// </summary>
+    public bool IsRemoteView { get; private set; }
+
+    // 비춤이 쓸 호스트의 구성. Setup이 굴리는 대신 이걸 단다.
+    private IReadOnlyList<MechaLoadoutSO.Entry> _remoteEntries;
+
+    protected override void Awake()
+    {
+        base.Awake();
+        s_all.Add(this);
+    }
+
+    protected override void OnDestroy()
+    {
+        s_all.Remove(this);
+        base.OnDestroy();
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() => s_all.Clear();
+
+    /// <summary>
+    /// 협동 손님 쪽 비춤을 세운다 — 호스트가 굴린 구성(<paramref name="entries"/>)을 그대로 달고 위협 등급 개량·적재·굴림은 하지 않는다(월드 난수를 안 쓴다).
+    /// 판단을 끄는 것은 <see cref="NetEnemyView"/>.
+    /// </summary>
+    public static Enemy CreateRemote(UnitDataSO data, Vector2 position, int threat, IReadOnlyList<MechaLoadoutSO.Entry> entries)
+    {
+        if (data == null || data.Prefab == null) return null;
+
+        Agent spawned = Instantiate(data.Prefab, position, Quaternion.identity);
+        if (spawned is not Enemy enemy)
+        {
+            Destroy(spawned.gameObject);
+            return null;
+        }
+
+        enemy.IsRemoteView = true;
+        enemy._remoteEntries = entries;
+        enemy.Setup(data, threat);
+        enemy._remoteEntries = null;
+        return enemy;
+    }
+
     private Vector2 DropPosition => _dropPoint != null ? (Vector2)_dropPoint.position : (Vector2)transform.position;
 
     /// <summary>적 하나를 세운다. 필드 스포너(<see cref="EnemyManager"/>)·습격·전초기지가 같이 쓴다. 실패하면 null.</summary>
@@ -107,8 +157,16 @@ public class Enemy : Agent
 
         // 파츠를 먼저 달아야 한다. 파츠 스탯(체력 +50 등)이 올라간 뒤에 체력을 채워야
         // 가득 찬 상태로 시작한다.
-        ApplyLoadout();
-        ApplyThreat();
+        if (IsRemoteView)
+        {
+            MechaPartController remoteParts = GetCompo<MechaPartController>();
+            if (remoteParts != null && _remoteEntries != null) remoteParts.ApplyEntries(_remoteEntries, null, _data);
+        }
+        else
+        {
+            ApplyLoadout();
+            ApplyThreat();
+        }
 
         if (AgentHealth != null)
             AgentHealth.SetDefense(_data.Armor, _data.ShieldTraits, _data.OverridePartArmor);
@@ -237,7 +295,7 @@ public class Enemy : Agent
     protected override void HandleDead()
     {
         base.HandleDead();
-        OnAnyDeadEvent?.Invoke(this);
+        if (!IsRemoteView) OnAnyDeadEvent?.Invoke(this);
     }
 
     // 죽는 순간이 아니라 부서지는 순간에 치운다 — 나는 적은 추락하는 동안 몸이 남아 있어야 한다.
@@ -245,7 +303,8 @@ public class Enemy : Agent
     {
         base.HandleWrecked();
 
-        DropLoot();
+        // 비춤의 전리품은 호스트가 만들어 보낸다.
+        if (!IsRemoteView) DropLoot();
 
         // Destroy는 프레임 끝에 처리되므로, 지금 돌고 있는 캐스터 루프 안에서 불려도 안전하다.
         // 그 사이 다시 맞는 것은 TargetBase.IsTargetable이 막는다(IsAlive == false).

@@ -16,6 +16,36 @@ public class WorldItem : PoolableMono
 
     public ItemStack Stack { get; private set; }
 
+    /// <summary>협동 — 호스트·게스트가 함께 쓰는 번호(호스트가 붙인다). 0 = 아직 없음.</summary>
+    public int NetId { get; set; }
+
+    /// <summary>협동 게스트의 거울 — 줍기는 호스트에게 묻는다(<see cref="Net"/>).</summary>
+    public bool IsMirror { get; set; }
+
+    /// <summary>협동 이음(<see cref="NetWorldTransport"/>). 혼자 하기는 null.</summary>
+    public static INetItems Net { get; set; }
+
+    public interface INetItems
+    {
+        /// <summary>막 떨궜다(<see cref="WorldItemSpawner"/>). 게스트면 호스트에 떨군다고 알린다.</summary>
+        void OnSpawned(WorldItem item);
+
+        /// <summary>거울을 주우려 한다. 호스트가 허락하면 그때 들어간다 — 여기선 false.</summary>
+        bool RequestPick(WorldItem item, Inventory inventory);
+    }
+
+    private static readonly System.Collections.Generic.List<WorldItem> s_active = new();
+
+    /// <summary>바닥에 나와 있는 것 전부(풀에 들어간 건 빼고).</summary>
+    public static System.Collections.Generic.IReadOnlyList<WorldItem> Active => s_active;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay()
+    {
+        s_active.Clear();
+        Net = null;
+    }
+
     private float _spawnTime;
 
     // 버린 사람. 그 사람이 한 번 멀어지기 전까지는 그 사람에게 안 주워진다 — 발밑에 버리면 0.5초 뒤 다시 주워졌다.
@@ -47,8 +77,11 @@ public class WorldItem : PoolableMono
 
     private void Reset() => _renderer = GetComponentInChildren<SpriteRenderer>();
 
+    private void OnDestroy() => s_active.Remove(this); // 풀째 씬과 함께 사라질 때
+
     public void Setup(ItemStack stack)
     {
+        if (!s_active.Contains(this)) s_active.Add(this);
         Stack = stack;
         RefreshVisual();
     }
@@ -62,6 +95,9 @@ public class WorldItem : PoolableMono
     {
         Stack = ItemStack.Empty;
         _ignoredPicker = null;
+        NetId = 0;
+        IsMirror = false;
+        s_active.Remove(this);
 
         if (_renderer != null)
             _renderer.sprite = null;
@@ -74,6 +110,7 @@ public class WorldItem : PoolableMono
     public bool TryPickup(Inventory inventory)
     {
         if (inventory == null || Stack.IsEmpty) return false;
+        if (IsMirror) return Net != null && Net.RequestPick(this, inventory);
 
         if (Stack.HasInstance)
         {

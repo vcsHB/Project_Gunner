@@ -60,9 +60,19 @@ public class WreckLoot : MonoBehaviour, IAgentComponent
         return container != null;
     }
 
+    /// <summary>협동 게스트: 호스트가 보낸 거울 적재함을 이 잔해 것으로 내놓는다 — 부서짐 연출과 같은 프레임에(<see cref="NetWorldTransport"/>).</summary>
+    public void OfferSpawned(LootContainer container)
+    {
+        if (container == null) return;
+        _fresh = container;
+        _freshFrame = Time.frameCount;
+        OnSpawnedEvent?.Invoke(container);
+    }
+
     private void HandleWrecked()
     {
         if (!HandlesLoot) return;
+        if (_owner is Enemy view && view.IsRemoteView) return; // 협동 비춤 — 잔해는 호스트가 만들어 보낸다
 
         s_buffer.Clear();
         Roll(s_buffer);

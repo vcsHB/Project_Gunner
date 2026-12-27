@@ -60,10 +60,21 @@ public class PartWreckLoot : MonoBehaviour, IAgentComponent
         return container != null;
     }
 
+    /// <summary>협동 게스트: 호스트가 보낸 거울 적재함을 이 부위 것으로 내놓는다 — 부위 파괴 연출과 같은 프레임에(<see cref="NetWorldTransport"/>).</summary>
+    public void OfferSpawned(EquipSlotType slot, LootContainer container)
+    {
+        if (container == null) return;
+        if (_freshFrame != Time.frameCount) _fresh.Clear();
+        _freshFrame = Time.frameCount;
+        _fresh[slot] = container;
+        OnSpawnedEvent?.Invoke(slot, container);
+    }
+
     // 이 순간에는 부서진 파츠가 아직 슬롯에 있다(MechaPartHealth.OnPartDestroyedEvent 안).
     private void HandlePartDestroyed(EquipSlotType slot)
     {
         if (_owner is not Enemy enemy || !enemy.DropsPartSalvage) return; // 플레이어 부위·하이브 증원은 비어 있다
+        if (enemy.IsRemoteView) return; // 협동 비춤 — 잔해는 호스트가 만들어 보낸다
 
         ItemDataSO part = _equipment != null ? _equipment.Get(slot) : null;
         Transform mount = _assembler != null ? _assembler.GetMountPoint(slot) : null;

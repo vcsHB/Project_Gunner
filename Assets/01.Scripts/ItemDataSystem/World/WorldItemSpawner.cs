@@ -22,6 +22,7 @@ public static class WorldItemSpawner
 
         item.transform.position = position;
         item.Setup(stack);
+        WorldItem.Net?.OnSpawned(item);
 
         return item;
     }

@@ -127,7 +127,31 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     /// <summary>바라보기가 돌 수 있는가. 돌릴 오브젝트가 없으면 <see cref="FacingAngle"/>이 영영 0이다.</summary>
     public bool CanTurn => _visualRoot != null;
 
-    public Vector2 Velocity => _rigidbody.linearVelocity;
+    public Vector2 Velocity => RemoteDriven ? _remoteVelocity : _rigidbody.linearVelocity;
+
+    /// <summary>협동 비춤(<see cref="NetEnemyView"/>) — 위치는 비춤이 옮기고, 여기는 받은 방향·고도만 따른다. 스스로 안 움직인다.</summary>
+    public bool RemoteDriven { get; private set; }
+
+    private Vector2 _remoteVelocity;
+
+    public void BecomeRemoteView()
+    {
+        RemoteDriven = true;
+        _moveDirection = Vector2.zero;
+        _rigidbody.bodyType = RigidbodyType2D.Kinematic;
+        _rigidbody.linearVelocity = Vector2.zero;
+        _rigidbody.interpolation = RigidbodyInterpolation2D.Interpolate;
+    }
+
+    /// <summary>호스트가 보낸 바라보기·고도 배율·속도(연출용).</summary>
+    public void ApplyRemote(float facingAngle, float hoverTarget, Vector2 velocity)
+    {
+        _remoteVelocity = velocity;
+        HoverTarget = hoverTarget;
+        if (_visualRoot == null) return;
+        FacingAngle = facingAngle;
+        _visualRoot.rotation = _spriteFacing.ToRotation(FacingAngle);
+    }
 
     /// <summary>지금 고도(월드 유닛). 추락하면 0으로 내려간다. 연출(<see cref="UnitHoverFeedback"/>)이 읽는다.</summary>
     public float Altitude => _altitude * _altitude01 * _hover01;
@@ -222,6 +246,8 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
     private void FixedUpdate()
     {
         float deltaTime = Time.fixedDeltaTime;
+
+        if (RemoteDriven) return;
 
         if (_crashing)
         {

@@ -71,6 +71,27 @@ public class LootContainer : MonoBehaviour, IInteractable
 
     public bool IsEmpty => _empty;
 
+    /// <summary>사라지는 중(흐려짐) — 협동 호스트는 이때부터 게스트에게 없다고 알린다.</summary>
+    public bool IsVanishing => _vanishing;
+
+    /// <summary>이 컴퓨터에서 누가 창을 열고 있다.</summary>
+    public bool IsViewed
+    {
+        get
+        {
+            _viewers.RemoveWhere(v => v == null);
+            return _viewers.Count > 0;
+        }
+    }
+
+    /// <summary>다른 컴퓨터의 사람이 보고 있다(협동) — 그동안 여기선 열지 않고, 비어도 사라지지 않는다. 한 번에 한 사람만 뒤진다.</summary>
+    public bool RemoteBusy { get; set; }
+
+    /// <summary>협동 게스트의 거울 — 내용은 호스트가 정하고, 스스로 사라지지 않는다(<see cref="NetWorldTransport"/>).</summary>
+    public bool IsMirror { get; private set; }
+
+    public long LockedUntilMs => _lockedUntilMs;
+
     public static IReadOnlyList<LootContainer> All => s_all;
 
     public Vector2 InteractPosition => transform.position;
@@ -118,10 +139,18 @@ public class LootContainer : MonoBehaviour, IInteractable
     #region 상호작용
 
     /// <summary>빈 적재함은 열지 않는다 — 열어 봐야 아무것도 없다.</summary>
-    public bool CanInteract(Agent who) => who != null && !_empty && !_vanishing && WorldClock.NowMs >= _lockedUntilMs;
+    public bool CanInteract(Agent who) => who != null && !_empty && !_vanishing && !RemoteBusy && WorldClock.NowMs >= _lockedUntilMs;
 
     /// <summary>이 시각(<see cref="WorldClock"/> ms)까지 열지 않는다. 잔해 적재함이 그림이 닿기 전에 열리지 않게(<see cref="LootWreckSpawner"/>).</summary>
     public void LockUntil(long ms) => _lockedUntilMs = ms;
+
+    /// <summary>협동 게스트의 거울로 바꾼다 — 칸 수를 호스트 것에 맞추고, 비어도 스스로 사라지지 않는다.</summary>
+    public void BecomeMirror(int capacity)
+    {
+        IsMirror = true;
+        _vanishWhenEmpty = false;
+        if (capacity > 0 && capacity != Inventory.Capacity) Inventory.Resize(capacity);
+    }
 
     public void Interact(Agent who) => OnOpenRequestedEvent?.Invoke(this, who);
 
@@ -229,7 +258,7 @@ public class LootContainer : MonoBehaviour, IInteractable
         if (!_empty || _vanishing || !_vanishWhenEmpty) return;
 
         _viewers.RemoveWhere(v => v == null);
-        if (_viewers.Count > 0)
+        if (_viewers.Count > 0 || RemoteBusy)
         {
             _emptyTimer = 0f;
             return;

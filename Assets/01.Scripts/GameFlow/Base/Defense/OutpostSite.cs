@@ -56,6 +56,7 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
     private GameObject _body;
     private GameObject _wreck;
     private DurabilityBar _bar;
+    private Health _bodyStructure; // 게스트 비춤이 호스트 내구도를 입힌다
     private bool _fell;
     private bool _lastHitByPlayer; // 마지막 한 방이 기체였나 — 잔해(특수 부품)는 그때만(포탑이 혼자 부수면 없음, 10-3)
 
@@ -155,10 +156,18 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
         _body = Instantiate(_bodyVisual, Center, Quaternion.identity, transform);
         _body.name = "OutpostBody";
         Health health = StructureBody.Build(_body.transform, size - 0.2f, FactionType.Enemy, MaxHealth, State.health);
+        _bodyStructure = health;
 
         DurabilityBar bar = DurabilityBar.Create(_body.transform, size);
         bar.Set(State.health, MaxHealth);
         _bar = bar;
+
+        // 협동 게스트: 호스트 것을 비춘다 — 여기서 안 깎이고(내구도는 스냅샷), 지킴이는 호스트 적을 비춤으로 받는다.
+        if (BaseAuthority.IsMirror)
+        {
+            health.Ignores = _ => true;
+            return;
+        }
 
         health.OnHealthChangedEvent += (current, _) =>
         {
@@ -211,6 +220,12 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
 
     private void Update()
     {
+        if (BaseAuthority.IsMirror)
+        {
+            MirrorTick();
+            return;
+        }
+
         if (!_fell) return;
         _fell = false;
         Fall();
@@ -230,18 +245,57 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
         List<ItemStack> loot = new();
         if (_lastHitByPlayer) RollLoot(loot);
 
-        // 본체가 그대로 잔해가 된다 — 몸과 막대만 떼고 어둡게.
-        _wreck = _body;
-        _body = null;
-        Destroy(_wreck.GetComponentInChildren<Health>(true).gameObject);
-        Destroy(_bar.gameObject);
-        foreach (SpriteRenderer r in _wreck.GetComponentsInChildren<SpriteRenderer>())
-            r.color = new Color(r.color.r * 0.35f, r.color.g * 0.35f, r.color.b * 0.35f, r.color.a);
+        BecomeWreck();
         if (loot.Count > 0) _wreck.AddComponent<LootContainer>().Fill(loot);
 
         OnDestroyedEvent?.Invoke(Center);
+        ToastFell(loot.Count > 0);
+    }
+
+    // 본체가 그대로 잔해가 된다 — 몸과 막대만 떼고 어둡게.
+    private void BecomeWreck()
+    {
+        _wreck = _body;
+        _body = null;
+        _bodyStructure = null;
+        Health structure = _wreck.GetComponentInChildren<Health>(true);
+        if (structure != null) Destroy(structure.gameObject);
+        if (_bar != null) Destroy(_bar.gameObject);
+        foreach (SpriteRenderer r in _wreck.GetComponentsInChildren<SpriteRenderer>())
+            r.color = new Color(r.color.r * 0.35f, r.color.g * 0.35f, r.color.b * 0.35f, r.color.a);
+    }
+
+    // 게스트: 호스트 기록(스냅샷)을 따라 세우고·깎고·무너뜨린다. 잔해 적재함은 호스트가 따로 보낸다(NetWorldTransport).
+    private void MirrorTick()
+    {
+        if (!State.placed || BaseGrid.Current == null) return;
+
+        if (State.destroyed)
+        {
+            if (_body == null) return;
+            BecomeWreck();
+            OnDestroyedEvent?.Invoke(Center);
+            ToastFell(true);
+            return;
+        }
+
+        if (_body == null)
+        {
+            Build();
+            return;
+        }
+
+        if (_bodyStructure != null && Mathf.CeilToInt(_bodyStructure.CurrentHealth) != State.health && State.health > 0)
+        {
+            _bodyStructure.SetRange(MaxHealth, State.health);
+            if (_bar != null) _bar.Set(State.health, MaxHealth);
+        }
+    }
+
+    private void ToastFell(bool withLoot)
+    {
         int minutes = Mathf.CeilToInt(_rebuildMinutes);
-        Toast.Show(loot.Count > 0
+        Toast.Show(withLoot
             ? Localization.Format("ui.outpost.destroyed", "전초기지 파괴 — 잔해에 특수 부품이 있습니다. {0}분 뒤 다시 섭니다", minutes)
             : Localization.Format("ui.outpost.destroyedNoLoot", "전초기지 파괴 — 기체가 직접 부숴야 잔해를 건집니다. {0}분 뒤 다시 섭니다", minutes));
     }

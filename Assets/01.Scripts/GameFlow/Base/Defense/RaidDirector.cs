@@ -522,6 +522,11 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         for (int i = 0; i < PlayerPilot.All.Count; i++)
             if (PlayerPilot.All[i].Mecha != null) Consider(PlayerPilot.All[i].Mecha.GetCompo<TargetBase>());
 
+        // 협동 호스트: 게스트 기체(비춤)도 노린다 — 맞으면 비춤이 주인에게 넘긴다(NetMechaView).
+        IReadOnlyList<NetMechaView> views = NetMechaView.All;
+        for (int i = 0; i < views.Count; i++)
+            if (views[i] != null && views[i].Mecha != null) Consider(views[i].Mecha.GetCompo<TargetBase>());
+
         return best;
 
         void Consider(TargetBase target)

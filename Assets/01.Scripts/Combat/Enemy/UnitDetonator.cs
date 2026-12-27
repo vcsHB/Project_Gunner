@@ -159,6 +159,7 @@ public class UnitDetonator : MonoBehaviour, IAgentComponent
         // 몸이 곧 사라진다. 위력을 값으로 실어 보내고, 주인을 떼어 자기 몸이 빠지는 규칙이 엉뚱하게 걸리지 않게 한다.
         _explosion.Power = new CastPower(_damage, 0f, _damageProfile);
         _explosion.Owner = null;
+        _explosion.VisualOnly = _owner is Enemy view && view.IsRemoteView; // 협동 비춤 — 폭발 판정은 호스트에서
         _explosion.transform.position = transform.position;
 
         DelayedCast.Run(_explosion, delay);

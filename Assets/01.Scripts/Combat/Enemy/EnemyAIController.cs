@@ -276,6 +276,7 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
     {
         get
         {
+            if (RemoteAim.HasValue) return RemoteAim.Value;
             if (AimsWithFacing) return Move.FacingDirection;
 
             Vector2 direction = DirectionToTarget;
@@ -363,6 +364,19 @@ public class EnemyAIController : MonoBehaviour, IAgentComponent, IAimDirectionPr
 
         _current = _states[EnemyStateType.Idle];
         _current.Enter();
+    }
+
+    /// <summary>협동 비춤(<see cref="NetEnemyView"/>) — 호스트가 보낸 조준. 값이 있으면 판단 대신 이걸 쓴다(팔·포구가 호스트와 같은 쪽을 본다).</summary>
+    public Vector2? RemoteAim { get; set; }
+
+    /// <summary>협동 비춤으로 바꾼다 — 판단을 멈춘다(대상·상태·방아쇠를 놓고 Update를 끈다). 호스트만 생각한다.</summary>
+    public void BecomeRemoteView()
+    {
+        CancelFiring();
+        _current?.Exit();
+        _current = null;
+        _target = null;
+        enabled = false;
     }
 
     public void Dispose()

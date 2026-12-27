@@ -198,6 +198,7 @@ public class InventoryController : MonoBehaviour, IAgentComponent
     {
         if (Inventory == null || _pickup.radius <= 0f) return;
         if (Owner == null || Owner.IsDead) return;
+        if (Owner is Player view && view.IsRemoteView) return; // 남의 기체 비춤은 줍지 않는다 — 줍기는 주인 컴퓨터에서
         if (Time.time < _nextCheckTime) return;
 
         _nextCheckTime = Time.time + _pickup.interval;

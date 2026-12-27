@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using UnityEngine;
 
@@ -150,6 +151,11 @@ public class UnitWeapon : MonoBehaviour, IAgentComponent
         int count = Mathf.Max(1, pellets);
         float jitterHalf = Mathf.Max(0f, spread) * 0.5f;
 
+        // 협동: 호스트의 적이 쏜 발을 손님에게 보인다(각도째 — 손님은 굴리지 않는다). 오프라인·주인이 적이 아니면 null.
+        INetFire net = Net != null && Net.Wants(this) ? Net : null;
+        net?.Angles.Clear();
+        int muzzle = _muzzleIndex;
+
         for (int i = 0; i < count; i++)
         {
             // 부채꼴 안에 고르게. 한 발이면 가운데.
@@ -159,6 +165,7 @@ public class UnitWeapon : MonoBehaviour, IAgentComponent
                 angle += GameRandom.Combat.Range(-jitterHalf, jitterHalf);
 
             launch.direction = Quaternion.Euler(0f, 0f, angle) * aim;
+            net?.Angles.Add(angle);
 
             Projectile projectile = ObjectPool.Get(_data.Projectile) as Projectile;
             if (projectile == null) return;
@@ -166,9 +173,56 @@ public class UnitWeapon : MonoBehaviour, IAgentComponent
             projectile.Launch(origin, launch);
         }
 
+        net?.Send(this, origin, aim, net.Angles, muzzle);
+
         OnFiredEvent?.Invoke(origin, aim);
 
         if (_muzzles != null && _muzzles.Length > 1)
             _muzzleIndex = (_muzzleIndex + 1) % _muzzles.Length;
+    }
+
+    /// <summary>협동 발사 통로(<c>NetWorldTransport</c>). 판정·전송은 거기서 — 무기는 "보낼까"만 묻는다.</summary>
+    public interface INetFire
+    {
+        bool Wants(UnitWeapon weapon);
+        List<float> Angles { get; }
+        void Send(UnitWeapon weapon, Vector2 origin, Vector2 aim, List<float> angles, int muzzle);
+    }
+
+    public static INetFire Net { get; set; }
+
+    /// <summary>
+    /// 손님 쪽 비춤(<see cref="NetEnemyView"/>)이 호스트의 한 발을 그대로 쏜다 — 보이기만(판정은 호스트). 각도는 받은 것, 굴리지 않는다.
+    /// </summary>
+    public void FireRemote(Vector2 origin, Vector2 aim, IReadOnlyList<float> angles, int muzzle)
+    {
+        if (_data == null || _data.Projectile == PoolType.None) return;
+
+        ProjectileLaunchData launch = new()
+        {
+            owner = _owner,
+            speed = _data.ProjectileSpeed,
+            range = _data.TravelRange,
+            power = new CastPower(0f, 0f, _data.DamageProfile),
+            penetration = _data.Penetration,
+            explosionRadius = _data.ExplosionRadius,
+            targetTypes = _data.HitTargets,
+            hitFactions = _data.HitFactions,
+            visualOnly = true,
+        };
+
+        int count = angles != null ? angles.Count : 0;
+        for (int i = 0; i < count; i++)
+        {
+            launch.direction = Quaternion.Euler(0f, 0f, angles[i]) * aim;
+            Projectile projectile = ObjectPool.Get(_data.Projectile) as Projectile;
+            if (projectile == null) return;
+            projectile.Launch(origin, launch);
+        }
+
+        OnFiredEvent?.Invoke(origin, aim);
+
+        if (_muzzles != null && _muzzles.Length > 1)
+            _muzzleIndex = (muzzle + 1) % _muzzles.Length;
     }
 }
