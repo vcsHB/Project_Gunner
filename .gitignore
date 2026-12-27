@@ -49,6 +49,9 @@
 *.nupkg
 **/[Pp]ackages/*
 !**/[Pp]ackages/build/
+# Unity package list (NuGet rule above would hide it)
+!/Packages/manifest.json
+!/Packages/packages-lock.json
 
 # .NET build artifacts
 artifacts/
