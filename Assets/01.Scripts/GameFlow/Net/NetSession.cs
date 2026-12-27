@@ -43,6 +43,12 @@ public static class NetSession
     private static NetworkManager s_manager;
     private static UnityTransport s_transport;
 
+    // 시도 번호 — 호스트·참가·끊기·플레이 끝마다 오른다. await에서 돌아온 이어짐이 자기 번호가 아니면
+    // (그 사이 끊고 다시 시작했거나 플레이가 끝났으면) 아무것도 건드리지 않고 그만둔다.
+    private static int s_attempt;
+    private static Task s_initTask;
+    private static Task s_signInTask;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
@@ -52,20 +58,33 @@ public static class NetSession
         Status = "";
         s_manager = null;
         s_transport = null;
+        s_attempt = 0;
+        s_initTask = null;
+        s_signInTask = null;
         OnStateChangedEvent = null;
+
+        // 에디터에서는 플레이를 멈출 때도 불린다 — 남은 await가 편집 모드에서 NM을 만들지 않게
+        Application.quitting -= HandleQuitting;
+        Application.quitting += HandleQuitting;
     }
+
+    private static void HandleQuitting() => s_attempt++;
+
+    private static bool IsCurrent(int attempt) => attempt == s_attempt && Application.isPlaying;
 
     public static async Task HostAsync()
     {
         if (State != NetSessionState.Offline) return;
+        int attempt = ++s_attempt;
         SetState(NetSessionState.Connecting, Localization.Get("net.status.hosting", "호스트 여는 중…"));
         try
         {
-            if (!await SignInAsync()) return;
+            if (!await SignInAsync(attempt)) return;
 
             Allocation alloc = await RelayService.Instance.CreateAllocationAsync(MaxPlayers - 1);
+            if (!IsCurrent(attempt)) return;
             string code = await RelayService.Instance.GetJoinCodeAsync(alloc.AllocationId);
-            if (State != NetSessionState.Connecting) return; // 기다리는 사이 끊기
+            if (!IsCurrent(attempt)) return;
 
             CreateManager();
             s_transport.SetRelayServerData(AllocationUtils.ToRelayServerData(alloc, RelayProtocol));
@@ -79,7 +98,7 @@ public static class NetSession
         }
         catch (Exception e)
         {
-            Fail(Describe(e));
+            if (IsCurrent(attempt)) Fail(Describe(e, false));
         }
     }
 
@@ -93,13 +112,14 @@ public static class NetSession
             return;
         }
 
+        int attempt = ++s_attempt;
         SetState(NetSessionState.Connecting, Localization.Get("net.status.joining", "참가하는 중…"));
         try
         {
-            if (!await SignInAsync()) return;
+            if (!await SignInAsync(attempt)) return;
 
             JoinAllocation alloc = await RelayService.Instance.JoinAllocationAsync(code);
-            if (State != NetSessionState.Connecting) return;
+            if (!IsCurrent(attempt)) return;
 
             CreateManager();
             s_transport.SetRelayServerData(AllocationUtils.ToRelayServerData(alloc, RelayProtocol));
@@ -112,20 +132,22 @@ public static class NetSession
         }
         catch (Exception e)
         {
-            Fail(Describe(e));
+            if (IsCurrent(attempt)) Fail(Describe(e, true));
         }
     }
 
     public static void Leave()
     {
         if (State == NetSessionState.Offline) return;
+        s_attempt++;
         Shutdown();
         SetState(NetSessionState.Offline, Localization.Get("net.status.left", "끊음"));
     }
 
     // ── 로그인 ─────────────────────────────────────
 
-    private static async Task<bool> SignInAsync()
+    /// <returns>로그인됐고 시도가 아직 유효하면 true.</returns>
+    private static async Task<bool> SignInAsync(int attempt)
     {
         // 클라우드 프로젝트가 없으면 초기화가 늦게·불분명하게 실패한다 — 먼저 걸러 문구를 분명히
         if (string.IsNullOrEmpty(Application.cloudProjectId))
@@ -134,18 +156,28 @@ public static class NetSession
             return false;
         }
 
+        // 지난 시도가 남긴 진행 중 작업은 다시 쓴다(겹쳐 부르면 SDK가 예외)
         if (UnityServices.State != ServicesInitializationState.Initialized)
         {
-            InitializationOptions options = new();
-            string profile = AuthProfile();
-            if (profile != null) options.SetProfile(profile);
-            await UnityServices.InitializeAsync(options);
+            if (s_initTask == null || s_initTask.IsCompleted)
+            {
+                InitializationOptions options = new();
+                string profile = AuthProfile();
+                if (profile != null) options.SetProfile(profile);
+                s_initTask = UnityServices.InitializeAsync(options);
+            }
+            await s_initTask;
+            if (!IsCurrent(attempt)) return false;
         }
 
         if (!AuthenticationService.Instance.IsSignedIn)
-            await AuthenticationService.Instance.SignInAnonymouslyAsync();
+        {
+            if (s_signInTask == null || s_signInTask.IsCompleted)
+                s_signInTask = AuthenticationService.Instance.SignInAnonymouslyAsync();
+            await s_signInTask;
+        }
 
-        return State == NetSessionState.Connecting;
+        return IsCurrent(attempt);
     }
 
     /// <summary>
@@ -156,8 +188,14 @@ public static class NetSession
     {
 #if UNITY_EDITOR
         if (Unity.Multiplayer.PlayMode.CurrentPlayer.IsMainEditor) return null;
-        // 프로필 이름 = 영숫자·-·_ 30자 이하
-        return "vp" + ((uint)Application.dataPath.GetHashCode()).ToString("x8");
+        // 프로필 이름 = 영숫자·-·_ 30자 이하. string.GetHashCode는 실행마다 달라질 수 있어 FNV-1a
+        uint hash = 2166136261;
+        foreach (char c in Application.dataPath)
+        {
+            hash ^= c;
+            hash *= 16777619;
+        }
+        return "vp" + hash.ToString("x8");
 #else
         return null;
 #endif
@@ -172,29 +210,65 @@ public static class NetSession
         GameObject go = new("NetworkManager");
         UnityEngine.Object.DontDestroyOnLoad(go);
         s_transport = go.AddComponent<UnityTransport>();
-        s_manager = go.AddComponent<NetworkManager>();
-        s_manager.NetworkConfig ??= new NetworkConfig();
-        s_manager.NetworkConfig.NetworkTransport = s_transport;
+        NetworkManager nm = go.AddComponent<NetworkManager>();
+        nm.NetworkConfig ??= new NetworkConfig();
+        nm.NetworkConfig.NetworkTransport = s_transport;
+        // 씬은 각자 SceneFlow로 — 같이 출격(NGO 씬 관리)을 붙이기 전까지 호스트 씬으로 끌려가지 않게
+        nm.NetworkConfig.EnableSceneManagement = false;
 
-        s_manager.OnClientConnectedCallback += HandleClientConnected;
-        s_manager.OnClientDisconnectCallback += HandleClientDisconnected;
+        nm.OnClientConnectedCallback += HandleClientConnected;
+        nm.OnClientDisconnectCallback += HandleClientDisconnected;
+        nm.OnTransportFailure += HandleTransportFailure;
+        nm.OnServerStopped += _ => HandleStopped(nm);
+        nm.OnClientStopped += _ => HandleStopped(nm);
+        s_manager = nm;
     }
 
+    /// <summary>
+    /// 지금 세션을 놓는다. NM은 바로 없애지 않고 멈춤 콜백(<see cref="HandleStopped"/>)에서 — 끊김 사유가 상대에게 갈 틈을 준다.
+    /// </summary>
     private static void Shutdown()
     {
-        JoinCode = null;
-        if (s_manager == null) return;
+        NetworkManager nm = Detach();
+        if (nm == null) return;
 
-        s_manager.OnClientConnectedCallback -= HandleClientConnected;
-        s_manager.OnClientDisconnectCallback -= HandleClientDisconnected;
-        s_manager.Shutdown();
-        UnityEngine.Object.Destroy(s_manager.gameObject);
+        if (nm.ShutdownInProgress) return; // 멈춤 콜백이 없앤다
+        if (nm.IsListening) nm.Shutdown();
+        else UnityEngine.Object.Destroy(nm.gameObject); // 시작 못 함 — 멈춤 콜백이 안 온다
+    }
+
+    /// <summary>지금 세션에서 NM을 떼어 낸다(멈추지는 않음).</summary>
+    private static NetworkManager Detach()
+    {
+        JoinCode = null;
+        NetworkManager nm = s_manager;
         s_manager = null;
         s_transport = null;
+        if (nm == null) return null;
+
+        nm.OnClientConnectedCallback -= HandleClientConnected;
+        nm.OnClientDisconnectCallback -= HandleClientDisconnected;
+        nm.OnTransportFailure -= HandleTransportFailure;
+        return nm;
+    }
+
+    private static void HandleStopped(NetworkManager nm)
+    {
+        if (nm == null) return;
+        if (nm == s_manager)
+        {
+            // 우리가 끊지 않았는데 멈췄다(전송이 죽음 등) — 남은 "호스트 · n/4"를 지운다
+            string reason = nm.DisconnectReason;
+            s_attempt++;
+            Detach();
+            SetDisconnected(reason);
+        }
+        if (Application.isPlaying) UnityEngine.Object.Destroy(nm.gameObject); // 호스트는 두 번 온다 — 두 번 불러도 됨
     }
 
     private static void HandleClientConnected(ulong clientId)
     {
+        if (s_manager == null) return;
         if (State == NetSessionState.Connecting && !s_manager.IsServer && clientId == s_manager.LocalClientId)
         {
             SetState(NetSessionState.Client, Localization.Get("net.status.client", "참가함"));
@@ -214,12 +288,25 @@ public static class NetSession
 
         // 내가 끊겼다(호스트가 나감·거절·시간 초과)
         string reason = s_manager.DisconnectReason;
+        s_attempt++;
         Shutdown();
-        string text = Localization.Get("net.status.disconnected", "연결 끊김");
-        SetState(NetSessionState.Offline, string.IsNullOrEmpty(reason) ? text : $"{text} ({reason})");
+        SetDisconnected(reason);
+    }
+
+    private static void HandleTransportFailure()
+    {
+        if (s_manager == null) return;
+        s_attempt++;
+        Fail(Localization.Get("net.status.transport_failed", "전송 실패"));
     }
 
     // ── 상태 ───────────────────────────────────────
+
+    private static void SetDisconnected(string reason)
+    {
+        string text = Localization.Get("net.status.disconnected", "연결 끊김");
+        SetState(NetSessionState.Offline, string.IsNullOrEmpty(reason) ? text : $"{text} ({reason})");
+    }
 
     private static void Fail(string message)
     {
@@ -235,11 +322,13 @@ public static class NetSession
         OnStateChangedEvent?.Invoke();
     }
 
-    private static string Describe(Exception e)
+    /// <param name="joining">참가 중 — InvalidRequest를 "코드 틀림"으로 읽는 건 참가 때만.</param>
+    private static string Describe(Exception e, bool joining)
     {
         return e switch
         {
-            RelayServiceException r when r.Reason == RelayExceptionReason.JoinCodeNotFound || r.Reason == RelayExceptionReason.InvalidRequest
+            RelayServiceException r when r.Reason == RelayExceptionReason.JoinCodeNotFound
+                || (joining && r.Reason == RelayExceptionReason.InvalidRequest)
                 => Localization.Get("net.status.bad_code", "참가 코드가 없거나 만료됨"),
             RelayServiceException r => Localization.Format("net.status.relay_error", "Relay 오류 ({0})", r.Reason),
             AuthenticationException a => Localization.Format("net.status.auth_error", "로그인 실패 ({0})", a.ErrorCode),

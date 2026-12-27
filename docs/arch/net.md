@@ -23,16 +23,19 @@
 | 상태 `NetSessionState` | `Offline`·`Connecting`·`Host`·`Client` (저장 안 함, enum 값 재사용 금지 규칙만) |
 | `HostAsync()` | 로그인 → `CreateAllocationAsync(MaxPlayers-1)` → `GetJoinCodeAsync` → NM 만들기 → `SetRelayServerData(dtls)` → `StartHost` → `JoinCode` |
 | `JoinAsync(code)` | 대문자·trim → `JoinAllocationAsync` → `StartClient`. `Client`는 로컬 `OnClientConnectedCallback`에서 |
-| `Leave()` | `Shutdown` + NM GameObject Destroy → `Offline` |
-| 끊김 | 클라 자신 끊김(호스트 나감 등) → `Offline` + "연결 끊김 (DisconnectReason)" |
+| `Leave()` | 시도 번호 올림 → `nm.Shutdown()` → `Offline`. NM Destroy는 `OnServerStopped`/`OnClientStopped`에서(끊김 사유가 상대에게 갈 틈). 시작 못 한 NM은 바로 Destroy |
+| 끊김 | 클라 자신 끊김(호스트 나감 등) → `Offline` + "연결 끊김 (DisconnectReason)". 우리가 안 멈췄는데 NM이 멈춤(`OnServerStopped`/`OnClientStopped`) → 같은 처리, `OnTransportFailure` → "전송 실패" |
 | 이벤트 | `OnStateChangedEvent` — 상태·문구·인원(호스트에서 접속/끊김) |
 | `Status` | 마지막 문구(로컬라이즈 키 `net.status.*`). 실패 = 예외를 문구로(`Describe`) + `LogWarning`, 던지지 않음 |
 | `PlayerCount` | 호스트만 실제 값, 클라 −1(모름) |
 
 - **혼자 하기 = NM 없음.** NM은 `CreateManager`에서 런타임 `AddComponent`(UnityTransport + NetworkManager, DDOL). 씬에 NM 두지 않는다. 게임 고리는 `NetSession`을 모른다
 - 로그인: `cloudProjectId` 비면 즉시 "클라우드 프로젝트 연결 필요". `UnityServices.InitializeAsync` → `SignInAnonymouslyAsync`
-- MPPM 가상 플레이어는 로그인 캐시를 같이 써서 같은 플레이어 Id가 된다 → `CurrentPlayer.IsMainEditor` 아니면 프로필 `vp<dataPath 해시>`. 빌드·주 에디터 = 기본 프로필
-- awaits 사이 `Leave` → `State != Connecting` 보고 그만둠
+- MPPM 가상 플레이어는 로그인 캐시를 같이 써서 같은 플레이어 Id가 된다 → `CurrentPlayer.IsMainEditor` 아니면 프로필 `vp<dataPath FNV-1a>`(`string.GetHashCode`는 실행마다 다를 수 있음). 빌드·주 에디터 = 기본 프로필
+- **시도 번호 `s_attempt`** — 호스트·참가·끊기·예기치 않은 멈춤·`Application.quitting`(에디터 = 플레이 멈춤)마다 +1. 각 await 뒤·catch에서 자기 번호 + `Application.isPlaying` 아니면 아무것도 안 함 → 끊고 다시 시작해도 옛 이어짐이 새 세션을 죽이거나 편집 모드에 NM을 만들지 않는다(값 확인 ✅: 호스트→끊기→호스트 = NM 1개, 호스트 중 플레이 멈춤 = 편집 모드 NM 0)
+- UGS 초기화·익명 로그인은 진행 중 Task를 다시 씀(겹쳐 부르기 금지)
+- **`EnableSceneManagement = false`** — 씬은 각자 `SceneFlow`. 클라가 호스트 씬으로 끌려가지 않게. 같이 출격(D-7)에서 켠다
+- `InvalidRequest` → "코드 틀림" 문구는 참가 때만
 - `ResetStatics`(SubsystemRegistration) — 도메인 리로드 꺼도 남지 않게
 - 승인 콜백 없음 — 인원 상한은 Relay 할당(연결 3)이 막는다
 
