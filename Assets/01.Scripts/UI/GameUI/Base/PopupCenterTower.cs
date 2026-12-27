@@ -211,8 +211,7 @@ public class PopupCenterTower : UIPanelBase
 
     private void Upgrade()
     {
-        BaseBuilder builder = BaseBuilder.Current;
-        if (builder != null && !builder.PlanUpgrade(_record, StorageRoute.LocalWallet, out string reason)) Toast.Warn(reason);
+        if (!BaseCommands.Run(BaseCommands.On(BaseCommandType.Upgrade, _record), out string reason)) Toast.Warn(reason);
         RenderTower();
     }
 
@@ -287,7 +286,7 @@ public class PopupCenterTower : UIPanelBase
         PlayerPilot pilot = PlayerPilot.Local;
         if (core == null || core.Output == null || pilot == null) return;
 
-        if (!core.Output.TakeInto(pilot.Profile)) Toast.Warn(Localization.Get("ui.storage.full", "창고가 가득 찼습니다"));
+        if (!BaseCommands.Run(BaseCommands.Take(core.Building.Record.id), out string reason)) Toast.Warn(reason);
         RenderOutput();
     }
 }

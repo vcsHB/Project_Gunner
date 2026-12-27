@@ -407,22 +407,19 @@ public class PopupBuildingInfo : UIPanelBase
 
     private void Upgrade()
     {
-        BaseBuilder builder = BaseBuilder.Current;
-        if (builder != null && !builder.PlanUpgrade(_record, Storage, out string reason)) Toast.Warn(_message = reason);
+        if (!BaseCommands.Run(BaseCommands.On(BaseCommandType.Upgrade, _record), out string reason)) Toast.Warn(_message = reason);
         else _message = null;
     }
 
     private void Demolish()
     {
-        BaseBuilder builder = BaseBuilder.Current;
-        if (builder != null && !builder.PlanDemolish(_record, out string reason)) Toast.Warn(_message = reason);
+        if (!BaseCommands.Run(BaseCommands.On(BaseCommandType.Demolish, _record), out string reason)) Toast.Warn(_message = reason);
         else _message = null;
     }
 
     private void CancelPlan()
     {
-        BaseBuilder builder = BaseBuilder.Current;
-        if (builder != null) builder.CancelPlan(_record, Storage);
+        BaseCommands.Run(BaseCommands.On(BaseCommandType.CancelPlan, _record), out _);
         _message = null;
     }
 
@@ -450,7 +447,7 @@ public class PopupBuildingInfo : UIPanelBase
         OutputBin output = BaseState.Current.FindOutput(_record.id);
         if (output == null || output.IsEmpty || PlayerPilot.Local == null) return;
 
-        _message = output.TakeInto(PlayerPilot.Local.Profile) ? null : Localization.Get("ui.storage.full", "창고가 찼습니다");
+        _message = BaseCommands.Run(BaseCommands.Take(_record.id), out string reason) ? null : reason;
         if (_message != null) Toast.Warn(_message);
     }
 
@@ -461,6 +458,7 @@ public class PopupBuildingInfo : UIPanelBase
         RepairBay bay = building != null ? building.GetComponent<RepairBay>() : null;
 
         if (bay == null) { _message = Localization.Get("ui.repair.none", "수리 중이 아닙니다"); return; }
+        if (BaseAuthority.IsMirror) { Toast.Warn(_message = RepairBay.GuestBlockedText); return; }
         _message = bay.Cancel(PlayerPilot.Local, out string reason) ? null : reason;
     }
 }

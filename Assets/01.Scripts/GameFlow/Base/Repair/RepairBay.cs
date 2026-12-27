@@ -117,6 +117,7 @@ public class RepairBay : MonoBehaviour, IInteractable, IInteractCost
             return;
         }
 
+        if (BaseAuthority.IsMirror) { Toast.Warn(GuestBlockedText); return; }
         TryStart(mecha, StorageRoute.LocalWallet);
     }
 
@@ -146,9 +147,13 @@ public class RepairBay : MonoBehaviour, IInteractable, IInteractCost
 
     #region 수리 걸기
 
+    /// <summary>남의 기지(게스트)에서는 수리를 걸고 거두지 못한다 — 기체가 호스트 기지에 없다.</summary>
+    public static string GuestBlockedText => Localization.Get("ui.repair.guest", "다른 사람의 기지에서는 수리할 수 없습니다");
+
     /// <summary>이 기체의 수리를 건다. 재료는 지금 낸다. <paramref name="ownerId"/> 0이면 탄 사람(지휘 모드에서는 건 사람을 직접 준다).</summary>
     public bool TryStart(Player mecha, CostWallet payer, int ownerId = 0)
     {
+        if (BaseAuthority.IsMirror) return false;
         if (_building == null || _building.Record == null || !_building.IsOperational || Job != null) return false;
 
         RepairQuote quote = QuoteFor(mecha, force: true);
@@ -191,6 +196,7 @@ public class RepairBay : MonoBehaviour, IInteractable, IInteractCost
         RepairJob job = Job;
 
         if (job == null) { reason = Localization.Get("ui.repair.none", "수리 중이 아닙니다"); return false; }
+        if (BaseAuthority.IsMirror) { reason = GuestBlockedText; return false; }
         if (by == null || by.Profile.Id != job.ownerId) { reason = Localization.Get("ui.repair.notOwner", "건 사람만 중단할 수 있습니다"); return false; }
 
         List<ItemStack> refund = new();

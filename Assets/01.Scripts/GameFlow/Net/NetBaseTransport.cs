@@ -158,8 +158,47 @@ public static class NetBaseTransport
         NetworkManager nm = s_manager;
         if (nm == null) return;
 
-        if (kind == KindSnapshot && !nm.IsServer && sender == NetworkManager.ServerClientId) ReceiveSnapshot(json);
+        bool fromHost = !nm.IsServer && sender == NetworkManager.ServerClientId;
+        if (kind == KindSnapshot && fromHost) ReceiveSnapshot(json);
+        else if (kind == KindReply && fromHost) BaseCommands.HandleReply(Parse<BaseCommandReply>(json));
+        else if (kind == KindCommand && nm.IsServer && sender != NetworkManager.ServerClientId) ExecuteRemote(nm, sender, json);
         else Debug.LogWarning($"[NetBase] {sender} — 받을 수 없는 종류 {kind}");
+    }
+
+    private static T Parse<T>(string json) where T : class
+    {
+        try { return JsonUtility.FromJson<T>(json); }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning($"[NetBase] {typeof(T).Name}을 못 읽음: {e.Message}");
+            return null;
+        }
+    }
+
+    // 호스트: 게스트 조작 — 그 게스트 프로필로 실행하고 답한다. 바뀐 것은 다음 틱 스냅샷이(프로필은 프로필 쪽이) 보낸다.
+    private static void ExecuteRemote(NetworkManager nm, ulong sender, string json)
+    {
+        BaseCommand cmd = Parse<BaseCommand>(json);
+        if (cmd == null) return;
+
+        PlayerProfile who = ProfileService.FindRemote(sender);
+        string reason;
+        bool ok;
+        if (who == null) { ok = false; reason = Localization.Get("ui.net.noProfile", "호스트가 아직 내 프로필을 받지 못했습니다"); }
+        else if (SceneFlow.IsLoading) { ok = false; reason = Localization.Get("ui.net.hostAway", "호스트가 주둔지에 없습니다"); }
+        else ok = BaseCommands.Execute(cmd, who, out reason);
+
+        if (ok) MarkDirty();
+        BaseCommandReply reply = new() { seq = cmd.seq, type = cmd.type, ok = ok, reason = ok ? null : reason, quiet = cmd.quiet };
+        s_channel.Send(nm, sender, KindReply, JsonUtility.ToJson(reply));
+    }
+
+    /// <summary>게스트: 조작을 호스트로. 보냈으면 true.</summary>
+    public static bool SendCommand(BaseCommand cmd)
+    {
+        NetworkManager nm = s_manager;
+        if (nm == null || nm.IsServer || !nm.IsConnectedClient || !s_channel.IsRegistered) return false;
+        return s_channel.Send(nm, NetworkManager.ServerClientId, KindCommand, JsonUtility.ToJson(cmd));
     }
 
     #region 게스트

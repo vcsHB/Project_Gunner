@@ -107,18 +107,17 @@ public static class ProjectService
         return null;
     }
 
-    public static bool Begin(ProjectDataSO data, CostWallet wallet)
+    /// <summary>다음 단계 공사를 건다. 실패면 까닭(알리는 것은 부른 쪽 — 게스트 조작이면 호스트가 아니라 게스트 화면에).</summary>
+    public static bool Begin(ProjectDataSO data, CostWallet wallet, out string reason)
     {
-        string reason = BlockReason(data, wallet);
-        if (reason != null)
-        {
-            Toast.Warn(reason);
-            return false;
-        }
+        reason = BlockReason(data, wallet);
+        if (reason != null) return false;
 
         int stage = State.StageOf(data.Id);
         ProjectStage s = data.Stages[stage];
+        reason = Localization.Get("project.short", "물자가 모자랍니다");
         if (!wallet.TryPay(s.cost)) return false;
+        reason = null;
         return State.Begin(data.Id, data.StageCount, s.seconds, WorldClock.NowMs);
     }
 }

@@ -80,7 +80,7 @@ public class BuildPlacementController : MonoBehaviour
     private int _dir;
     private bool _dragging;
     private Vector2Int _dragCell;
-    private BuildingRecord _dragLast;
+    private bool _dragPlaced; // 끄는 중 바로 앞 칸에 깔았다(꺾을 때 그 칸을 돌린다)
 
     // 우클릭 끌어 헐기 — 누른 칸, 끄는 중인가, 칸을 벗어났나(아니면 그냥 우클릭).
     private bool _removing;
@@ -252,7 +252,7 @@ public class BuildPlacementController : MonoBehaviour
         if (!pressed)
         {
             _dragging = false;
-            _dragLast = null;
+            _dragPlaced = false;
             return;
         }
 
@@ -263,15 +263,15 @@ public class BuildPlacementController : MonoBehaviour
         if (Selected != null)
         {
             Vector2Int cell = _builder.Grid.FootprintAt(mouse, Selected.Size);
-            BuildingRecord record = _builder.PlanBuild(Selected, cell, Payer, out string reason, _dir);
-            if (record == null) Notify(reason);
+            bool placed = BaseCommands.Run(BaseCommands.Build(Selected, cell, _dir), out string reason);
+            if (!placed) Notify(reason);
 
             // 1×1 벨트·방벽은 끌어서 이어 깐다.
             if (Selected.DragPlace)
             {
                 _dragging = true;
                 _dragCell = cell;
-                _dragLast = record;
+                _dragPlaced = placed;
             }
 
             return;
@@ -443,13 +443,13 @@ public class BuildPlacementController : MonoBehaviour
             BuildingRecord r = _removeTargets[i];
             if (BaseState.Current.Find(r.id) == null) continue;
 
-            if (r.level == 0)
+            bool unbuilt = r.level == 0;
+            if (BaseCommands.Run(BaseCommands.On(BaseCommandType.Remove, r), out string reason))
             {
-                if (_builder.CancelPlan(r, Payer)) cancelled++;
-                continue;
+                if (unbuilt) cancelled++;
+                else planned++;
             }
-
-            if (_builder.PlanDemolish(r, out string reason)) planned++;
+            else if (unbuilt) continue; // 거두기 실패는 조용히(이미 끝났거나 고치기)
             else
             {
                 failed++;
@@ -467,8 +467,6 @@ public class BuildPlacementController : MonoBehaviour
 
     #endregion
 
-    private static CostWallet Payer => StorageRoute.LocalWallet; // 비용 = 기지 창고 + 내 개인 창고
-
     private void HandleRotate()
     {
         if (!IsActive) return;
@@ -479,8 +477,8 @@ public class BuildPlacementController : MonoBehaviour
             return;
         }
 
-        if (SelectedRecord != null && !_builder.SetDirection(SelectedRecord, SelectedRecord.dir + 1))
-            Notify(Localization.Get("ui.base.notRotatable", "돌릴 수 없는 건물입니다"));
+        if (SelectedRecord != null && !BaseCommands.Run(BaseCommands.Rotate(SelectedRecord, SelectedRecord.dir + 1), out string reason))
+            Notify(reason);
     }
 
     // 끄는 동안 마우스가 지난 칸마다 한 칸씩 — 빠르게 움직여 칸을 건너뛰어도 가로 먼저, 세로 다음으로 메운다.
@@ -501,13 +499,13 @@ public class BuildPlacementController : MonoBehaviour
             int dir = BuildingRecord.StepDir(step);
 
             // 앞 칸이 새 칸을 가리키게(꺾임).
-            if (_dragLast != null && _builder.Find(_dragLast) != null) _builder.SetDirection(_dragLast, dir);
+            if (_dragPlaced) BaseCommands.Run(BaseCommands.RotateAt(_dragCell, dir), out _);
 
             _dir = dir;
             _dragCell += step;
-            _dragLast = _builder.PlanBuild(Selected, _dragCell, Payer, out string reason, dir);
+            _dragPlaced = BaseCommands.Run(BaseCommands.Build(Selected, _dragCell, dir), out string reason);
 
-            if (_dragLast == null && reason == Localization.Get("ui.base.cost", "재료가 모자랍니다"))
+            if (!_dragPlaced && reason == Localization.Get("ui.base.cost", "재료가 모자랍니다"))
             {
                 Notify(reason);
                 _dragging = false;

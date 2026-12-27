@@ -1,0 +1,74 @@
+using System;
+
+/// <summary>기지 조작 종류 — 선(게스트 → 호스트)으로 오간다. 값 재사용 금지, 뒤에만 추가.</summary>
+public enum BaseCommandType
+{
+    None = 0,
+    Build = 1,
+    Upgrade = 2,
+    Demolish = 3,
+    CancelPlan = 4,
+    Remove = 5,
+    Rotate = 6,
+    ResearchStart = 7,
+    ResearchCancel = 8,
+    FabEnqueue = 9,
+    FabCancel = 10,
+    FabRepeat = 11,
+    WorkshopStart = 12,
+    WorkshopCancel = 13,
+    OutputTake = 14,
+    ContractAccept = 15,
+    ContractAbandon = 16,
+    ProjectBegin = 17,
+}
+
+/// <summary>
+/// 기지 조작 한 건 — 값만(참조 없음). 실행은 <see cref="BaseCommands.Execute"/>.
+///
+/// | 종류 | building | data | 그 밖 |
+/// |---|---|---|---|
+/// | Build | — | 건물 Id | x·y 칸, arg 방향 |
+/// | Upgrade·Demolish·CancelPlan·Remove | 건물 번호 | — | Remove = 안 지었으면 거두고 지었으면 헐기 |
+/// | Rotate | 건물 번호(0이면 x·y 칸에 선 것) | — | arg 방향 |
+/// | ResearchStart | 연구소 번호 | 기술 Id | |
+/// | ResearchCancel | 연구소 번호 | 기술 Id(확인용) | index = 작업 칸 |
+/// | FabEnqueue·FabRepeat | 제작소 번호 | 제작법 Id | |
+/// | FabCancel | 제작소 번호 | — | job = 작업 order |
+/// | WorkshopStart | 작업장 번호 | 개량 Id | index = 개인 창고 칸 |
+/// | WorkshopCancel | 작업장 번호 | 개량 Id(확인용) | index = 작업 칸 |
+/// | OutputTake | 출고함 건물 번호 | — | index(&lt;0 전부) |
+/// | ContractAccept·Abandon·ProjectBegin | — | 의뢰·공사 Id | |
+/// </summary>
+[Serializable]
+public sealed class BaseCommand
+{
+    public BaseCommandType type;
+
+    /// <summary>보낸 쪽이 매기는 번호 — 답(<see cref="BaseCommandReply"/>)을 맞춘다.</summary>
+    public int seq;
+
+    public int building;
+    public int data;
+    public int x;
+    public int y;
+    public int arg;
+    public int index = -1;
+    public long job;
+
+    /// <summary>실패해도 알리지 않는다(끌어 깔기의 꺾기처럼 덤으로 보낸 것).</summary>
+    public bool quiet;
+
+    public UnityEngine.Vector2Int Cell => new(x, y);
+}
+
+/// <summary>호스트의 답. 실패면 게스트가 까닭을 토스트로.</summary>
+[Serializable]
+public sealed class BaseCommandReply
+{
+    public int seq;
+    public BaseCommandType type;
+    public bool ok;
+    public string reason;
+    public bool quiet;
+}

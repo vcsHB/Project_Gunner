@@ -367,7 +367,9 @@ public class MechaDetailView : MonoBehaviour
             return;
         }
 
-        if (!bay.TryStart(_mecha, StorageRoute.LocalWallet, pilot.Profile.Id))
+        if (BaseAuthority.IsMirror)
+            Toast.Warn(_message = RepairBay.GuestBlockedText);
+        else if (!bay.TryStart(_mecha, StorageRoute.LocalWallet, pilot.Profile.Id))
             Toast.Warn(_message = Localization.Get("ui.repair.cost", "재료가 모자랍니다"));
         else
             _message = null;

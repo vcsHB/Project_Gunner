@@ -24,7 +24,13 @@ public class PlanetGateTab : MonoBehaviour
 
     private void Awake()
     {
-        if (_buttonBuild != null) _buttonBuild.onClick.AddListener(() => { ProjectService.Begin(Gate, StorageRoute.WalletOf(Profile)); Render(); });
+        if (_buttonBuild != null) _buttonBuild.onClick.AddListener(() => { BeginGate(); Render(); });
+    }
+
+    private static void BeginGate()
+    {
+        ProjectDataSO gate = Gate;
+        if (gate != null && !BaseCommands.Run(BaseCommands.Global(BaseCommandType.ProjectBegin, gate.Id), out string reason)) Toast.Warn(reason);
     }
 
     public void Render()
