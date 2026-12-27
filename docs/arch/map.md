@@ -43,6 +43,16 @@ FieldMap.Load(map) → Lay(): MapGrid 새로 + MapBlocks 새로 + MapChunkView.B
 - 메시: 칸 사각형 + TileSet 스프라이트 UV, 정점 그림자는 구렁만(바닥 그림자는 셰이더). 청크 한 번 다시 만들기 ≈ 0.26ms(16×16)
 - 아트 슬롯 `Floor_<키>` 6줄(임시 = Floor 타일 × 색)
 
+### 테두리 바닥 (F-1)
+
+- `FloorDefSO._borderSheet`(Sprite 하나, 칸 3×2 = 48×32) 있으면 테두리 바닥(`HasBorder`), `_sprites` 무시. 시트: 윗줄 [판 TL][판 TR][안쪽 모서리], 아랫줄 [판 BL][판 BR][빈칸]. 판 = 2×2칸 네 변 테두리(안쪽 16px 주기 이음매 없음, 테두리 ≤ 7px), 안쪽 모서리 칸 = 채움 + 네 귀 안쪽 모서리
+- 규칙 `FloorBorder`(C# 짝 — 셰이더 `BorderPiece`와 같게): 칸을 사분면으로, 쪽마다 조각 하나, 텍셀 = 칸 안 좌표 그대로. 가로 이웃(왼쪽 쪽 = W) 같으면 판 반대 칸(안쪽)·다르면 같은 쪽 칸(테두리), 세로 같게, 둘 다 같고 대각 다르면 안쪽 모서리. 같은 바닥 = 지형 Floor + 같은 Id(맵 밖·벽·구렁 = 다름). = 13장 세트를 사분면으로 쪼갠 것, 1칸 줄 됨. 조각 5장(13장·dual-grid 16장보다 적음, dual-grid는 그림이 남의 칸으로 넘어가 테두리 안 흐림 규칙과 안 맞음)
+- `FloorAtlas`: 시트 → 조각 5층(`Piece` = 스프라이트 + 안 오프셋 `FloorBorder.SheetOffset`). 다섯 다 들어가야 테두리(크기 안 맞음·255 넘음 → 되돌리고 보통 바닥, 그림 없이 색). Info 1줄 b = 테두리 첫 층, a = 255 테두리 / 0. ColorOnly면 테두리 끔
+- 셰이더: 자기 칸 테두리 바닥 = 흔들지 않음(`BorderColor` × 흔들지 않은 `WallShadeAt`, 구렁 어둡게 없음). 다른 바닥이 흔든 칸이 테두리 바닥이면 자기 것(안 파고듦). 벽 칸으로도 안 파고듦. 반환 한 번씩(이른 return = 초기화 경고 — 하나는 원래 있던 것, 남음)
+- 칸 텍스처만 읽으니 MapChunkView·맵 파일 형식 안 바뀜(바닥 Id 그대로). 맵 에디터 칠하기도 그대로 반영
+- 임시 그림 `02.Sprites/Map/FloorBorder_Temp.png`(코드로 그린 회색 판: 테두리 3px 어둠·밝음·중간, 귀 리벳, 안쪽 모서리 = max 거리). 지금 어느 바닥에도 안 붙음(F-2가 붙임)
+- 시험 `MapTests.FloorBorder_*` 3(알려진 마스크, 256마스크×4쪽 테두리 = 다른 쪽, 격자 마스크)
+
 ## 벽 종류 — WallDefSO / WallDatabaseSO (판정은 TerrainType)
 
 - `Map/Wall/`. 에셋 `08.SO/Map/Walls/Wall_<키>`, 표 `Resources/Map/WallDatabase`(`WallDatabaseSO.Instance`, `ResourcePath`)

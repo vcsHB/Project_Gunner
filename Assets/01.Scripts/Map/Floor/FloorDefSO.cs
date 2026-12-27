@@ -23,6 +23,10 @@ public class FloorDefSO : ScriptableObject, IMapDefId
     [Tooltip("그림. 비우면 지형 묶음(MapTileSetSO)의 Floor 스프라이트에 색만 곱한다. 넣으면 Floor 스프라이트와 같은 크기(칸 하나 px)·같은 텍스처 형식이어야 한다(FloorAtlas가 텍스처 배열로 복사) — 아니면 경고 후 무시. 텍스처는 달라도 된다.")]
     [SerializeField] private Sprite[] _sprites = Array.Empty<Sprite>();
 
+    [Tooltip("테두리 판(선택). 넣으면 이 바닥은 테두리 바닥 — 이웃 8칸이 같은 바닥인지로 조각을 고르고(FloorBorder), 경계를 흐리지 않는다. _sprites는 안 쓴다.\n" +
+             "시트 한 장 = 칸 3×2(16px 칸이면 48×32): 윗줄 [판 왼쪽 위][판 오른쪽 위][안쪽 모서리], 아랫줄 [판 왼쪽 아래][판 오른쪽 아래][빈칸]. Full Rect. 크기가 안 맞으면 경고 후 보통 바닥.")]
+    [SerializeField] private Sprite _borderSheet;
+
     [Tooltip("스프라이트에 곱하는 색(임시 그림). 아트 슬롯 Floor_<키>.")]
     [SerializeField] private Color _tint = Color.white;
 
@@ -36,6 +40,8 @@ public class FloorDefSO : ScriptableObject, IMapDefId
     public string Key => _key;
     public string DisplayName => _displayName;
     public Sprite[] Sprites => _sprites;
+    public Sprite BorderSheet => _borderSheet;
+    public bool HasBorder => _borderSheet != null;
     public Color Tint => _tint;
     public float Noise => _noise;
     public Color MapColor => _mapColor;

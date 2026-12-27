@@ -394,6 +394,73 @@ public class MapTests
         Assert.AreEqual(9, new SerializedObject(db).FindProperty("_nextId").intValue);
     }
 
+    [Test]
+    public void FloorBorder_KnownMasks_PickPieces()
+    {
+        // (TL, TR, BL, BR) 사분면
+        void Check(int mask, int tl, int tr, int bl, int br, string what)
+        {
+            Assert.AreEqual(tl, FloorBorder.PieceAt(mask, false, true), what + " TL");
+            Assert.AreEqual(tr, FloorBorder.PieceAt(mask, true, true), what + " TR");
+            Assert.AreEqual(bl, FloorBorder.PieceAt(mask, false, false), what + " BL");
+            Assert.AreEqual(br, FloorBorder.PieceAt(mask, true, false), what + " BR");
+        }
+        const int TL = FloorBorder.PlateTL, TR = FloorBorder.PlateTR, BL = FloorBorder.PlateBL, BR = FloorBorder.PlateBR, IN = FloorBorder.Inner;
+        Check(0, TL, TR, BL, BR, "홀로 한 칸 = 판 네 귀");
+        Check(255, BR, BL, TR, TL, "가운데 = 판 반대 칸(안쪽)");
+        Check(FloorBorder.N | FloorBorder.E | FloorBorder.S | FloorBorder.W, IN, IN, IN, IN, "대각만 다름 = 안쪽 모서리");
+        Check(FloorBorder.E | FloorBorder.W, TR, TL, BR, BL, "가로 1칸 줄 = 위·아래 변");
+        Check(255 & ~(FloorBorder.N | FloorBorder.NE | FloorBorder.NW), TR, TL, TR, TL, "윗변 — 아래 쪽은 안쪽");
+        Check(FloorBorder.W | FloorBorder.NW, TR, TR, BR, BR, "N 다르면 대각 무시");
+        Assert.AreEqual(IN, FloorBorder.PieceAtTexel(255 & ~FloorBorder.NW, 0, 15, 16), "왼쪽 위 텍셀 = 안쪽 모서리");
+        Assert.AreEqual(BL, FloorBorder.PieceAtTexel(255 & ~FloorBorder.NW, 8, 15, 16), "오른쪽 위 텍셀은 안쪽");
+    }
+
+    [Test]
+    public void FloorBorder_AllMasks_BorderShowsExactlyOnDifferentSides()
+    {
+        // 판 칸 (cx, cy)의 사분면은 판 바깥쪽에 닿을 때만 테두리. 그 여부가 '그쪽 이웃이 다름'과 같아야 한다.
+        for (int mask = 0; mask < 256; mask++)
+        for (int q = 0; q < 4; q++)
+        {
+            bool right = (q & 1) != 0, top = (q & 2) != 0;
+            bool sameX = (mask & (right ? FloorBorder.E : FloorBorder.W)) != 0;
+            bool sameY = (mask & (top ? FloorBorder.N : FloorBorder.S)) != 0;
+            int diag = right ? (top ? FloorBorder.NE : FloorBorder.SE) : (top ? FloorBorder.NW : FloorBorder.SW);
+            int piece = FloorBorder.PieceAt(mask, right, top);
+            if (piece == FloorBorder.Inner)
+            {
+                Assert.IsTrue(sameX && sameY && (mask & diag) == 0, $"mask {mask} q {q}: 안쪽 모서리 조건 아님");
+                continue;
+            }
+            Assert.IsFalse(sameX && sameY && (mask & diag) == 0, $"mask {mask} q {q}: 안쪽 모서리를 빠뜨림");
+            int cx = piece == FloorBorder.PlateTR || piece == FloorBorder.PlateBR ? 1 : 0;
+            int cy = piece == FloorBorder.PlateTL || piece == FloorBorder.PlateTR ? 1 : 0;
+            Assert.AreEqual(!sameX, (cx == 1) == right, $"mask {mask} q {q}: 가로 테두리");
+            Assert.AreEqual(!sameY, (cy == 1) == top, $"mask {mask} q {q}: 세로 테두리");
+        }
+    }
+
+    [Test]
+    public void FloorBorder_MaskFromGrid_SameIdFloorOnly()
+    {
+        var map = Make(8, 8, wallX: 5);
+        var floor = new byte[8 * 8];
+        floor[3 * 8 + 3] = 7; floor[4 * 8 + 3] = 7; floor[3 * 8 + 4] = 7; floor[2 * 8 + 2] = 7; floor[3 * 8 + 2] = 1;
+        map.Write("border", 8, 8, Vector2Int.zero, (byte[])map.Terrain.Clone(),
+            new List<Vector2Int> { new(1, 1) }, new List<Vector2Int> { new(6, 6) },
+            new List<MapDataSO.EnemySpot>(), new List<MapDataSO.OreSpot>(), floor: floor);
+        var grid = new MapGrid(map);
+        Assert.AreEqual(FloorBorder.N | FloorBorder.E | FloorBorder.SW, FloorBorder.MaskAt(grid, 3, 3), "W는 다른 Id");
+        // (4,3) 오른쪽 = 벽 줄(x 5)이지만 그 앞 칸이라 E = (5,3) 벽 → 다름
+        Assert.AreEqual(FloorBorder.W | FloorBorder.NW, FloorBorder.MaskAt(grid, 4, 3));
+        Assert.AreEqual(0, FloorBorder.MaskAt(grid, 0, 0) & (FloorBorder.SW | FloorBorder.S | FloorBorder.W), "맵 밖 = 다름");
+        Assert.AreEqual(5, FloorBorder.PieceCount);
+        var offsets = new HashSet<Vector2Int>();
+        for (int i = 0; i < FloorBorder.PieceCount; i++) Assert.IsTrue(offsets.Add(FloorBorder.SheetOffset(i, 16)));
+        Assert.IsFalse(offsets.Contains(new Vector2Int(32, 0)), "아랫줄 오른쪽은 빈칸");
+    }
+
     // 복제본(Ctrl+D)은 GUID 기록까지 복사된다 → 기록 ≠ 실제 GUID인 쪽만 새 Id. 목록에서 원본보다 앞에 있어도.
     [Test]
     public void FloorDatabase_CopyByGuid_GetsNewId_OriginalKeepsId()

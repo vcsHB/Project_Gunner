@@ -5,6 +5,7 @@
 //  - 벽 그림자: 3×3 이웃 벽까지 거리(픽셀 단위로 끊음)로 어둡게 — 예전 정점 색 그림자 대신
 //  - 외벽·약한 벽 칸: 벽 모양(B)의 그림 × 색. 그림 없는 모양(장 수 0) = 메시의 지형 스프라이트(_MainTex) × 색
 // 그림 = _FloorArray(Texture2DArray, 칸 크기 한 장 = 한 층), _FloorInfo(256×4: 0줄 바닥 색·노이즈, 1줄 바닥 첫 층·장 수, 2·3줄 벽 모양 같은 것) — FloorAtlas가 만든다.
+// 테두리 바닥(_FloorInfo 1줄 a > 0): 흐리지 않고 8방향 이웃이 같은 바닥인지로 판 조각을 고른다(FloorBorder.cs와 같은 규칙). 다른 바닥은 테두리 바닥 칸으로 파고들지 않는다.
 // 위치는 텍셀(_PixelsPerCell)로 끊어서 경계가 픽셀아트처럼 계단진다.
 Shader "Gunner/MapTerrain"
 {
@@ -148,6 +149,36 @@ Shader "Gunner/MapTerrain"
             return ArrayTile(slices, h, p).rgb * info.rgb * Jitter(info.a, h);
         }
 
+        bool IsBorderFloor(uint id) { return LOAD_TEXTURE2D(_FloorInfo, int2(id, 1)).a > 0.5; }
+
+        bool SameFloor(int2 c, uint id) { uint3 n = CellAt(c); return n.y == TERRAIN_FLOOR && n.x == id; }
+
+        // 사분면 조각 — FloorBorder.PieceAt과 같다. 0 판TL 1 판TR 2 안쪽 모서리 3 판BL 4 판BR.
+        uint BorderPiece(int2 c, uint id, bool right, bool top)
+        {
+            int sx = right ? 1 : -1, sy = top ? 1 : -1;
+            bool sameX = SameFloor(c + int2(sx, 0), id);
+            bool sameY = SameFloor(c + int2(0, sy), id);
+            if (sameX && sameY && !SameFloor(c + int2(sx, sy), id)) return 2u;
+            uint cx = right != sameX ? 1u : 0u;
+            uint cy = top != sameY ? 1u : 0u;
+            return cy == 1u ? cx : 3u + cx;
+        }
+
+        // 테두리 바닥 칸 c의 색 — 텍셀은 칸 안 좌표 그대로, 사분면마다 조각만 바뀐다.
+        half3 BorderColor(uint id, int2 c, float2 p)
+        {
+            half4 info = LOAD_TEXTURE2D(_FloorInfo, int2(id, 0));
+            uint first = (uint)round(LOAD_TEXTURE2D(_FloorInfo, int2(id, 1)).b * 255.0);
+            float ppcf = PixelsPerCell();
+            int ppc = (int)ppcf;
+            int2 texel = clamp((int2)floor(frac(p) * ppcf), 0, ppc - 1);
+            int halfCell = (int)((uint)ppc >> 1);
+            uint piece = BorderPiece(c, id, texel.x >= halfCell, texel.y >= halfCell);
+            half4 tile = LOAD_TEXTURE2D_ARRAY(_FloorArray, texel, first + piece);
+            return tile.rgb * info.rgb * Jitter(info.a, CellHash(c));
+        }
+
         // 벽 칸 c(모양 id)의 색. 그림 없는 모양 = 메시 스프라이트(_MainTex, 칸 해시가 MapTileSetSO.Pick과 같다) × 색.
         half4 WallColor(uint id, int2 c, float2 p, float2 uv)
         {
@@ -190,27 +221,36 @@ Shader "Gunner/MapTerrain"
 
             if (own.y == TERRAIN_FLOOR)
             {
-                int2 blendCell = (int2)floor(pq + w * _FloorWarp);
-                uint3 blend = CellAt(blendCell);
-                int2 src = blend.y == TERRAIN_FLOOR ? blendCell : cell;
-                uint id = blend.y == TERRAIN_FLOOR ? blend.x : own.x;
+                // 테두리 바닥 = 흐리지 않음(벽 그림자만, 흔들지 않고)
+                half3 col;
+                if (IsBorderFloor(own.x))
+                {
+                    col = BorderColor(own.x, cell, pq) * WallShadeAt(pq, cell);
+                }
+                else
+                {
+                    int2 blendCell = (int2)floor(pq + w * _FloorWarp);
+                    uint3 blend = CellAt(blendCell);
+                    bool take = blend.y == TERRAIN_FLOOR && !IsBorderFloor(blend.x); // 테두리 바닥으로는 안 흐린다
+                    int2 src = take ? blendCell : cell;
+                    uint id = take ? blend.x : own.x;
 
-                // 흔든 위치가 벽 = 벽 턱(그림자 한 번만 — 거리 그림자와 겹쳐 곱하지 않는다)
-                half shade = IsWallType(edge.y) ? (half)_WallShade : WallShadeAt(pq + w * _EdgeWarp * 0.5, cell);
-                half3 col = FloorColor(id, src, pq) * shade;
-                if (edge.y == TERRAIN_CHASM) col = lerp(col, _ChasmColor.rgb, 0.8);
+                    // 흔든 위치가 벽 = 벽 턱(그림자 한 번만 — 거리 그림자와 겹쳐 곱하지 않는다)
+                    half shade = IsWallType(edge.y) ? (half)_WallShade : WallShadeAt(pq + w * _EdgeWarp * 0.5, cell);
+                    col = FloorColor(id, src, pq) * shade;
+                    if (edge.y == TERRAIN_CHASM) col = lerp(col, _ChasmColor.rgb, 0.8);
+                }
                 return half4(col, 1) * input.color;
             }
 
             // 벽·구렁 칸: 흔든 위치가 바닥이면 바닥이 파고든다(그 바닥 칸 기준, 벽 바로 옆이라 그림자 진하게).
-            if (edge.y == TERRAIN_FLOOR)
-            {
-                half3 col = FloorColor(edge.x, edgeCell, pq) * WallShadeAt(pq, edgeCell);
-                return half4(col, 1) * input.color;
-            }
-
-            if (own.y == TERRAIN_OUTER || own.y == TERRAIN_WEAK) return WallColor(own.z, cell, pq, input.uv) * input.color;
-            return SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
+            // 테두리 바닥은 안 파고든다. 반환은 한 번(이른 return은 초기화 안 된 변수 경고)
+            half4 res = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
+            if (edge.y == TERRAIN_FLOOR && !IsBorderFloor(edge.x))
+                res = half4(FloorColor(edge.x, edgeCell, pq) * WallShadeAt(pq, edgeCell), 1);
+            else if (own.y == TERRAIN_OUTER || own.y == TERRAIN_WEAK)
+                res = WallColor(own.z, cell, pq, input.uv);
+            return res * input.color;
         }
         ENDHLSL
 

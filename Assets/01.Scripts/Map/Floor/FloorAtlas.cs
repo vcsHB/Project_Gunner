@@ -7,7 +7,7 @@ using UnityEngine.Experimental.Rendering;
 /// <see cref="Array"/>: 스프라이트 한 장 = 한 층(RGBA32 sRGB). 0층부터 = 지형 묶음 Floor 스프라이트(그림 없는 바닥이 쓴다), 뒤로 바닥 정의·벽 정의 그림.
 /// 옮겨 담기: 형식이 같으면 <see cref="Graphics.CopyTexture(Texture, int, int, int, int, int, int, Texture, int, int, int, int)"/>, 다르면 임시 RT에 Blit 뒤 복사.
 /// GPU 복사가 안 되는 기기면 그림 없이 흰 한 층(색·노이즈만) + 경고 한 번.
-/// <see cref="Info"/>: 256×4 — 0줄 바닥 (색 rgb, 노이즈/0.3), 1줄 바닥 (첫 층, 장 수), 2줄 벽 모양 (색, 노이즈), 3줄 벽 모양 (첫 층, 장 수 — 0 = 그림 없음, 메시의 지형 스프라이트 × 색).
+/// <see cref="Info"/>: 256×4 — 0줄 바닥 (색 rgb, 노이즈/0.3), 1줄 바닥 (첫 층, 장 수, 테두리 첫 층, 테두리면 255 — 조각 <see cref="FloorBorder"/>), 2줄 벽 모양 (색, 노이즈), 3줄 벽 모양 (첫 층, 장 수 — 0 = 그림 없음, 메시의 지형 스프라이트 × 색).
 /// 모르는 바닥 Id = 기본 바닥 값. 벽 칸 Id는 칸 텍스처가 이미 판정에 맞게 고쳐 넣는다(<see cref="WallDatabaseSO.ResolveId"/>) — 모르는 Id 줄은 기본 외벽 값.
 /// 새 바닥·벽 = <see cref="FloorDefSO"/>·<see cref="WallDefSO"/> 하나 — 여기 코드는 안 바뀐다. 스프라이트는 Floor 스프라이트와 같은 크기여야 한다(아니면 경고 후 뺌).
 /// </summary>
@@ -31,6 +31,14 @@ public sealed class FloorAtlas
 
     public const int InfoRows = 4;
 
+    // 배열 한 층 = 스프라이트 안 칸 하나(보통 칸 = 스프라이트 전체, 테두리 시트 = 그 안 조각).
+    private readonly struct Piece
+    {
+        public readonly Sprite sprite;
+        public readonly Vector2 offset;
+        public Piece(Sprite s, Vector2Int o) { sprite = s; offset = o; }
+    }
+
     public static FloorAtlas Build(FloorDatabaseSO db, MapTileSetSO set, WallDatabaseSO walls = null)
     {
         MapTileSetSO.Entry floorEntry = set != null ? set.Find(TerrainType.Floor) : null;
@@ -39,13 +47,14 @@ public sealed class FloorAtlas
         int size = floorSprites.Length > 0 && floorSprites[0] != null ? (int)floorSprites[0].rect.width : DefaultTileSize;
         bool slicesFull = false;
 
-        List<Sprite> slices = new();
-        bool TryAdd(Sprite s, Object owner)
+        List<Piece> slices = new();
+        // offset = 스프라이트 안 조각 왼쪽 아래(테두리 시트). cols×rows = 스프라이트가 칸 몇 개 크기여야 하나.
+        bool TryAdd(Sprite s, Object owner, Vector2Int offset = default, int cols = 1, int rows = 1)
         {
             if (s == null) return false;
-            if ((int)s.rect.width != size || (int)s.rect.height != size)
+            if ((int)s.rect.width != size * cols || (int)s.rect.height != size * rows)
             {
-                Debug.LogWarning($"[FloorAtlas] {owner.name}: 스프라이트 {s.name}가 {s.rect.width}×{s.rect.height} — 칸 그림은 {size}×{size}만, 빠진다", owner);
+                Debug.LogWarning($"[FloorAtlas] {owner.name}: 스프라이트 {s.name}가 {s.rect.width}×{s.rect.height} — {size * cols}×{size * rows}만, 빠진다", owner);
                 return false;
             }
             // 복사는 textureRect로 한다 — Tight 패킹이면 textureRect가 던지고, 알파 트림이면 rect와 크기가 달라 옆 조각이 섞인다
@@ -60,7 +69,7 @@ public sealed class FloorAtlas
                 slicesFull = true;
                 return false;
             }
-            slices.Add(s);
+            slices.Add(new Piece(s, offset));
             return true;
         }
 
@@ -69,10 +78,25 @@ public sealed class FloorAtlas
 
         // 정의별 (첫 층, 장 수). 기본·목록 정의만 — 모르는 Id는 아래에서 기본으로.
         Dictionary<FloorDefSO, Vector2Int> groups = new();
+        Dictionary<FloorDefSO, int> borders = new(); // 테두리 바닥 → 첫 층(조각 FloorBorder.PieceCount장 연속)
         void AddGroup(FloorDefSO def)
         {
             if (def == null || groups.ContainsKey(def)) return;
             int start = slices.Count;
+            if (def.HasBorder)
+            {
+                // 다섯 조각이 다 들어가야 테두리 — 하나라도 빠지면 되돌리고 보통 바닥(그림 없이 색)
+                bool all = true;
+                for (int i = 0; i < FloorBorder.PieceCount && all; i++)
+                    all = TryAdd(def.BorderSheet, def, FloorBorder.SheetOffset(i, size), FloorBorder.SheetCols, FloorBorder.SheetRows);
+                if (all)
+                {
+                    borders[def] = start;
+                    groups[def] = new Vector2Int(0, fallbackCount);
+                    return;
+                }
+                slices.RemoveRange(start, slices.Count - start);
+            }
             foreach (Sprite s in def.Sprites) TryAdd(s, def);
             groups[def] = slices.Count > start ? new Vector2Int(start, slices.Count - start) : new Vector2Int(0, fallbackCount);
         }
@@ -105,6 +129,7 @@ public sealed class FloorAtlas
         {
             atlas.ColorOnly = true;
             groups.Clear(); // 전부 0층(흰색)
+            borders.Clear(); // 테두리도 끔
             wallGroups.Clear(); // 벽은 메시 스프라이트
             fallbackCount = 1;
         }
@@ -123,7 +148,10 @@ public sealed class FloorAtlas
             Color tint = def != null ? def.Tint : Color.white;
             float noise = def != null ? def.Noise : 0f;
             info[id] = new Color32(ToByte(tint.r), ToByte(tint.g), ToByte(tint.b), ToByte(noise / NoiseScale));
-            info[256 + id] = new Color32((byte)group.x, (byte)group.y, 0, 255);
+            // b = 테두리 첫 층, a = 테두리면 255(아니면 0)
+            int borderFirst = 0;
+            bool border = def != null && borders.TryGetValue(def, out borderFirst);
+            info[256 + id] = new Color32((byte)group.x, (byte)group.y, (byte)borderFirst, border ? (byte)255 : (byte)0);
 
             WallDefSO wall = walls != null ? walls.Find((byte)id) : null;
             if (wall == null && walls != null) wall = walls.DefaultOuter;
@@ -141,7 +169,7 @@ public sealed class FloorAtlas
 
     // GPU로 층마다 옮겨 담는다. 안 되면 false — 흰 한 층 배열을 만들어 둔다.
     // CopyTexture는 형식·범위가 안 맞아도 예외 없이 콘솔 오류만 낸다 → 복사 전에 직접 검사해서 길을 고른다.
-    private bool FillArray(List<Sprite> slices, int size)
+    private bool FillArray(List<Piece> slices, int size)
     {
         if (slices.Count == 0) return FillWhite(size);
 
@@ -178,8 +206,9 @@ public sealed class FloorAtlas
         {
             for (int i = 0; i < slices.Count; i++)
             {
-                Sprite s = slices[i];
+                Sprite s = slices[i].sprite;
                 Rect r = s.textureRect;
+                r.position += slices[i].offset;
                 if (direct[i])
                 {
                     Graphics.CopyTexture(s.texture, 0, 0, (int)r.x, (int)r.y, size, size, Array, i, 0, 0, 0);
@@ -193,7 +222,7 @@ public sealed class FloorAtlas
                     ? rtSrgb ??= RenderTexture.GetTemporary(new RenderTextureDescriptor(size, size, ArrayFormat, 0))
                     : rtLinear ??= RenderTexture.GetTemporary(new RenderTextureDescriptor(size, size, GraphicsFormat.R8G8B8A8_UNorm, 0));
                 Vector2 texSize = new(s.texture.width, s.texture.height);
-                Graphics.Blit(s.texture, rt, r.size / texSize, r.position / texSize);
+                Graphics.Blit(s.texture, rt, new Vector2(size, size) / texSize, r.position / texSize);
                 Graphics.CopyTexture(rt, 0, 0, Array, i, 0);
             }
             return true;
@@ -213,11 +242,12 @@ public sealed class FloorAtlas
     }
 
     // 같은 형식(ArrayFormat)·정수 칸·텍스처 안쪽이면 그대로 GPU 복사.
-    private static bool CanCopyDirect(Sprite s, int size)
+    private static bool CanCopyDirect(Piece p, int size)
     {
-        Texture2D t = s.texture;
+        Texture2D t = p.sprite.texture;
         if (t == null || t.graphicsFormat != ArrayFormat) return false;
-        Rect r = s.textureRect;
+        Rect r = p.sprite.textureRect;
+        r.position += p.offset;
         int x = (int)r.x, y = (int)r.y;
         return x == r.x && y == r.y && x >= 0 && y >= 0 && x + size <= t.width && y + size <= t.height;
     }
