@@ -122,6 +122,7 @@ public static partial class NetWorldTransport
     public sealed class PartWire
     {
         public int i, s;
+        public bool q; // 늦은 합류 맞춤 — 부서짐 연출 없이(MechaPartHealth.BreakQuietly)
     }
 
     /// <summary>보스 상태 — ph 페이즈·b 부서진 부위 비트(<see cref="BossController.BrokenMask"/>)·c 주저앉음·q 늦은 합류 맞춤(연출 없음).</summary>
@@ -410,10 +411,11 @@ public static partial class NetWorldTransport
             IReadOnlyList<EquipSlotType> slots = t.parts.Slots;
             for (int i = 0; i < slots.Count; i++)
                 if (t.parts.IsDestroyed(slots[i]))
-                    s_channel.Send(nm, guest, KindPart, JsonUtility.ToJson(new PartWire { i = t.id, s = (int)slots[i] }));
+                    s_channel.Send(nm, guest, KindPart, JsonUtility.ToJson(new PartWire { i = t.id, s = (int)slots[i], q = true }));
         }
 
-        if (t.boss != null && (t.boss.Phase > 0 || t.boss.BrokenMask != 0 || t.boss.IsCollapsed))
+        // 조건 없이 — Spawn을 다시 받은 비춤이 지난 상태(주저앉음 등)를 남기지 않게.
+        if (t.boss != null)
             s_channel.Send(nm, guest, KindBoss, BossJson(t, true));
     }
 
@@ -668,7 +670,7 @@ public static partial class NetWorldTransport
                 PartWire wire = JsonUtility.FromJson<PartWire>(json);
                 NetEnemyView view = wire != null ? NetEnemyView.Find(wire.i) : null;
                 if (view == null) break;
-                view.BreakPart((EquipSlotType)wire.s);
+                view.BreakPart((EquipSlotType)wire.s, wire.q);
                 OfferAnchor(view.Enemy, wire.i, wire.s);
                 break;
             }

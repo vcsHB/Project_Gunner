@@ -116,6 +116,8 @@ public class PartBreakFeedback : MonoBehaviour
 
     private void HandleDestroyed(EquipSlotType slot)
     {
+        if (_parts != null && _parts.IsQuietBreak) return;
+
         Transform mount = _assembler != null ? _assembler.GetMountPoint(slot) : null;
         if (mount == null) return;
 

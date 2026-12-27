@@ -229,10 +229,12 @@ public class NetEnemyView : MonoBehaviour
         if (weapon != null) weapon.FireRemote(shot, true);
     }
 
-    public void BreakPart(EquipSlotType slot)
+    public void BreakPart(EquipSlotType slot, bool quiet = false)
     {
         MechaPartHealth parts = _enemy != null ? _enemy.GetCompo<MechaPartHealth>() : null;
-        if (parts != null) parts.TryAbsorb(slot, float.MaxValue);
+        if (parts == null) return;
+        if (quiet) parts.BreakQuietly(slot);
+        else parts.TryAbsorb(slot, float.MaxValue);
     }
 
     #endregion

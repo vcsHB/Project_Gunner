@@ -223,7 +223,7 @@ OnCellsChangedEvent(rect, 문서 교체·크기 = 전체) → MapEditorMarkers(�
 - `CanPlace`(Floor, 살아 있는 TargetBase 원(≥0.6)과 안 겹침, 광석 칸 아님) / `Place(cell, refund)` / `Damage(cell, amount, attacker)` — 플레이어 편 attacker면 무시(건물과 같음), 주인 없음은 깎음 / `DamageCircle` / `Dig(cell)` → refund
 - `OnBlockHealthChangedEvent(cell,hp,max)` → `MapBlockView`(`DurabilityBar`, 부서지면 FX_DefaultHit)
 - 단단함 상수 `WeakWallHardness` 2.25 · `BlockHardness` 1.2 (드릴 MineRate 1.5 → 1.5초·0.8초)
-- 협동(D-7c): `TryGetBlock`·`CollectBlocks`·`ApplyRemote(cell, terrain, hp, refund)`(Block이면 hp 1..BlockHealth, 아니면 기록 지우고 지형). `MapBlockDiff`(static) Stride 6 `Pack`·`CaptureFull`(처음 `Data.Terrain`과 다른 칸 + 블록 칸)·`Apply(full이면 목록 밖 바뀐 칸 처음으로)` → net.md 필드 블럭. 테스트 `MapTests.BlockDiff_*`
+- 협동(D-7c): `TryGetBlock`·`CollectBlocks`·`ApplyRemote(cell, terrain, hp, refund)`(Block이면 hp 1..BlockHealth, 아니면 기록 지우고 지형). `MapBlockDiff`(static) Stride 6 `Pack`·`CaptureFull`(처음 `Data.Terrain`과 다른 칸 + 블록 칸)·`Apply(full이면 목록 밖 바뀐 칸 처음으로, knownItem)` · `IsValidEntry`(칸·지형 byte·재료 Id·개수 ≤ `MaxRefundCount` 99) · `MapBlocks.Net`(`INetDig` — 합류 게스트 Dig가 호스트 요청으로 바뀜, 재료 Empty) → net.md 필드 블럭. 테스트 `MapTests.BlockDiff_*`
 
 ## 도구
 

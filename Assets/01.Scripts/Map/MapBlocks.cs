@@ -26,6 +26,15 @@ public sealed class MapBlocks
 
     public static MapBlocks Current { get; private set; }
 
+    /// <summary>협동 — 합류 게스트의 드릴은 깨기를 호스트에 묻는다(재료는 호스트가 준다). 혼자·호스트는 null이거나 false.</summary>
+    public interface INetDig
+    {
+        /// <summary>호스트로 보냈으면 true — 칸은 보내는 쪽이 이미 바꿨고, 재료는 호스트 답으로 온다.</summary>
+        bool RequestDig(MapBlocks blocks, Vector2Int cell);
+    }
+
+    public static INetDig Net;
+
     /// <summary>드릴 단단함(초 × 드릴 속도). 드릴(1.5)로 약한 벽 1.5초, 블록 0.8초.</summary>
     public const float WeakWallHardness = 2.25f;
     public const float BlockHardness = 1.2f;
@@ -102,6 +111,7 @@ public sealed class MapBlocks
     public ItemStack Dig(Vector2Int cell)
     {
         if (!IsDiggable(cell)) return ItemStack.Empty;
+        if (Net != null && Net.RequestDig(this, cell)) return ItemStack.Empty;
 
         ItemStack refund = _blocks.TryGetValue(cell, out Block b) ? b.refund : ItemStack.Empty;
         Remove(cell);

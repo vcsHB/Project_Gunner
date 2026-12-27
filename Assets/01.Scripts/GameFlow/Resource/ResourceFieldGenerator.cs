@@ -93,6 +93,17 @@ public class ResourceFieldGenerator : MonoBehaviour
     /// <summary>생성 순번의 블록(<see cref="BuildGrid.NodeOccupant"/>의 순번).</summary>
     public bool TryGetNode(int index, out ResourceNode node) => _byIndex.TryGetValue(index, out node);
 
+    /// <summary>순번 → 블록 전부(협동 맞춤).</summary>
+    public IReadOnlyDictionary<int, ResourceNode> ByIndex => _byIndex;
+
+    /// <summary>그 블록의 순번. 없으면 -1.</summary>
+    public int IndexOf(ResourceNode node)
+    {
+        foreach (KeyValuePair<int, ResourceNode> kv in _byIndex)
+            if (kv.Value == node) return kv.Key;
+        return -1;
+    }
+
     private void Awake()
     {
         if (_persistInBase) Base = this;

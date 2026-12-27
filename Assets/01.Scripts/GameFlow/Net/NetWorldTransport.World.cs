@@ -288,6 +288,7 @@ public static partial class NetWorldTransport
         s_known.Remove(clientId);
         LootGuestMoved(clientId);
         FieldGuestMoved(clientId);
+        OreGuestMoved(clientId);
     }
 
     private static void ClearPlaces()
@@ -309,6 +310,7 @@ public static partial class NetWorldTransport
         ClearPlaces();
         ClearLoot();
         ClearField();
+        ClearOre();
         // 합류 필드에서 끊겼다 — 혼자 판 상태로 두고 탈출 처리(RunController). 주둔지에서 끊긴 것은 해당 없음.
         if (IsJoined && !SceneFlow.IsInGarrison)
         {
@@ -354,17 +356,7 @@ public static partial class NetWorldTransport
             return;
         }
 
-        if (kind == KindBlocks)
-        {
-            ReceiveBlocks(nm, sender, fromHost, JsonUtility.FromJson<BlocksWire>(json));
-            return;
-        }
-
-        if (kind == KindProgress)
-        {
-            ReceiveProgress(fromHost, JsonUtility.FromJson<ProgressWire>(json));
-            return;
-        }
+        if (ReceiveField(nm, sender, fromHost, kind, json) || ReceiveOre(nm, sender, fromHost, kind, json)) return;
 
         ReceiveLoot(nm, sender, fromHost, kind, json);
     }

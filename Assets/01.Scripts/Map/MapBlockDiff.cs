@@ -11,6 +11,9 @@ public static class MapBlockDiff
 {
     public const int Stride = 6;
 
+    /// <summary>블록 하나가 돌려줄 재료 개수 상한 — 넘으면 그 칸을 버린다.</summary>
+    public const int MaxRefundCount = 99;
+
     private static readonly List<Vector2Int> s_cells = new();
     private static readonly HashSet<Vector2Int> s_listed = new();
 
@@ -42,9 +45,9 @@ public static class MapBlockDiff
     }
 
     /// <summary>
-    /// 받은 줄을 쓴다. full이면 목록에 없는데 처음과 다른 칸·블록은 처음으로. 잘못된 칸·지형은 건너뛴다. 쓴 칸 수.
+    /// 받은 줄을 쓴다. full이면 목록에 없는데 처음과 다른 칸·블록은 처음으로. 잘못된 칸·지형·재료(<see cref="IsValidEntry"/>)는 건너뛴다. 쓴 칸 수.
     /// </summary>
-    public static int Apply(MapBlocks blocks, byte[] original, List<int> list, bool full)
+    public static int Apply(MapBlocks blocks, byte[] original, List<int> list, bool full, Predicate<uint> knownItem = null)
     {
         if (blocks == null || list == null) return 0;
         MapGrid grid = blocks.Grid;
@@ -76,16 +79,33 @@ public static class MapBlockDiff
 
         for (int i = 0; i + Stride <= list.Count; i += Stride)
         {
-            var cell = new Vector2Int(list[i], list[i + 1]);
-            int terrain = list[i + 2];
-            if (!grid.Contains(cell) || !Enum.IsDefined(typeof(TerrainType), (byte)terrain)) continue;
+            if (!IsValidEntry(grid, list, i, knownItem)) continue;
 
-            int count = list[i + 5];
-            ItemStack refund = list[i + 4] > 0 && count > 0 ? new ItemStack((uint)list[i + 4], count) : ItemStack.Empty;
-            blocks.ApplyRemote(cell, (TerrainType)terrain, list[i + 3], refund);
+            blocks.ApplyRemote(new Vector2Int(list[i], list[i + 1]), (TerrainType)list[i + 2], list[i + 3], RefundAt(list, i));
             applied++;
         }
 
         return applied;
     }
+
+    /// <summary>
+    /// 한 칸(<paramref name="i"/>부터 <see cref="Stride"/>개)이 쓸 만한가 — 격자 안, 지형 값이 byte 안의 정의된 값, 재료는 비었거나
+    /// (등록된 Id(<paramref name="knownItem"/>가 있으면) + 1..<see cref="MaxRefundCount"/>개).
+    /// </summary>
+    public static bool IsValidEntry(MapGrid grid, List<int> list, int i, Predicate<uint> knownItem = null)
+    {
+        if (i < 0 || i + Stride > list.Count) return false;
+        if (!grid.Contains(new Vector2Int(list[i], list[i + 1]))) return false;
+
+        int terrain = list[i + 2];
+        if (terrain < byte.MinValue || terrain > byte.MaxValue || !Enum.IsDefined(typeof(TerrainType), (byte)terrain)) return false;
+
+        int id = list[i + 4], count = list[i + 5];
+        if (id == 0 && count == 0) return true;
+        if (id <= 0 || count <= 0 || count > MaxRefundCount) return false;
+        return knownItem == null || knownItem((uint)id);
+    }
+
+    public static ItemStack RefundAt(List<int> list, int i)
+        => list[i + 4] > 0 && list[i + 5] > 0 ? new ItemStack((uint)list[i + 4], list[i + 5]) : ItemStack.Empty;
 }

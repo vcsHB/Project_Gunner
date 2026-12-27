@@ -50,6 +50,17 @@ public class MechaPartHealth : MonoBehaviour, IAgentComponent
     /// <summary>켜면 부서진 파츠가 슬롯에 부서진 채 남는다 — 수리하면 되살아난다(주둔지에서 싸울 때).</summary>
     public bool KeepBrokenParts { get; set; }
 
+    /// <summary><see cref="BreakQuietly"/> 중 — 부서짐 연출(<see cref="PartBreakFeedback"/>·흔들림)은 건너뛴다. 상태·슬롯 처리는 같다.</summary>
+    public bool IsQuietBreak { get; private set; }
+
+    /// <summary>연출 없이 부순다 — 늦게 들어온 게스트가 이미 부서진 부위를 맞출 때(<see cref="NetWorldTransport"/>).</summary>
+    public void BreakQuietly(EquipSlotType slot)
+    {
+        IsQuietBreak = true;
+        try { TryAbsorb(slot, float.MaxValue); }
+        finally { IsQuietBreak = false; }
+    }
+
     /// <summary>남은 부위를 전부 부순다(대파).</summary>
     public void BreakAll()
     {

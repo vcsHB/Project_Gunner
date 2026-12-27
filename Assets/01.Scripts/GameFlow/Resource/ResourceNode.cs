@@ -21,6 +21,15 @@ public class ResourceNode : MonoBehaviour
     /// <summary>(남은 개수). 다 캐면 0. 판 밖에 남는 블록(주둔지)이 저장에 쓴다.</summary>
     public event Action<int> OnRemainingChangedEvent;
 
+    /// <summary>협동 — 합류 게스트가 호스트 필드 블록을 캐면 호스트에 묻는다(호스트가 깎고 자원을 준다). 혼자·호스트는 null이거나 false.</summary>
+    public interface INetMine
+    {
+        bool IsRemote(ResourceNode node, Agent miner);
+        void RequestMine(ResourceNode node, int count);
+    }
+
+    public static INetMine Net;
+
     [SerializeField] private SpriteRenderer _renderer;
 
     [Tooltip("다 캔 뒤 색에 곱한다.")]
@@ -104,6 +113,16 @@ public class ResourceNode : MonoBehaviour
 
         _lastMinedTime = Time.time;
         _progress += amount / _hardness;
+
+        // 합류 게스트 — 다 찬 만큼 호스트에 묻는다. 남은 개수는 호스트 소식(SetRemaining)으로만 준다.
+        if (Net != null && Net.IsRemote(this, miner))
+        {
+            int count = Mathf.Min(Mathf.FloorToInt(_progress), Remaining);
+            if (count <= 0) return;
+            _progress -= count;
+            Net.RequestMine(this, count);
+            return;
+        }
 
         while (_progress >= 1f && Remaining > 0)
         {

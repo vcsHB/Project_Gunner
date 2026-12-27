@@ -44,6 +44,8 @@ public static partial class NetWorldTransport
         UnitWeapon.Net = null;
         WorldItem.Net = null;
         LootContainer.Net = null;
+        MapBlocks.Net = null;
+        ResourceNode.Net = null;
         Health.OnAnyDamagedEvent -= HandleAnyDamaged;
         ClearJoin(); // 먼저 — 지난 플레이의 합류 표시를 ClearSession이 끊김으로 읽지 않게(문구 조회 없이)
         JoinLostNote = null;
@@ -64,6 +66,8 @@ public static partial class NetWorldTransport
         UnitWeapon.Net = s_unitFire;
         WorldItem.Net = s_items;
         LootContainer.Net = s_crates;
+        MapBlocks.Net = s_digs;
+        ResourceNode.Net = s_mines;
         Health.OnAnyDamagedEvent -= HandleAnyDamaged;
         Health.OnAnyDamagedEvent += HandleAnyDamaged;
         nm.OnServerStarted += HandleStarted;
@@ -86,6 +90,8 @@ public static partial class NetWorldTransport
             UnitWeapon.Net = null;
             WorldItem.Net = null;
             LootContainer.Net = null;
+            MapBlocks.Net = null;
+            ResourceNode.Net = null;
             Health.OnAnyDamagedEvent -= HandleAnyDamaged;
         }
 
@@ -109,6 +115,7 @@ public static partial class NetWorldTransport
         s_guestPlaces.Remove(clientId);
         LootClientLeft(clientId);
         FieldClientLeft(clientId);
+        OreClientLeft(clientId);
     }
 
     private static void HandleStarted()
@@ -174,6 +181,7 @@ public static partial class NetWorldTransport
             TickHostEnemies(nm, now);
             TickHostLoot(nm, now);
             TickHostField(nm, now);
+            TickHostOre(nm);
         }
         else
         {

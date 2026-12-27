@@ -184,6 +184,9 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(컴퓨터마다 SceneFlow) → N
 | DropReject | 30 | 호스트→게스트 | `PickWire` i = 떨굼 번호. 호스트 `!HostActive`·다른 판 게스트·틀린 스택 → 게스트가 제 것으로 둠 |
 | Blocks | 33 | 양쪽 | `BlocksWire` c = `MapBlockDiff` 칸 묶음(Stride 6: x·y·terrain·hp·환급 Id·개수), f = 전체(처음 맵과 다른 칸 전부, 목록 밖 바뀐 칸은 처음으로). 아래 필드 블럭 |
 | Progress | 34 | 호스트→게스트 | `ProgressWire` k = 호스트 처치 ‰(-1 모름)·s = 다 잡은 적 자리 번호. 바뀌면 0.5초 |
+| Dig | 35 | 게스트→호스트 | `DigWire` x·y·t(게스트 칸 지형). 호스트 칸이 같은 블록이면 Dig → 재료 Granted(i 0), 아니면 그 칸 Blocks를 보낸 게스트에 |
+| Nodes | 36 | 호스트→게스트 | `NodesWire` c = (순번·남은 개수) 짝, f = 전체. `NetWorldTransport.Ore.cs` |
+| Mine | 37 | 게스트→호스트 | `MineWire` i 순번·n 개수(≤10) → 호스트 SetRemaining·광석 Granted(i 0) |
 | DropCancel | 31 | 게스트→호스트 | `PickWire` i = 떨굼 번호. 게스트가 5초 답 없음·명단 끊김으로 되돌림 → 호스트가 만들었으면 치움, 아직이면 `s_cancelledDrops`(늦게 와도 안 만듦). 게스트 `s_revokedDrops` = 명단에 와도 거울 안 만듦 |
 
 적
@@ -194,7 +197,7 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(컴퓨터마다 SceneFlow) → N
 - 적 공격: 호스트에서만 판정 — 게스트 기체 비춤 맞음 → D-4 Hit 넘김. 게스트 비춤 사격 = 보이기만: 유닛 무기 `UnitWeapon.INetFire`(각도째 UnitFire → `FireRemote`), 손 무기는 `NetMechaTransport.TryClaim`이 적 주인이면 `TryClaimEnemyShot`(호스트만) → HandFire(ShotWire) visualOnly. Phase = 예고 박자
 - Dead/Despawn: 죽음(떠 있으면 추락) / 사라짐(w=부서짐 연출). 게스트 `UnitDetonator` 폭발 VisualOnly. 비춤은 DropLoot·OnAnyDeadEvent 안 냄(Wreck/PartWreckLoot 일찍 끝)
 - 비춤 죽음 → 부서짐은 호스트 Despawn(w)까지 미룸: `Health.HoldWreck`(NetEnemyView.Begin true, `ForceWreck`가 품). 게스트 `s_deadIds` = 죽은 번호(Want 안 함, Spawn 와도 몸 없으면 안 세움, 명단에서 빠지면 지움). `OfferAnchor`는 비춤 없어도 표만 지움, Despawn → `DropAnchors(id)`, 거울 적재함 사라짐 → `DropAnchorsTo`
-- Spawn `d` = 이미 죽음(늦게 들어온 게스트 — `DeadSpawnJson`, 처음 장착). 살아 있으면 `EnsureSpawned`가 그때 `CaptureSpawn`(잃은 부위는 장착에서 빠짐) + `SendLateState`: 걸린 상태이상 Condition(du = 영구면 Duration, 아니면 RemainTime) · KeepBrokenParts 적의 부서진 칸 Part · 보스 상태 Boss(q=조용히)
+- Spawn `d` = 이미 죽음(늦게 들어온 게스트 — `DeadSpawnJson`, 처음 장착). 살아 있으면 `EnsureSpawned`가 그때 `CaptureSpawn`(잃은 부위는 장착에서 빠짐) + `SendLateState`: 걸린 상태이상 Condition(du = 영구면 Duration, 아니면 RemainTime) · KeepBrokenParts 적의 부서진 칸 Part · 보스 상태 Boss(q=조용히, 조건 없이 늘 — 주저앉음 풂도). Part q=조용히 → `NetEnemyView.BreakPart(slot, quiet)` → `MechaPartHealth.BreakQuietly`(`IsQuietBreak` 동안 TryAbsorb — `PartBreakFeedback` 건너뜀)
 - 보스: `BossController` 비춤이면 Update·부위 보상·처치 보상·붕괴 시작 안 함. 호스트 `Tracked.boss` 구독(OnPhaseChanged·OnCollapse·OnPartBroken) → Boss `BossWire` i·ph 페이즈·b 부서진 부위 비트(`BrokenMask`, _parts 번호 ≤31)·c 주저앉음·q 연출 없음 → 게스트 `BossController.ApplyRemote`: 비트 부위 TryAbsorb(Max)(`_quietBreak`면 OnPartBroken·피드백 안 냄)·`RaisePhase`(오르기만)·Begin/EndCollapse 맞춤
 - 굴 파기: 비춤도 `UnitBurrow` 숨음 시작(TargetType None·몸 숨김) → 자세 burrowed=false에 나옴. 따로 손댈 것 없음
 - RaidDirector `Nearest`가 `NetMechaView.All`도 봄 → 습격 적이 게스트 기체도 노림. 습격 적은 Enemy.All이라 그대로 비춤으로 보임
@@ -248,8 +251,10 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(컴퓨터마다 SceneFlow) → N
 
 ### 필드 블럭·판 진행 (D-7c, `NetWorldTransport.Field.cs`)
 - 블럭: `FieldBlocks(host)` = 판 자리가 필드일 때 `FieldMap.Current.Blocks`. `HookBlocks` = Grid.OnCellChangedEvent + MapBlocks.OnBlockHealthChangedEvent → `s_dirtyCells`(`s_applyingBlocks` 중엔 안 셈). 판 바뀌면 새 소스로 다시 걸고 비움
-- 호스트 `TickHostField`: `s_fieldFresh`(같은 판 된 게스트 — `FieldGuestMoved`) → f=전체(`CaptureFull` vs `Data.Terrain`) + 진행. 그 뒤 dirty → SendToGuests. 게스트 Blocks(f 아님) = 믿고 적용(가드 없이 → dirty → 다른 게스트에 돎)
-- 게스트 `TickGuestField`: InHostRun이면 자기 dirty(드릴·설치기) → 호스트. 받기 = fromHost + InHostRun, 가드 중 `MapBlockDiff.Apply`(전체면 처음 지형 넘김). 알 수 없는 칸·지형 값 건너뜀
+- 호스트 `TickHostField`: `s_fieldFresh`(같은 판 된 게스트 — `FieldGuestMoved`) → f=전체(`CaptureFull` vs `Data.Terrain`) + 진행. 못 보낸 게스트는 남겨 다음 틱. 그 뒤 dirty → SendToGuests. 게스트 Blocks(f 아님) = `HostReceiveGuestBlocks`: `GuestCellOk`(IsValidEntry + 바닥→블록 / 블록·약한 벽→바닥만) 통과분을 가드 중 Apply → `SendToGuestsExcept`(보낸 게스트 빼고), 거절 칸은 호스트 상태를 보낸 게스트에
+- 게스트 드릴: `MapBlocks.Net`(`Digs : INetDig`) — 합류 중 필드 블럭이면 Dig 보내고 가드 중 칸 비움, 재료 없이(호스트가 Granted). 못 보내면 혼자처럼. 호스트 `HostReceiveDig` → `host.Dig` → dirty로 모두에게. `GrantToGuest` = Granted PickWire i 0(게스트 `GrantWithoutMirror` — 적재함, 넘치면 바닥)
+- 광석(D-7c3, `.Ore.cs`): `ResourceNode.Net`(`Mines : INetMine`) — IsRemote = 게스트·InHostRun·miner == LocalMecha·Field 블록. `Mine`이 다 찬 개수만 RequestMine(로컬 Remaining 안 줄임). 호스트 `TickHostOre`: `s_nodesFresh`(GuestMoved) 전체, `s_nodesSent` 차이 → SendToGuests. 게스트 SetRemaining(늘지 않음)
+- 게스트 `TickGuestField`: InHostRun이면 자기 dirty(설치기) → 호스트, 못 보내면 다시 dirty. InHostRun 아니면 쥐고 있음(필드 떠나 blocks 바뀔 때 HookBlocks가 비움). 받기 = fromHost + InHostRun, 가드 중 `MapBlockDiff.Apply`(전체면 처음 지형 넘김). `IsValidEntry`(칸 밖·지형 0..255 밖·정의 없음·재료 Id 없음/개수 0·99 넘음) 건너뜀
 - 진행: 호스트 `CaptureProgress` = `ContractTracker.Current.KillPermille` + `FieldEnemySpawner.IsSiteCleared` 번호 → 0.5초, 바뀐 때만. 게스트 `s_hostProgress` → `HostKillPermille`(-1 모름)·`HostSiteCleared(i)`. ClearJoin이 비움
 - 게스트 ContractTracker KillRatio = IsJoined면 HostKillPermille(모르면 0), `FieldEnemySpawner.IsCleared` = IsJoined면 HostSiteCleared. 탐사·통신은 로컬
 

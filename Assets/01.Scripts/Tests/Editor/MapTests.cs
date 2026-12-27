@@ -180,6 +180,21 @@ public class MapTests
     }
 
     [Test]
+    public void BlockDiff_RejectsBadEntries()
+    {
+        var grid = new MapGrid(Make(20, 10));
+        System.Predicate<uint> known = id => id == 7;
+        var ok = new List<int> { 5, 5, (int)TerrainType.Block, 150, 7, 3 };
+        Assert.IsTrue(MapBlockDiff.IsValidEntry(grid, ok, 0, known));
+
+        Assert.IsFalse(MapBlockDiff.IsValidEntry(grid, new List<int> { 99, 5, (int)TerrainType.Floor, 0, 0, 0 }, 0, known), "칸 밖");
+        Assert.IsFalse(MapBlockDiff.IsValidEntry(grid, new List<int> { 5, 5, 256 + (int)TerrainType.Block, 0, 0, 0 }, 0, known), "byte 잘림");
+        Assert.IsFalse(MapBlockDiff.IsValidEntry(grid, new List<int> { 5, 5, (int)TerrainType.Block, 150, 8, 3 }, 0, known), "없는 Id");
+        Assert.IsFalse(MapBlockDiff.IsValidEntry(grid, new List<int> { 5, 5, (int)TerrainType.Block, 150, 7, MapBlockDiff.MaxRefundCount + 1 }, 0, known), "개수 상한");
+        Assert.IsFalse(MapBlockDiff.IsValidEntry(grid, new List<int> { 5, 5, (int)TerrainType.Block, 150, 0, 2 }, 0, known), "Id 없이 개수");
+    }
+
+    [Test]
     public void Blocks_BreakAtZero()
     {
         var grid = new MapGrid(Make(20, 10));
