@@ -195,6 +195,7 @@ public static partial class NetWorldTransport
         JoinedSeed = 0;
         JoinedRegion = null;
         JoinedThreat = RegionThreat.Min;
+        s_hostProgress = null;
     }
 
     // 이 컴퓨터의 판 자리 — 프레임마다 한 번 잰다(적 피해마다 묻는다). 돌려받은 것은 고치지 않는다.
@@ -286,6 +287,7 @@ public static partial class NetWorldTransport
     {
         s_known.Remove(clientId);
         LootGuestMoved(clientId);
+        FieldGuestMoved(clientId);
     }
 
     private static void ClearPlaces()
@@ -306,6 +308,7 @@ public static partial class NetWorldTransport
         s_seedSent = 0;
         ClearPlaces();
         ClearLoot();
+        ClearField();
         // 합류 필드에서 끊겼다 — 혼자 판 상태로 두고 탈출 처리(RunController). 주둔지에서 끊긴 것은 해당 없음.
         if (IsJoined && !SceneFlow.IsInGarrison)
         {
@@ -348,6 +351,18 @@ public static partial class NetWorldTransport
         if (kind == KindPlace)
         {
             ReceivePlace(nm, sender, fromHost, JsonUtility.FromJson<PlaceWire>(json));
+            return;
+        }
+
+        if (kind == KindBlocks)
+        {
+            ReceiveBlocks(nm, sender, fromHost, JsonUtility.FromJson<BlocksWire>(json));
+            return;
+        }
+
+        if (kind == KindProgress)
+        {
+            ReceiveProgress(fromHost, JsonUtility.FromJson<ProgressWire>(json));
             return;
         }
 

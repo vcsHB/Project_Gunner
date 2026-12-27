@@ -32,6 +32,23 @@ public class ContractTracker : MonoBehaviour
     /// <summary>이 판에 훑은 칸(잡일 탐사 의뢰). 맵 교체에서 0.</summary>
     public FieldRunScan RunScan => _scan;
 
+    /// <summary>필드의 것(씬에 하나). 협동 호스트가 처치 수·거점을 게스트에게 알린다.</summary>
+    public static ContractTracker Current { get; private set; }
+
+    /// <summary>이 판 처치 비율 ‰(맵 적만 — 증원·소환 제외, 분모 <see cref="FieldEnemySpawner.TotalEnemies"/>). 적이 없는 맵이면 1000.</summary>
+    public int KillPermille
+    {
+        get
+        {
+            int total = _spawner != null ? _spawner.TotalEnemies : 0;
+            return total <= 0 ? 1000 : Mathf.Min(1000, _kills * 1000 / total);
+        }
+    }
+
+    public FieldEnemySpawner Spawner => _spawner;
+
+    private void Awake() => Current = this;
+
     private void Start()
     {
         ContractService.BeginRun();
@@ -44,6 +61,7 @@ public class ContractTracker : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (Current == this) Current = null;
         Enemy.OnAnyDeadEvent -= HandleEnemyDead;
         if (_map != null) _map.OnLoadedEvent -= Setup;
     }
@@ -129,14 +147,6 @@ public class ContractTracker : MonoBehaviour
         ContractDataSO c = track.contract;
         int amount = c.Amount;
 
-        // 합류 게스트 — 적은 호스트 것이라 이쪽 스포너가 세지 않는다. 적 기반 목표는 진행하지 않는다(호스트 진행 공유는 D-7c).
-        if (NetWorldTransport.IsJoined
-            && (c.Objective == ContractObjectiveType.KillRatio || c.Objective == ContractObjectiveType.DestroyStrongholds))
-        {
-            met = false;
-            return 0;
-        }
-
         switch (c.Objective)
         {
             case ContractObjectiveType.Explore:
@@ -150,8 +160,15 @@ public class ContractTracker : MonoBehaviour
             }
             case ContractObjectiveType.KillRatio:
             {
-                int total = _spawner != null ? _spawner.TotalEnemies : 0;
-                int permille = total <= 0 ? 1000 : Mathf.Min(1000, _kills * 1000 / total);
+                // 합류 게스트 — 적은 호스트 것(거울)이라 호스트 판의 처치 비율을 쓴다. 아직 못 받았으면 0.
+                if (NetWorldTransport.IsJoined)
+                {
+                    int shared = NetWorldTransport.HostKillPermille;
+                    met = shared >= 0 && shared >= amount;
+                    return Mathf.Max(0, shared);
+                }
+
+                int permille = KillPermille;
                 met = permille >= amount;
                 return permille;
             }

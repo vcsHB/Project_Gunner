@@ -108,6 +108,7 @@ public static partial class NetWorldTransport
         s_known.Remove(clientId);
         s_guestPlaces.Remove(clientId);
         LootClientLeft(clientId);
+        FieldClientLeft(clientId);
     }
 
     private static void HandleStarted()
@@ -172,11 +173,13 @@ public static partial class NetWorldTransport
             TickHostSeed(nm);
             TickHostEnemies(nm, now);
             TickHostLoot(nm, now);
+            TickHostField(nm, now);
         }
         else
         {
             TickGuestEnemies(now);
             TickGuestLoot(nm, now);
+            TickGuestField(nm);
             TickJoinLost();
         }
     }

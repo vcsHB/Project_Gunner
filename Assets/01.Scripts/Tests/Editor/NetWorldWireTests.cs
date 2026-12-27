@@ -8,6 +8,21 @@ public class NetWorldWireTests
     private static T RoundTrip<T>(T wire) => JsonUtility.FromJson<T>(JsonUtility.ToJson(wire));
 
     [Test]
+    public void BossAndProgress_RoundTrip()
+    {
+        var boss = RoundTrip(new NetWorldTransport.BossWire { i = 9, ph = 2, b = 5, c = true, q = true });
+        Assert.AreEqual(2, boss.ph);
+        Assert.AreEqual(5, boss.b);
+        Assert.IsTrue(boss.c && boss.q);
+
+        var progress = new NetWorldTransport.ProgressWire { k = 420 };
+        progress.s.Add(3);
+        var back = RoundTrip(progress);
+        Assert.IsTrue(progress.Equal(back));
+        Assert.IsFalse(new NetWorldTransport.ProgressWire().Equal(back));
+    }
+
+    [Test]
     public void Pose_RoundTrip_KeepsValues()
     {
         NetWorldTransport.EnemyPose pose = new()

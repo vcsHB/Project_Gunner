@@ -154,6 +154,53 @@ public sealed class MapBlocks
         if (wasBlock) OnBlockHealthChangedEvent?.Invoke(cell, 0, BlockHealth);
     }
 
+    #endregion
+
+    #region 협동
+
+    /// <summary>설치 블록이면 그 내구도·돌려줄 재료.</summary>
+    public bool TryGetBlock(Vector2Int cell, out int health, out ItemStack refund)
+    {
+        bool found = _blocks.TryGetValue(cell, out Block b);
+        health = found ? b.health : 0;
+        refund = found ? b.refund : ItemStack.Empty;
+        return found;
+    }
+
+    /// <summary>설치 블록 칸을 모은다(순서 없음).</summary>
+    public void CollectBlocks(List<Vector2Int> into)
+    {
+        into.Clear();
+        foreach (Vector2Int cell in _blocks.Keys) into.Add(cell);
+    }
+
+    /// <summary>
+    /// 다른 컴퓨터가 정한 칸 상태를 그대로 쓴다(협동 블럭 맞춤, <see cref="MapBlockDiff"/>). 놓기 조건·비용은 보지 않는다 — 판정은 보낸 쪽.
+    /// 블록이면 내구도(1..최대)·재료, 아니면 블록 기록을 지운다.
+    /// </summary>
+    public void ApplyRemote(Vector2Int cell, TerrainType terrain, int health, ItemStack refund)
+    {
+        if (!Grid.Contains(cell)) return;
+
+        if (terrain == TerrainType.Block)
+        {
+            int hp = Mathf.Clamp(health, 1, BlockHealth);
+            bool same = _blocks.TryGetValue(cell, out Block old) && old.health == hp;
+            _blocks[cell] = new Block { health = hp, refund = refund };
+            Grid.Set(cell, TerrainType.Block);
+            if (!same) OnBlockHealthChangedEvent?.Invoke(cell, hp, BlockHealth);
+            return;
+        }
+
+        bool wasBlock = _blocks.Remove(cell);
+        Grid.Set(cell, terrain);
+        if (wasBlock) OnBlockHealthChangedEvent?.Invoke(cell, 0, BlockHealth);
+    }
+
+    #endregion
+
+    #region 판정
+
     private static bool IsFriendly(Agent attacker)
     {
         TargetBase target = attacker != null ? attacker.GetCompo<TargetBase>() : null;

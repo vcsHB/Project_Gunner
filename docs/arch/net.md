@@ -165,13 +165,13 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(컴퓨터마다 SceneFlow) → N
 - 사격: 호스트가 게스트 위력 값 믿음(범위만 자름). 지연 보정 없음(t는 싣기만). 탄 출발 = 주인 진짜 총구 → 보간 중인 비춤보다 살짝 앞. 게스트 맞음 불꽃·숫자 = 호스트 Hits(D-6). 블럭 깨짐은 기지 스냅샷(이벤트면 0.25초). 비춤 유도탄은 보이기만이면 직진
 - 게스트 자기 발이 호스트 쪽 자기 다른 비춤(세워 둔 기체)은 맞힘 — 오프라인 자기 기체끼리와 같음(SamePerson)
 
-## 적·월드 — `NetWorldTransport`(partial 4파일) · `NetEnemyView` (`GameFlow/Net/`)
+## 적·월드 — `NetWorldTransport`(partial 5파일) · `NetEnemyView` (`GameFlow/Net/`)
 
 메시지 `gunner.world` 하나(NetChannel JSON, 순서 보장). 호스트 권한 — 적 AI·피해·전리품 굴림 호스트만. 게스트 = 적 비춤 + 거울 적재함·바닥 아이템. 혼자 = 안 붙음(`UnitWeapon.Net`·`WorldItem.Net` null), 게스트 없는 호스트 = 안 보냄(`HostActive`). 범위 = 같은 판(아래 판 자리): 호스트 `HostActive` = 게스트 ≥1 + 자기 판(주둔지·필드), `SendToGuests` = `HostSharesWith(id)`인 게스트만(시드·판 자리는 `SendToEveryGuest`). 게스트 받기·보내기 = `SharesWithHost`.
 
 | 종류 | 값 | 방향 | 내용 |
 |---|---|---|---|
-| 적 1~11 | Spawn·Poses·Want·Despawn·Dead·Hits·Condition·UnitFire·HandFire·Phase·Part | 호스트→게스트(Want만 반대) | 아래 |
+| 적 1~12 | Spawn·Poses·Want·Despawn·Dead·Hits·Condition·UnitFire·HandFire·Phase·Part·Boss | 호스트→게스트(Want만 반대) | 아래 |
 | Seed | 20 | 호스트→게스트 | `SeedWire` s = `RunSession.CurrentSeed`. 0(판 리셋 전, 주둔지)이면 안 보냄. 참가 때 + `TickHostSeed`(시드 바뀌면 전원, 주둔지 밖도) → 게스트 `HostSeed`만(SeedOverride 안 건드림 — 혼자 필드 판은 제 시드) |
 | Place | 32 | 양쪽 | `PlaceWire` p(0 없음·1 주둔지·2 필드)·s 시드·r 지역 Id·t 위협. `TickPlace` 바뀌면 바로 + 1초 keep-alive, 참가 때 바로. 호스트 필드 = FieldMap + Grid + 테스트 맵 아님(r 0 = 지역 없는 맵 → 합류 불가). 게스트 필드 = 합류 중 + CurrentSeed == JoinedSeed일 때만(혼자 필드 판 = 없음). `Same` = p 같고 필드면 s 같음 |
 | Loot | 21 | 호스트→게스트 | `LootWire` 적재함(`CrateWire` 번호=GetInstanceID·자리·칸 수·잠김 ms·출처 적/부위·보는 사람·편집 q·칸 내용) + 바닥(`ItemWire` NetId·Id·개수·개체·자리·떨군 게스트 꼬리표 o/g) + `InstanceSnapshot`. 바뀌면 0.1초, 1초 keep-alive |
@@ -182,6 +182,8 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(컴퓨터마다 SceneFlow) → N
 | ViewReply | 28 | 호스트→게스트 | `CrateStateWire` v = 허락 + 칸 내용 → 게스트 내용 덮고 `ViewGranted` → `OpenGranted`. 거절이면 안 열림 |
 | Revoke | 29 | 호스트→게스트 | `CrateStateWire` 차례 거둠(Edit 거절·4초 알림 없음·차례 없는데 알림) + 호스트 내용 → 게스트 `Reconcile` + 창 닫힘 |
 | DropReject | 30 | 호스트→게스트 | `PickWire` i = 떨굼 번호. 호스트 `!HostActive`·다른 판 게스트·틀린 스택 → 게스트가 제 것으로 둠 |
+| Blocks | 33 | 양쪽 | `BlocksWire` c = `MapBlockDiff` 칸 묶음(Stride 6: x·y·terrain·hp·환급 Id·개수), f = 전체(처음 맵과 다른 칸 전부, 목록 밖 바뀐 칸은 처음으로). 아래 필드 블럭 |
+| Progress | 34 | 호스트→게스트 | `ProgressWire` k = 호스트 처치 ‰(-1 모름)·s = 다 잡은 적 자리 번호. 바뀌면 0.5초 |
 | DropCancel | 31 | 게스트→호스트 | `PickWire` i = 떨굼 번호. 게스트가 5초 답 없음·명단 끊김으로 되돌림 → 호스트가 만들었으면 치움, 아직이면 `s_cancelledDrops`(늦게 와도 안 만듦). 게스트 `s_revokedDrops` = 명단에 와도 거울 안 만듦 |
 
 적
@@ -192,8 +194,8 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(컴퓨터마다 SceneFlow) → N
 - 적 공격: 호스트에서만 판정 — 게스트 기체 비춤 맞음 → D-4 Hit 넘김. 게스트 비춤 사격 = 보이기만: 유닛 무기 `UnitWeapon.INetFire`(각도째 UnitFire → `FireRemote`), 손 무기는 `NetMechaTransport.TryClaim`이 적 주인이면 `TryClaimEnemyShot`(호스트만) → HandFire(ShotWire) visualOnly. Phase = 예고 박자
 - Dead/Despawn: 죽음(떠 있으면 추락) / 사라짐(w=부서짐 연출). 게스트 `UnitDetonator` 폭발 VisualOnly. 비춤은 DropLoot·OnAnyDeadEvent 안 냄(Wreck/PartWreckLoot 일찍 끝)
 - 비춤 죽음 → 부서짐은 호스트 Despawn(w)까지 미룸: `Health.HoldWreck`(NetEnemyView.Begin true, `ForceWreck`가 품). 게스트 `s_deadIds` = 죽은 번호(Want 안 함, Spawn 와도 몸 없으면 안 세움, 명단에서 빠지면 지움). `OfferAnchor`는 비춤 없어도 표만 지움, Despawn → `DropAnchors(id)`, 거울 적재함 사라짐 → `DropAnchorsTo`
-- Spawn `d` = 이미 죽음(늦게 들어온 게스트 — `DeadSpawnJson`). 장착 상태는 Track 때 것만(뒤에 부서진 부위·상태이상 빠짐 → D-7c)
-- 보스: `BossController` 비춤이면 Update·부위 보상·처치 보상 안 함. 페이즈·붕괴는 동기화 안 됨(D-7c)
+- Spawn `d` = 이미 죽음(늦게 들어온 게스트 — `DeadSpawnJson`, 처음 장착). 살아 있으면 `EnsureSpawned`가 그때 `CaptureSpawn`(잃은 부위는 장착에서 빠짐) + `SendLateState`: 걸린 상태이상 Condition(du = 영구면 Duration, 아니면 RemainTime) · KeepBrokenParts 적의 부서진 칸 Part · 보스 상태 Boss(q=조용히)
+- 보스: `BossController` 비춤이면 Update·부위 보상·처치 보상·붕괴 시작 안 함. 호스트 `Tracked.boss` 구독(OnPhaseChanged·OnCollapse·OnPartBroken) → Boss `BossWire` i·ph 페이즈·b 부서진 부위 비트(`BrokenMask`, _parts 번호 ≤31)·c 주저앉음·q 연출 없음 → 게스트 `BossController.ApplyRemote`: 비트 부위 TryAbsorb(Max)(`_quietBreak`면 OnPartBroken·피드백 안 냄)·`RaisePhase`(오르기만)·Begin/EndCollapse 맞춤
 - 굴 파기: 비춤도 `UnitBurrow` 숨음 시작(TargetType None·몸 숨김) → 자세 burrowed=false에 나옴. 따로 손댈 것 없음
 - RaidDirector `Nearest`가 `NetMechaView.All`도 봄 → 습격 적이 게스트 기체도 노림. 습격 적은 Enemy.All이라 그대로 비춤으로 보임
 - OutpostSite 게스트 = 거울(체력 무시, MirrorTick). 이미 무너진 채 들어오면 Build → BecomeWreck(알림 없음). 무너짐 알림 1초 뒤 — 근처 거울 적재함(비지 않음) 있으면 "특수 부품" 문구
@@ -219,7 +221,6 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(컴퓨터마다 SceneFlow) → N
 - 적 유도탄 게스트 직진
 - 적재함 재적용마다 개체 다시 만듦(바뀐 때만). 열기는 호스트 허락제 → 두 사람 동시 열기 경쟁 없음(늦은 쪽 거절). 호스트 자신은 `RemoteBusy`로 막힘
 - 게스트가 참가 전 자기 바닥 물건은 공유 안 됨(첫 Loot에서 사라지지 않고 로컬로 남음)
-- 필드 블럭 변경 차이(MapBlocks delta)는 D-7c
 
 ## 같이 출격 — 판 자리·합류 (`NetWorldTransport.World.cs`)
 
@@ -245,7 +246,14 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(컴퓨터마다 SceneFlow) → N
 - `RunController.TickJoinLost`(Update 맨 위): 노트 있고 로컬 기체 살아 있고 리스폰 대기 아님 → `TakeJoinLost` → `ReturnToGarrison(true)` → `LastResult.Note` = 까닭(`PanelRunResult` 맨 위 한 줄). 죽는 중이면 안 꺼냄 → 죽음대로, 주둔지에서 풂
 - 끊겨 돌아온 게스트 결과 화면: `ReloadOwnGarrison`이 `ClearProfile` 전에 `LastResult`를 들고 `DetachInstances`(개체 번호 0 — 다시 읽으면 번호가 새로 매겨져 남의 개체를 가리킴) → 읽은 뒤 되돌림. 결과 칸 툴팁은 모듈 없는 맨 이름
 
-주의 (다음: SPEC D-7c)
-- 게스트 HiveAlert·ContractTracker·SupportCaller = 로컬(경보 적은 SpawnAt 막혀 안 나옴, 지원 상자는 로컬 상자). 합류 중 의뢰 적 목표(KillRatio·DestroyStrongholds)는 진행 0 — 호스트 진행 공유는 D-7c
-- 늦은 합류 적의 부서진 부위·상태이상, 보스 페이즈, 필드 블럭 차이는 D-7c
+### 필드 블럭·판 진행 (D-7c, `NetWorldTransport.Field.cs`)
+- 블럭: `FieldBlocks(host)` = 판 자리가 필드일 때 `FieldMap.Current.Blocks`. `HookBlocks` = Grid.OnCellChangedEvent + MapBlocks.OnBlockHealthChangedEvent → `s_dirtyCells`(`s_applyingBlocks` 중엔 안 셈). 판 바뀌면 새 소스로 다시 걸고 비움
+- 호스트 `TickHostField`: `s_fieldFresh`(같은 판 된 게스트 — `FieldGuestMoved`) → f=전체(`CaptureFull` vs `Data.Terrain`) + 진행. 그 뒤 dirty → SendToGuests. 게스트 Blocks(f 아님) = 믿고 적용(가드 없이 → dirty → 다른 게스트에 돎)
+- 게스트 `TickGuestField`: InHostRun이면 자기 dirty(드릴·설치기) → 호스트. 받기 = fromHost + InHostRun, 가드 중 `MapBlockDiff.Apply`(전체면 처음 지형 넘김). 알 수 없는 칸·지형 값 건너뜀
+- 진행: 호스트 `CaptureProgress` = `ContractTracker.Current.KillPermille` + `FieldEnemySpawner.IsSiteCleared` 번호 → 0.5초, 바뀐 때만. 게스트 `s_hostProgress` → `HostKillPermille`(-1 모름)·`HostSiteCleared(i)`. ClearJoin이 비움
+- 게스트 ContractTracker KillRatio = IsJoined면 HostKillPermille(모르면 0), `FieldEnemySpawner.IsCleared` = IsJoined면 HostSiteCleared. 탐사·통신은 로컬
+
+주의
+- 게스트 HiveAlert·ContractTracker·SupportCaller = 로컬(경보 적은 SpawnAt 막혀 안 나옴, 지원 상자는 로컬 상자)
+- 같은 칸 동시 변경 = 나중 것이 이김. 게스트 놓기는 호스트 CanPlace 안 봄
 - 같은 판 판정은 호스트 기준 — 게스트끼리 주둔지에 있고 호스트가 필드면 게스트끼리도 서로 안 보임

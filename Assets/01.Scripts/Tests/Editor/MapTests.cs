@@ -128,6 +128,58 @@ public class MapTests
     }
 
     [Test]
+    public void BlockDiff_FullCopiesChanges_AndRevertsExtras()
+    {
+        MapDataSO data = Make(20, 10, 10, TerrainType.WeakWall);
+        var host = new MapBlocks(new MapGrid(data), 150);
+        var guest = new MapBlocks(new MapGrid(data), 150);
+        var placed = new Vector2Int(5, 5);
+        var dug = new Vector2Int(10, 4);
+        var extra = new Vector2Int(14, 3);
+
+        host.Place(placed, new ItemStack(7, 2));
+        host.Damage(placed, 30f, null);
+        host.Dig(dug);
+        guest.Place(extra, ItemStack.Empty); // 게스트에만 있는 것 — 전체에서 지워져야
+
+        var list = new List<int>();
+        MapBlockDiff.CaptureFull(host, data.Terrain, list);
+        Assert.AreEqual(2 * MapBlockDiff.Stride, list.Count);
+
+        var wire = JsonUtility.FromJson<NetWorldTransport.BlocksWire>(JsonUtility.ToJson(new NetWorldTransport.BlocksWire { c = list, f = true }));
+        MapBlockDiff.Apply(guest, data.Terrain, wire.c, wire.f);
+
+        Assert.AreEqual(TerrainType.Block, guest.Grid.Get(placed));
+        Assert.AreEqual(120, guest.HealthOf(placed));
+        Assert.AreEqual(TerrainType.Floor, guest.Grid.Get(dug));
+        Assert.AreEqual(TerrainType.Floor, guest.Grid.Get(extra));
+        Assert.AreEqual(1, guest.Count);
+        Assert.AreEqual(7u, guest.Dig(placed).itemId, "재료도 왔다");
+    }
+
+    [Test]
+    public void BlockDiff_DeltaRemovesBlock()
+    {
+        MapDataSO data = Make(20, 10);
+        var host = new MapBlocks(new MapGrid(data), 150);
+        var guest = new MapBlocks(new MapGrid(data), 150);
+        var cell = new Vector2Int(5, 5);
+        host.Place(cell, ItemStack.Empty);
+        guest.Place(cell, ItemStack.Empty);
+
+        host.Damage(cell, 999f, null);
+        var list = new List<int>();
+        MapBlockDiff.Pack(list, host, cell);
+        int raised = 0;
+        guest.OnBlockHealthChangedEvent += (_, hp, _) => { if (hp == 0) raised++; };
+        MapBlockDiff.Apply(guest, null, list, false);
+
+        Assert.AreEqual(TerrainType.Floor, guest.Grid.Get(cell));
+        Assert.AreEqual(0, guest.Count);
+        Assert.AreEqual(1, raised, "부서짐 연출 이벤트");
+    }
+
+    [Test]
     public void Blocks_BreakAtZero()
     {
         var grid = new MapGrid(Make(20, 10));

@@ -158,12 +158,22 @@ public class FieldEnemySpawner : MonoBehaviour
             if ((site.spot.cell - cell).sqrMagnitude > sqr) continue;
 
             any = true;
-            if (!site.spawned) return false;
-            for (int k = 0; k < site.members.Count; k++)
-                if (site.members[k] != null && !site.members[k].IsDead) return false;
+            // 합류 게스트 — 자리를 깨우지 않으니 호스트가 알린 것으로(호스트 판 기준).
+            if (NetWorldTransport.IsJoined ? !NetWorldTransport.HostSiteCleared(i) : !IsSiteCleared(i)) return false;
         }
 
         return any;
+    }
+
+    /// <summary>그 자리가 다 나왔고 살아 있는 것이 없다(이 컴퓨터 기준). 협동 의뢰 진행 전송.</summary>
+    public bool IsSiteCleared(int index)
+    {
+        if (index < 0 || index >= _sites.Count) return false;
+        Site site = _sites[index];
+        if (!site.spawned) return false;
+        for (int k = 0; k < site.members.Count; k++)
+            if (site.members[k] != null && !site.members[k].IsDead) return false;
+        return true;
     }
 
     /// <summary>이번 판 맵 전체 적 수 — 의뢰 처치 비율의 분모. 나온 자리는 실제 수, 안 나온 자리는 지금 위협(하이브 경계 반영) 기준.</summary>
