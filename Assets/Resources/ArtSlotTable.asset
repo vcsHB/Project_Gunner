@@ -34,13 +34,13 @@ MonoBehaviour:
   - slot: Unit_Elite
     art: {fileID: 0}
   - slot: Unit_Escort
-    art: {fileID: 0}
+    art: {fileID: 5167530753099842726, guid: 2af2e54eca8f476459354deab18fd9d8, type: 3}
   - slot: Unit_Pillbug
-    art: {fileID: 0}
+    art: {fileID: 6559493002974648500, guid: 2af2e54eca8f476459354deab18fd9d8, type: 3}
   - slot: Unit_Shieldbug
-    art: {fileID: 0}
+    art: {fileID: 5167530753099842726, guid: 2af2e54eca8f476459354deab18fd9d8, type: 3}
   - slot: Unit_Shieldbug_Plate
-    art: {fileID: 0}
+    art: {fileID: 5167530753099842726, guid: 2af2e54eca8f476459354deab18fd9d8, type: 3}
   - slot: Unit_Bombardier
     art: {fileID: 0}
   - slot: Unit_Aphid
@@ -54,7 +54,7 @@ MonoBehaviour:
   - slot: FX_Explosion
     art: {fileID: 0}
   - slot: FX_Smoke
-    art: {fileID: 0}
+    art: {fileID: 750988659, guid: 3830ea4c78aa27348aeb88a041a1c820, type: 3}
   - slot: Building_Assembler
     art: {fileID: 0}
   - slot: Building_Fabricator
