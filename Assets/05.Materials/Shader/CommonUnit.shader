@@ -21,6 +21,14 @@ Shader "Gunner/CommonUnit"
         _PixelsPerUnit("Pixels Per Unit", Float) = 16
         [HideInInspector] _SpriteRect("Sprite UV Rect", Vector) = (0,0,1,1)
 
+        [Header(Faction Glow)]
+        _GlowColor("Glow Color", Color) = (1,1,1,1)
+        _GlowStrength("Glow Strength (0 = off)", Range(0, 1)) = 0
+        _GlowIntensity("Glow Intensity", Range(0, 4)) = 1.3
+        _GlowSatMin("Glow Saturation Min", Range(0, 1)) = 0.45
+        _GlowValMin("Glow Value Min", Range(0, 1)) = 0.3
+        [NoScaleOffset] _Emission("Emission Mask (sprite secondary)", 2D) = "red" {}
+
         [MaterialToggle] _ZWrite("ZWrite", Float) = 0
 
         // 스프라이트 렌더러가 기대하는 것들.
@@ -100,7 +108,8 @@ Shader "Gunner/CommonUnit"
             {
                 half isSide;
                 float2 hitUV;
-                half4 main = ExtrudedColor(input.uv, input.stepUV, isSide, hitUV);
+                half4 raw = ExtrudedColor(input.uv, input.stepUV, isSide, hitUV);
+                half4 main = raw;
                 main.rgb = ApplyHitBlink(main.rgb);
                 main *= input.color;
 
@@ -111,7 +120,9 @@ Shader "Gunner/CommonUnit"
                 InitializeSurfaceData(main.rgb, main.a, mask, half3(0, 0, 1), surfaceData);
                 InitializeInputData(input.uv, input.lightingUV, inputData);
 
-                return CombinedShapeLightShared(surfaceData, inputData);
+                half4 lit = CombinedShapeLightShared(surfaceData, inputData);
+                lit.rgb = ApplyAccentGlow(lit.rgb, raw.rgb, input.color, hitUV, isSide);
+                return lit;
             }
             ENDHLSL
         }
@@ -249,9 +260,12 @@ Shader "Gunner/CommonUnit"
             {
                 half isSide;
                 float2 hitUV;
-                half4 main = ExtrudedColor(input.uv, input.stepUV, isSide, hitUV);
+                half4 raw = ExtrudedColor(input.uv, input.stepUV, isSide, hitUV);
+                half4 main = raw;
                 main.rgb = ApplyHitBlink(main.rgb);
-                return main * input.color;
+                main *= input.color;
+                main.rgb = ApplyAccentGlow(main.rgb, raw.rgb, input.color, hitUV, isSide);
+                return main;
             }
             ENDHLSL
         }

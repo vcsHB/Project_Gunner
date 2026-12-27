@@ -34,6 +34,14 @@
 - Y 정렬(아래 물체가 앞) — 옆면이 아래 물체와 겹칠 때 필요. 정렬 레이어 구성 전체에 걸리는 일이라 따로
 - 격자 블록(M6)은 구역별 메시(윗면+앞면)가 더 싸다 — 그때 다시
 
+## 진영 발광 — `FactionGlow` + CommonUnit Faction Glow (E-4, 2026-12-28)
+
+- 셰이더(`SpriteExtrude.hlsl`): `AccentMask` — `_Emission` 기본값 "red"(1,0,0) = 마스크 없음 → 채도·명도 smoothstep(`_GlowSatMin` .45, `_GlowValMin` .3). 마스크 있으면 g 채널. `ApplyAccentGlow(lit, raw, vcol, uv, isSide)` = 조명 뒤 `lerp(lit, _GlowColor·_GlowIntensity(1.3)·(.55+.45·max(raw)), m)`, m = mask·`_GlowStrength`·(1-`_HitBlinkLevel`)·(옆면 .5). Universal2D·UniversalForward 둘 다. `_GlowStrength` 기본 0 → 안 건 재질은 그대로
+- `FactionGlow`(유닛 루트): `_color`·`_strength`·`_flatMaterial`(Unit_Flat = Unit_Common 두께 0). Start·`MechaAssembler.OnAssembledEvent`에서 밑 SpriteRenderer 재질을 런타임 복사본(DontSave, (원본,색,세기)마다 하나 — 배칭 유지)으로. CommonUnit → 그 복사본, Sprite-Lit-Default → Unit_Flat 복사본, 그 밖 셰이더 그대로. `Shadow`·`ShieldHitArea` 밑 제외, 번쩍임 중(`HitFlashFeedback.OriginalMaterial(r) != sharedMaterial`) 건너뜀
+- 붙은 곳: `PlayerMecha`(시안 .25,.9,1) · `03.Prefabs` Agent 루트 적 전부(붉은 1,.22,.16; 변형 `Enemy_Test`는 `TestEnemy` 상속). 건물·블록 안 붙임
+- 번쩍임: CommonUnit은 재질 안 바꾸고 `_HitBlinkLevel` → 발광 빠짐. 부위 파괴 조각(`PartBreakFeedback`)은 원본 재질 = 발광 복사본 물려받음
+- 확인(플레이): 거미 CommonUnit 20·Flat 1 발광, 그림자 2 제외 · 플레이어 시안 5+1 · 맞은 뒤 재질 유지·blink .55
+
 ## 아트 슬롯 — `ArtSlotTableSO` (결정 I)
 
 - 원본 = 표 `art` 참조(창에서 이음, 어느 폴더든, 복사 X). 대체 폴더 `Assets/02.Sprites/Art/`(PixelLab 출력) — 파일 이름(확장자 뺀) = 슬롯 이름, 칸이 비었을 때만 채움

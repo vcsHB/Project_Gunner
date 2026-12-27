@@ -25,7 +25,17 @@ CBUFFER_START(UnityPerMaterial)
     half   _SideShadeBottom;
     float  _PixelsPerUnit;
     float4 _SpriteRect;
+    half4  _GlowColor;
+    half   _GlowStrength;
+    half   _GlowIntensity;
+    half   _GlowSatMin;
+    half   _GlowValMin;
 CBUFFER_END
+
+// 진영 강조색 발광 마스크(E-4). 스프라이트 보조 텍스처 _Emission(흰 = 빛남)이 있으면 그것, 없으면 채도 높은 픽셀을 고른다.
+// 기본 텍스처 "red"(1,0,0) = 마스크 없음 표시 — 마스크 그림은 흑백이라 r == g.
+TEXTURE2D(_Emission);
+SAMPLER(sampler_Emission);
 
 // 오브젝트 1유닛당 uv. 뒤집힘(flip)은 위치만 뒤집으니 부호를 같이 뒤집는다.
 // 텍스처 크기는 GetDimensions로 — _MainTex_TexelSize를 머티리얼에 두면 2D SRP Batcher가 꺼진다.
@@ -76,6 +86,28 @@ half4 SampleSpriteMasked(float2 uv)
 half3 ApplyHitBlink(half3 rgb)
 {
     return lerp(rgb, _HitBlinkColor.rgb, _HitBlinkLevel);
+}
+
+half AccentMask(half3 rgb, float2 uv)
+{
+    half4 e = SAMPLE_TEXTURE2D(_Emission, sampler_Emission, uv);
+    if (e.r - e.g < 0.5) return e.g;
+
+    half mx = max(rgb.r, max(rgb.g, rgb.b));
+    half mn = min(rgb.r, min(rgb.g, rgb.b));
+    half sat = mx > 0.001 ? (mx - mn) / mx : 0.0;
+    return smoothstep(_GlowSatMin, _GlowSatMin + 0.1, sat) * smoothstep(_GlowValMin, _GlowValMin + 0.1, mx);
+}
+
+// 조명 뒤에 강조색 자리를 진영색으로 덮는다 — 어두운 곳에서도 보인다. raw = 번쩍임·틴트 전 그림 색.
+// 번쩍이는 동안(_HitBlinkLevel)은 빠져 번쩍임이 이긴다. 틴트(vcol — 부서진 부위 어둡게 등)는 발광에도 곱한다. 옆면은 반만.
+half3 ApplyAccentGlow(half3 lit, half3 raw, half4 vcol, float2 uv, half isSide)
+{
+    if (_GlowStrength <= 0.0) return lit;
+    half m = AccentMask(raw, uv) * _GlowStrength * (1.0 - _HitBlinkLevel) * (1.0 - 0.5 * isSide);
+    half mx = max(raw.r, max(raw.g, raw.b));
+    half3 glow = _GlowColor.rgb * _GlowIntensity * (0.55 + 0.45 * mx) * vcol.rgb;
+    return lerp(lit, glow, saturate(m));
 }
 
 // 이 픽셀의 색. isSide = 옆면인가. hitUV = 색을 가져온 uv(마스크·노멀맵을 같은 자리에서 읽게).

@@ -554,6 +554,7 @@ GameObject:
   - component: {fileID: 7368349191465444856}
   - component: {fileID: 8044702444493340248}
   - component: {fileID: 1030085531157937561}
+  - component: {fileID: 7381780158299945211}
   m_Layer: 9
   m_Name: Enemy_Hive_Gnat
   m_TagString: Untagged
@@ -790,7 +791,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PartBreakFeedback
   _debrisTint: {r: 0.35, g: 0.35, b: 0.38, a: 1}
-  _speedRange: {x: 3, y: 6}
   _spinRange: {x: 180, y: 540}
   _lifetime: 1.4
   _wreckTint: {r: 0.22, g: 0.22, b: 0.25, a: 1}
@@ -856,6 +856,10 @@ MonoBehaviour:
   _bobFrequency: 1.3
   _shadow: {fileID: 5276836826423306154}
   _shadowScale: 0.7
+  _airSorting: 0
+  _sortingTarget: {fileID: 0}
+  _airSortingLayer: Unit
+  _airSortingOrder: 50
 --- !u!114 &2181555829559125814
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -944,6 +948,21 @@ MonoBehaviour:
   _rimColor: {r: 1, g: 0.2, b: 0.15, a: 0.55}
   _rimScale: 1.25
   _shieldColor: {r: 1, g: 0.42, b: 0.3, a: 1}
+--- !u!114 &7381780158299945211
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6118006364926195526}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb6b9f7e152d86745974ccf5b8e06a61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactionGlow
+  _color: {r: 1, g: 0.22, b: 0.16, a: 1}
+  _strength: 1
+  _flatMaterial: {fileID: 2100000, guid: 40a45ae70a7053e4a8b211c4d0dbe01f, type: 2}
 --- !u!1 &7675488721212299023
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,0 +1,86 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// 진영 강조색 발광(E-4) — 유닛 루트에 둔다. 밑의 SpriteRenderer를 진영 재질로 바꾼다.
+/// <c>Gunner/CommonUnit</c> 재질 → 그 재질의 진영 복사본, <c>Sprite-Lit-Default</c> → <see cref="_flatMaterial"/>(두께 0 CommonUnit)의 진영 복사본.
+/// 셰이더가 그림 안의 채도 높은 픽셀(또는 스프라이트 보조 텍스처 <c>_Emission</c>)을 골라 조명 뒤에 진영색으로 덮는다 — 어두운 곳에서도 보인다.
+///
+/// 복사본은 (원본, 색, 세기)마다 하나 — 같은 진영끼리 묶어 그리기(SRP Batcher)가 유지된다. 런타임에만 만든다(에셋 아님).
+/// 그림자·실드는 뺀다. Start와 조립(<see cref="MechaAssembler.OnAssembledEvent"/>) 때 다시 건다 — 새 파츠가 기본 재질로 들어온다.
+/// 번쩍임(<see cref="HitFlashFeedback"/>)은 CommonUnit이면 재질을 안 바꾸고 _HitBlinkLevel만 올린다 → 셰이더가 번쩍이는 동안 발광을 뺀다.
+/// </summary>
+public class FactionGlow : MonoBehaviour
+{
+    private const string CommonUnitShader = "Gunner/CommonUnit";
+    private const string LitDefaultShader = "Universal Render Pipeline/2D/Sprite-Lit-Default";
+
+    private static readonly int GlowColorId = Shader.PropertyToID("_GlowColor");
+    private static readonly int GlowStrengthId = Shader.PropertyToID("_GlowStrength");
+
+    private static readonly Dictionary<(Material, Color32, int), Material> s_variants = new();
+    private static readonly Dictionary<Material, Material> s_sourceOf = new();
+    private static readonly List<SpriteRenderer> s_buffer = new();
+
+    [Tooltip("강조색. 플레이어 = 시안, 적 = 붉은색.")]
+    [SerializeField] private Color _color = new(1f, 0.22f, 0.16f, 1f);
+
+    [Tooltip("덮는 세기(0 = 안 빛남, 1 = 강조색 픽셀을 진영색으로 다 덮음).")]
+    [SerializeField, Range(0f, 1f)] private float _strength = 1f;
+
+    [Tooltip("Sprite-Lit-Default 렌더러를 바꿀 두께 0 CommonUnit 재질(Unit_Flat). 비우면 그 렌더러는 그대로.")]
+    [SerializeField] private Material _flatMaterial;
+
+    private MechaAssembler _assembler;
+
+    private void Awake()
+    {
+        _assembler = GetComponentInChildren<MechaAssembler>(true);
+        if (_assembler != null) _assembler.OnAssembledEvent += Apply;
+    }
+
+    private void OnDestroy()
+    {
+        if (_assembler != null) _assembler.OnAssembledEvent -= Apply;
+    }
+
+    private void Start() => Apply();
+
+    public void Apply()
+    {
+        GetComponentsInChildren(true, s_buffer);
+        for (int i = 0; i < s_buffer.Count; i++)
+        {
+            SpriteRenderer r = s_buffer[i];
+            if (Excluded(r)) continue;
+
+            Material current = r.sharedMaterial;
+            if (current == null || current != HitFlashFeedback.OriginalMaterial(r)) continue; // 번쩍임이 재질을 바꾼 중 — 다음 조립에
+
+            Material source = s_sourceOf.TryGetValue(current, out Material src) ? src : current;
+            string shader = source.shader.name;
+            if (shader == LitDefaultShader) source = _flatMaterial;
+            else if (shader != CommonUnitShader) continue;
+            if (source == null) continue;
+
+            r.sharedMaterial = Variant(source);
+        }
+        s_buffer.Clear();
+    }
+
+    private Material Variant(Material source)
+    {
+        var key = (source, (Color32)_color, Mathf.RoundToInt(_strength * 100f));
+        if (s_variants.TryGetValue(key, out Material v) && v != null) return v;
+
+        v = new Material(source) { name = source.name + "_Glow", hideFlags = HideFlags.DontSave };
+        v.SetColor(GlowColorId, _color);
+        v.SetFloat(GlowStrengthId, _strength);
+        s_variants[key] = v;
+        s_sourceOf[v] = source;
+        return v;
+    }
+
+    private static bool Excluded(SpriteRenderer r)
+        => r.GetComponentInParent<Shadow>(true) != null || r.GetComponentInParent<ShieldHitArea>(true) != null;
+}
