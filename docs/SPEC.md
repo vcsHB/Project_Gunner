@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | 끝난 조각 | P-1, P-2 |
-| 하는 중 | — |
+| 하는 중 | P-3 |
 | 다음 조각 | — (넷코드 답 대기) |
 | 답을 기다리는 질문 | 멀티 기반 넷코드(#결정 2026-12-27) |
 
@@ -21,11 +21,12 @@
 |---|---|
 | P-1 | 월드 수명 분리 — `MechaPartController.ResetWorldState`(레지스트리 정리 + `GameRandom.Reseed`)를 판 단위 서비스(`RunSession` 등)로. 시드 주입 한 곳(지금 TickCount). `RunController` 죽음 경로를 "판 리셋" 호출로 명시(개인 리스폰 분리는 넷코드 단계). RULES:41 해결된 위반 줄 삭제 |
 | P-2 | 표현 이벤트화 — BossBarrage:220/282, BossController:390, BossPart:92, BuildingBody:228, OutpostSite:239, SupplyCrate:41, SupportStrike:65-66 직접 재생 → 이벤트 + Feedback 구독. RunController:176·FieldMap:127 카메라 스냅 → 로컬 기체 이벤트 |
+| P-3 | 판정 위치·타이머 결정화 — `WorldItemSpawner` 흩뿌리기 → `GameRandom.World`. 잔해 루트(`PartWreckLoot`/`WreckLoot`) 생성을 `PartBreakFeedback`에서 떼어 게임 쪽으로, 루트 상자 위치는 World 시드·연출 조각만 `UnityEngine.Random`. `RaidDirector` 웨이브·타임아웃 float 누적 → `WorldClock` ms 끝 시각. 산탄 전용 스트림은 넷코드 단계 |
 
 ## 미룬 것 (넷코드 단계)
 
 - `PlayerInput` SO 플레이어별 인스턴스, 저장 개인 필드 `List<ProfileSnapshot>` — 저장 포맷 변경이라 라이브러리와 함께
-- 아이템 흩뿌리기·잔해 루트 위치 결정화, 습격 타이머 ms, 산탄 전용 스트림
+- 산탄 전용 스트림
 - `BuildPlacementController` 건설·철거 명령 분리
 
 ## 가정한 결정
