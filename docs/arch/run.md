@@ -66,7 +66,7 @@ UI는 적재함을 직접 부르지 않고 적재함도 UI를 부르지 않습�
 | 2 | 안전 슬롯의 인스턴스 Id를 챙긴다 | 레지스트리를 지우기 전에 |
 | 3 | **적재함 비우기 → 장비 전부 해제** | 코어를 먼저 떼면 적재 칸 수가 줄어 넘친 아이템이 발밑에 떨어진다 |
 | 4 | 스폰 지점으로 이동, `ResetHealth`(체력·실드·부위, 되살림 이벤트), 상태이상 제거, `ResetMotion`(착륙·정지·고도 0·modifier 제거·판정 분류) | 장비를 입기 **전에** 되살린다 — 장착이 최대치를 올리면 비율(가득)이 유지된다 |
-| 5 | `MechaPartController.StartNewRun(keep)` — 인스턴스 레지스트리(안전 슬롯 제외)·난수 시드 초기화 후 진입 구성을 다시 입힌다 | |
+| 5 | `RunSession.ResetWorld(keep)` — 인스턴스 레지스트리(안전 슬롯 제외)·난수 시드 초기화. 다음 `MechaPartController.ReapplyStartLoadout()` | 장비·적재함 비운 뒤 |
 | 6 | 전력·연료 가득 (`VitalStatus.ResetAll`), 카메라 순간이동 | 최대치를 추진체·코어가 정하므로 장착 뒤에 |
 
 - **플레이어 오브젝트는 부수지 않고 재사용합니다.** HUD·카메라·조준점의 구독이 살아 있어서 다시 붙일 필요가 없습니다. 실루엣은 조립 이벤트로 알아서 다시 짓습니다
@@ -78,7 +78,21 @@ UI는 적재함을 직접 부르지 않고 적재함도 UI를 부르지 않습�
 
 `ItemInstanceRegistry.ClearExcept(keep)`. 안전 슬롯의 아이템이 무기처럼 개체 상태(개량·내구도·손상)를 가지면 레지스트리에서 지우는 순간 그 상태가 날아갑니다. 남긴 인스턴스 뒤에서 다음 번호를 시작합니다 — 1로 되돌리면 번호가 겹칩니다.
 
-**판 밖 상태가 붙잡은 것도 남깁니다** — `MechaPartController.ResetWorldState`가 `PlayerPilot.CollectPersistentInstances`(모든 조종권의 창고·격납고·건너는 기체)를 keep에 더합니다. 부르는 쪽이 따로 챙길 필요 없습니다.
+**판 밖 상태가 붙잡은 것도 남깁니다** — `RunSession.ResetWorld`가 `PlayerPilot.CollectPersistentInstances`(모든 조종권의 창고·격납고·건너는 기체)를 keep에 더합니다. 부르는 쪽이 따로 챙길 필요 없습니다.
+
+### 판 리셋 — `RunSession` (GameFlow, 정적)
+
+월드 리셋(레지스트리 `ClearExcept` + `GameRandom.Reseed`)의 한 곳. 기체 수명과 무관(예전 `MechaPartController.ResetWorldState`·`LoadoutSettings.resetWorldState/useFixedSeed/seed` 삭제).
+
+| 언제 | 부르는 곳 | keep |
+|---|---|---|
+| 씬 진입 — 씬 기체 있음(필드, 기록 있든 없든) 또는 기록 + `MechaSpawner`(주둔지 도착) | `PlayerPilot.EnterScene`, `BeginFromRecord`/`Spawn` **전** | 판 밖 상태만(`Profile.Sortie` 포함) |
+| 죽음 → 그 자리 새 판 | `RunController.RespawnPlayer` 3단계 | 안전 슬롯 + 판 밖 |
+
+- 기록 없는 주둔지 진입(새 게임·불러오기)은 리셋 안 함 — 전과 같음
+- `MechaSpawner.Spawn`·`BeginFromRecord`는 리셋 안 함(`resetWorld` 인자 삭제) — 기체를 몇 대 세워도 안전
+- 시드 = `RunSession.SeedOverride ?? Environment.TickCount`. 서버 시드·재현 시험은 리셋 전에 `SeedOverride`
+- 넷코드 단계: 판 리셋은 서버만, 개인 리스폰은 리셋 없이 분리
 
 ## 판 밖 상태 — `PlayerProfile` (2026-11-27)
 

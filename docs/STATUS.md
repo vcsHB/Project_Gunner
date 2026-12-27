@@ -16,7 +16,7 @@
 | ObjectPool | ✅ | 카탈로그(`PoolListSO`) + 씬별 프리셋(`PoolPresetSO`) |
 | Pool Manager 창 | ✅ | `Tools > Pool Manager`. 탭 분류, `PoolType` 코드 생성 |
 | LayerAttribute | ✅ | `int`를 레이어 드롭다운으로 |
-| 시드 난수 | ✅ | `IRandomSource` / `GameRandom.Combat`·`World` |
+| 시드 난수 | ✅ | `IRandomSource` / `GameRandom.Combat`·`World`. 판 리셋·시드 주입 = `RunSession.ResetWorld`(`SeedOverride`, [arch/run](arch/run.md#판-리셋--runsession-gameflow-정적)) |
 | 게임 시간 | ✅ | `GameTime` — `timeScale`·`AudioListener.pause`를 바꾸는 유일한 곳. 멈춤은 요청자 집합(하나라도 남으면 멈춤). 멀티는 `SetPauseAllowed(false)` → 메뉴만 뜨고 시간은 흐름 |
 | 하이어라키 유틸 | ✅ | 휠클릭 활성 토글, 계층선, 호버 시 컴포넌트 아이콘 + RaycastTarget |
 | 에셋 하이라이트 | ✅ | 프로젝트 창에서 `Ctrl+/`로 색칠. 팔레트는 `Tools > Asset Highlight Settings` |

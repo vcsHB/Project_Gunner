@@ -30,15 +30,13 @@
 
 **modifier를 걸었으면 `Dispose`에서 걷어냅니다.** origin 기반이라 `RemoveModifier(this)` 한 줄입니다.
 
-**`ItemInstanceRegistry`는 새 판에서만 비웁니다** — 첫 출격(`MechaPartController.Start`)과 새 판(`RunController` → `MechaPartController.StartNewRun`) 두 곳. 안전 슬롯 아이템은 `ClearExcept`로 남깁니다. 정적이라 플레이 모드를 나가도 이전 판의 인스턴스가 남습니다.
+**`ItemInstanceRegistry`는 새 판에서만 비웁니다** — `RunSession.ResetWorld` 한 곳(씬 진입 `PlayerPilot.EnterScene`, 새 판 `RunController`). 기체는 월드를 되돌리지 않습니다. 안전 슬롯 아이템은 `ClearExcept`로 남깁니다. 정적이라 플레이 모드를 나가도 이전 판의 인스턴스가 남습니다.
 
 ## 멀티플레이 대비
 
 최종 목표가 멀티플레이입니다. 나중에 뜯어고치기 가장 비싼 것들입니다.
 
 **`Random.value` 직접 호출 금지.** 전투 판정(치명타, 상태이상 확률)과 맵 생성은 전부 **시드 기반**이어야 합니다. 절차적 생성은 시드만으로 재현 가능해야 합니다.
-
-> 현재 위반: `DamageHandler`, `ConditionCastEffector`가 `UnityEngine.Random`을 직접 씁니다. 알고 있는 부채입니다.
 
 > **예외 — 연출.** 이펙트·소리의 난수(피치 흔들기, 클립 고르기, 파티클)는 `UnityEngine.Random`을 씁니다. 판정이 아니고, `GameRandom`에 섞으면 호출 순서가 달라져 판정 재현이 깨집니다. 연출 난수가 판정에 흘러들지 않게만 하세요. ([arch/feedback](arch/feedback.md#연출의-난수))
 

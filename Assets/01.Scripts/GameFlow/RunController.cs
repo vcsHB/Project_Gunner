@@ -166,9 +166,10 @@ public class RunController : MonoBehaviour
         _player.GetCompo<AgentConditionEffector>()?.ClearConditions();
         _player.GetCompo<PlayerMoveController>()?.ResetMotion();
 
-        // 3. 새 판 — 월드 상태(인스턴스·시드)를 되돌리고 진입 구성을 다시 입힌다.
-        if (parts != null)
-            parts.StartNewRun(keep);
+        // 3. 새 판 — 월드 상태(인스턴스·시드)를 되돌리고(판 단위, RunSession) 진입 구성을 다시 입힌다.
+        //    장비·적재함을 비운 <b>뒤</b>다 — 안전 슬롯(keep)과 판 밖 상태만 남는다.
+        RunSession.ResetWorld(keep);
+        parts?.ReapplyStartLoadout();
 
         // 연료·전력 최대치는 추진체·코어가 정하므로 장착 뒤에 채운다.
         _player.GetCompo<VitalStatus>()?.ResetAll();

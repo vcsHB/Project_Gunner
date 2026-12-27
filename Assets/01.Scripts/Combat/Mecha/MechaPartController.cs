@@ -41,14 +41,7 @@ public class MechaPartController : MonoBehaviour, IAgentComponent
         [Tooltip("격납고에서 넘어온 구성이 없을 때 쓸 기본값. 디버그용이다.")]
         public MechaLoadoutSO defaultLoadout;
 
-        [Tooltip("새 판으로 취급해 월드 상태를 되돌린다. " +
-                 "이걸 켠 것이 씬에 둘 이상이면 서로의 아이템 인스턴스를 지운다.")]
-        public bool resetWorldState = true;
-
-        [Tooltip("켜면 매번 같은 시드로 시작한다. 재현이 필요한 테스트에 쓴다.")]
-        public bool useFixedSeed;
-
-        public int seed;
+        // 월드 리셋·시드는 기체가 아니라 판 단위(RunSession)다.
     }
 
     /// <summary>
@@ -289,11 +282,7 @@ public class MechaPartController : MonoBehaviour, IAgentComponent
         // 스폰하는 쪽이 이미 넣어줬으면 덮지 않는다. 적은 스포너가 굴려서 넘긴다.
         if (_resolved) return;
 
-        // 월드 리셋은 <b>진입 시점에만</b> 일어난다. SetLoadout은 "구성을 바꾼다"지
-        // "새 판을 시작한다"가 아니다 — 적이 스폰될 때마다 레지스트리를 비우면 안 된다.
-        if (_loadout.resetWorldState)
-            ResetWorldState();
-
+        // 월드 리셋은 기체가 하지 않는다 — 씬 진입(PlayerPilot)과 새 판(RunController)이 RunSession으로.
         ApplyLoadout(ResolveStartLoadout());
     }
 
@@ -311,16 +300,12 @@ public class MechaPartController : MonoBehaviour, IAgentComponent
 
     /// <summary>
     /// 기록된 기체로 시작한다 — 씬을 건너온 기체(<see cref="PlayerPilot"/>). Start보다 <b>먼저</b> 불러야 한다(씬이 열린 직후).
-    /// 기본 구성 대신 이걸 입히고, 첫 출격과 같이 월드 상태를 되돌린다. 기록이 붙잡은 인스턴스는 판 밖 상태라 남는다 —
+    /// 기본 구성 대신 이걸 입힌다. 월드 리셋은 하지 않는다 — 씬에 들어온 기체면 부르는 쪽(<see cref="PlayerPilot"/>)이
+    /// 먼저 <see cref="RunSession.ResetWorld"/>를 부른다. 기록이 붙잡은 인스턴스는 판 밖 상태라 남는다 —
     /// 그래서 기록을 비우는 건 입힌 <b>뒤</b>다(부르는 쪽).
     /// </summary>
-    /// <param name="resetWorld">씬에 들어온 기체 하나만 true. 격납고에서 다시 세우는 기체·조립기가 세우는 기체는 false —
-    /// 하나를 세울 때마다 레지스트리를 비우면 먼저 세운 기체의 인스턴스가 날아간다.</param>
-    public void BeginFromRecord(MechaRecord record, List<ItemStack> leftover = null, bool resetWorld = true)
+    public void BeginFromRecord(MechaRecord record, List<ItemStack> leftover = null)
     {
-        if (resetWorld && _loadout.resetWorldState)
-            ResetWorldState();
-
         _resolved = true;
         AppliedLoadout = null;
 
@@ -443,31 +428,10 @@ public class MechaPartController : MonoBehaviour, IAgentComponent
     }
 
     /// <summary>
-    /// 새 판(리스폰). 월드 상태를 지우고 진입 구성을 다시 입힌다. <see cref="RunController"/>가 부른다.
-    /// <paramref name="keepInstances"/>는 살아남는 아이템(안전 슬롯)의 인스턴스 — 레지스트리에서 지우면 개량·내구도가 날아간다.
+    /// 리스폰 — 진입 구성을 다시 입힌다. <see cref="RunController"/>가 판 리셋(<see cref="RunSession.ResetWorld"/>) 뒤에 부른다.
     /// 장비·적재함을 비우는 건 부르는 쪽이 먼저 한다.
     /// </summary>
-    public void StartNewRun(IReadOnlyCollection<uint> keepInstances)
-    {
-        ResetWorldState(keepInstances);
-        ApplyLoadout(ResolveStartLoadout());
-    }
-
-    /// <summary>
-    /// 이전 판의 흔적을 지운다. ItemInstanceRegistry는 정적이라
-    /// 플레이 모드를 나가도 살아남는다.
-    ///
-    /// 첫 출격(<see cref="Start"/>)과 새 판(<see cref="StartNewRun"/>) 두 곳에서만 불린다.
-    /// </summary>
-    private void ResetWorldState(IReadOnlyCollection<uint> keepInstances = null)
-    {
-        // 판 밖 상태(창고·격납고)가 붙잡은 인스턴스는 판이 바뀌어도 산다.
-        HashSet<uint> keep = keepInstances != null ? new HashSet<uint>(keepInstances) : new HashSet<uint>();
-        PlayerPilot.CollectPersistentInstances(keep);
-
-        ItemInstanceRegistry.ClearExcept(keep);
-        GameRandom.Reseed(_loadout.useFixedSeed ? _loadout.seed : Environment.TickCount);
-    }
+    public void ReapplyStartLoadout() => ApplyLoadout(ResolveStartLoadout());
 
     #endregion
 }

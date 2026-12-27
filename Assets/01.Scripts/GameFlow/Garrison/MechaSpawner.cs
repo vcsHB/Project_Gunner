@@ -36,8 +36,8 @@ public class MechaSpawner : MonoBehaviour
         if (Current == this) Current = null;
     }
 
-    /// <param name="resetWorld">씬에 들어온 기체 하나만 true(<see cref="MechaPartController.BeginFromRecord"/>).</param>
-    public Player Spawn(MechaRecord record, Vector2 position, List<ItemStack> leftover = null, bool resetWorld = false)
+    /// <summary>세우기만 한다 — 월드 리셋은 하지 않는다(씬 진입이면 부르는 쪽이 먼저 <see cref="RunSession.ResetWorld"/>).</summary>
+    public Player Spawn(MechaRecord record, Vector2 position, List<ItemStack> leftover = null)
     {
         if (_mechaPrefab == null)
         {
@@ -48,7 +48,7 @@ public class MechaSpawner : MonoBehaviour
         Player mecha = Instantiate(_mechaPrefab, position, Quaternion.identity);
 
         MechaPartController parts = mecha.GetCompo<MechaPartController>();
-        if (parts != null) parts.BeginFromRecord(record, leftover, resetWorld);
+        if (parts != null) parts.BeginFromRecord(record, leftover);
         if (GarrisonZone.Current != null) GarrisonZone.Protect(mecha);
 
         return mecha;

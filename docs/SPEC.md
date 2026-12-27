@@ -6,8 +6,8 @@
 
 | | |
 |---|---|
-| 끝난 조각 | — |
-| 하는 중 | P-1 |
+| 끝난 조각 | P-1 |
+| 하는 중 | — |
 | 다음 조각 | P-2 |
 | 답을 기다리는 질문 | 멀티 기반 넷코드(#결정 2026-12-27) |
 
@@ -33,6 +33,8 @@
 | 무엇 | 정한 것 | 이유 |
 |---|---|---|
 | 순서 | 넷코드 답 전에 라이브러리 무관 정리만 | 답에 따라 버릴 게 없다 |
+| P-1 판 리셋 자리 | 정적 `RunSession.ResetWorld(keep)` — 부르는 곳은 씬 진입(`PlayerPilot.EnterScene`)과 새 판(`RunController`) | 기체 수명과 떨어지고, 판 상태라 플레이어별 상태가 아니다 |
+| P-1 시드 주입 | `RunSession.SeedOverride`(비우면 TickCount). 기체의 `useFixedSeed/seed`·`resetWorldState` 필드 삭제 | 켜 둔 곳이 없었다(플레이어 기체만 reset=on, 고정 시드 off) |
 
 ---
 
