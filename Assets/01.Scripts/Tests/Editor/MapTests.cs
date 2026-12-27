@@ -455,6 +455,8 @@ public class MapTests
         // (4,3) 오른쪽 = 벽 줄(x 5)이지만 그 앞 칸이라 E = (5,3) 벽 → 다름
         Assert.AreEqual(FloorBorder.W | FloorBorder.NW, FloorBorder.MaskAt(grid, 4, 3));
         Assert.AreEqual(0, FloorBorder.MaskAt(grid, 0, 0) & (FloorBorder.SW | FloorBorder.S | FloorBorder.W), "맵 밖 = 다름");
+        grid.Set(new Vector2Int(3, 4), TerrainType.Block);
+        Assert.AreEqual(FloorBorder.N | FloorBorder.E | FloorBorder.SW, FloorBorder.MaskAt(grid, 3, 3), "블록 칸 = 그 칸 바닥 Id로");
         Assert.AreEqual(5, FloorBorder.PieceCount);
         var offsets = new HashSet<Vector2Int>();
         for (int i = 0; i < FloorBorder.PieceCount; i++) Assert.IsTrue(offsets.Add(FloorBorder.SheetOffset(i, 16)));

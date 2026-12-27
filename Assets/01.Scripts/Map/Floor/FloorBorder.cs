@@ -14,10 +14,10 @@ public static class FloorBorder
     public const int PlateTL = 0, PlateTR = 1, Inner = 2, PlateBL = 3, PlateBR = 4;
     public const int SheetCols = 3, SheetRows = 2;
 
-    // 이웃 비트 — 1 = 같은 바닥(지형 Floor + 같은 바닥 Id). 맵 밖·벽·구렁 = 다름.
+    // 이웃 비트 — 1 = 같은 바닥(지형 Floor·Block + 같은 바닥 Id). 맵 밖·벽·구렁 = 다름.
     public const int N = 1 << 0, NE = 1 << 1, E = 1 << 2, SE = 1 << 3, S = 1 << 4, SW = 1 << 5, W = 1 << 6, NW = 1 << 7;
 
-    /// <summary>사분면(right = 칸 오른쪽 절반, top = 위 절반)의 조각.</summary>
+    /// <summary>사분면(right = 칸 오른쪽 절반, top = 위 절반)의 조각. 셰이더 짝 = MapTerrain.shader <c>BorderPiece</c> — 바꾸면 둘 다.</summary>
     public static int PieceAt(int mask, bool right, bool top)
     {
         bool sameX = (mask & (right ? E : W)) != 0;
@@ -62,6 +62,7 @@ public static class FloorBorder
     {
         byte id = grid.GetFloor(x, y);
         return MaskAt(x, y, (nx, ny) => nx >= 0 && ny >= 0 && nx < grid.Width && ny < grid.Height
-                                        && grid.Get(nx, ny) == TerrainType.Floor && grid.GetFloor(nx, ny) == id);
+                                        && (grid.Get(nx, ny) == TerrainType.Floor || grid.Get(nx, ny) == TerrainType.Block)
+                                        && grid.GetFloor(nx, ny) == id);
     }
 }

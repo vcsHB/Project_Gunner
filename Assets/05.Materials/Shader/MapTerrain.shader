@@ -57,6 +57,7 @@ Shader "Gunner/MapTerrain"
         #define TERRAIN_CHASM 4
         #define TERRAIN_OUTER 2
         #define TERRAIN_WEAK 3
+        #define TERRAIN_BLOCK 5
 
         struct Attributes
         {
@@ -151,9 +152,10 @@ Shader "Gunner/MapTerrain"
 
         bool IsBorderFloor(uint id) { return LOAD_TEXTURE2D(_FloorInfo, int2(id, 1)).a > 0.5; }
 
-        bool SameFloor(int2 c, uint id) { uint3 n = CellAt(c); return n.y == TERRAIN_FLOOR && n.x == id; }
+        // 설치 블록 칸도 그 칸 바닥 Id로 — 판 위에 블록을 놓아도 판이 이어진다
+        bool SameFloor(int2 c, uint id) { uint3 n = CellAt(c); return (n.y == TERRAIN_FLOOR || n.y == TERRAIN_BLOCK) && n.x == id; }
 
-        // 사분면 조각 — FloorBorder.PieceAt과 같다. 0 판TL 1 판TR 2 안쪽 모서리 3 판BL 4 판BR.
+        // 사분면 조각 — C# 짝 FloorBorder.PieceAt(Map/Floor/FloorBorder.cs, MapTests가 시험). 바꾸면 둘 다. 0 판TL 1 판TR 2 안쪽 모서리 3 판BL 4 판BR.
         uint BorderPiece(int2 c, uint id, bool right, bool top)
         {
             int sx = right ? 1 : -1, sy = top ? 1 : -1;

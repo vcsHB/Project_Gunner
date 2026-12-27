@@ -85,7 +85,8 @@ public sealed class FloorAtlas
             int start = slices.Count;
             if (def.HasBorder)
             {
-                // 다섯 조각이 다 들어가야 테두리 — 하나라도 빠지면 되돌리고 보통 바닥(그림 없이 색)
+                // 다섯 조각이 다 들어가야 테두리 — 하나라도 빠지면 되돌리고 색만(_sprites 안 씀)
+                bool wasFull = slicesFull;
                 bool all = true;
                 for (int i = 0; i < FloorBorder.PieceCount && all; i++)
                     all = TryAdd(def.BorderSheet, def, FloorBorder.SheetOffset(i, size), FloorBorder.SheetCols, FloorBorder.SheetRows);
@@ -96,6 +97,9 @@ public sealed class FloorAtlas
                     return;
                 }
                 slices.RemoveRange(start, slices.Count - start);
+                slicesFull = wasFull; // 다음 넘침 경고가 그 주인 이름을 대게
+                groups[def] = new Vector2Int(0, fallbackCount);
+                return;
             }
             foreach (Sprite s in def.Sprites) TryAdd(s, def);
             groups[def] = slices.Count > start ? new Vector2Int(start, slices.Count - start) : new Vector2Int(0, fallbackCount);
@@ -146,7 +150,8 @@ public sealed class FloorAtlas
             FloorDefSO def = db != null ? db.Find((byte)id) : null;
             Vector2Int group = def != null && groups.TryGetValue(def, out Vector2Int g) ? g : new Vector2Int(0, fallbackCount);
             Color tint = def != null ? def.Tint : Color.white;
-            float noise = def != null ? def.Noise : 0f;
+            // 테두리 바닥은 노이즈 0 — 2×2 판이 칸마다 밝기 계단지지 않게
+            float noise = def != null && !borders.ContainsKey(def) ? def.Noise : 0f;
             info[id] = new Color32(ToByte(tint.r), ToByte(tint.g), ToByte(tint.b), ToByte(noise / NoiseScale));
             // b = 테두리 첫 층, a = 테두리면 255(아니면 0)
             int borderFirst = 0;
