@@ -105,6 +105,7 @@ public static class MapEditorPalette
         {
             MapPaint paint = MapPaint.Terrain(Terrains[i].Type);
             if (!MapDocument.CanPaint(paint)) continue;
+            if (Terrains[i].Type == TerrainType.Empty) continue; // 빈칸은 팔레트에 안 둔다(사용자 2026-12-27) — 이름(상태 줄)만. 스포이트로 집으면 칠할 수는 있음
             string key = "ui.mapEditor.terrain." + Terrains[i].Type;
             into.Add(new Entry { Name = Localization.Get(key, Terrains[i].Name), Sub = Localization.Get(key + ".sub", Terrains[i].Sub), Swatch = Terrains[i].Swatch, Paint = paint });
             if (Terrains[i].Type == TerrainType.WeakWall) AddWalls(into); // 기본 벽 둘 뒤에 표의 벽 모양

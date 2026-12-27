@@ -1538,3 +1538,15 @@ MonoBehaviour:
     values:
     - "\uB9F5\uC744 \uAE54\uC9C0 \uBABB\uD574 \uB3CC\uC544\uAC11\uB2C8\uB2E4"
     - 
+  - key: ui.mapEditor.toolWithKey
+    values:
+    - '{0} ({1})'
+    - 
+  - key: ui.mapEditor.toolsHeader
+    values:
+    - "\uB3C4\uAD6C"
+    - 
+  - key: ui.mapEditor.paletteHeader
+    values:
+    - "\uD314\uB808\uD2B8"
+    - 

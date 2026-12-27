@@ -138,9 +138,29 @@ public class MapEditorController : MonoBehaviour
     {
         if (Tool == tool) return;
         CancelDrag();
+        if (tool == MapToolType.Picker) _toolBeforePicker = Tool;
         Tool = tool;
         Changed();
     }
+
+    // 스포이트로 바꾸기 전 도구 — I로 다시 누르거나 스포이트가 값을 집으면 돌아간다(지우개였으면 붓).
+    private MapToolType _toolBeforePicker = MapToolType.Brush;
+
+    private MapToolType AfterPicker => _toolBeforePicker is MapToolType.Picker or MapToolType.Eraser ? MapToolType.Brush : _toolBeforePicker;
+
+    /// <summary>I — 스포이트 켜고 끄기. 끄면 그 전 도구로.</summary>
+    public void TogglePicker() => SetTool(Tool == MapToolType.Picker ? AfterPicker : MapToolType.Picker);
+
+    /// <summary>도구 단축키(B·G·L·E·I) — 사각형 둘은 없음. 화면 버튼 글에도 붙인다.</summary>
+    public static string ToolKey(MapToolType tool) => tool switch
+    {
+        MapToolType.Brush => "B",
+        MapToolType.Fill => "G",
+        MapToolType.Line => "L",
+        MapToolType.Eraser => "E",
+        MapToolType.Picker => "I",
+        _ => null,
+    };
 
     public void SetBrushSize(int size)
     {
@@ -150,12 +170,13 @@ public class MapEditorController : MonoBehaviour
         Changed();
     }
 
-    /// <summary>팔레트 줄 고르기 — 그 층의 값. 지우개·스포이트였으면 붓으로.</summary>
-    public void SetPaint(MapPaint paint)
+    /// <summary>팔레트 줄 고르기 — 그 층의 값. 지우개였으면 붓, 스포이트였으면 그 전 도구로. <paramref name="keepTool"/> = Alt+클릭 집기(도구 그대로).</summary>
+    public void SetPaint(MapPaint paint, bool keepTool = false)
     {
         _layerPaint[(int)paint.Layer] = paint;
         Layer = paint.Layer;
-        if (Tool is MapToolType.Eraser or MapToolType.Picker) Tool = MapToolType.Brush;
+        if (!keepTool && Tool == MapToolType.Eraser) Tool = MapToolType.Brush;
+        else if (!keepTool && Tool == MapToolType.Picker) Tool = AfterPicker;
         Changed();
     }
 
@@ -527,9 +548,15 @@ public class MapEditorController : MonoBehaviour
         }
         if (ctrl && k.yKey.wasPressedThisFrame) { Redo(); return; }
         if (ctrl && k.sKey.wasPressedThisFrame) { Save(); return; }
+        if (ctrl && k.gKey.wasPressedThisFrame) { ToggleGrid(); return; } // G는 채우기라 격자는 Ctrl+G
         if (ctrl) return;
 
-        if (k.gKey.wasPressedThisFrame) ToggleGrid();
+        // 도구 — E는 카메라(WASD·화살표)와 안 겹친다
+        if (k.bKey.wasPressedThisFrame) SetTool(MapToolType.Brush);
+        if (k.gKey.wasPressedThisFrame) SetTool(MapToolType.Fill);
+        if (k.lKey.wasPressedThisFrame) SetTool(MapToolType.Line);
+        if (k.eKey.wasPressedThisFrame) SetTool(MapToolType.Eraser);
+        if (k.iKey.wasPressedThisFrame) TogglePicker();
         if (k.leftBracketKey.wasPressedThisFrame) SetBrushSize(BrushSize - 1);
         if (k.rightBracketKey.wasPressedThisFrame) SetBrushSize(BrushSize + 1);
         if (k.escapeKey.wasPressedThisFrame) CancelDrag();
@@ -554,7 +581,9 @@ public class MapEditorController : MonoBehaviour
             if (_painting) Document.StrokeTo(cell);
         }
 
-        if (mouse.leftButton.wasPressedThisFrame && !overUI) Press(cell);
+        Keyboard k = Keyboard.current;
+        bool alt = k != null && k.altKey.isPressed && !IsTyping;
+        if (mouse.leftButton.wasPressedThisFrame && !overUI) Press(cell, alt);
         if (mouse.leftButton.wasReleasedThisFrame) Release(cell);
         // 뗀 프레임을 놓쳤으면(알트탭) — 붓은 거기까지로 닫고, 선·사각형은 끝 칸을 모르니 취소
         else if (!mouse.leftButton.isPressed)
@@ -565,10 +594,15 @@ public class MapEditorController : MonoBehaviour
         if (mouse.rightButton.wasPressedThisFrame) CancelDrag();
     }
 
-    /// <summary>누른 칸 — 테스트·리플렉션에서도 이 길로.</summary>
-    public void Press(Vector2Int cell)
+    /// <summary>누른 칸 — 테스트·리플렉션에서도 이 길로. <paramref name="pick"/> = Alt+클릭: 그 칸 값을 집고 도구는 그대로(칠하지 않음).</summary>
+    public void Press(Vector2Int cell, bool pick = false)
     {
         CursorCell = cell;
+        if (pick && Tool != MapToolType.Picker)
+        {
+            Pick(cell, true);
+            return;
+        }
         MapPaint paint = CurrentPaint;
         switch (Tool)
         {
@@ -592,7 +626,7 @@ public class MapEditorController : MonoBehaviour
     }
 
     // 스포이트 — 빈 칸(광석·표시 층)이면 무시하고 도구 그대로. 적 표시면 수·보스도 가져온다.
-    private void Pick(Vector2Int cell)
+    private void Pick(Vector2Int cell, bool keepTool = false)
     {
         if (!Document.Contains(cell)) return;
         MapPaint picked = Document.Pick(Layer, cell);
@@ -604,7 +638,7 @@ public class MapEditorController : MonoBehaviour
             Boss = picked.Marker.Boss;
             if (string.IsNullOrEmpty(picked.Marker.Squad)) EnemyCount = Mathf.Clamp(picked.Marker.Count, 1, MaxEnemyCount);
         }
-        SetPaint(picked);
+        SetPaint(picked, keepTool);
     }
 
     public void Release(Vector2Int cell)

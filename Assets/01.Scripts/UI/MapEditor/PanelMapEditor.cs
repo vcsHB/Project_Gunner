@@ -9,7 +9,8 @@ using UnityEngine;
 /// | 자리 | 내용 |
 /// |---|---|
 /// | Header | 새 맵 · 열기 · 저장 · 되돌리기 · 다시 · 격자 · 검사 · 시험 출격 · 이름 칸 · 나가기 |
-/// | Content/LeftPanel | 층 탭 넷 · 도구 일곱 · 붓 크기 · 적 수·보스(표시 층) · 팔레트 목록 |
+/// | Content/LeftPanel/ToolGroup | "도구" · 도구 일곱(단축키 글) · 붓 크기 |
+/// | Content/LeftPanel/PaletteGroup | "팔레트" · 층 탭 넷 · 적 수·보스(표시 층) · 팔레트 목록 |
 /// | Footer | 커서 칸·값 · 맵 크기 · 기록 수 · 파일 |
 /// | 상자 | 새 맵(이름·가로·세로) · 열기(<see cref="MapLibrary"/> 목록) · 검사 결과(오른쪽, 줄 클릭 = 그 칸으로) |
 ///
@@ -31,6 +32,10 @@ public class PanelMapEditor : MonoBehaviour
     [SerializeField] private TMP_InputField _nameInput;
 
     [Header("LeftPanel")]
+    [Tooltip("ToolGroup 머리 글 — 도구")]
+    [SerializeField] private TextMeshProUGUI _toolsHeader;
+    [Tooltip("PaletteGroup 머리 글 — 팔레트(층 탭·목록)")]
+    [SerializeField] private TextMeshProUGUI _paletteHeader;
     [Tooltip("MapLayerType 순서(바닥·벽·광석·표시)")]
     [SerializeField] private UnityEngine.UI.Button[] _layerButtons;
     [Tooltip("MapToolType 순서")]
@@ -132,8 +137,12 @@ public class PanelMapEditor : MonoBehaviour
         {
             var tool = (MapToolType)i;
             Bind(_toolButtons[i], () => _controller.SetTool(tool));
-            SetLabel(_toolButtons[i], ToolName(tool));
+            string key = MapEditorController.ToolKey(tool);
+            SetLabel(_toolButtons[i], key != null ? Localization.Format("ui.mapEditor.toolWithKey", "{0} ({1})", ToolName(tool), key) : ToolName(tool));
         }
+
+        if (_toolsHeader != null) _toolsHeader.text = Localization.Get("ui.mapEditor.toolsHeader", "도구");
+        if (_paletteHeader != null) _paletteHeader.text = Localization.Get("ui.mapEditor.paletteHeader", "팔레트");
 
         if (_nameInput != null) _nameInput.onEndEdit.AddListener(name => _controller.Rename(name));
         CloseBoxes();
