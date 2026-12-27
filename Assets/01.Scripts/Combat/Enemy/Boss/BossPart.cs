@@ -39,6 +39,15 @@ public class BossPart : MonoBehaviour
     /// <summary>이 부위의 그림(맞은 부위만 번쩍임 — <see cref="HitFlashFeedback"/>). Awake 뒤에 채워진다.</summary>
     public IReadOnlyList<SpriteRenderer> Visuals => _visuals;
 
+    /// <summary>부서짐 색을 입히기 전 색. 이 부위 그림이 아니면 지금 색. 잔해 복사가 원색 기준으로 어둡게 칠할 때.</summary>
+    public Color OriginalColor(SpriteRenderer r)
+    {
+        if (_visuals != null && _originalColors != null)
+            for (int i = 0; i < _visuals.Length; i++)
+                if (_visuals[i] == r) return _originalColors[i];
+        return r.color;
+    }
+
     private void Awake()
     {
         _colliders = GetComponentsInChildren<Collider2D>(true);

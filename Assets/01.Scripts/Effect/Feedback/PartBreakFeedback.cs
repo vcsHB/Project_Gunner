@@ -133,12 +133,11 @@ public class PartBreakFeedback : MonoBehaviour
         Vector2 velocity = Rotate(outward, Random.Range(-30f, 30f)) * Random.Range(LootWreckSpawner.PartSpeedMin, LootWreckSpawner.PartSpeedMax);
         float spin = Random.Range(_spinRange.x, _spinRange.y) * (Random.value < 0.5f ? -1f : 1f);
 
-        GameObject debris = new($"Debris_{slot}");
-        debris.transform.SetPositionAndRotation(mount.position, mount.rotation);
+        GameObject debris = PartDebris.Create($"Debris_{slot}", mount.position, mount.rotation);
 
         foreach (SpriteRenderer source in mount.GetComponentsInChildren<SpriteRenderer>(false))
         {
-            if (source.sprite == null || !source.enabled) continue;
+            if (!IsBodyPiece(source)) continue;
 
             CopyInto(debris.transform, source, _debrisTint);
 
@@ -171,16 +170,11 @@ public class PartBreakFeedback : MonoBehaviour
         // 메카는 코어와 거기 붙은 것 전부, 단일 기체는 지정한 몸(없으면 유닛 전체).
         Transform root = core != null ? core.transform : (_bodyRoot != null ? _bodyRoot : transform);
 
-        GameObject wreck = new("Wreck");
-        wreck.transform.SetPositionAndRotation(root.position, root.rotation);
+        GameObject wreck = PartDebris.Create("Wreck", root.position, root.rotation);
 
         foreach (SpriteRenderer source in root.GetComponentsInChildren<SpriteRenderer>(false))
         {
-            if (source.sprite == null || !source.enabled) continue;
-
-            // 그림자·실드 원은 몸이 아니다. 유닛 전체를 훑을 때 섞여 들어온다.
-            if (source.GetComponentInParent<Shadow>() != null) continue;
-            if (source.GetComponentInParent<ShieldHitArea>() != null) continue;
+            if (!IsBodyPiece(source)) continue;
 
             CopyInto(wreck.transform, source, _wreckTint);
             source.enabled = false;
@@ -202,8 +196,18 @@ public class PartBreakFeedback : MonoBehaviour
         OnAnyBrokenEvent?.Invoke(root.position, true);
     }
 
-    /// <summary>스프라이트 하나를 어둡게 칠한 복제본으로 <paramref name="parent"/> 밑에. 진영 발광은 끈다(죽은 쇠붙이). 보스 다리 잔해(<see cref="SpiderLegRig"/>)도 쓴다.</summary>
-    public static void CopyInto(Transform parent, SpriteRenderer source, Color tint)
+    /// <summary>잔해로 복사할 몸 조각인가 — 켜진 그림만, 그림자·실드 원(유닛 실드·파츠 실드 껍질)은 빼고. 유닛 전체를 훑을 때 섞여 들어온다.</summary>
+    public static bool IsBodyPiece(SpriteRenderer source)
+        => source.sprite != null && source.enabled
+        && source.name != PartShield.VisualName
+        && source.GetComponentInParent<Shadow>() == null
+        && source.GetComponentInParent<ShieldHitArea>() == null;
+
+    /// <summary>
+    /// 스프라이트 하나를 어둡게 칠한 복제본으로 <paramref name="parent"/> 밑에. 색 = <paramref name="baseColor"/>(없으면 지금 색) × <paramref name="tint"/>.
+    /// 진영 발광은 원본 재질(<see cref="FactionGlow.SourceOf"/>, 발광 0)로 뺀다(죽은 쇠붙이) — 블록이 없어 묶여 그려진다. 보스 다리 잔해(<see cref="SpiderLegRig"/>)도 쓴다.
+    /// </summary>
+    public static void CopyInto(Transform parent, SpriteRenderer source, Color tint, Color? baseColor = null)
     {
         GameObject piece = new(source.name);
         piece.transform.SetParent(parent, false);
@@ -214,19 +218,11 @@ public class PartBreakFeedback : MonoBehaviour
         ArtSlotSprite.CopyShape(source, copy); // 그림 + Sliced 크기
         copy.flipX = source.flipX;
         copy.flipY = source.flipY;
-        copy.sharedMaterial = HitFlashFeedback.OriginalMaterial(source); // 번쩍이는 중이면 흰 재질을 물려받지 않게
+        copy.sharedMaterial = FactionGlow.SourceOf(HitFlashFeedback.OriginalMaterial(source)); // 번쩍이는 중이면 흰 재질을 물려받지 않게
         copy.sortingLayerID = source.sortingLayerID;
         copy.sortingOrder = source.sortingOrder;
-        copy.color = source.color * tint;
-        if (copy.sharedMaterial != null && copy.sharedMaterial.HasProperty(GlowStrengthId))
-        {
-            var block = new MaterialPropertyBlock();
-            block.SetFloat(GlowStrengthId, 0f);
-            copy.SetPropertyBlock(block);
-        }
+        copy.color = (baseColor ?? source.color) * tint;
     }
-
-    private static readonly int GlowStrengthId = Shader.PropertyToID("_GlowStrength");
 
     private static Vector3 Divide(Vector3 a, Vector3 b)
         => new(a.x / Safe(b.x), a.y / Safe(b.y), a.z / Safe(b.z));

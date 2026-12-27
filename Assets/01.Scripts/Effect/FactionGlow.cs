@@ -81,6 +81,10 @@ public class FactionGlow : MonoBehaviour
         return v;
     }
 
+    /// <summary>진영 복사본이면 그 원본(발광 0), 아니면 그대로. 잔해처럼 발광을 뺀 복제에 — 블록 없이 원본 재질끼리 묶여 그려진다.</summary>
+    public static Material SourceOf(Material m)
+        => m != null && s_sourceOf.TryGetValue(m, out Material src) ? src : m;
+
     /// <summary>그림자·실드(유닛 실드 = ShieldHitArea 밑, 깨짐 잔상 ShieldBreakGhost 포함 / 파츠 실드 껍질 = PartShieldVisual).</summary>
     private static bool Excluded(SpriteRenderer r)
         => r.name == PartShield.VisualName
@@ -96,4 +100,18 @@ public class FactionGlow : MonoBehaviour
         s_sourceOf.Clear();
         s_buffer.Clear();
     }
+
+#if UNITY_EDITOR
+    // 플레이를 끝낼 때 — 다음 플레이 전까지 에디터에 복사본이 떠 있지 않게.
+    [UnityEditor.InitializeOnLoadMethod]
+    private static void HookPlayModeExit()
+        => UnityEditor.EditorApplication.playModeStateChanged += s =>
+        {
+            if (s != UnityEditor.PlayModeStateChange.ExitingPlayMode) return;
+            foreach (Material v in s_variants.Values)
+                if (v != null) DestroyImmediate(v);
+            s_variants.Clear();
+            s_sourceOf.Clear();
+        };
+#endif
 }

@@ -165,8 +165,9 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         float now = Time.time;
         if (snap || _remoteSampleTime < 0f)
         {
-            _remoteFacing = facing;
+            // 첫 표본도 지금 화면 각 기준으로 펼친다 — 정규화된 각을 그대로 쓰면 359°→1° 같은 경계에서 한 바퀴 돌아간다.
             _remoteCurrent = snap ? facing : FacingAngle;
+            _remoteFacing = snap ? facing : _remoteCurrent + Mathf.DeltaAngle(_remoteCurrent, facing);
             _remoteOmega = 0f;
         }
         else

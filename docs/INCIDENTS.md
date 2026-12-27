@@ -436,3 +436,8 @@ assets.Sort((a, b) => {
 - 증상: 습격 검증으로 `RaidDirector.Begin()` 4회 → `Finish`가 `SaveSystem.SaveGarrison()` → `%USERPROFILE%/AppData/LocalLow/DefaultCompany/Project_Gunner/Save/save.json` 덮음(raid.count 3, 센터타워 파손, 패배 손실 20%). `save.prev.json`도 같은 시각이라 깨끗한 백업 없음
 - 플레이 모드 종료만으로도 save.json·save.prev.json이 바뀐다(종료 시 저장)
 - 결론: 플레이 모드 검증 **전에** 항상 Save 폴더를 scratchpad로 복사, 끝나면 되돌린다. 에이전트 지시에 포함
+
+## 런타임 DontSave 재질이 플레이마다 에디터에 쌓인다 (2026-12-28, E-3 리뷰)
+
+- 증상: `FactionGlow` 복사본(`HideFlags.DontSave`, 에셋 아님)이 플레이 끝난 뒤에도 남음 — `Resources.FindObjectsOfTypeAll<Material>()`에 `*_Glow` 15개. 도메인 리로드는 static 사전만 비우고 네이티브 객체는 안 지운다. `SubsystemRegistration` Destroy는 사전이 이미 비어 헛돎
+- 결론: 런타임에 만드는 DontSave 객체는 `#if UNITY_EDITOR` `[InitializeOnLoadMethod]` + `playModeStateChanged` ExitingPlayMode에서 `DestroyImmediate`. 확인 = 플레이→stop 뒤 `FindObjectsOfTypeAll` 수

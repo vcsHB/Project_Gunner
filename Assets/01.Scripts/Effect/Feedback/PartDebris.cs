@@ -68,6 +68,41 @@ public class PartDebris : MonoBehaviour
         if (_anchor != null) _anchor.OnVanishingEvent -= FadeOut;
     }
 
+    private static Transform s_runRoot;
+
+    /// <summary>
+    /// 판 잔해 부모 — 적재함에 안 붙은 잔해(보스 다리 등)가 여기 들어가고, 새 판(<see cref="RunController"/>.ClearWorld)이 <see cref="ClearRun"/>으로 비운다.
+    /// 씬이 바뀌면 같이 사라지고 다음에 다시 만든다.
+    /// </summary>
+    public static Transform RunRoot
+    {
+        get
+        {
+            if (s_runRoot == null) s_runRoot = new GameObject("RunDebris").transform;
+            return s_runRoot;
+        }
+    }
+
+    /// <summary>판 잔해 부모 밑에 새 잔해 그릇.</summary>
+    public static GameObject Create(string name, Vector3 position, Quaternion rotation)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(RunRoot, false);
+        go.transform.SetPositionAndRotation(position, rotation);
+        return go;
+    }
+
+    /// <summary>판 잔해를 다 지운다(적재함에 붙은 것은 적재함과 같이 간다).</summary>
+    public static void ClearRun()
+    {
+        if (s_runRoot == null) return;
+        for (int i = s_runRoot.childCount - 1; i >= 0; i--)
+            Destroy(s_runRoot.GetChild(i).gameObject);
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => s_runRoot = null;
+
     private void Update()
     {
         float dt = Time.deltaTime;

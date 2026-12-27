@@ -160,6 +160,8 @@ public class SpiderLegRig : MonoBehaviour
     private Vector3[] _sagRest;
     private Vector2 _sag, _sagVelocity; // 틀 로컬
     private float _drive = 1f;
+    private bool _driveSnap = true;
+    private readonly System.Collections.Generic.List<SpriteRenderer> _hidden = new(); // Detach가 끈 그림 — OnDisable이 이것만 켠다
     private EnemyMoveController _move;
     private Health _health;
     private Vector2 _lastCenter;
@@ -267,14 +269,25 @@ public class SpiderLegRig : MonoBehaviour
             var renderers = leg.hip.GetComponentsInChildren<SpriteRenderer>(false);
             if (debris && renderers.Length > 0 && isActiveAndEnabled)
             {
-                var piece = new GameObject("SpiderLegDebris");
-                piece.transform.position = leg.hip.position;
-                for (int r = 0; r < renderers.Length; r++) PartBreakFeedback.CopyInto(piece.transform, renderers[r], _debrisTint);
+                // 판 잔해 부모 밑(새 판에 지워진다). 색은 부서짐 색 말고 원색 기준으로 한 번만 어둡게.
+                var piece = PartDebris.Create("SpiderLegDebris", leg.hip.position, Quaternion.identity);
+                for (int r = 0; r < renderers.Length; r++)
+                {
+                    if (!PartBreakFeedback.IsBodyPiece(renderers[r])) continue;
+                    Color original = leg.part != null ? leg.part.OriginalColor(renderers[r]) : renderers[r].color;
+                    PartBreakFeedback.CopyInto(piece.transform, renderers[r], _debrisTint, original);
+                }
                 Vector2 dir = (_feet != null ? _feet[i] : (Vector2)leg.foot.position) - (Vector2)leg.hip.position;
                 dir = dir.sqrMagnitude > 1e-4f ? dir.normalized : Vector2.up;
                 piece.AddComponent<PartDebris>().Launch(dir * _debrisSpeed + _velocity * 0.5f, _debrisSpin * (leg.bend >= 0f ? -1f : 1f), _debrisLifetime);
             }
-            for (int r = 0; r < renderers.Length; r++) renderers[r].enabled = false;
+            // 켜져 있던 것만 끄고 적어 둔다 — 되돌릴 때 원래 꺼져 있던 그림까지 켜지 않게.
+            for (int r = 0; r < renderers.Length; r++)
+            {
+                if (!renderers[r].enabled) continue;
+                renderers[r].enabled = false;
+                _hidden.Add(renderers[r]);
+            }
         }
         RebuildGait();
     }
@@ -320,12 +333,20 @@ public class SpiderLegRig : MonoBehaviour
 
     private static int Side(Vector2 v) => v.x >= 0f ? 1 : -1;
 
-    private void OnEnable() => _planted = false;
+    private void OnEnable()
+    {
+        _planted = false;
+        _driveSnap = true; // 첫 고정 틱에 그 자리 값으로(반납 뒤 다시 나온 판이 꺼질 때의 하한에서 천천히 오르지 않게)
+    }
 
     // 풀 반납·끄기 — 놓인 자세로. 다음 켜짐에 발을 다시 박는다.
     private void OnDisable()
     {
         if (_legs == null || _hipRest == null) return;
+        // 꺼진 동안 추진 — 잃은 다리는 그대로 친다(남은 다리가 다 디딘 셈). 1로 돌리면 다리 잃은 거미가 리그를 끄는 동안 제 속도로 달린다.
+        float floor = DriveTarget(false, true);
+        foreach (var r in _hidden) if (r != null) r.enabled = true;
+        _hidden.Clear();
         for (int i = 0; i < _legs.Length && i < _hipRest.Length; i++)
         {
             Leg leg = _legs[i];
@@ -334,8 +355,6 @@ public class SpiderLegRig : MonoBehaviour
             leg.lower.localRotation = _lowerRest[i];
             leg.lower.localScale = _lowerScale[i];
             if (leg.foot != null) leg.foot.localRotation = _footRestLocal[i];
-            if (_detached[i])
-                foreach (var r in leg.hip.GetComponentsInChildren<SpriteRenderer>(true)) r.enabled = true;
             _detached[i] = false;
             _stepT[i] = -1f;
             _lift[i] = 0f;
@@ -343,8 +362,8 @@ public class SpiderLegRig : MonoBehaviour
         RebuildGait();
         _sag = _sagVelocity = Vector2.zero;
         ApplySag();
-        _drive = 1f;
-        if (_move != null) _move.GaitScale = 1f;
+        _drive = floor;
+        if (_move != null) _move.GaitScale = floor;
         _planted = false;
     }
 
@@ -447,7 +466,6 @@ public class SpiderLegRig : MonoBehaviour
         UpdateSag(dt);
         for (int i = 0; i < _legs.Length; i++)
             if (!_detached[i] && _legs[i].hip != null && _legs[i].lower != null && _legs[i].foot != null) Pose(i);
-        UpdateDrive(dt, collapsed);
 #if UNITY_EDITOR
         Track();
 #endif
@@ -466,31 +484,53 @@ public class SpiderLegRig : MonoBehaviour
         return alive > 1 && planted == 0;
     }
 
-    // 추진 — 디딘 다리 수와 쪽마다의 디딤에서. 떨어질 땐 빠르게, 오를 땐 천천히(휘청이며 밀고 나감).
-    private void UpdateDrive(float dt, bool collapsed)
+    // 추진은 고정 틱에서 — 이동(EnemyMoveController.FixedUpdate)이 쓰는 값이라 프레임레이트와 무관하게 같은 비율로 따라간다.
+    // 디딤 상태(_stepT)는 그림 쪽(LateUpdate)이 움직이고, 여기는 그 표본만 센다.
+    private void FixedUpdate()
     {
-        float target = 1f;
-        if (!collapsed && _alive < _legs.Length)
+        if (_stepT == null || _legs.Length == 0) return;
+        if (_health != null && _health.IsDead) return;
+        TickDrive(Time.fixedDeltaTime);
+    }
+
+    /// <summary>추진 한 고정 틱(확인용으로도 직접 부른다).</summary>
+    public void TickDrive(float dt)
+    {
+        float target = DriveTarget(_boss != null && _boss.IsCollapsed, false);
+        if (_driveSnap) { _drive = target; _driveSnap = false; }
+        else
         {
-            int planted = 0;
-            int aliveR = 0, aliveL = 0, plantedR = 0, plantedL = 0, liftedWeakR = 0, liftedWeakL = 0;
-            for (int i = 0; i < _legs.Length; i++)
-            {
-                if (_detached[i] || _legs[i].hip == null) continue;
-                bool right = Side(_hipLocal[i]) > 0;
-                bool down = _stepT[i] < 0f;
-                if (down) planted++;
-                if (right) { aliveR++; if (down) plantedR++; else liftedWeakR = Mathf.Max(liftedWeakR, _lostSide[i]); }
-                else { aliveL++; if (down) plantedL++; else liftedWeakL = Mathf.Max(liftedWeakL, _lostSide[i]); }
-            }
-            target = Mathf.Min(1f, 0.2f + _drivePerPlanted * planted);
-            target = Mathf.Min(target, SideDrive(aliveR, plantedR, liftedWeakR));
-            target = Mathf.Min(target, SideDrive(aliveL, plantedL, liftedWeakL));
+            // 떨어질 땐 빠르게, 오를 땐 천천히(휘청이며 밀고 나감).
+            float rate = target < _drive ? 14f : 4f;
+            _drive = Mathf.Lerp(_drive, target, 1f - Mathf.Exp(-rate * dt));
         }
-        float rate = target < _drive ? 14f : 4f;
-        _drive = Mathf.Lerp(_drive, target, 1f - Mathf.Exp(-rate * dt));
         if (_move != null) _move.GaitScale = _drive;
     }
+
+    // 추진 목표 — 디딘 다리 수와 쪽마다의 디딤에서. 부서졌는데 아직 안 뗀 다리(켜지기 전 등)도 잃은 것으로 센다.
+    // allPlanted = 남은 다리가 다 디딘 셈(리그가 꺼진 동안의 하한).
+    private float DriveTarget(bool collapsed, bool allPlanted)
+    {
+        if (collapsed) return 1f;
+        int alive = 0, planted = 0;
+        int aliveR = 0, aliveL = 0, plantedR = 0, plantedL = 0, liftedWeakR = 0, liftedWeakL = 0;
+        for (int i = 0; i < _legs.Length; i++)
+        {
+            if (Lost(i)) continue;
+            alive++;
+            bool right = Side(_hipLocal[i]) > 0;
+            bool down = allPlanted || _stepT[i] < 0f;
+            if (down) planted++;
+            if (right) { aliveR++; if (down) plantedR++; else liftedWeakR = Mathf.Max(liftedWeakR, _lostSide[i]); }
+            else { aliveL++; if (down) plantedL++; else liftedWeakL = Mathf.Max(liftedWeakL, _lostSide[i]); }
+        }
+        if (alive == _legs.Length) return 1f;
+        float target = Mathf.Min(1f, 0.2f + _drivePerPlanted * planted);
+        target = Mathf.Min(target, SideDrive(aliveR, plantedR, liftedWeakR));
+        return Mathf.Min(target, SideDrive(aliveL, plantedL, liftedWeakL));
+    }
+
+    private bool Lost(int i) => _detached[i] || _legs[i].hip == null || (_legs[i].part != null && _legs[i].part.IsBroken);
 
     private float SideDrive(int alive, int planted, int liftedWeak)
     {
@@ -518,6 +558,8 @@ public class SpiderLegRig : MonoBehaviour
         ApplySag();
     }
 
+    // 쓰는 대상이 뜨기(UnitHoverFeedback._liftTargets = Base·Head)와 겹치지 않는다 — LegRoot와 그 자식 그림(Base/Visual·Head/Visual).
+    // 자식은 부모(뜨기가 막 옮긴 Base·Head) 기준 쉼 자리 + 처짐이라 뜨기 위에 더해진다. 대상을 Base·Head로 바꾸면 서로 덮어쓴다.
     private void ApplySag()
     {
         if (_frame == transform) return;
