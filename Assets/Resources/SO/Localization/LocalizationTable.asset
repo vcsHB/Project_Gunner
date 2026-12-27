@@ -1635,3 +1635,13 @@ MonoBehaviour:
     values:
     - "\uC5F0\uACB0\uC774 \uB04A\uACA8 \uD0C8\uCD9C\uD588\uC2B5\uB2C8\uB2E4"
     - "Connection lost \u2014 extracted"
+  - key: item.weapon.partbreaker.name
+    values:
+    - "\uC2DC\uD5D8 \uD30C\uAD34\uD3EC"
+    - Test Breaker
+  - key: item.weapon.partbreaker.desc
+    values:
+    - "\uAC1C\uBC1C \uC2DC\uD5D8\uC6A9. \uD55C \uBC1C\uC5D0 \uBCF4\uC2A4 \uBD80\uC704
+      \uD558\uB098\uB97C \uBD80\uC21C\uB2E4. \uB4DC\uB86D\xB7\uC0C1\uC810\xB7\uC81C\uC791\uC5D0
+      \uC5C6\uB2E4."
+    - Developer test gun. One shot breaks one boss part. Never drops, sold or crafted.

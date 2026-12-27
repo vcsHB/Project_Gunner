@@ -270,7 +270,7 @@ MechaPartController.ApplyEntries
 - 날개 = `WingFlight`(E-2, IAgentComponent): 날개마다 추력 1. r = 남은/전체. `TurnScale` r², 속도 Percent -min(0.9, 1.2(1-r)) (origin this), `HoverTarget` r(호스트), `LocalDrift` = `Lean`(잃은 날개 쪽 단위, 몸 기준) × 0.6. 남은 추력 < 3 → `EnemyMoveController.BeginFall(2.6, drift, speed, spin, onImpact)`: 대각(잃은 둘 x·y 부호 다 반대) = 0.6칸/초·±300°/초, 아니면 Lean 쪽 2.2칸/초·120°/초(부호 -sign(Lean.x)). 고도 1-t², 회전·흐름 × (0.6+0.8f)·(0.5+f)로 점점 커짐. 호스트 = 추락 중 `IsInvincible`, 닿으면 `Kill(false)` → 그 자리 파괴·`DecideReward`. 게스트 = 같은 Recalculate(부위 비트로 날개 부숨) → 추락 표시, 콜백 없음(죽음 = 호스트 Dead), `BossWire.f`(추락 0~100)로 `SyncFall01` 앞당김. 무작위 없음
 - 판정 자리 = `_wingLocal[]`(VisualRoot 로컬, 편집 시 `OnValidate`가 프리팹 배치에서 채움 — 실행 중 호버·흔들림 안 섞임. 비면 실시간 위치 폴백). `OnValidate`가 `_fallBelow ≤ TotalThrust`로 묶음. 프리팹 확인: 날개 4 = `_parts` 2~5, FL(-1.71,.36) FR(1.71,.36) BL(-1.33,-1) BR(1.33,-1)
 - 추락 중 `Kill()`·직접 피해로 죽으면 `TryBeginCrash`가 `_onCrashImpact`에 Wreck을 이어 붙임(날개 Impact 다음) — 잔해·보상 그대로
-- 처치 반응: `Health.OnDamagedEvent`에서 날개가 막 부서진 첫 피해의 origin 기억(`_creditedMask`) → 닿아서 죽으면 `_lastBreaker.NotifyKill`. 이미 죽어 있었으면(Kill) 안 냄
+- 처치 반응: 날개 `OnBrokenEvent`에서 `BossPart.BrokenBy`(= `TryAbsorb(damage, origin)`의 origin, Health가 넘김. 원격 재현은 null) 기억 → 닿아서 죽으면 `_lastBreaker.NotifyKill`. 이미 죽어 있었으면(Kill) 안 냄
 - 게스트 바라보기: `EnemyMoveController.ApplyRemote`가 목표만 받고 Update에서 각도 보간(18/초 지수), 스폰 때 snap
 - `BossController` 날개 구분: `IsWing` — 느려짐 modifier·주저앉기 셈·`AllPartsBroken`(기관총 열림)에서 뺌(`_nonWingParts`·`_brokenNonWing`). `_brokenCount`(HUD 부위 x/6)는 다 셈. `IsFalling` 중 `CanFire`·`CanFirePrimary`·포격·소환 멈춤
 - 몸통 체력 0 길 그대로(`_crashOnDeath` 1.2초). 값 확인: 같은 쪽 FL+BL → spin 120, 2.6초 나선(반지름 ≈1칸), alt 1.2→0, 무적, 닿을 때 파괴 / 대각 FL+BR → 300°/초 제자리, KILLED·DEAD·WRECK 같은 프레임 / FL 하나 → 속도 2.4→1.68, alt 0.9, 기울기·찌그러짐, 그 날개 불꽃 꺼짐

@@ -33,6 +33,9 @@ public class BossPart : MonoBehaviour
     public float Max => _maxHealth;
     public bool IsBroken { get; private set; }
 
+    /// <summary>이 부위를 부순 쪽(부서진 피해의 origin). 원격 재현·모름이면 null. <see cref="OnBrokenEvent"/> 때 이미 채워져 있다.</summary>
+    public Agent BrokenBy { get; private set; }
+
     /// <summary>이 부위의 그림(맞은 부위만 번쩍임 — <see cref="HitFlashFeedback"/>). Awake 뒤에 채워진다.</summary>
     public IReadOnlyList<SpriteRenderer> Visuals => _visuals;
 
@@ -52,11 +55,12 @@ public class BossPart : MonoBehaviour
     {
         _current = _maxHealth;
         IsBroken = false;
+        BrokenBy = null;
         SetBrokenLook(false);
     }
 
-    /// <summary>이 부위가 피해를 받았나. 부서졌으면 false(몸통이 받는다).</summary>
-    public bool TryAbsorb(float damage)
+    /// <summary>이 부위가 피해를 받았나. 부서졌으면 false(몸통이 받는다). <paramref name="origin"/> = 피해 준 쪽(부수면 <see cref="BrokenBy"/>).</summary>
+    public bool TryAbsorb(float damage, Agent origin = null)
     {
         if (IsBroken) return false;
 
@@ -65,6 +69,7 @@ public class BossPart : MonoBehaviour
 
         _current = 0f;
         IsBroken = true;
+        BrokenBy = origin;
         SetBrokenLook(true);
         OnBrokenEvent?.Invoke(this);
         return true;

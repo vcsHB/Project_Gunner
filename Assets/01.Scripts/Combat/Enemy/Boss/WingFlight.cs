@@ -44,8 +44,7 @@ public class WingFlight : MonoBehaviour, IAgentComponent
     private Agent _owner;
     private EnemyMoveController _move;
     private Health _health;
-    private Agent _lastBreaker;   // 마지막으로 날개를 부순 쪽 — 추락 사망 처치 반응
-    private int _creditedMask;    // 부순 쪽을 이미 적은 날개 비트
+    private Agent _lastBreaker;   // 마지막으로 날개를 부순 쪽(BossPart.BrokenBy) — 추락 사망 처치 반응
 
     public System.Collections.Generic.IReadOnlyList<BossPart> Wings => _wings ?? Array.Empty<BossPart>();
 
@@ -78,8 +77,6 @@ public class WingFlight : MonoBehaviour, IAgentComponent
         _move = _owner.GetCompo<EnemyMoveController>();
         _health = _owner.AgentHealth;
         _lastBreaker = null;
-        _creditedMask = 0;
-        if (_health != null) _health.OnDamagedEvent += HandleDamaged;
 
         if (_wings != null)
             for (int i = 0; i < _wings.Length; i++)
@@ -95,28 +92,16 @@ public class WingFlight : MonoBehaviour, IAgentComponent
                 if (_wings[i] != null) _wings[i].OnBrokenEvent -= HandleWingBroken;
 
         if (_owner != null && _owner.AgentStatus != null) _owner.AgentStatus.MoveSpeed.RemoveModifier(this);
-        if (_health != null)
-        {
-            _health.OnDamagedEvent -= HandleDamaged;
-            _health.IsInvincible = false;
-        }
+        if (_health != null) _health.IsInvincible = false;
         _lastBreaker = null;
-        _creditedMask = 0;
     }
 
-    // 부서짐(OnBrokenEvent)은 피해 이벤트보다 먼저 온다 — 막 부서진 날개의 첫 피해가 부순 쪽.
-    private void HandleDamaged(DamageData data)
+    // 부순 쪽은 부서짐 쪽에서 받는다(BrokenBy) — 피해 이벤트·bossPart 유무와 상관없이.
+    private void HandleWingBroken(BossPart wing)
     {
-        if (data.bossPart == null || !data.bossPart.IsBroken || _wings == null) return;
-
-        int index = Array.IndexOf(_wings, data.bossPart);
-        if (index < 0 || index >= 31 || (_creditedMask & (1 << index)) != 0) return;
-
-        _creditedMask |= 1 << index;
-        if (data.origin != null && data.origin != _owner) _lastBreaker = data.origin;
+        if (wing != null && wing.BrokenBy != null && wing.BrokenBy != _owner) _lastBreaker = wing.BrokenBy;
+        Recalculate();
     }
-
-    private void HandleWingBroken(BossPart wing) => Recalculate();
 
     private void Recalculate()
     {

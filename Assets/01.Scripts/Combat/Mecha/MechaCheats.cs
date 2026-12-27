@@ -34,8 +34,31 @@ internal static class MechaCheats
         ItemDataSO weapon = ItemDatabaseSO.Instance.Get(PartBreakerId);
         if (weapon == null) { Debug.LogWarning($"[Cheat] 시험 무기({PartBreakerId})가 데이터베이스에 없다."); return; }
 
+        // 뺄 무기가 창고에 다 들어가는지 먼저 — 못 넣으면 무기를 잃는다.
+        int needed = NeedsStorage(eq, EquipSlotType.ArmLeft, weapon) + NeedsStorage(eq, EquipSlotType.ArmRight, weapon);
+        if (needed > 0)
+        {
+            PlayerPilot pilot = PlayerPilot.Local;
+            if (pilot == null) { Debug.LogWarning("[Cheat] 로컬 파일럿이 없어 뺀 무기를 둘 곳이 없다 — 중단."); return; }
+            if (EmptySlots(pilot.Profile.Storage) < needed) { Debug.LogWarning($"[Cheat] 개인 창고 빈 칸이 {needed}개 필요하다 — 중단."); return; }
+        }
+
         EquipArm(eq, EquipSlotType.ArmLeft, weapon);
         EquipArm(eq, EquipSlotType.ArmRight, weapon);
+    }
+
+    private static int NeedsStorage(EquipmentController eq, EquipSlotType slot, ItemDataSO weapon)
+    {
+        ItemStack old = eq.GetStack(slot);
+        return old.IsEmpty || old.itemId == weapon.Id || SupplyMecha.IsSupplyPart(old.itemId) ? 0 : 1;
+    }
+
+    private static int EmptySlots(Inventory inv)
+    {
+        int n = 0;
+        for (int i = 0; i < inv.FillLimit; i++)
+            if (inv[i].IsEmpty) n++;
+        return n;
     }
 
     private static void EquipArm(EquipmentController eq, EquipSlotType slot, ItemDataSO weapon)

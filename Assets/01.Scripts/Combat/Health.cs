@@ -248,7 +248,7 @@ public class Health : MonoBehaviour, IDamageable, IAgentComponent
         }
 
         // 보스 부위(다리 등)에 맞았으면 그 부위가 받는다. 부서졌으면 몸통으로.
-        if (damageData.bossPart != null && damageData.bossPart.TryAbsorb(finalDamage))
+        if (damageData.bossPart != null && damageData.bossPart.TryAbsorb(finalDamage, damageData.origin))
         {
             RaiseDamaged(damageData);
             return DamageResponse.Hit();

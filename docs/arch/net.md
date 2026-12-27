@@ -192,7 +192,7 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(컴퓨터마다 SceneFlow) → N
 적
 - 호스트 `Tracked`(Enemy.All 중 비춤 아님): 번호 오름, 게스트마다 Spawn 보낸 집합. `SpawnWire` 유닛 Id·위협·자리·장착 칸별 Id(굴린 구성) → 게스트 `Enemy.CreateRemote` → `NetEnemyView.Spawn`
 - Poses 0.1초 정수 묶음 `PackPose`(PoseStride 11: id·위치·속도 ×100·facing ×10·조준각 ×10(NoAim 99999)·hp·max·hover ×100·burrowed) = 명단 — 없는 번호 비춤 Discard. 모르는 번호 → Want(1초)
-- `NetEnemyView`: AI 끔(`EnemyAIController.BecomeRemoteView`)·`EnemyMoveController.RemoteDriven`(FixedUpdate 건너뜀, `ApplyRemote` facing·hover·속도)·Health 무시. 표본 8, 0.1초 뒤 보간, 0.25초 외삽
+- `NetEnemyView`: AI 끔(`EnemyAIController.BecomeRemoteView`)·`EnemyMoveController.RemoteDriven`(FixedUpdate 건너뜀, `ApplyRemote` facing·hover·속도. facing = 펼친 각(`_remoteFacing`/`_remoteCurrent`) — 이전 두 샘플 각속도(±1440, 0.5초 넘게 끊기면 0)로 외삽한 바퀴 고름 → 패킷 사이 180° 넘는 회전도 역회전 없음, 화면이 360° 넘게 뒤처지면 지금 각 기준 최단. Update에서 지수 추종(18))·Health 무시. 표본 8, 0.1초 뒤 보간, 0.25초 외삽
 - Hits: `Health.OnAnyDamagedEvent`(호스트, 추적 적) → 틱마다 `HitFxWire`(=`HitWire`+실드·장갑 피해·막힘·도탄·가드·반사·`bp` 보스 부위 번호, 없으면 -1 → `ToData(.., boss.PartAt)`) 묶음 → 게스트 `Health.PlayRemoteHit` → 불꽃·숫자 같은 구독 경로. D-5 빈 곳 메움
 - 적 공격: 호스트에서만 판정 — 게스트 기체 비춤 맞음 → D-4 Hit 넘김. 게스트 비춤 사격 = 보이기만: 유닛 무기 `UnitWeapon.INetFire`(각도째 UnitFire → `FireRemote`), 손 무기는 `NetMechaTransport.TryClaim`이 적 주인이면 `TryClaimEnemyShot`(호스트만) → HandFire(ShotWire) visualOnly. Phase = 예고 박자
 - Dead/Despawn: 죽음(떠 있으면 추락) / 사라짐(w=부서짐 연출). 게스트 `UnitDetonator` 폭발 VisualOnly. 비춤은 DropLoot·OnAnyDeadEvent 안 냄(Wreck/PartWreckLoot 일찍 끝)

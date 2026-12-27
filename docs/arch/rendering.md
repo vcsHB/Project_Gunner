@@ -37,9 +37,9 @@
 ## 진영 발광 — `FactionGlow` + CommonUnit Faction Glow (E-4, 2026-12-28)
 
 - 셰이더(`SpriteExtrude.hlsl`): `AccentMask` — `_Emission` 기본값 "red"(1,0,0) = 마스크 없음 → 채도·명도 smoothstep(`_GlowSatMin` .45, `_GlowValMin` .3). 마스크 있으면 g 채널. `ApplyAccentGlow(lit, raw, vcol, uv, isSide)` = 조명 뒤 `lerp(lit, _GlowColor·_GlowIntensity(1.3)·(.55+.45·max(raw)), m)`, m = mask·`_GlowStrength`·(1-`_HitBlinkLevel`)·(옆면 .5). Universal2D·UniversalForward 둘 다. `_GlowStrength` 기본 0 → 안 건 재질은 그대로
-- `FactionGlow`(유닛 루트): `_color`·`_strength`·`_flatMaterial`(Unit_Flat = Unit_Common 두께 0). Start·`MechaAssembler.OnAssembledEvent`에서 밑 SpriteRenderer 재질을 런타임 복사본(DontSave, (원본,색,세기)마다 하나 — 배칭 유지)으로. CommonUnit → 그 복사본, Sprite-Lit-Default → Unit_Flat 복사본, 그 밖 셰이더 그대로. `Shadow`·`ShieldHitArea` 밑 제외, 번쩍임 중(`HitFlashFeedback.OriginalMaterial(r) != sharedMaterial`) 건너뜀
+- `FactionGlow`(유닛 루트): `_color`·`_strength`·`_flatMaterial`(Unit_Flat = Unit_Common 두께 0). Start·`MechaAssembler.OnAssembledEvent`에서 밑 SpriteRenderer 재질을 런타임 복사본(DontSave, (원본,색,세기)마다 하나 — 배칭 유지)으로. CommonUnit → 그 복사본, Sprite-Lit-Default → Unit_Flat 복사본, 그 밖 셰이더 그대로. `Shadow`·`ShieldHitArea`(깨짐 잔상 `ShieldBreakGhost` 포함) 밑·이름 `PartShield.VisualName`(파츠 실드 껍질) 제외. static 캐시 = `SubsystemRegistration`에서 복사본 Destroy + 비움. 조준점 = Sprite-Unlit, 기체 밖 → 안 바뀜. 번쩍임 중(`HitFlashFeedback.OriginalMaterial(r) != sharedMaterial`) 건너뜀
 - 붙은 곳: `PlayerMecha`(시안 .25,.9,1) · `03.Prefabs` Agent 루트 적 전부(붉은 1,.22,.16; 변형 `Enemy_Test`는 `TestEnemy` 상속). 건물·블록 안 붙임
-- 번쩍임: CommonUnit은 재질 안 바꾸고 `_HitBlinkLevel` → 발광 빠짐. 부위 파괴 조각(`PartBreakFeedback`)은 원본 재질 = 발광 복사본 물려받음
+- 번쩍임: CommonUnit은 재질 안 바꾸고 MPB `_HitBlinkLevel` → 발광 빠짐. 끝나면 `SetPropertyBlock(null)`(SRP 배처 복귀), `SpriteExtrusion` 달린 렌더러만 블록 두고 0. 부위 파괴 조각(`PartBreakFeedback.CopyInto`)은 발광 복사본 재질 + MPB `_GlowStrength` 0 → 안 빛남
 - 확인(플레이): 거미 CommonUnit 20·Flat 1 발광, 그림자 2 제외 · 플레이어 시안 5+1 · 맞은 뒤 재질 유지·blink .55
 
 ## 아트 슬롯 — `ArtSlotTableSO` (결정 I)

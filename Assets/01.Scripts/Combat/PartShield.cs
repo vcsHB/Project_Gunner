@@ -142,7 +142,8 @@ public class PartShield : MonoBehaviour
         }
     }
 
-    private const string VisualName = "PartShieldVisual";
+    /// <summary>실드 껍질 렌더러 이름 — <see cref="FactionGlow"/>가 빼는 데 쓴다.</summary>
+    public const string VisualName = "PartShieldVisual";
 
     // 바로 아래 자식 수 — 실드 그림은 뺀다(지우는 것은 프레임 끝이라 이름으로 거른다).
     private int CountParts()

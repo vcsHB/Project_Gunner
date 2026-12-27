@@ -188,7 +188,7 @@ public class HitFlashFeedback : MonoBehaviour
         if (!_flashing) return;
 
         for (int i = 0; i < _blocked.Count; i++)
-            if (_blocked[i] != null) SetLevel(_blocked[i], 0f);
+            if (_blocked[i] != null) ClearLevel(_blocked[i]);
 
         for (int i = 0; i < _swapped.Count; i++)
         {
@@ -203,6 +203,16 @@ public class HitFlashFeedback : MonoBehaviour
         _blocked.Clear();
         _swapped.Clear();
         _flashing = false;
+    }
+
+    /// <summary>
+    /// 번쩍임 끝 — 블록을 비워 SRP Batcher로 돌려보낸다(블록 있는 렌더러는 배처에서 빠진다).
+    /// <see cref="SpriteExtrusion"/>이 블록을 쓰는 렌더러만 블록을 두고 값만 0.
+    /// </summary>
+    private static void ClearLevel(SpriteRenderer r)
+    {
+        if (r.TryGetComponent(out SpriteExtrusion extrusion) && extrusion.isActiveAndEnabled) SetLevel(r, 0f);
+        else r.SetPropertyBlock(null);
     }
 
     private static void SetLevel(SpriteRenderer r, float level)

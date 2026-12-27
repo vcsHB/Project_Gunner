@@ -7,7 +7,7 @@ using UnityEngine;
 /// 셰이더가 그림 안의 채도 높은 픽셀(또는 스프라이트 보조 텍스처 <c>_Emission</c>)을 골라 조명 뒤에 진영색으로 덮는다 — 어두운 곳에서도 보인다.
 ///
 /// 복사본은 (원본, 색, 세기)마다 하나 — 같은 진영끼리 묶어 그리기(SRP Batcher)가 유지된다. 런타임에만 만든다(에셋 아님).
-/// 그림자·실드는 뺀다. Start와 조립(<see cref="MechaAssembler.OnAssembledEvent"/>) 때 다시 건다 — 새 파츠가 기본 재질로 들어온다.
+/// 그림자·실드(유닛 실드·파츠 실드 껍질)는 뺀다. Start와 조립(<see cref="MechaAssembler.OnAssembledEvent"/>) 때 다시 건다 — 새 파츠가 기본 재질로 들어온다.
 /// 번쩍임(<see cref="HitFlashFeedback"/>)은 CommonUnit이면 재질을 안 바꾸고 _HitBlinkLevel만 올린다 → 셰이더가 번쩍이는 동안 발광을 뺀다.
 /// </summary>
 public class FactionGlow : MonoBehaviour
@@ -81,6 +81,19 @@ public class FactionGlow : MonoBehaviour
         return v;
     }
 
+    /// <summary>그림자·실드(유닛 실드 = ShieldHitArea 밑, 깨짐 잔상 ShieldBreakGhost 포함 / 파츠 실드 껍질 = PartShieldVisual).</summary>
     private static bool Excluded(SpriteRenderer r)
-        => r.GetComponentInParent<Shadow>(true) != null || r.GetComponentInParent<ShieldHitArea>(true) != null;
+        => r.name == PartShield.VisualName
+        || r.GetComponentInParent<Shadow>(true) != null || r.GetComponentInParent<ShieldHitArea>(true) != null;
+
+    /// <summary>도메인 리로드를 끈 플레이에서도 지난 판 복사본이 남지 않게.</summary>
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        foreach (Material v in s_variants.Values)
+            if (v != null) Destroy(v);
+        s_variants.Clear();
+        s_sourceOf.Clear();
+        s_buffer.Clear();
+    }
 }

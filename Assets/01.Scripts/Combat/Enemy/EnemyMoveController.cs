@@ -149,22 +149,63 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
         _rigidbody.bodyType = RigidbodyType2D.Kinematic;
         _rigidbody.linearVelocity = Vector2.zero;
         _rigidbody.interpolation = RigidbodyInterpolation2D.Interpolate;
+        _remoteSampleTime = -1f;
     }
 
-    /// <summary>호스트가 보낸 바라보기·고도 배율·속도(연출용).</summary>
-    /// <summary>비춤 자세. 방향은 받은 값 쪽으로 Update에서 따라간다(빠른 회전이 계단으로 안 보이게). snap이면 바로.</summary>
+    /// <summary>
+    /// 비춤 자세(호스트가 보낸 바라보기·고도 배율·속도). 방향은 받은 값 쪽으로 Update에서 따라간다(빠른 회전이 계단으로 안 보이게). snap이면 바로.
+    /// 받은 각은 펼쳐서(감기 없이) 둔다 — 패킷 사이 180° 넘게 돌아도(추락 팽이) 이전 두 샘플의 각속도로 외삽한 쪽에 가장 가까운 바퀴를 골라 거꾸로 돌지 않는다.
+    /// </summary>
     public void ApplyRemote(float facingAngle, float hoverTarget, Vector2 velocity, bool snap = false)
     {
         _remoteVelocity = velocity;
         HoverTarget = hoverTarget;
-        _remoteFacing = facingAngle;
+
+        float facing = NormalizeAngle(facingAngle);
+        float now = Time.time;
+        if (snap || _remoteSampleTime < 0f)
+        {
+            _remoteFacing = facing;
+            _remoteCurrent = snap ? facing : FacingAngle;
+            _remoteOmega = 0f;
+        }
+        else
+        {
+            float dt = now - _remoteSampleTime;
+            if (dt > RemoteOmegaMaxGap) _remoteOmega = 0f; // 오래 끊겼다 — 외삽 안 믿음
+            float predicted = _remoteFacing + _remoteOmega * dt;
+            float unwrapped = predicted + Mathf.DeltaAngle(predicted, facing);
+            // 화면이 한 바퀴 넘게 뒤처지면(끊김·멈춤) 바퀴를 쫓지 않고 지금 각에서 가까운 쪽으로.
+            if (Mathf.Abs(unwrapped - _remoteCurrent) > 360f)
+            {
+                unwrapped = _remoteCurrent + Mathf.DeltaAngle(_remoteCurrent, facing);
+                _remoteOmega = 0f;
+                dt = 0f;
+            }
+            if (dt > 0.0001f) _remoteOmega = Mathf.Clamp((unwrapped - _remoteFacing) / dt, -RemoteOmegaMax, RemoteOmegaMax);
+            _remoteFacing = unwrapped;
+
+            // 펼친 각이 커지지 않게 둘 다 같은 바퀴만큼 되감는다.
+            float wraps = Mathf.Round(_remoteCurrent / 360f) * 360f;
+            _remoteCurrent -= wraps;
+            _remoteFacing -= wraps;
+        }
+        _remoteSampleTime = now;
+
         if (_visualRoot == null || !snap) return;
-        FacingAngle = facingAngle;
+        FacingAngle = facing;
         _visualRoot.rotation = _spriteFacing.ToRotation(FacingAngle);
     }
 
-    private float _remoteFacing;
+    private float _remoteFacing;      // 펼친 목표 각
+    private float _remoteCurrent;     // 펼친 지금 각
+    private float _remoteOmega;       // 도/초 — 이전 두 샘플
+    private float _remoteSampleTime = -1f;
     private const float RemoteFacingSharpness = 18f;
+    private const float RemoteOmegaMax = 1440f;
+    private const float RemoteOmegaMaxGap = 0.5f;
+
+    private static float NormalizeAngle(float a) => Mathf.Repeat(a + 180f, 360f) - 180f;
 
     /// <summary>비춤: 호스트 추락이 몇 할 지났나(0~1)로 맞춘다 — 늦게 받거나 늦게 들어와도 같은 높이에서 닿게.</summary>
     public void SyncFall01(float fall01)
@@ -267,10 +308,11 @@ public class EnemyMoveController : MonoBehaviour, IAgentComponent, IDeathCrash
 
     private void Update()
     {
-        if (RemoteDriven && _visualRoot != null && !Mathf.Approximately(FacingAngle, _remoteFacing))
+        if (RemoteDriven && _visualRoot != null && _remoteSampleTime >= 0f && Mathf.Abs(_remoteFacing - _remoteCurrent) > 0.01f)
         {
             float k = 1f - Mathf.Exp(-RemoteFacingSharpness * Time.deltaTime);
-            FacingAngle = Mathf.Repeat(FacingAngle + Mathf.DeltaAngle(FacingAngle, _remoteFacing) * k + 180f, 360f) - 180f;
+            _remoteCurrent += (_remoteFacing - _remoteCurrent) * k;
+            FacingAngle = NormalizeAngle(_remoteCurrent);
             _visualRoot.rotation = _spriteFacing.ToRotation(FacingAngle);
         }
 
