@@ -62,14 +62,14 @@ public class BossBarrage : MonoBehaviour, IAgentComponent
     [Tooltip("곡선 높이 = 거리 × 이 값(유닛).")]
     [SerializeField, Min(0f)] private float _missileArc = 0.25f;
 
-    [SerializeField] private PoolType _launchEffect = PoolType.None;
-    [SerializeField] private PoolType _impactEffect = PoolType.FX_Explosion_Small;
-
     /// <summary>원을 그렸다(자리, 반경, 터지기까지 초).</summary>
     public event Action<Vector2, float, float> OnShellMarkedEvent;
 
     /// <summary>터졌다(자리, 맞은 수).</summary>
     public event Action<Vector2, int> OnShellImpactEvent;
+
+    /// <summary>포신에서 쐈다(포신 끝 자리, 포신 방향). 켜진 포신마다 한 번. 섬광은 <see cref="BossFeedback"/>.</summary>
+    public event Action<Vector2, Vector2> OnLaunchedEvent;
 
     private struct Shell
     {
@@ -214,10 +214,10 @@ public class BossBarrage : MonoBehaviour, IAgentComponent
             _shells.Add(new Shell { at = at, mount = mount, marksAt = marksAt, landsAt = marksAt + _telegraph });
         }
 
-        if (_launchEffect != PoolType.None)
+        if (OnLaunchedEvent != null)
             for (int i = 0; i < (_muzzles?.Length ?? 0); i++)
                 if ((mount < 0 || i == mount) && _muzzles[i] != null && _muzzles[i].gameObject.activeInHierarchy)
-                    EffectPlayer.Play(_launchEffect, _muzzles[i].position, _muzzles[i].up);
+                    OnLaunchedEvent(_muzzles[i].position, _muzzles[i].up);
     }
 
     // 포신 번호 → 포신 끝. _mounts[i] ↔ _muzzles[i](같은 번호). 끝이 없으면 몸.
@@ -279,7 +279,6 @@ public class BossBarrage : MonoBehaviour, IAgentComponent
             hits = _blast.LastHitCount;
         }
 
-        EffectPlayer.Play(_impactEffect, at, Vector2.up);
         OnShellImpactEvent?.Invoke(at, hits);
     }
 

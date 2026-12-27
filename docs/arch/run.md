@@ -67,7 +67,7 @@ UI는 적재함을 직접 부르지 않고 적재함도 UI를 부르지 않습�
 | 3 | **적재함 비우기 → 장비 전부 해제** | 코어를 먼저 떼면 적재 칸 수가 줄어 넘친 아이템이 발밑에 떨어진다 |
 | 4 | 스폰 지점으로 이동, `ResetHealth`(체력·실드·부위, 되살림 이벤트), 상태이상 제거, `ResetMotion`(착륙·정지·고도 0·modifier 제거·판정 분류) | 장비를 입기 **전에** 되살린다 — 장착이 최대치를 올리면 비율(가득)이 유지된다 |
 | 5 | `RunSession.ResetWorld(keep)` — 인스턴스 레지스트리(안전 슬롯 제외)·난수 시드 초기화. 다음 `MechaPartController.ReapplyStartLoadout()` | 장비·적재함 비운 뒤 |
-| 6 | 전력·연료 가득 (`VitalStatus.ResetAll`), 카메라 순간이동 | 최대치를 추진체·코어가 정하므로 장착 뒤에 |
+| 6 | 전력·연료 가득 (`VitalStatus.ResetAll`), 카메라 순간이동(`Player.NotifyTeleported` → 카메라 구독) | 최대치를 추진체·코어가 정하므로 장착 뒤에 |
 
 - **플레이어 오브젝트는 부수지 않고 재사용합니다.** HUD·카메라·조준점의 구독이 살아 있어서 다시 붙일 필요가 없습니다. 실루엣은 조립 이벤트로 알아서 다시 짓습니다
 - **되살림**은 `Health.ResetHealth`가 죽어 있던 경우에만 `OnRevivedEvent`를 쏘고, `Agent`가 이걸 듣고 `IsDead`를 내립니다

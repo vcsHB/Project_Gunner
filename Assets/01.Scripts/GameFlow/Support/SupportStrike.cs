@@ -8,8 +8,9 @@ public class SupportStrike : MonoBehaviour
 {
     [SerializeField] private CircleCaster _explosion;
     [SerializeField] private SpriteRenderer _marker;
-    [SerializeField] private PoolType _effect = PoolType.FX_Explosion_Small;
-    [SerializeField] private SoundDataSO _sound;
+
+    /// <summary>포탄 한 발이 터졌다(자리). 폭발·소리는 <see cref="SupportFeedback"/>.</summary>
+    public event System.Action<Vector2> OnShellImpactEvent;
 
     private SupportDataSO _data;
     private float _nextIn;
@@ -62,7 +63,6 @@ public class SupportStrike : MonoBehaviour
             _explosion.Cast();
         }
 
-        EffectPlayer.Play(_effect, at, Vector2.up);
-        if (_sound != null) SoundManager.Play(_sound, at);
+        OnShellImpactEvent?.Invoke(at);
     }
 }

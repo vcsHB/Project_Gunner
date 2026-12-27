@@ -122,10 +122,9 @@ public class FieldMap : MonoBehaviour
     /// <summary>탄 기체를 옮긴다(맵 교체·치트).</summary>
     public void Teleport(Vector2 position)
     {
-        Move(PlayerPilot.LocalMecha, position);
-
-        CameraFollowEffector follow = FindAnyObjectByType<CameraFollowEffector>();
-        if (follow != null) follow.SnapToTarget();
+        Player mecha = PlayerPilot.LocalMecha;
+        Move(mecha, position);
+        mecha?.NotifyTeleported(); // 카메라가 듣고 바로 옮긴다
     }
 
     // 목적지 = 기지의 고른 지역(BaseState.SelectedRegion). 지역 맵이 없으면 대체 맵(_fallbackMapFile) 그대로.

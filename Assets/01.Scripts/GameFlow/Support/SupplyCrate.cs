@@ -8,7 +8,9 @@ public class SupplyCrate : MonoBehaviour, IInteractable
 {
     [SerializeField] private SpriteRenderer _body;
     [SerializeField] private SpriteRenderer _marker;
-    [SerializeField] private PoolType _landEffect = PoolType.None;
+
+    /// <summary>착지했다(자리). 먼지는 <see cref="SupportFeedback"/>.</summary>
+    public event System.Action<Vector2> OnLandedEvent;
 
     private SupportDataSO _data;
     private float _landIn;
@@ -38,7 +40,7 @@ public class SupplyCrate : MonoBehaviour, IInteractable
         _landed = true;
         if (_body != null) _body.enabled = true;
         if (_marker != null) _marker.enabled = false;
-        if (_landEffect != PoolType.None) EffectPlayer.Play(_landEffect, transform.position, Vector2.up);
+        OnLandedEvent?.Invoke(transform.position);
         InteractableRegistry.Register(this);
     }
 

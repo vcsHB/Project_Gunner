@@ -192,6 +192,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5003548890892738688}
   - component: {fileID: 3079151767947330183}
+  - component: {fileID: 9102143925595666878}
   m_Layer: 0
   m_Name: SupplyCrate
   m_TagString: Untagged
@@ -230,4 +231,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SupplyCrate
   _body: {fileID: 8510609015653679165}
   _marker: {fileID: 5685839288557230322}
-  _landEffect: 0
+--- !u!114 &9102143925595666878
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9011919262311829752}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7dceb8eda1fb7d4eb6f407ef24b9018, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SupportFeedback
+  _effect: 0
+  _sound: {fileID: 0}

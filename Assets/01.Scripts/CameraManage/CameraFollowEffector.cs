@@ -213,6 +213,7 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
         _aim = player.GetCompo<PlayerAimController>();
         _move = player.GetCompo<PlayerMoveController>();
         _player = player;
+        _player.OnTeleportedEvent += SnapToTarget;
 
         if (_aim != null)
         {
@@ -235,6 +236,7 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
 
     public void Unbind()
     {
+        if (_player != null) _player.OnTeleportedEvent -= SnapToTarget;
         _move = null;
         _player = null;
 

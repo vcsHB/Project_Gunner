@@ -174,8 +174,8 @@ public class RunController : MonoBehaviour
         // 연료·전력 최대치는 추진체·코어가 정하므로 장착 뒤에 채운다.
         _player.GetCompo<VitalStatus>()?.ResetAll();
 
-        CameraFollowEffector follow = FindAnyObjectByType<CameraFollowEffector>();
-        if (follow != null) follow.SnapToTarget();
+        // 카메라는 기체 이벤트를 듣고 옮긴다(내 화면 것만).
+        _player.NotifyTeleported();
     }
 
     #endregion

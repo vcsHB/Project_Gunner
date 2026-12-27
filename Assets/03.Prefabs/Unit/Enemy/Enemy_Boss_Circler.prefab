@@ -5834,8 +5834,6 @@ MonoBehaviour:
   _brokenTint: {r: 0.16, g: 0.13, b: 0.12, a: 1}
   _emberColor: {r: 0.9, g: 0.25, b: 0.1, a: 1}
   _emberPeriod: 1.2
-  _smokeEffect: 0
-  _smokeInterval: 0.6
 --- !u!1 &4982776101965184069
 GameObject:
   m_ObjectHideFlags: 0
@@ -6173,6 +6171,7 @@ GameObject:
   - component: {fileID: 6132360025163075408}
   - component: {fileID: 7211717079103814902}
   - component: {fileID: 1747987951618033337}
+  - component: {fileID: 4785669121879859124}
   m_Layer: 9
   m_Name: Enemy_Boss_Circler
   m_TagString: Untagged
@@ -6386,6 +6385,7 @@ MonoBehaviour:
   _strafeFlipInterval: {x: 2.5, y: 5}
   _repositionTurn: {x: 35, y: 80}
   _spotSpacing: 2.2
+  _kiteDistance: 0
   _formationSpacing: 0
   _scatterStep: 45
   _patrolRadius: 0
@@ -6613,6 +6613,21 @@ MonoBehaviour:
   _missileSprite: {fileID: -4007758457087264168, guid: 3c73867512bbd9b4bae3d10231f762ac, type: 3}
   _missileSize: {x: 0.9, y: 0.45}
   _missileArc: 0.25
+--- !u!114 &4785669121879859124
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6118006364926195526}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c045ffbd6aade024298d85179611c79f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossFeedback
+  _partBreakEffect: 10
+  _smokeEffect: 0
+  _smokeInterval: 0.6
   _launchEffect: 0
   _impactEffect: 10
 --- !u!1 &6185707217131285246
@@ -6844,8 +6859,6 @@ MonoBehaviour:
   _brokenTint: {r: 0.16, g: 0.13, b: 0.12, a: 1}
   _emberColor: {r: 0.9, g: 0.25, b: 0.1, a: 1}
   _emberPeriod: 1.2
-  _smokeEffect: 0
-  _smokeInterval: 0.6
 --- !u!1 &9185091578495451281
 GameObject:
   m_ObjectHideFlags: 0

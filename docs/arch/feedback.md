@@ -108,6 +108,12 @@ SoundManager.Play(SoundDataSO, position, follow)                   → SoundHand
 | `HitFlashFeedback` | 유닛 루트(`Health`와 같이) | `Health.OnDamagedEvent`(armorDamage > 0) | 0.06초(실시간) 밝게. 재질이 `Gunner/CommonUnit`이면 MPB `_HitBlinkLevel` 0.55, 아니면(대부분 Sprite-Lit-Default) `M_HitFlash`(CommonUnit, 두께 0, Level 0.55)로 교체. 교체 중 원래 재질은 static `OriginalMaterial(r)` — `PartBreakFeedback.CopyInto`가 씀(안 쓰면 잔해가 흰 채로 남았다). `ApplyHitBlink` = 색 쪽 lerp(예전 Negation 아님) |
 | `HitStopFeedback` | 자동 생성 `[HitStop]` | `PartBreakFeedback.OnAnyBrokenEvent` | 카메라 22 안의 파괴만 — `GameTime.RequestHitStop/ReleaseHitStop`(×0.15). 부위 0.035 / 격파 0.05, unscaled. 멈칫 중 파괴는 연장 안 함, 끝난 뒤 0.35초 쿨(연사로 줄줄이 부술 때 끊김 방지) |
 | `DamageNumbers` | 자동 생성 `[DamageNumbers]` | static `Health.OnAnyDamagedEvent` | 월드 TMP 풀 48. 0.7초 0.9 떠오름, 크기 4.5. 색: 보통 흰 / 치명 노랑 / 초치명 주황 / 실드만 하늘 / 로컬 기체 빨강. 오프셋은 카운터 순환(난수 없음) |
+| `BossFeedback` | 보스 루트(`BossController`·`BossBarrage`와 같이, 보스 3종) | `BossController.OnPartBrokenEvent(part, at)`, `BossBarrage.OnLaunchedEvent(at, dir)`/`OnShellImpactEvent`, 매 프레임 `Parts[i].IsBroken` | 부위 폭발 `FX_Explosion_Small`(보스 중심 → 바깥), 부서진 부위 연기(`_smokeEffect` None, 0.6초, 부위별 타이머), 포신 섬광(None)·착탄 `FX_Explosion_Small`. P-2 |
+| `SupportFeedback` | `SupportStrike`·`SupplyCrate` 프리팹 루트 | `SupportStrike.OnShellImpactEvent(at)` / `SupplyCrate.OnLandedEvent(at)` | 이펙트+소리 한 칸씩. 포격 `FX_Explosion_Small`·소리 없음, 보급 None. P-2 |
+| `StructureHitFeedback` | 건물·전초기지 몸(`StructureBody.Build`가 AddComponent — 프리팹 없음) | `Health.OnDamagedEvent` | `FX_DefaultHit` — 튕김이면 반사, 아니면 공격 온 쪽. P-2 |
+| `OutpostFeedback` | `OutpostBody.prefab` 루트(`OutpostSite` 아래 생성) | 부모 `OutpostSite.OnDestroyedEvent(center)` | `FX_Explosion_Small`. 한 번 터뜨리고 구독 끊음(본체 = 잔해로 남음, 재건 시 새 본체가 구독). P-2 |
+
+카메라 순간이동 — `Player.OnTeleportedEvent`(`NotifyTeleported`, 부르는 곳 `RunController.RespawnPlayer` 끝·`FieldMap.Teleport`) → `CameraFollowEffector`가 `Bind`에서 구독·`Unbind`에서 해제 → `SnapToTarget`. 따라가는 기체 것만 = 내 화면만. P-2
 
 **피격은 맞는 쪽에서 냅니다.** 투사체 쪽(`ProjectileFeedback`)이 아닌 이유 — 실드에 맞았는지 몸체에 맞았는지는 맞는 쪽만 압니다. 근접·폭발도 같은 이벤트로 옵니다. 투사체 자체의 연출(사거리 끝 소멸, 폭발)은 나중에 `ProjectileFeedback`으로.
 

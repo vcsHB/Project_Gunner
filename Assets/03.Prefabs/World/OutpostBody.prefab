@@ -100,6 +100,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2560233057977389849}
+  - component: {fileID: 282347390551912600}
   m_Layer: 0
   m_Name: OutpostBody
   m_TagString: Untagged
@@ -125,6 +126,19 @@ Transform:
   - {fileID: 2131250747398094588}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &282347390551912600
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1056400925517748648}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e4a9594c5fdd9fc4ca8433bab4943bce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OutpostFeedback
+  _destroyEffect: 10
 --- !u!1 &4851420858475880180
 GameObject:
   m_ObjectHideFlags: 0

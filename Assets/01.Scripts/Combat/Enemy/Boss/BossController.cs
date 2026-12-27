@@ -113,6 +113,9 @@ public class BossController : MonoBehaviour, IAgentComponent
     /// <summary>주저앉음 시작(true)·끝(false).</summary>
     public event Action<bool> OnCollapseChangedEvent;
 
+    /// <summary>부위가 부서졌다(부위, 자리). 폭발은 <see cref="BossFeedback"/>.</summary>
+    public event Action<BossPart, Vector2> OnPartBrokenEvent;
+
     /// <summary>보스가 하나라도 살아 있을 때 HUD가 고른다. 가장 최근에 깨어난 것.</summary>
     public static BossController Current { get; private set; }
 
@@ -387,7 +390,7 @@ public class BossController : MonoBehaviour, IAgentComponent
             _owner.AgentStatus.MoveSpeed.AddModifier(part, _slowPerBrokenPart, ModifierMode.Percent);
 
         Vector2 at = part.transform.position;
-        EffectPlayer.Play(PoolType.FX_Explosion_Small, at, (at - (Vector2)transform.position).normalized);
+        OnPartBrokenEvent?.Invoke(part, at);
         PartBreakFeedback.RaiseBroken(at, false);
         DropPartReward(at);
 

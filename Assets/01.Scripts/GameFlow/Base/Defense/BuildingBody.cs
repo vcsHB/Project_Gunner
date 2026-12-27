@@ -210,21 +210,12 @@ public static class StructureBody
         TargetBase target = go.AddComponent<TargetBase>();
         target.Setup(faction, TargetType.Ground, hp, size * 0.5f);
         go.AddComponent<HitBox>();
+        go.AddComponent<StructureHitFeedback>(); // 맞은 불꽃 — 표현은 구독 쪽
 
         go.SetActive(true);
 
         hp.SetDefense(new ArmorTraits { armorClass = ArmorClass.Heavy }, default);
         hp.SetRange(maxHealth, health);
-        hp.OnDamagedEvent += PlayHit;
         return hp;
-    }
-
-    private static void PlayHit(DamageData data)
-    {
-        if (!data.hasHitPoint) return;
-
-        Vector2 incoming = data.direction.sqrMagnitude > Mathf.Epsilon ? data.direction.normalized : Vector2.down;
-        Vector2 outward = data.ricocheted && data.surfaceNormal.sqrMagnitude > Mathf.Epsilon ? Vector2.Reflect(incoming, data.surfaceNormal.normalized) : -incoming;
-        EffectPlayer.Play(PoolType.FX_DefaultHit, data.hitPoint, outward);
     }
 }

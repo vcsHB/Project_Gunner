@@ -69,6 +69,9 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
     /// <summary>습격의 길 지도가 못 지나는 칸 — 본체가 서 있을 때만.</summary>
     public RectInt BlockedCells => IsStanding ? new RectInt(State.cell, new Vector2Int(Size, Size)) : default;
 
+    /// <summary>본체가 부서졌다(가운데 자리). 폭발은 본체 프리팹의 <see cref="OutpostFeedback"/>.</summary>
+    public event System.Action<Vector2> OnDestroyedEvent;
+
     private void Awake() => Current = this;
 
     private void OnDestroy()
@@ -236,7 +239,7 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
             r.color = new Color(r.color.r * 0.35f, r.color.g * 0.35f, r.color.b * 0.35f, r.color.a);
         if (loot.Count > 0) _wreck.AddComponent<LootContainer>().Fill(loot);
 
-        EffectPlayer.Play(PoolType.FX_Explosion_Small, Center, 0f);
+        OnDestroyedEvent?.Invoke(Center);
         int minutes = Mathf.CeilToInt(_rebuildMinutes);
         Toast.Show(loot.Count > 0
             ? Localization.Format("ui.outpost.destroyed", "전초기지 파괴 — 잔해에 특수 부품이 있습니다. {0}분 뒤 다시 섭니다", minutes)

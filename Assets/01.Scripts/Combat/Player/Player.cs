@@ -12,6 +12,12 @@ public class Player : Agent
     /// <summary>입력이 바뀌었다(탔다·내렸다). (이전, 지금) — 어느 쪽이든 null일 수 있다.</summary>
     public event Action<PlayerInput, PlayerInput> OnInputChangedEvent;
 
+    /// <summary>순간이동했다(리스폰·맵 교체·치트). 이 기체를 따라가는 카메라(<see cref="CameraFollowEffector"/>)가 듣고 바로 옮긴다.</summary>
+    public event Action OnTeleportedEvent;
+
+    /// <summary>자리를 옮긴 쪽이 다 옮긴 뒤 부른다(<see cref="RunController"/>·<see cref="FieldMap"/>).</summary>
+    public void NotifyTeleported() => OnTeleportedEvent?.Invoke();
+
     /// <summary>탄 조종권. 없으면 null.</summary>
     public PlayerPilot Pilot { get; private set; }
 
