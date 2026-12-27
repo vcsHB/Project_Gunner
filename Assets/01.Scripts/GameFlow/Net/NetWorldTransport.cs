@@ -5,7 +5,7 @@ using UnityEngine;
 
 /// <summary>
 /// 협동 세계 — 적·전리품·시드. 이름 붙은 메시지 하나(<see cref="MessageName"/>, JSON, <see cref="NetChannel"/>). <b>호스트가 권한</b>: 적 AI·피해·전리품 굴림은 호스트에서만,
-/// 게스트는 비춤(<see cref="NetEnemyView"/>)과 거울 적재함을 본다. 지금은 주둔지만(필드 합류는 D-7 — 같은 선을 쓴다, 장면 조건만 넓힌다).
+/// 게스트는 비춤(<see cref="NetEnemyView"/>)과 거울 적재함을 본다. 같은 판끼리만 — 주둔지끼리, 같은 호스트 필드 판끼리(판 자리는 <c>NetWorldTransport.World.cs</c>).
 ///
 /// 적(<c>NetWorldTransport.Enemies.cs</c>):
 /// | 종류 | 방향 | 몸 |
@@ -96,6 +96,7 @@ public static partial class NetWorldTransport
     public static void HandleClientJoined(ulong clientId)
     {
         s_known.Remove(clientId);
+        s_placeSentAt = -1f; // 판 자리를 다음 틱에 바로
         SendSeed(clientId);
     }
 
@@ -134,14 +135,23 @@ public static partial class NetWorldTransport
         }
     }
 
-    // 호스트이고 게스트가 있고 주둔지 — 이때만 적을 센다.
+    // 호스트이고 게스트가 있고 판(주둔지·필드)에 있다 — 이때만 적을 센다. 누구에게 보낼지는 SendToGuests가 판 자리로 거른다.
     private static bool HostActive(out NetworkManager nm)
     {
         nm = s_manager;
-        return nm != null && s_channel.IsRegistered && nm.IsServer && nm.ConnectedClientsIds.Count > 1 && InGarrison;
+        return nm != null && s_channel.IsRegistered && nm.IsServer && nm.ConnectedClientsIds.Count > 1 && LocalPlace(true).p != PlaceNone;
     }
 
+    // 호스트와 같은 판의 게스트에게만(HostSharesWith).
     private static void SendToGuests(NetworkManager nm, byte kind, string json)
+    {
+        IReadOnlyList<ulong> ids = nm.ConnectedClientsIds;
+        for (int i = 0; i < ids.Count; i++)
+            if (ids[i] != NetworkManager.ServerClientId && HostSharesWith(ids[i])) s_channel.Send(nm, ids[i], kind, json);
+    }
+
+    // 판과 상관없이 게스트 전원에게 — 시드·판 자리.
+    private static void SendToEveryGuest(NetworkManager nm, byte kind, string json)
     {
         IReadOnlyList<ulong> ids = nm.ConnectedClientsIds;
         for (int i = 0; i < ids.Count; i++)

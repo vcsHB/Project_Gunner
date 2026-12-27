@@ -4,21 +4,22 @@ using Unity.Netcode;
 using UnityEngine;
 
 /// <summary>
-/// 협동 주둔지의 기체 — 이름 붙은 메시지 하나(<see cref="MessageName"/>, JSON, <see cref="NetChannel"/>). NetworkObject는 안 쓴다(씬 관리가 꺼져 있어 각자 씬이 지운다 — D-7).
+/// 협동 기체 — 이름 붙은 메시지 하나(<see cref="MessageName"/>, JSON, <see cref="NetChannel"/>). NetworkObject는 안 쓴다(씬 관리가 꺼져 있어 각자 씬이 지운다).
+/// 선은 같은 판끼리만(주둔지끼리, 같은 호스트 필드 판끼리 — <see cref="NetWorldTransport.InSharedWorld"/>·<see cref="NetWorldTransport.HostSharesWith"/>).
 ///
 /// 기체는 <b>주인 컴퓨터에서 돈다</b>(입력·이동·조준·체력값). 남의 컴퓨터에는 비추는 기체(<see cref="NetMechaView"/>)가 선다. 호스트가 허브.
 ///
 /// | 종류 | 방향 | 몸 |
 /// |---|---|---|
-/// | Poses | 게스트 → 호스트 | <see cref="PoseList"/> — 내 기체 전부(주둔지 밖이면 빈 목록 = 다 없앰) |
-/// | Poses | 호스트 → 게스트 | <see cref="PoseBundle"/> — 호스트 것 + 다른 게스트 것(받는 사람 것은 뺌). 빠진 주인 = 그 기체 다 없앰 |
+/// | Poses | 게스트 → 호스트 | <see cref="PoseList"/> — 내 기체 전부(같은 판 밖이면 빈 목록 = 다 없앰) |
+/// | Poses | 호스트 → 게스트 | <see cref="PoseBundle"/> — 호스트 것 + 같은 판 다른 게스트 것(받는 사람 것은 뺌, 다른 판 게스트에게는 빈 묶음). 빠진 주인 = 그 기체 다 없앰 |
 /// | Assembly | 양쪽 | <see cref="AssemblyWire"/> — 조립(장착 칸 + 개체 상태). 판(rev)이 오르면 다시 보냄 |
 /// | Want | 게스트 → 호스트, 호스트 → 주인 게스트 | <see cref="WantWire"/> — 모르는 조립 판을 달라 |
 /// | Hit | 호스트 → 주인 게스트 | <see cref="HitWire"/> — 호스트 쪽 비춤 기체가 맞은 것(맞은 맥락 전부). 주인이 깎는다 |
 /// | Condition | 호스트 → 주인 게스트 | <see cref="ConditionWire"/> — 호스트 쪽 비춤 기체에 걸린 상태이상. 주인이 건다 |
 /// | Fire | 주인 → 호스트 → 다른 게스트, 호스트 → 게스트 | <see cref="FireWire"/> — 쏜 발 하나(<see cref="ShotWire"/>). 호스트 = 비춤 무기로 판정, 게스트 = 보이기만 |
 ///
-/// 사격(D-5): 주인이 쏘고 열을 센다(열은 자세로 표시만). 주둔지에서 내 기체가 쏜 발은 <see cref="PlayerRangedWeapon.NetShots"/>로 잡혀
+/// 사격(D-5): 주인이 쏘고 열을 센다(열은 자세로 표시만). 같은 판에서 내 기체가 쏜 발은 <see cref="PlayerRangedWeapon.NetShots"/>로 잡혀
 /// 호스트가 아니면 내 화면에서도 보이기만 한다(<see cref="ProjectileLaunchData.visualOnly"/>). 판정은 호스트 하나.
 ///
 /// 자세 <see cref="PoseSeconds"/>마다, 조립 확인 <see cref="AssemblySeconds"/>마다. 소식이 <see cref="StaleSeconds"/> 넘게 없으면 그 주인 기체를 없앤다
@@ -179,7 +180,7 @@ public static class NetMechaTransport
 
             NetworkManager nm = s_manager;
             if (nm == null || !s_channel.IsRegistered || (!nm.IsServer && !nm.IsConnectedClient)) return false;
-            if (!InGarrison) return false; // 필드는 아직 혼자 판(D-7) — 그 컴퓨터가 판정
+            if (!InWorld) return false; // 같은 판이 아니다(혼자 필드 등) — 그 컴퓨터가 판정
             if (nm.IsServer && nm.ConnectedClientsIds.Count <= 1) return false; // 게스트 없는 호스트 = 혼자와 같음(보낼 곳 없음)
 
             // 적 메카 — 호스트만 쏜다(게스트 비춤은 AI가 없다). 보이기는 NetWorldTransport가 보낸다.
@@ -214,14 +215,14 @@ public static class NetMechaTransport
 
     private static readonly Shots s_shots = new();
 
-    // 호스트: 게스트 전부에게(뺄 사람 하나).
+    // 호스트: 같은 판의 게스트 전부에게(뺄 사람 하나).
     private static void SendToGuests(NetworkManager nm, string json, ulong except)
     {
         IReadOnlyList<ulong> ids = nm.ConnectedClientsIds;
         for (int i = 0; i < ids.Count; i++)
         {
             ulong to = ids[i];
-            if (to == NetworkManager.ServerClientId || to == except) continue;
+            if (to == NetworkManager.ServerClientId || to == except || !NetWorldTransport.HostSharesWith(to)) continue;
             s_channel.Send(nm, to, KindFire, json);
         }
     }
@@ -340,8 +341,8 @@ public static class NetMechaTransport
 
     #region 보내기
 
-    /// <summary>이 컴퓨터가 기체를 세우고 비출 수 있는 곳 — 주둔지가 다 열렸다.</summary>
-    private static bool InGarrison => !SceneFlow.IsLoading && GarrisonZone.Current != null && MechaSpawner.Current != null;
+    /// <summary>이 컴퓨터가 기체를 세우고 비출 수 있는 곳 — 씬이 다 열렸고 협동 판(호스트: 주둔지·필드, 게스트: 호스트와 같은 판)이다.</summary>
+    private static bool InWorld => !SceneFlow.IsLoading && MechaSpawner.Current != null && NetWorldTransport.InSharedWorld;
 
     private static void HandleTick()
     {
@@ -369,7 +370,7 @@ public static class NetMechaTransport
         else
         {
             s_channel.Send(nm, NetworkManager.ServerClientId, KindPoses, JsonUtility.ToJson(mine));
-            if (!InGarrison) NetMechaView.DestroyAll();
+            if (!InWorld) NetMechaView.DestroyAll();
             DropStaleSeen(now);
         }
     }
@@ -377,7 +378,7 @@ public static class NetMechaTransport
     // 1초에 한 번 — 내 기체 목록을 맞추고, 조립이 바뀐 것은 판을 올린다(게스트는 호스트로 보낸다).
     private static void RefreshLocal(NetworkManager nm)
     {
-        if (!InGarrison)
+        if (!InWorld)
         {
             if (nm.IsServer) RemoveAssemblies(nm.LocalClientId);
             s_local.Clear();
@@ -440,7 +441,7 @@ public static class NetMechaTransport
     private static PoseList CaptureLocal(ulong owner)
     {
         PoseList list = new() { o = (long)owner };
-        if (!InGarrison) return list;
+        if (!InWorld) return list;
 
         foreach (KeyValuePair<int, LocalMecha> kv in s_local)
         {
@@ -495,7 +496,7 @@ public static class NetMechaTransport
     {
         float now = Time.unscaledTime;
 
-        if (!InGarrison) NetMechaView.DestroyAll();
+        if (!InWorld) NetMechaView.DestroyAll();
 
         IReadOnlyList<ulong> ids = nm.ConnectedClientsIds;
         for (int i = 0; i < ids.Count; i++)
@@ -503,10 +504,14 @@ public static class NetMechaTransport
             ulong to = ids[i];
             if (to == NetworkManager.ServerClientId) continue;
 
+            // 호스트와 다른 판의 게스트에게는 빈 묶음(그쪽 비춤을 비운다). 같은 판이면 나 + 같은 판의 다른 게스트.
             PoseBundle bundle = new();
-            bundle.owners.Add(mine);
-            foreach (KeyValuePair<ulong, OwnerPoses> kv in s_remote)
-                if (kv.Key != to && now - kv.Value.at <= StaleSeconds) bundle.owners.Add(kv.Value.list);
+            if (NetWorldTransport.HostSharesWith(to))
+            {
+                bundle.owners.Add(mine);
+                foreach (KeyValuePair<ulong, OwnerPoses> kv in s_remote)
+                    if (kv.Key != to && now - kv.Value.at <= StaleSeconds && NetWorldTransport.HostSharesWith(kv.Key)) bundle.owners.Add(kv.Value.list);
+            }
             s_channel.Send(nm, to, KindPoses, JsonUtility.ToJson(bundle));
         }
     }
@@ -605,6 +610,7 @@ public static class NetMechaTransport
             if (list == null) return;
             list.o = (long)sender; // 남의 이름으로 보낸 것은 믿지 않는다
             s_remote[sender] = new OwnerPoses { list = list, at = now };
+            if (!NetWorldTransport.HostSharesWith(sender)) { NetMechaView.DestroyAll(sender); return; } // 다른 판 — 세우지 않는다
             ApplyOwner(nm, list, now); // 중계는 다음 묶음에서(BroadcastBundles)
             return;
         }
@@ -613,7 +619,7 @@ public static class NetMechaTransport
         PoseBundle bundle = JsonUtility.FromJson<PoseBundle>(json);
         if (bundle == null) return;
 
-        if (!InGarrison)
+        if (!InWorld)
         {
             NetMechaView.DestroyAll();
             return;
@@ -629,7 +635,7 @@ public static class NetMechaTransport
             ApplyOwner(nm, list, now);
         }
 
-        // 묶음에 없는 주인 = 나갔거나 주둔지 밖 — 주인을 먼저 모으고 지운다(지우는 동안 목록이 줄어든다).
+        // 묶음에 없는 주인 = 나갔거나 다른 판 — 주인을 먼저 모으고 지운다(지우는 동안 목록이 줄어든다).
         List<ulong> gone = new();
         IReadOnlyList<NetMechaView> views = NetMechaView.All;
         for (int i = 0; i < views.Count; i++)
@@ -646,7 +652,7 @@ public static class NetMechaTransport
         ulong owner = (ulong)list.o;
         if (owner == nm.LocalClientId) return;
 
-        if (!InGarrison) return;
+        if (!InWorld) return;
         MechaSpawner spawner = MechaSpawner.Current;
 
         s_scratchKeys.Clear();
@@ -825,10 +831,12 @@ public static class NetMechaTransport
         if (owner == nm.LocalClientId) return;
         if (!wire.shot.Sanitize()) { Debug.LogWarning($"[NetMecha] {owner}의 발 — 값이 깨져 버림"); return; }
 
+        if (nm.IsServer && !NetWorldTransport.HostSharesWith(owner)) return; // 다른 판에서 쏜 발
+
         // 중계는 판정과 상관없이(호스트가 그 기체를 아직 못 세웠어도 다른 게스트는 세웠을 수 있다).
         if (nm.IsServer) SendToGuests(nm, JsonUtility.ToJson(wire), owner);
 
-        if (!InGarrison) return;
+        if (!InWorld) return;
         NetMechaView view = NetMechaView.Find(owner, wire.k);
         if (view == null || view.Mecha == null) return;
 

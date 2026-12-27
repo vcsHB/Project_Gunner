@@ -365,7 +365,7 @@ public static partial class NetWorldTransport
         for (int i = 0; i < ids.Count; i++)
         {
             ulong to = ids[i];
-            if (to == NetworkManager.ServerClientId) continue;
+            if (to == NetworkManager.ServerClientId || !HostSharesWith(to)) continue;
             EnsureSpawned(nm, to, t);
             s_channel.Send(nm, to, kind, json);
         }
@@ -442,7 +442,7 @@ public static partial class NetWorldTransport
     {
         IReadOnlyList<ulong> ids = nm.ConnectedClientsIds;
         for (int i = 0; i < ids.Count; i++)
-            if (ids[i] != NetworkManager.ServerClientId) EnsureSpawned(nm, ids[i], t);
+            if (ids[i] != NetworkManager.ServerClientId && HostSharesWith(ids[i])) EnsureSpawned(nm, ids[i], t);
     }
 
     private static EnemyPose CapturePose(Tracked t)
@@ -520,7 +520,7 @@ public static partial class NetWorldTransport
     private static void TickGuestEnemies(float now)
     {
         if (NetEnemyView.Count == 0) return;
-        if (!InGarrison || (s_lastBundleAt >= 0f && now - s_lastBundleAt > StaleSeconds)) NetEnemyView.DestroyAll();
+        if (!SharesWithHost || (s_lastBundleAt >= 0f && now - s_lastBundleAt > StaleSeconds)) NetEnemyView.DestroyAll();
     }
 
     private static void ReceiveEnemy(NetworkManager nm, ulong sender, byte kind, string json)
@@ -533,7 +533,7 @@ public static partial class NetWorldTransport
 
         if (sender != NetworkManager.ServerClientId) return;
 
-        if (!InGarrison)
+        if (!SharesWithHost)
         {
             NetEnemyView.DestroyAll();
             return;

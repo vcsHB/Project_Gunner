@@ -10,7 +10,7 @@ using UnityEngine;
 /// | Seed | 호스트 → 게스트 | <see cref="SeedWire"/> — 호스트의 마지막 판 시드(<see cref="RunSession.CurrentSeed"/>). 들어오자마자 한 번, 호스트 판 리셋마다 다시 |
 /// | Place | 양쪽 | <see cref="PlaceWire"/> — 지금 있는 판(주둔지 / 필드 시드·지역·위협 / 없음). 바뀌면 바로, 1초 keep-alive |
 ///
-/// 같이 출격(D-7a) — NGO 씬 관리 없이 각자 <see cref="SceneFlow"/>로 씬을 연다. 호스트가 필드면 게스트 출격(<see cref="PrepareSortie"/>)이
+/// 같이 출격 — NGO 씬 관리 없이 각자 <see cref="SceneFlow"/>로 씬을 연다. 호스트가 필드면 게스트 출격(<see cref="PrepareSortie"/>)이
 /// 호스트 판의 지역·위협·시드로 필드를 연다(<see cref="IsJoined"/>, 시드는 <see cref="RunSession.NextSeed"/> 한 번). 혼자 나가는 판은 제 시드
 /// (<see cref="RunSession.SeedOverride"/>는 건드리지 않는다). 선(적·전리품·기체)은 서로의 판 자리가 같을 때만 — <see cref="SharesWithHost"/>·<see cref="HostSharesWith"/>.
 /// 판 리셋(적·적재함·바닥 아이템 지우기)은 거울을 비추는 동안 호스트만 — <see cref="RunController"/>가 <see cref="MirrorsWorld"/>면 건너뛴다.
@@ -49,7 +49,7 @@ public static partial class NetWorldTransport
         public int s;
     }
 
-    /// <summary>게스트: 호스트의 마지막 판 시드. 없으면 null. 같이 출격(D-7)할 때 쓴다.</summary>
+    /// <summary>게스트: 호스트의 마지막 판 시드. 없으면 null(합류는 판 자리의 시드를 쓴다).</summary>
     public static int? HostSeed { get; private set; }
 
     /// <summary>게스트로 주둔지에 있거나 호스트 판에 합류했다 — 적·적재함·바닥 아이템은 호스트 것(비춤·거울). 판 리셋이 지우지 않고, 제 적을 만들지 않는다.</summary>
@@ -87,8 +87,19 @@ public static partial class NetWorldTransport
         get
         {
             if (!IsGuest || s_hostPlace == null) return false;
-            PlaceWire local = CaptureLocalPlace(false);
+            PlaceWire local = LocalPlace(false);
             return local.p != PlaceNone && local.Same(s_hostPlace);
+        }
+    }
+
+    /// <summary>이 컴퓨터가 협동 선(적·전리품·기체)을 쓰는 판에 있다 — 호스트: 주둔지·필드, 게스트: 호스트와 같은 판(<see cref="SharesWithHost"/>).</summary>
+    public static bool InSharedWorld
+    {
+        get
+        {
+            NetworkManager nm = s_manager;
+            if (nm == null || !s_channel.IsRegistered) return false;
+            return nm.IsServer ? LocalPlace(true).p != PlaceNone : SharesWithHost;
         }
     }
 
@@ -100,7 +111,7 @@ public static partial class NetWorldTransport
     {
         NetworkManager nm = s_manager;
         if (nm == null || !nm.IsServer || !s_guestPlaces.TryGetValue(clientId, out PlaceWire place)) return false;
-        PlaceWire local = CaptureLocalPlace(true);
+        PlaceWire local = LocalPlace(true);
         return local.p != PlaceNone && local.Same(place);
     }
 
@@ -141,7 +152,22 @@ public static partial class NetWorldTransport
         JoinedThreat = RegionThreat.Min;
     }
 
-    // 이 컴퓨터의 판 자리. 게스트 혼자 필드 판은 없음(호스트 판이 아니다).
+    // 이 컴퓨터의 판 자리 — 프레임마다 한 번 잰다(적 피해마다 묻는다). 돌려받은 것은 고치지 않는다.
+    private static PlaceWire s_localPlace;
+    private static int s_localPlaceFrame = -1;
+
+    private static PlaceWire LocalPlace(bool host)
+    {
+        int frame = Time.frameCount;
+        if (s_localPlace == null || frame != s_localPlaceFrame)
+        {
+            s_localPlace = CaptureLocalPlace(host);
+            s_localPlaceFrame = frame;
+        }
+        return s_localPlace;
+    }
+
+    // 게스트 혼자 필드 판은 없음(호스트 판이 아니다).
     private static PlaceWire CaptureLocalPlace(bool host)
     {
         PlaceWire place = new();
@@ -171,14 +197,14 @@ public static partial class NetWorldTransport
     // 바뀌면 바로, 아니면 1초마다. 호스트는 게스트 전원에게, 게스트는 호스트에게.
     private static void TickPlace(NetworkManager nm, float now)
     {
-        PlaceWire local = CaptureLocalPlace(nm.IsServer);
+        PlaceWire local = LocalPlace(nm.IsServer);
         bool changed = !local.Equal(s_placeSent);
         if (!changed && now - s_placeSentAt < PlaceKeepAliveSeconds) return;
 
         s_placeSent = local;
         s_placeSentAt = now;
         string json = JsonUtility.ToJson(local);
-        if (nm.IsServer) SendToGuests(nm, KindPlace, json);
+        if (nm.IsServer) SendToEveryGuest(nm, KindPlace, json);
         else s_channel.Send(nm, NetworkManager.ServerClientId, KindPlace, json);
     }
 
@@ -206,15 +232,16 @@ public static partial class NetWorldTransport
         if (nowField && !wasField && InGarrison)
             Toast.Show(Localization.Get("ui.net.hostSortie", "호스트가 출격했습니다 — 출격하면 합류합니다"));
 
-        // 같이 있던 필드를 호스트가 떠났다 — 선은 끊긴다(탈출 처리는 D-7b).
+        // 같이 있던 필드를 호스트가 떠났다 — 선은 끊긴다. 남은 게스트 필드는 빈 판(탈출 처리는 아직).
         if (wasShared && !InHostRun)
             Toast.Warn(Localization.Get("ui.net.hostLeftField", "호스트가 필드를 떠났습니다"));
     }
 
-    // 호스트: 게스트가 다른 판으로 옮겼다 — 그 게스트 몫 적 명단을 처음부터(같은 판에 들어오면 Spawn을 다시).
+    // 호스트: 게스트가 다른 판으로 옮겼다 — 그 게스트 몫 적 명단을 처음부터(같은 판에 들어오면 Spawn을 다시), 적재함 차례를 풀고 전리품을 다시.
     private static void HandleGuestPlaceChanged(ulong clientId)
     {
         s_known.Remove(clientId);
+        LootGuestMoved(clientId);
     }
 
     private static void ClearPlaces()
@@ -223,6 +250,8 @@ public static partial class NetWorldTransport
         s_guestPlaces.Clear();
         s_placeSent = null;
         s_placeSentAt = -1f;
+        s_localPlace = null;
+        s_localPlaceFrame = -1;
     }
 
     #endregion
@@ -241,14 +270,14 @@ public static partial class NetWorldTransport
         int seed = RunSession.CurrentSeed;
         if (seed == 0 || seed == s_seedSent || nm.ConnectedClientsIds.Count <= 1) return;
         s_seedSent = seed;
-        SendToGuests(nm, KindSeed, JsonUtility.ToJson(new SeedWire { s = seed }));
+        SendToEveryGuest(nm, KindSeed, JsonUtility.ToJson(new SeedWire { s = seed }));
     }
 
     private static void SendSeed(ulong clientId)
     {
         NetworkManager nm = s_manager;
         if (nm == null || !s_channel.IsRegistered || !nm.IsServer) return;
-        if (RunSession.CurrentSeed == 0) return; // 이 세션에서 아직 판 리셋이 없었다(주둔지로 바로 시작) — 필드 판을 열 때 보낸다(D-7)
+        if (RunSession.CurrentSeed == 0) return; // 이 세션에서 아직 판 리셋이 없었다(주둔지로 바로 시작) — 필드 판을 열 때 보낸다
         s_channel.Send(nm, clientId, KindSeed, JsonUtility.ToJson(new SeedWire { s = RunSession.CurrentSeed }));
     }
 

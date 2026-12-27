@@ -225,7 +225,7 @@ public static partial class NetWorldTransport
     {
         NetworkManager nm = s_manager;
         bool guest = IsGuest;
-        bool stay = guest && InGarrison;
+        bool stay = guest && SharesWithHost;
 
         foreach (KeyValuePair<int, LootContainer> kv in s_mirrorCrates)
         {
@@ -428,6 +428,17 @@ public static partial class NetWorldTransport
         for (int i = 0; i < s_pruneScratch.Count; i++) map.Remove(s_pruneScratch[i]);
     }
 
+    // 호스트: 게스트가 다른 판으로 옮겼다 — 보던 적재함 차례를 풀고, 다음 묶음을 그 게스트에게 새로 보낸다(같은 판이면).
+    private static void LootGuestMoved(ulong clientId)
+    {
+        s_pruneScratch.Clear();
+        foreach (KeyValuePair<int, ulong> kv in s_crateViewer)
+            if (kv.Value == clientId) s_pruneScratch.Add(kv.Key);
+        for (int i = 0; i < s_pruneScratch.Count; i++) ReleaseView(s_pruneScratch[i]);
+        s_lastLootJson = null;
+        s_lootDirty = true;
+    }
+
     private static void LootClientLeft(ulong clientId)
     {
         s_pruneScratch.Clear();
@@ -500,7 +511,7 @@ public static partial class NetWorldTransport
         if (s_cancelledDrops.Remove((sender, wire.t))) return; // 게스트가 이미 거뒀다
 
         // 주둔지가 아니면(호스트가 필드) 받지 않는다 — 게스트가 제 것으로 갖는다.
-        bool valid = HostActive(out _) && !wire.st.IsEmpty && wire.st.count > 0 && wire.st.count <= 9999
+        bool valid = HostActive(out _) && HostSharesWith(sender) && !wire.st.IsEmpty && wire.st.count > 0 && wire.st.count <= 9999
                      && ItemDatabaseSO.Instance != null && ItemDatabaseSO.Instance.TryGet(wire.st.itemId, out _);
         ItemStack stack = valid ? LocalizeStack(wire.st, FindSnap(wire.n, wire.st.instanceId)) : ItemStack.Empty;
         WorldItem item = stack.IsEmpty ? null : WorldItemSpawner.Spawn(stack, new Vector2(wire.x, wire.y), 0f); // 떨군 쪽이 이미 흩었다
@@ -538,7 +549,7 @@ public static partial class NetWorldTransport
     private static void HostReceivePick(NetworkManager nm, ulong sender, PickWire wire)
     {
         if (wire == null) return;
-        WorldItem item = FindItem(wire.i);
+        WorldItem item = HostSharesWith(sender) ? FindItem(wire.i) : null; // 다른 판의 게스트 — 이 판의 아이템이 아니다
         if (item == null || item.IsMirror || item.Stack.IsEmpty)
         {
             s_channel.Send(nm, sender, KindDenied, JsonUtility.ToJson(new PickWire { i = wire.i }));
@@ -577,7 +588,7 @@ public static partial class NetWorldTransport
 
         // 한 번에 한 사람만 — 늦은 쪽은 거절(창이 열리지 않는다).
         bool busy = !mine && (s_crateViewer.ContainsKey(wire.i) || (c != null && c.IsViewed));
-        if (c == null || c.IsVanishing || busy || !HostActive(out _))
+        if (c == null || c.IsVanishing || busy || !HostActive(out _) || !HostSharesWith(sender))
         {
             SendCrateState(nm, sender, KindViewReply, wire.i, c, false);
             return;
@@ -645,7 +656,7 @@ public static partial class NetWorldTransport
         public void RequestOpen(LootContainer container, Agent who)
         {
             NetworkManager nm = s_manager;
-            if (container == null || who == null || nm == null || !IsGuest || !InGarrison) return;
+            if (container == null || who == null || nm == null || !IsGuest || !SharesWithHost) return;
             int id = MirrorId(container);
             if (id == 0) return;
 
@@ -692,7 +703,7 @@ public static partial class NetWorldTransport
         s_viewAsks.Remove(wire.i, out ViewAsk ask);
         if (!wire.v) return; // 다른 사람이 보는 중·없어졌다 — 열지 않는다
 
-        bool ok = s_mirrorCrates.TryGetValue(wire.i, out LootContainer c) && c != null && ask.who != null && InGarrison;
+        bool ok = s_mirrorCrates.TryGetValue(wire.i, out LootContainer c) && c != null && ask.who != null && SharesWithHost;
         if (!ok)
         {
             s_channel.Send(nm, NetworkManager.ServerClientId, KindView, JsonUtility.ToJson(new ViewWire { i = wire.i, v = false }));
@@ -833,7 +844,7 @@ public static partial class NetWorldTransport
     {
         public void OnSpawned(WorldItem item)
         {
-            if (s_spawningMirror || item == null || !IsGuest || !InGarrison) return;
+            if (s_spawningMirror || item == null || !IsGuest || !SharesWithHost) return;
             SendDrop(item);
         }
 
@@ -876,7 +887,7 @@ public static partial class NetWorldTransport
     private static void TickGuestLoot(NetworkManager nm, float now)
     {
         bool stale = s_lastLootAt >= 0f && now - s_lastLootAt > StaleSeconds;
-        if (!InGarrison || stale)
+        if (!SharesWithHost || stale)
         {
             if (s_mirrorCrates.Count > 0 || s_mirrorItems.Count > 0 || s_pendingDrops.Count > 0) ClearMirrors();
             return;
@@ -920,7 +931,7 @@ public static partial class NetWorldTransport
 
     private static void GuestApplyLoot(NetworkManager nm, LootWire wire)
     {
-        if (wire == null || !InGarrison) return;
+        if (wire == null || !SharesWithHost) return;
         s_lastLootAt = Time.unscaledTime;
         ulong me = nm.LocalClientId;
 
