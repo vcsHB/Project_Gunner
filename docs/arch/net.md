@@ -1,4 +1,4 @@
-# 멀티 — 세션(`NetSession`) · 개인 프로필 · 디버그 판
+# 멀티 — 세션(`NetSession`) · 개인 프로필 · 주둔지 비춤 · 기지 명령 · 디버그 판
 
 [아키텍처 목차](../ARCHITECTURE.md)로 돌아가기. 구현 현황은 [STATUS.md](../STATUS.md)에 있습니다. 규칙은 [RULES 멀티플레이](../RULES.md#멀티플레이-대비).
 
@@ -46,32 +46,72 @@
 - 입력칸 선택 중 `UIInputBlocker.Push`
 - 프리팹은 `execute_code`로 생성(TMP `MonaS10 SDF`, `TMP_DefaultControls.CreateInputField`). 꾸밈 없음(개발용)
 
-## 개인 프로필 — `ProfileService` · `NetProfileTransport` (D-2)
+## 전송 — `NetChannel`
 
-게스트 개인 것(개인 창고·격납고·지원 선택·안내) = `ProfileSnapshot`(`GameFlow/Profile/`). 기지 것은 안 듦(D-3).
+- `Net/NetChannel.cs` — 이름 메시지 하나 = JSON 조각 전송. 조각 = kind byte·ushort index·ushort total·int len + UTF-8(≤ `ProfileWire.ChunkBytes` 4KB), `ReliableFragmentedSequenced`. 보낸 이별 `ProfileWire.Assembler`(상한 maxChunks). 깨지면 `Drop`
+- 쓰는 곳: `gunner.profile`(256조각 = 1MiB) · `gunner.base`(1024조각 = 4MiB). 같은 파이프라인이라 두 이름 사이 순서도 지켜짐(편집 → 명령)
+
+## 개인 프로필 — `ProfileService` · `NetProfileTransport`
+
+게스트 개인 것(개인 창고·격납고·지원 선택·안내) = `ProfileSnapshot`(`GameFlow/Profile/`). 협동 중 정본 = 호스트 사본(`s_remote`).
 
 | 파일 | |
 |---|---|
-| `Profile/ProfileSnapshot.cs` | 전송·끼우기 단위. `Capture(profile, parked)`·`ApplyTo(profile, remap?)`(remap 없으면 개체 새로 만듦, 못 만든 번호 = 0 `MapOrZero`)·`CollectIds`·`RemapIds`·`Clone`·`DropMissing`/`DropData`·`Holds`/`RemoveMechasHolding`(수리 중 기체 빼기) |
-| `Profile/ProfileService.cs` | 정적, 넷코드 모름. 호스트 = `s_remote`(clientId → `PlayerProfile`, Id = clientId+1 = `IdFor`, `PlayerDirectory` 등록), `s_sent`(마지막 보낸 JSON) → `TakeChanged`. 게스트 = `BeginGuest`/`ReceiveFromHost`/`EndGuest`. `RequestLeave(LeaveMode Reload/Keep/Discard)` → `OnLeaveRequestEvent`(=`NetSession.Leave`, BeforeSceneLoad에 건다) + 정리 |
-| `Net/ProfileWire.cs` | UTF-8 4KB 조각 `Split` + `Assembler`(순서 어긋남·0번 = 처음부터, 상한 256조각 = 1MiB) |
-| `Net/NetProfileTransport.cs` | 이름 메시지 `gunner.profile` = kind(1 Join 게스트→호스트, 2 Update 호스트→게스트)·ushort index·ushort total·int len·bytes, `ReliableFragmentedSequenced`. 받기 = `TryBeginRead(9)`·kind·len 0..4096·`TryBeginRead(len)`, 깨지면 `Drop`(그 보낸 이 조립 버림) |
+| `Profile/ProfileSnapshot.cs` | `Capture`·`ApplyTo(profile, remap?)`·`ApplyPersonalTo`(개인 창고·지원 선택만, 개체 새로 만들고 옛것 Release — 격납고·안내는 손대지 않음)·`ToCanonicalJson`(개체 번호 등장 순 1..n, 개체 정렬, 격납고 위치 0 — 비교용)·`CollectIds`·`RemapIds`·`Clone`·`DropMissing`/`DropData`·`Holds`/`RemoveMechasHolding` |
+| `Profile/ProfileService.cs` | 정적, 넷코드 모름. 호스트 = `s_remote`(clientId → `PlayerProfile`, Id = clientId+1 = `IdFor`, `PlayerDirectory` 등록), `s_sent`(정규 JSON)·`s_rev`(판 번호) → `TakeChanged(ids, jsons, revs)`, `AcceptEdit(client, rev, snap)`. 게스트 = `BeginGuest`/`ReceiveFromHost(rev, snap)`/`TakeLocalEdit(out rev)`/`EndGuest`, `s_guestKnown`(마지막 맞춘 정규 JSON)·`s_guestRev`·`s_guestPending`(씬 여는 중 온 것). `RequestLeave(LeaveMode)` → `OnLeaveRequestEvent`(=`NetSession.Leave`) + 정리 |
+| `Net/ProfileWire.cs` | UTF-8 4KB 조각 `Split` + `Assembler` |
+| `Net/NetProfileTransport.cs` | `gunner.profile` kind 1 Join(게스트→호스트, 스냅샷) · 2 Update(호스트→게스트, `{rev, profile}`) · 3 Edit(게스트→호스트, `{rev, profile}`). 틱 양쪽(1초 스로틀) — 호스트 Update, 게스트 `PushEdit` |
+
+판 번호 규칙
+- 호스트 사본이 바뀜(호스트가 게스트 명령 실행 등) → `TakeChanged`가 rev++ → Update
+- 게스트 받음 → `s_guestRev = rev` → 주둔지면 `ApplyPersonalTo` + `s_guestKnown` = 지금 캡처 정규형 + `SaveSystem.QueueGuestProfile`. 씬 여는 중이면 `s_guestPending`(다음 `TakeLocalEdit`에서 입힘). 필드면 버림(판 번호만 따라감)
+- 게스트 자기 편집(모듈·지원 선택·개인 창고 정리) → 1초 틱 또는 명령 직전(`NetBaseTransport.SendCommand` → `PushEdit`) `TakeLocalEdit` = 정규형 ≠ `s_guestKnown`이면 Edit {s_guestRev, 캡처}
+- 호스트 `AcceptEdit` = rev 같을 때만 사본 갈아 끼움(옛 개체 Release) + `s_sent` 갱신(되돌려 보내지 않음). 다르면 버림 + 로그 → 다음 Update가 게스트를 덮음(동시 편집은 호스트 쪽이 이김)
 
 흐름 (`NetSession`이 부름, 혼자 하기는 안 지남)
-- `CreateManager` → `Attach(nm)` → `OnServerStarted`/`OnClientStarted`에 처리기 등록, 호스트는 `NetworkTickSystem.Tick`(1초 스로틀)
-- 게스트 `Client` 됨 → `SendJoin` = `BeginGuest` → `SaveSystem.BeginGuestSave`(참가 시점 정상 저장, 습격 중이면 끼우기 + 회전 → `CaptureLocalProfile` − 수리 중 기체) → 호스트 `AddRemote(sender)`
-- 호스트 틱 → `TakeChanged`(capture JSON ≠ `s_sent`) → Update → 게스트 `ReceiveFromHost` → `SaveSystem.QueueHostProfile`(주둔지에서만, 밖이면 버림) → `FlushGuest` 3초 모아 끼우기. 게스트 런타임 프로필은 D-2에선 안 바뀜
-- 게스트 나감(호스트) → `RemoveRemote`(디렉터리 빼기, 개체 Release). `Detach`(끊기·멈춤) → `ClearRemote` + `EndGuest` → `SaveSystem.EndGuestSave(mode)`([save](save.md#개인-프로필-나누기-d-2))
-- 호스트 저장 = 호스트 것만(`s_remote`는 안 담음). 원격 개체는 `PlayerPilot.CollectPersistentInstances` → `ProfileService.CollectInstanceIds`로 레지스트리 비우기에서 보호
+- `CreateManager` → `Attach(nm)` → 처리기 등록 + Tick
+- 게스트 `Client` 됨 → `SendJoin` = `BeginGuest` → `SaveSystem.BeginGuestSave` → 호스트 `AddRemote(sender)`(rev 0)
+- 게스트 저장 = 늘 손에 든 것(`SaveGarrison` 게스트 분기 → `s_guestQueued`) → `FlushGuest` 3초 모아 끼우기
+- 게스트 나감(호스트) → `RemoveRemote`. `Detach` → `ClearRemote` + `EndGuest` → `SaveSystem.EndGuestSave(mode)`([save](save.md#개인-프로필-나누기-d-2))
+- 호스트 저장 = 호스트 것만. 원격 개체는 `ProfileService.CollectInstanceIds`로 레지스트리 비우기에서 보호
+
+## 주둔지 비춤 — `NetBaseTransport` · `BaseAuthority`
+
+기지 = 호스트 것 하나, 상태 한 벌 통째(차이 아님).
+
+| 파일 | |
+|---|---|
+| `Base/BaseAuthority.cs` | 정적, 넷코드 모름. `IsMirror`/`CanSimulate`, `BeginMirror`/`EndMirror`, `OnChangedEvent`. 막는 곳: `BaseState.ResumeTimers`·Settle·`SetBeltLines`·`ResearchState.NotifyJobs`, `BaseBuilder`(자동 수리·처음 건물), `Fabricator.Refill`, `ProjectService.Settle`, `RaidDirector.Update`, 기지 창고 `IsReadOnly` |
+| `Base/BaseState.Mirror.cs` | `CaptureSyncJson`(호스트), `BeginMirror(snap)`(게스트 첫 판 — 씬 다시 열기), `ApplyMirror(snap)`(제자리 덮기, 건물 추가·삭제·값), `ClearMirror` |
+| `Net/NetBaseTransport.cs` | `gunner.base` kind 1 Snapshot(호스트 ms + "\n" + JSON) · 2 Command · 3 Reply. 호스트 틱 1초·글 바뀜(또는 `MarkDirty`) 때만, 새 게스트는 바로, 10초 keep-alive. 게스트는 주둔지에서만 첫 판 적용(아니면 보류) |
+| `Core/Time/WorldClock.cs` | `FollowHost(hostMs)` — 1초 넘게 어긋나면 맞춤, `StopFollowing` |
+
+- 카메라·선택·창은 로컬. 게스트 저장에 기지 안 씀(D-2 그대로) — 나가면 자기 기지 되읽기
+- 혼자 하기 = NM 없음, `IsMirror` false → 전부 예전 경로
+
+## 기지 명령 — `BaseCommands` (`GameFlow/Base/Command/`)
+
+- `BaseCommand`(값만: type·seq·building·data·x·y·arg·index·job·quiet) · `BaseCommandType`(0 None … 17 ProjectBegin, **값 고정·재사용 금지**) · `BaseCommandReply`(seq·type·ok·reason·quiet)
+- `BaseCommands.Run(cmd)` — 비춤이면 `NetBaseTransport.SendCommand`(true = 보냄, 결과는 Reply), 아니면 `Execute(cmd, 로컬 프로필)`. 실패 토스트 = `HandleReply`(같은 사유 1초 스로틀), quiet는 토스트 없음
+- `Execute(cmd, who, out reason)` — 지갑 `StorageRoute.WalletOf(who)`(기지 창고 + who 개인 창고). 씬 없는 것(계약·게이트 공사·출고함 꺼내기) / 씬 것은 `BaseBuilder.Current` 필요(없으면 `ui.net.hostAway`)
+- 대상 찾기: 건물 = id(`FindSpawned`), 회전은 칸(`RotateAt`, building 0). 제작 취소 = job order, 연구·작업장 = index + id 확인(어긋나면 거절)
+- 호스트가 게스트 명령 실행 → `FindRemote(sender)` 프로필로 → Reply + `MarkDirty`
+- 부르는 곳: `BuildPlacementController`(짓기·끌기·회전·제거, 끌기 회전 quiet), `PopupBuildingInfo`·`PopupCenterTower`(개량·철거·계획 취소·꺼내기), `PanelFabricator`·`PanelResearch`·`PanelWorkshop`·`PanelPlanetMap`(계약)·`PlanetGateTab`(게이트), `CenterTower`·`AutoMiner` Interact(꺼내기)
+- 게스트 수리 = 막음(`RepairBay.GuestBlockedText`, D-4)
 
 주의
-- 게스트 동안 기지 부분은 참가 시점 그대로. 참가 중 자기 기지에 한 일은 나갈 때(되읽기) 사라짐(기지는 호스트 것)
-- 호스트 Update를 받은 뒤엔 `s_guestHostAhead` — 게스트 주둔지에서 손에 든 프로필 변경은 파일에 안 감(호스트가 권위). D-3에서 런타임에 적용하면 풀림
-- 게스트가 주둔지 밖일 때 온 Update는 버림(출격 결과와 엇갈림)
+- 게스트 토스트 중 성공 표시는 낙관적(실패면 Reply 토스트가 뒤따름)
+- 게스트 로컬 소비 경로(아이템 수리·부품 상호작용·지원·모듈 장착 중 기지 창고 쓰는 것)는 명령 아님 → 비춘 창고에서 빠졌다가 다음 스냅샷이 덮음 = 기지 재료가 사실상 공짜(D-4)
+- `ContractTracker`는 비춤에서 안 막음(진행 집계가 게스트에서도 돎 — 결과는 스냅샷이 덮음)
+- PerPlayer 건물(게스트 몫)은 호스트 기지에 없음(D-4)
+- 계약·게이트 UI는 스냅샷 덮기 뒤 새로 고침 안 될 수 있음
+- 호스트가 필드면 씬 명령 거절(`ui.net.hostAway`)
+- 게스트가 연결된 채 필드에서 돌아오면 기지 전리품이 스냅샷에 덮임(D-7 같이 출격에서)
+- 대역폭 = 1초마다 통째(바뀔 때만). 건물 수백이면 차이 보내기로
 - `savedMs`는 참가 시점 그대로 — 되읽으면 자리 비움 알림이 세션 길이만큼 뜰 수 있음
-- 호스트 타이틀·새 게임 = `RequestLeave` 먼저 → `s_remote` 비우고 개체 Release
+- 호스트 타이틀(`SceneFlow` Keep)·새 게임(`SaveSystem` Discard) = `RequestLeave` 먼저 → 세션 끊김 → 게스트 나감
 - `SaveGarrison`의 parked = 씬 `Player` 전부 — D-4에서 게스트 기체 빼야 함
 
-## 다음 (SPEC D-3~)
+## 다음 (SPEC D-4~)
 
-주둔지 동기화(BaseSnapshot + 명령 RPC) → 기체 NetworkObject → 사격 → 적·월드 → 같이 출격. 씬 전환은 아직 NGO 씬 관리와 안 엮였다(D-7).
+기체 NetworkObject → 사격 → 적·월드 → 같이 출격. 씬 전환은 아직 NGO 씬 관리와 안 엮였다(D-7).

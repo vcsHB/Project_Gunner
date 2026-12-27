@@ -29,6 +29,7 @@
 | `LastSeenMs` | 마지막으로 본 시각 |
 
 - 지금은 `BaseState.Current` 하나(정적 — 플레이어별 상태가 아니라 RULES 위반 아님). 멀티에서는 호스트가 든다
+- 협동 게스트 = 호스트 기지 비춤(`BaseAuthority.IsMirror` — 타이머·정산·자동 계획·습격 안 돎, `BaseState.Mirror.cs` `ApplyMirror`로 덮음). 기지 조작은 전부 `BaseCommands.Run`(혼자·호스트 = 바로 실행, 게스트 = 호스트로). 새 조작 UI도 명령으로 — [net](net.md#기지-명령--basecommands-gameflowbasecommand)
 - 불러온 뒤(M7)에는 `ResumeTimers()` 한 번
 
 ## 공사 = 계획 → 건설 드론 (2026-11-30)

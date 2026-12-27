@@ -50,14 +50,14 @@
 
 ## 개인 프로필 나누기 (D-2)
 
-파일 형식 그대로(Version 1) — 개인 필드(`personal`·`hangar`·`supportPicks`·`tutorial`)는 `BaseSnapshot`에 평평하게. 나누기·합치기는 `ProfileSnapshot` 거침([net](net.md#개인-프로필--profileservice--netprofiletransport-d-2)).
+파일 형식 그대로(Version 1) — 개인 필드(`personal`·`hangar`·`supportPicks`·`tutorial`)는 `BaseSnapshot`에 평평하게. 나누기·합치기는 `ProfileSnapshot` 거침([net](net.md#개인-프로필--profileservice--netprofiletransport)).
 - `BaseState.Capture` = 기지 칸 개체(`CollectBaseIds`) + `AppendProfile(ProfileSnapshot.Capture(profile, parked))`(겹친 개체 한 번만 — 수리 시설에 든 기체)
 - `BaseState.Restore` = 개체 전부 한 번에 만들고 맵 하나 → `TakeProfile().ApplyTo(p, Remap)`(보류 `s_pendingPersonal` 그대로)
 - `BaseSnapshot.TakeProfile`(깊은 복사, 개인 칸 개체만) / `PutProfile`(옛 개인 전용 개체 지움, 남은 기지 개체와 겹치는 번호는 max+1로)
 - `PutProfile` — 수리 중 코어(`CollectRepairCores`)를 단 기체는 들어온 것에서 빼고 집 것을 남김. keep = 기지 칸 번호 + 집 기체 번호(개체 기록 없어도 taken). 겹치면 max+1
 - 게스트 끼우기 `WriteGuestSplice`(main → prev 읽어 `PutProfile` → `Write(guest: true)` = 본 파일만 `File.Replace`, prev 안 돌림, `OnSavedEvent` 없음). prev = 참가 전 파일, 세션 내내
-- 게스트 동안: `SaveGarrison` = `s_guestQueued`에 담기만(`s_guestHostAhead`면 안 담음), `SaveDriver.Update` → `FlushGuest` 3초에 한 번. `SaveBeforeSortie` = 출격 표시 끼우기. 끌 때 `HandleQuitting` = 최종본 `FlushGuest(force)`
-- `EndGuestSave(mode)` — Discard(새 게임) = 리셋만. 그 밖 = 최종본(호스트 것 ?? 주둔지면 손에 든 것) 끼우고 `ReloadPending`. Keep(타이틀) / 끄는 중(`s_quitting`·`!isPlaying`) / 주둔지 밖 = 여기서 끝. Reload + 주둔지 = `s_reloadNext` → 다음 프레임 `FlushGuest`가 `ReloadOwnGarrison`(넷 정리 안에서 씬 안 엶)
+- 게스트 동안: `SaveGarrison` = `s_guestQueued`에 손에 든 것 담기만(호스트 사본은 받을 때 런타임에 입힘 — `QueueGuestProfile`), `SaveDriver.Update` → `FlushGuest` 3초에 한 번. `SaveBeforeSortie` = 출격 표시 끼우기. 끌 때 `HandleQuitting` = 최종본 `FlushGuest(force)`
+- `EndGuestSave(mode)` — Discard(새 게임) = 리셋만. 그 밖 = 최종본(주둔지면 손에 든 것, 필드면 없음) 끼우고 `ReloadPending`. Keep(타이틀) / 끄는 중(`s_quitting`·`!isPlaying`) / 주둔지 밖 = 여기서 끝. Reload + 주둔지 = `s_reloadNext` → 다음 프레임 `FlushGuest`가 `ReloadOwnGarrison`(넷 정리 안에서 씬 안 엶)
 - `ResumeAfterGuest` — 필드에서 나왔다 주둔지로: `SaveDriver` 저장 틱에서 손에 든 것(출격 결과) 끼우고 `ReloadOwnGarrison`(새 게임처럼 비우고 `TryLoad` + `ApplyPendingPersonal`, 실패 = 새 게임 구성)
 - `ResetGuest`(ReloadPending·큐·플래그) = `ResetOnPlay`·`Continue`·`CloseSession`·새 게임·다시 읽기. `ClearProfile`은 지원 선택·장전·튜토리얼까지
 
