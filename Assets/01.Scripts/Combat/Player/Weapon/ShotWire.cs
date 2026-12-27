@@ -14,6 +14,15 @@ public sealed class ShotWire
     /// <summary>한 발에 알갱이 상한(받는 쪽이 자른다).</summary>
     public const int MaxPellets = 32;
 
+    // 받은 값 상한 — 지금 무기 최대치(사거리 ~20, 속도 ~40, 폭발 ~3, 관통 ~3)의 넉넉한 몇 배. 넘으면 자른다.
+    public const float MaxSpeed = 200f;
+    public const float MaxRange = 100f;
+    public const float MaxDamage = 10000f;
+    public const float MaxKnockback = 100f;
+    public const int MaxPenetration = 64;
+    public const float MaxExplosion = 20f;
+    public const float MaxArmorMultiplier = 10f;
+
     public int i;            // 이 무기의 발 번호
     public long t;           // WorldClock ms(쏜 순간) — 지금은 싣기만(지연 보정은 나중)
     public int pool;         // PoolType
@@ -53,7 +62,10 @@ public sealed class ShotWire
     {
         if (!Finite(ox) || !Finite(oy) || !Finite(dx) || !Finite(dy) || !Finite(px) || !Finite(py)) return false;
         if (!Finite(sp) || !Finite(v) || !Finite(rg) || !Finite(dmg) || !Finite(cr) || !Finite(kb) || !Finite(ex) || !Finite(rc)) return false;
+        if (!Finite(pf.shieldPenetration) || !Finite(pf.ricochetChance) || !Finite(pf.lightArmorMultiplier)
+            || !Finite(pf.heavyArmorMultiplier) || !Finite(pf.shieldMultiplier)) return false;
         if (!Enum.IsDefined(typeof(PoolType), pool) || pool == (int)PoolType.None) return false;
+        if (!Enum.IsDefined(typeof(DamageElement), pf.element)) pf.element = default;
 
         Vector2 aim = Aim;
         if (aim.sqrMagnitude < 1e-6f) return false;
@@ -63,13 +75,20 @@ public sealed class ShotWire
 
         n = Mathf.Clamp(n, 1, MaxPellets);
         sp = Mathf.Clamp(sp, 0f, 360f);
-        v = Mathf.Max(0.01f, v);
-        rg = Mathf.Max(0.01f, rg);
-        dmg = Mathf.Max(0f, dmg);
+        v = Mathf.Clamp(v, 0.01f, MaxSpeed);
+        rg = Mathf.Clamp(rg, 0.01f, MaxRange);
+        dmg = Mathf.Clamp(dmg, 0f, MaxDamage);
         cr = Mathf.Clamp(cr, 0f, 2f); // 1 넘으면 확정 + 극대화(DamageHandler)
-        kb = Mathf.Max(0f, kb);
-        pen = Mathf.Max(0, pen);
-        ex = Mathf.Max(0f, ex);
+        kb = Mathf.Clamp(kb, 0f, MaxKnockback);
+        pen = Mathf.Clamp(pen, 0, MaxPenetration);
+        ex = Mathf.Clamp(ex, 0f, MaxExplosion);
+        rc = Mathf.Clamp(rc, -100f, 100f); // 연출만
+
+        pf.shieldPenetration = Mathf.Clamp01(pf.shieldPenetration);
+        pf.ricochetChance = Mathf.Clamp01(pf.ricochetChance);
+        pf.lightArmorMultiplier = Mathf.Clamp(pf.lightArmorMultiplier, 0f, MaxArmorMultiplier);
+        pf.heavyArmorMultiplier = Mathf.Clamp(pf.heavyArmorMultiplier, 0f, MaxArmorMultiplier);
+        pf.shieldMultiplier = Mathf.Clamp(pf.shieldMultiplier, 0f, MaxArmorMultiplier);
         return true;
     }
 

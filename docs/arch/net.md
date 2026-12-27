@@ -141,11 +141,15 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(D-7까지 컴퓨터마다 SceneF
 - `Player.IsControlled` = IsPiloted || RemotePiloted — `MechaArmAim` 조준점 판정이 이걸 봄
 - 체력: 주인이 진짜 값, 자세에 실어 복제. 호스트 비춤 `Health.Ignores`·`AgentConditionEffector.Ignores` = 주인에게 넘긴 뒤 true(주인 컴퓨터에서 ApplyDamage·AddCondition), 게스트 비춤 = 늘 무시. 넉백 없음(기체는 안 밀림). 게스트 주둔지엔 적이 없어(RaidDirector IsMirror) 이중 적용 없음
 - 과열: 주인이 셈, 자세 `ht`로 복제 → `HeatRatios` 표시. 호스트 검사 안 함(협동 믿음)
-- 사격(D-5): `PlayerRangedWeapon.FireProjectiles` → `ShotWire` 만들기 → `NetShots.TryClaim`(온라인 + InGarrison + 주인 Player 비춤 아님) → 시드 `ShotRandom.SeedOf(LocalClientId, 기체 키, 칸, 발 번호)`, visualOnly = !IsServer → `LaunchShot`(알갱이 i 방향 = `ShotWire.DirectionAt(i)`) → `Send`. Attach에서 `NetShots` 꽂고 Detach·ResetStatics에서 뺌
-  - 게스트 발: 호스트로만. 호스트 `ReceiveFire` o=보낸 사람 강제 → `Sanitize`(NaN·풀·범위) → 다른 게스트에 중계(판정 전) → 비춤 `PlayerHandController.Get(s)` 무기 `FireRemote(shot, false)` = 진짜 판정(Owner = 비춤 Agent, 락온은 호스트가 조준점으로 찾음)
+- 사격(D-5): `PlayerRangedWeapon.FireProjectiles` → `ShotWire` 만들기 → `NetShots.TryClaim`(온라인 + InGarrison + 주인 Player 비춤 아님 + 호스트면 게스트 1명 이상 — 아니면 JSON·전송 없음) → 시드 `ShotRandom.SeedOf(LocalClientId, 기체 키, 칸, 발 번호)`, visualOnly = !IsServer → `LaunchShot`(알갱이 i 방향 = `ShotWire.DirectionAt(i)`) → `Send`. Attach에서 `NetShots` 꽂고 Detach·ResetStatics에서 뺌
+  - 게스트 발: 호스트로만. 호스트 `ReceiveFire` o=보낸 사람 강제 → `Sanitize`(NaN·풀·하한·상한 `ShotWire.Max*`·DamageProfile 유한·0~1/0~10) → 다른 게스트에 중계(판정 전) → 비춤 `PlayerHandController.Get(s)` 무기 `FireRemote(shot, false)` = 진짜 판정(Owner = 비춤 Agent, 락온은 호스트가 조준점으로 찾음)
   - 호스트 발: 로컬 판정 그대로 + 게스트 전부에. 게스트는 `FireRemote(shot, true)` 보이기만
   - `FireRemote` → `OnFiredEvent(rc)` → 총구 번쩍·소리·반동 연출(카메라 흔들림은 LocalMecha만)
-  - visualOnly 탄(`ProjectileLaunchData.visualOnly` → `CasterBase.VisualOnly`): 찾기·멈춤·폭발 연출은 함, 이펙터·블럭 피해·폭발 피해 없음. OnDespawn 리셋
+  - visualOnly 탄(`ProjectileLaunchData.visualOnly` → `CasterBase.VisualOnly`): 찾기·멈춤·폭발 연출은 함, 이펙터·`ApplyWorld`(CircleCaster 블럭 깎기)·벽 블럭 피해 없음. `AfterCast`는 장부만(관통 기록) → 늘 돎. 월드 바꾸는 새 캐스터 효과는 `ApplyWorld`에. OnDespawn 리셋
+  - 유도: 판정하는 컴퓨터만 대상 찾음. 보이기만 탄은 쏜 쪽 화면 포함 어디서나 직진
+  - 풀 거르기: `LaunchShot`이 `ObjectPool.PrefabIs<Projectile>` 먼저, 꺼낸 게 Projectile 아니면 Release
+  - 발 값은 무기 하나당 `_scratch` 재사용(혼자 할당 없음) — Send가 그 자리에서 JSON으로 굳힘
+  - 호스트가 주둔지 밖, 게스트가 주둔지: 게스트 발은 보이기만(자기 화면), 호스트는 중계만 하고 판정 안 함(InGarrison false) → 피해 없음
   - 사람끼리 오사 없음 — `CasterBase.ResolveHits`가 `Player.SamePerson` 아니면 건너뜀(`Player.RemoteOwner` = 비춤 주인 clientId)
   - 필드·오프라인: TryClaim false → 예전 그대로(시드 = GameRandom.Combat 한 번)
 - 개체: 비춤 OnDestroy가 자기가 만든 개체만 Release(registry가 같은 물체일 때). `PlayerPilot.CollectPersistentInstances` ← `NetMechaView.CollectInstanceIds`(ClearExcept에 안 지워짐)

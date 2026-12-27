@@ -36,6 +36,12 @@ public static class ObjectPool
     public static PoolableMono Get(PoolType type, Vector3 position, Quaternion rotation)
         => Place(Get(type), position, rotation);
 
+    public static bool PrefabIs<T>(PoolType type) where T : PoolableMono
+    {
+        PoolManager manager = PoolManager.Instance;
+        return manager != null && manager.PrefabIs<T>(type);
+    }
+
     public static void Release(PoolableMono item)
     {
         if (item == null) return;

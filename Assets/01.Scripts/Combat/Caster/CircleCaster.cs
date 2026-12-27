@@ -15,7 +15,7 @@ public class CircleCaster : CasterBase
         => Physics2D.OverlapCircle(transform.position, _radius, filter, buffer);
 
     /// <summary>반경 안의 설치 블록도 깎는다(<see cref="MapBlocks.DamageCircle"/>). 위력이 안 실렸으면 주인의 공격력.</summary>
-    protected override void AfterCast(System.Collections.Generic.IReadOnlyList<CastHit> hits)
+    protected override void ApplyWorld(System.Collections.Generic.IReadOnlyList<CastHit> hits)
     {
         MapBlocks blocks = MapBlocks.Current;
         if (blocks == null || blocks.Count == 0) return;

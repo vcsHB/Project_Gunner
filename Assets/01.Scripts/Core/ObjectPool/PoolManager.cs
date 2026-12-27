@@ -110,6 +110,10 @@ public class PoolManager : Singleton<PoolManager>
         return pool;
     }
 
+    /// <summary>등록된 프리팹이 <typeparamref name="T"/>인가 — 꺼내기 전에 거르기(네트워크로 온 풀 번호 등).</summary>
+    public bool PrefabIs<T>(PoolType type) where T : PoolableMono
+        => _catalog.TryGetValue(type, out PoolItem item) && item.Prefab is T;
+
     public PoolableMono Get(PoolType type)
     {
         if (_pools.TryGetValue(type, out Pool pool))

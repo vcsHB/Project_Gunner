@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -138,4 +139,69 @@ public class ShotTests
     }
 
     private static ShotWire Valid() => new() { pool = (int)PoolType.Bullet_0, dx = 1f, v = 20f, rg = 10f, dmg = 5f };
+
+    [Test]
+    public void Sanitize_CapsUpperBounds_AndProfile()
+    {
+        ShotWire w = Valid();
+        w.v = 1e9f; w.rg = 1e9f; w.ex = 1e9f; w.pen = int.MaxValue; w.kb = 1e9f; w.dmg = 1e9f;
+        w.pf = new DamageProfile { shieldPenetration = 5f, ricochetChance = -1f, lightArmorMultiplier = 1e6f, heavyArmorMultiplier = -2f, shieldMultiplier = 1e6f, valid = true };
+        Assert.IsTrue(w.Sanitize());
+        Assert.AreEqual(ShotWire.MaxSpeed, w.v);
+        Assert.AreEqual(ShotWire.MaxRange, w.rg);
+        Assert.AreEqual(ShotWire.MaxExplosion, w.ex);
+        Assert.AreEqual(ShotWire.MaxPenetration, w.pen);
+        Assert.AreEqual(ShotWire.MaxKnockback, w.kb);
+        Assert.AreEqual(ShotWire.MaxDamage, w.dmg);
+        Assert.AreEqual(1f, w.pf.shieldPenetration);
+        Assert.AreEqual(0f, w.pf.ricochetChance);
+        Assert.AreEqual(ShotWire.MaxArmorMultiplier, w.pf.lightArmorMultiplier);
+        Assert.AreEqual(0f, w.pf.heavyArmorMultiplier);
+
+        ShotWire nanPf = Valid();
+        nanPf.pf = new DamageProfile { shieldMultiplier = float.NaN };
+        Assert.IsFalse(nanPf.Sanitize());
+    }
+
+    // 보이기만 폭발은 설치 블록을 깎지 않는다(CircleCaster.ApplyWorld), 진짜 폭발은 깎는다. MapBlocks.Current는 돌려놓는다.
+    [Test]
+    public void CircleCast_VisualOnly_DoesNotDamageBlocks()
+    {
+        var map = ScriptableObject.CreateInstance<MapDataSO>();
+        var terrain = new byte[10 * 10];
+        for (int y = 0; y < 10; y++)
+        for (int x = 0; x < 10; x++)
+            terrain[y * 10 + x] = (byte)(x == 0 || y == 0 || x == 9 || y == 9 ? TerrainType.OuterWall : TerrainType.Floor);
+        map.Write("test", 10, 10, Vector2Int.zero, terrain, new List<Vector2Int> { new(2, 2) }, new List<Vector2Int> { new(7, 7) },
+            new List<MapDataSO.EnemySpot>(), new List<MapDataSO.OreSpot>());
+
+        var blocks = new MapBlocks(new MapGrid(map), 100);
+        var cell = new Vector2Int(5, 5);
+        Assert.IsTrue(blocks.Place(cell, ItemStack.Empty));
+
+        MapBlocks previous = MapBlocks.Current;
+        var go = new GameObject("CircleCasterTest");
+        try
+        {
+            MapBlocks.SetCurrent(blocks);
+            go.transform.position = blocks.Grid.CellCenter(cell);
+            CircleCaster caster = go.AddComponent<CircleCaster>();
+            caster.Radius = 2f;
+            caster.Power = new CastPower(30f, 0f, DamageProfile.Explosive);
+
+            caster.VisualOnly = true;
+            caster.ForceCast(new Collider2D[0], 0);
+            Assert.AreEqual(100, blocks.HealthOf(cell));
+
+            caster.VisualOnly = false;
+            caster.ForceCast(new Collider2D[0], 0);
+            Assert.Less(blocks.HealthOf(cell), 100);
+        }
+        finally
+        {
+            MapBlocks.SetCurrent(previous);
+            Object.DestroyImmediate(go);
+            Object.DestroyImmediate(map);
+        }
+    }
 }

@@ -180,6 +180,7 @@ public static class NetMechaTransport
             NetworkManager nm = s_manager;
             if (nm == null || !s_channel.IsRegistered || (!nm.IsServer && !nm.IsConnectedClient)) return false;
             if (!InGarrison) return false; // 필드는 아직 혼자 판(D-7) — 그 컴퓨터가 판정
+            if (nm.IsServer && nm.ConnectedClientsIds.Count <= 1) return false; // 게스트 없는 호스트 = 혼자와 같음(보낼 곳 없음)
             if (weapon == null || !(weapon.Owner is Player mecha) || mecha.IsRemoteView) return false;
 
             seed = ShotRandom.SeedOf(nm.LocalClientId, mecha.GetInstanceID(), (int)weapon.Slot, shotIndex);

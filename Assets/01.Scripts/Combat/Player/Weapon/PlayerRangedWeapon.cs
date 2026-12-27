@@ -323,6 +323,9 @@ public class PlayerRangedWeapon : PlayerWeaponBase
     // 이 무기가 쏜 발 수 — 협동 시드의 한 몫. 무기가 새로 붙으면 0부터(시드에 기체·팔도 섞여 겹치지 않는다).
     private int _shotIndex;
 
+    // 발마다 새로 만들지 않는다 — 보낼 때는 Send 안에서 바로 JSON으로 굳는다.
+    private readonly ShotWire _scratch = new();
+
     private void FireProjectiles(float powerRatio)
     {
         PoolType pool = ResolveProjectilePool();
@@ -337,25 +340,28 @@ public class PlayerRangedWeapon : PlayerWeaponBase
         float spread = Mathf.Max(0f, Status.Value(WeaponStatType.Spread));
         DamageProfile profile = ResolveDamageProfile();
 
-        ShotWire shot = new()
-        {
-            i = _shotIndex++,
-            t = WorldClock.NowMs,
-            pool = (int)pool,
-            ox = origin.x, oy = origin.y,
-            dx = aim.x, dy = aim.y,
-            n = Mathf.Max(1, Mathf.RoundToInt(Status.Value(WeaponStatType.ProjectileCount))),
-            sp = spread,
-            v = Mathf.Max(0.01f, Status.Value(WeaponStatType.ProjectileSpeed)) * powerRatio,
-            rg = Mathf.Max(0.01f, Status.Value(WeaponStatType.Range)),
-            dmg = Status.Value(WeaponStatType.Damage) * powerRatio * Enemy.WeaponDamageScaleOf(Owner), // 조립 적만 — 플레이어는 1
-            cr = Status.Value(WeaponStatType.CriticalRate),
-            kb = Mathf.Max(0f, Status.Value(WeaponStatType.Knockback)),
-            pen = Mathf.Max(0, Mathf.RoundToInt(Status.Value(WeaponStatType.Penetration))),
-            ex = Mathf.Max(0f, Status.Value(WeaponStatType.ExplosionRadius)),
-            rc = Status.Value(WeaponStatType.Recoil),
-            pf = profile,
-        };
+        ShotWire shot = _scratch;
+        shot.i = _shotIndex++;
+        shot.t = WorldClock.NowMs;
+        shot.pool = (int)pool;
+        shot.ox = origin.x;
+        shot.oy = origin.y;
+        shot.dx = aim.x;
+        shot.dy = aim.y;
+        shot.n = Mathf.Max(1, Mathf.RoundToInt(Status.Value(WeaponStatType.ProjectileCount)));
+        shot.sp = spread;
+        shot.v = Mathf.Max(0.01f, Status.Value(WeaponStatType.ProjectileSpeed)) * powerRatio;
+        shot.rg = Mathf.Max(0.01f, Status.Value(WeaponStatType.Range));
+        shot.dmg = Status.Value(WeaponStatType.Damage) * powerRatio * Enemy.WeaponDamageScaleOf(Owner); // 조립 적만 — 플레이어는 1
+        shot.cr = Status.Value(WeaponStatType.CriticalRate);
+        shot.kb = Mathf.Max(0f, Status.Value(WeaponStatType.Knockback));
+        shot.pen = Mathf.Max(0, Mathf.RoundToInt(Status.Value(WeaponStatType.Penetration)));
+        shot.ex = Mathf.Max(0f, Status.Value(WeaponStatType.ExplosionRadius));
+        shot.rc = Status.Value(WeaponStatType.Recoil);
+        shot.pf = profile;
+        shot.hp = false;
+        shot.px = shot.py = 0f;
+        shot.sd = 0;
 
         if (_aim is IAimPointProvider point)
         {
@@ -370,7 +376,9 @@ public class PlayerRangedWeapon : PlayerWeaponBase
         bool claimed = net != null && net.TryClaim(this, shot.i, out shot.sd, out visualOnly);
         if (!claimed && spread > 0f) shot.sd = GameRandom.Combat.Range(int.MinValue, int.MaxValue);
 
-        LaunchShot(shot, ResolveHitFactions(), FindLockOnTarget(origin, aim, shot.hp ? shot.AimPoint : (Vector2?)null), visualOnly);
+        // 유도 대상은 판정하는 컴퓨터만 찾는다 — 보이기만 탄은 어느 화면에서나 직진(남의 화면 사본과 같게).
+        TargetBase homing = visualOnly ? null : FindLockOnTarget(origin, aim, shot.hp ? shot.AimPoint : (Vector2?)null);
+        LaunchShot(shot, ResolveHitFactions(), homing, visualOnly);
 
         if (claimed) net.Send(this, shot);
     }
@@ -391,13 +399,24 @@ public class PlayerRangedWeapon : PlayerWeaponBase
             visualOnly = visualOnly,
         };
 
+        PoolType pool = (PoolType)shot.pool;
+        if (!ObjectPool.PrefabIs<Projectile>(pool))
+        {
+            Debug.LogWarning($"[Weapon] 풀 {pool}은 투사체가 아님 — 안 쏨", this);
+            return;
+        }
+
         Vector2 origin = shot.Origin;
         for (int i = 0; i < shot.n; i++)
         {
             data.direction = shot.DirectionAt(i);
 
-            Projectile projectile = ObjectPool.Get((PoolType)shot.pool) as Projectile;
-            if (projectile == null) return;
+            PoolableMono item = ObjectPool.Get(pool);
+            if (!(item is Projectile projectile))
+            {
+                ObjectPool.Release(item);
+                return;
+            }
 
             projectile.Launch(origin, data);
         }

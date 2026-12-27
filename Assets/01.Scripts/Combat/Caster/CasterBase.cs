@@ -30,7 +30,7 @@ public abstract class CasterBase : MonoBehaviour
     public int LastHitCount { get; private set; }
 
     /// <summary>
-    /// 보이기만 하는 탄(<see cref="ProjectileLaunchData.visualOnly"/>) — 대상은 찾되(<see cref="LastHitCount"/>, 맞으면 멈춤) 이펙터는 안 돈다.
+    /// 보이기만 하는 탄(<see cref="ProjectileLaunchData.visualOnly"/>) — 대상은 찾되(<see cref="LastHitCount"/>, 맞으면 멈춤) 이펙터·<see cref="ApplyWorld"/>는 안 돈다.
     /// 쓰는 쪽(<see cref="Projectile"/>)이 발사마다 정하고 풀로 돌아갈 때 끈다.
     /// </summary>
     public bool VisualOnly { get; set; }
@@ -97,6 +97,7 @@ public abstract class CasterBase : MonoBehaviour
 
         ResolveHits(_colliderBuffer, count);
         ApplyEffectors();
+        if (!VisualOnly) ApplyWorld(_hits);
         AfterCast(_hits);
 
         OnCastEvent?.Invoke();
@@ -118,6 +119,7 @@ public abstract class CasterBase : MonoBehaviour
     {
         ResolveHits(colliders, count);
         ApplyEffectors();
+        if (!VisualOnly) ApplyWorld(_hits);
         AfterCast(_hits);
 
         OnCastEvent?.Invoke();
@@ -144,8 +146,12 @@ public abstract class CasterBase : MonoBehaviour
 
     /// <summary>
     /// 효과가 다 들어간 뒤. 무엇을 맞혔는지 기록해야 하는 쪽(관통 카운트)이 여기서 처리한다.
+    /// 장부만 — 월드를 바꾸는 일은 <see cref="ApplyWorld"/>에(보이기만 탄도 여기는 돈다).
     /// </summary>
     protected virtual void AfterCast(IReadOnlyList<CastHit> hits) { }
+
+    /// <summary>대상 말고 월드를 바꾸는 부수 효과(블럭 깎기 등). <see cref="VisualOnly"/>면 안 돈다.</summary>
+    protected virtual void ApplyWorld(IReadOnlyList<CastHit> hits) { }
 
     /// <summary>
     /// 콜라이더 목록을 대상 목록으로 접는다.
@@ -218,7 +224,7 @@ public abstract class CasterBase : MonoBehaviour
 
     private void ApplyEffectors()
     {
-        if (VisualOnly) return;
+        if (VisualOnly || _castEffectors == null) return; // null = Awake 전(에디터 테스트)
 
         for (int i = 0; i < _castEffectors.Length; i++)
         {
