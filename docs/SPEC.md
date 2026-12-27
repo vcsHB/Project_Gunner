@@ -39,9 +39,11 @@
 | P-2 피드백 묶음 | 보스는 루트에 `BossFeedback` 하나(부위 폭발·연기·포격), 지원 둘은 `SupportFeedback` 공용, 건물 몸은 코드로 `StructureHitFeedback`, 전초기지는 `OutpostBody.prefab`에 `OutpostFeedback` | 부위별 연기 값이 전부 같았다(None·0.6). 전초기지 씬 오브젝트(GarrisonScene)를 안 건드리려고 본체 프리팹 쪽에 |
 | P-2 카메라 | `Player.OnTeleportedEvent` — 카메라가 따라가는 기체 것만 구독 | 멀티에서 남의 리스폰에 내 카메라가 튀지 않게 |
 | P-3 잔해 적재함 자리 | 게임 쪽(`PartWreckLoot`/`WreckLoot`, `IAgentComponent`)이 그림 없는 적재함을 **멈출 자리**에 만들고(속도 = World 시드, 끌림·벽을 미리 굴림 `LootWreckSpawner`), 연출 조각은 거기 붙어 끌려가 멈춘다(`PartDebris.AnchorTo`) | 튕겨 나가는 모양은 같고, 상호작용 자리가 연출 난수에 기대지 않는다 |
-| P-3 연결 순서 | 게임은 Agent.Awake에서 구독, 연출은 Start — 같은 이벤트 안에서 연출이 `TryTakeSpawned`로 받는다 | 이벤트 하나로 끝나고 새 이벤트가 필요 없다 |
+| P-3 연결 순서 | 순서에 기대지 않는다 — 게임이 먼저면 연출이 `TryTakeSpawned`, 연출이 먼저면 조각을 대기시켰다가 게임 쪽 `OnSpawnedEvent`에서 붙인다. 그림 없는 적재함은 경고(`LootWreckVisualCheck`) | 구독 시점을 옮겨도 그림이 안 떨어진다 |
+| P-3 튕김 속도 | 게임·연출 공용 상수 `LootWreckSpawner.PartSpeedMin/Max`(3~6)·`WreckDrift`(0.6). 직렬화 필드는 지움 — 모든 프리팹 값이 기본값이었다 | 판정 자리와 그림 속도가 한 곳에서 나온다 |
+| P-3 [E] 지연 | 잔해 적재함은 0.8초(`ArriveMs`, WorldClock) 동안 안 열린다 | 조각이 닿기 전에 [E]가 뜨지 않게(끌림 3 → 1초에 95%) |
 | P-3 적재함 사라짐 | `LootContainer.OnVanishingEvent`(흐려질 초) — 그림이 듣고 흐려짐, GO는 그 뒤 삭제. 구독 없으면(상자) 바로 삭제 | 게임 쪽이 `PartDebris`를 모르게 |
-| P-3 습격 타이머 | `WorldClock` 끝 시각(정수 ms, 저장 안 함). 싱글 멈춤·감기(F1)·앱 복귀만큼 끝 시각을 민다 | 그대로 WorldClock이면 멈춤 메뉴 중에도 적이 나오고 F1이 파도를 끝낸다 — 페이스 유지. 멀티는 멈춤이 없어 밀 일이 없다 |
+| P-3 습격 타이머 | 습격 시계 `_raidMs`(정수 ms, 저장 안 함) = 프레임 시간(`Time.deltaTime`) 누적. 멈춤엔 안 흐르고 히트스톱엔 느려지고, 얼어붙은 프레임은 0.333초 상한, 감기(F1)·앱 내려감엔 안 흐름 | 전의 float 누적과 같은 박자 — 벽시계였다면 포커스를 잃거나 멈춘 동안 파도가 넘어갔다. 멀티는 호스트 틱으로 바꿀 자리 |
 | P-3 자리 난수 횟수 | 내용이 비어도 자리는 늘 굴린다 | 굴림 횟수가 결과에 따라 달라지지 않게(RollLoot 규칙) |
 | P-2 범위 밖 | 보스 부위 불씨 색, 포격 마커·탄 그림, 전초기지 잔해 어둡게·토스트는 그대로 | 상태에서 바로 나오는 그림이라 이벤트가 필요 없다 |
 

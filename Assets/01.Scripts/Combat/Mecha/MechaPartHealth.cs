@@ -203,7 +203,7 @@ public class MechaPartHealth : MonoBehaviour, IAgentComponent
         return true;
     }
 
-    /// <summary>부서진 파츠를 슬롯에서 빼고 개체를 지운다. 잔해(재료 일부)는 연출 쪽(<see cref="PartWreckLoot"/>)이 남긴다.</summary>
+    /// <summary>부서진 파츠를 슬롯에서 빼고 개체를 지운다. 잔해(재료 일부)는 <see cref="PartWreckLoot"/>(게임 쪽)가 <see cref="OnPartDestroyedEvent"/>를 듣고 남긴다.</summary>
     private void LosePart(int index)
     {
         if (_equipment == null) return;

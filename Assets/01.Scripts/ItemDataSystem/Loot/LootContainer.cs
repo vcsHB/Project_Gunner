@@ -59,6 +59,7 @@ public class LootContainer : MonoBehaviour, IInteractable
     private bool _empty;
     private bool _vanishing;
     private float _emptyTimer;
+    private long _lockedUntilMs; // 이 시각(WorldClock) 전엔 열지 않는다 — 잔해 그림이 아직 날아오는 중
 
     private class SearchState
     {
@@ -117,7 +118,10 @@ public class LootContainer : MonoBehaviour, IInteractable
     #region 상호작용
 
     /// <summary>빈 적재함은 열지 않는다 — 열어 봐야 아무것도 없다.</summary>
-    public bool CanInteract(Agent who) => who != null && !_empty && !_vanishing;
+    public bool CanInteract(Agent who) => who != null && !_empty && !_vanishing && WorldClock.NowMs >= _lockedUntilMs;
+
+    /// <summary>이 시각(<see cref="WorldClock"/> ms)까지 열지 않는다. 잔해 적재함이 그림이 닿기 전에 열리지 않게(<see cref="LootWreckSpawner"/>).</summary>
+    public void LockUntil(long ms) => _lockedUntilMs = ms;
 
     public void Interact(Agent who) => OnOpenRequestedEvent?.Invoke(this, who);
 

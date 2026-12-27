@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -14,15 +15,15 @@ using UnityEngine;
 ///
 /// 굴림·멈출 자리는 <see cref="GameRandom.World"/>다(전리품·판정 위치는 월드를 만드는 판정).
 /// <b>게임 쪽이다</b> — 부서지는 순간(<see cref="Health.OnWreckedEvent"/>)을 직접 듣고 적재함 오브젝트를 만든다(<see cref="LootWreckSpawner"/>).
-/// 구독이 <see cref="AfterInitialize"/>(Agent.Awake)라 연출(<see cref="PartBreakFeedback"/>, Start 구독)보다 먼저 — 연출은 <see cref="TryTakeSpawned"/>로 받아 잔해 그림을 붙인다.
+/// 연출(<see cref="PartBreakFeedback"/>)과 누가 먼저 듣는지에 기대지 않는다 — 연출이 나중이면 <see cref="TryTakeSpawned"/>, 먼저였으면 <see cref="OnSpawnedEvent"/>로 잔해 그림을 붙인다.
 /// </summary>
 public class WreckLoot : MonoBehaviour, IAgentComponent
 {
     [SerializeField] private ItemDataSO _scrap;
     [SerializeField] private Vector2Int _scrapCount = new(0, 2);
 
-    [Tooltip("잔해가 미끄러지는 처음 속도의 최대(유닛/초, 원 안 무작위). 멈추는 거리 = 속도 / 3.")]
-    [SerializeField, Min(0f)] private float _drift = 0.6f;
+    /// <summary>기체 잔해 적재함을 만들었다. 연출이 잔해 그림을 붙인다 — 연출이 먼저 들었을 때의 길.</summary>
+    public event Action<LootContainer> OnSpawnedEvent;
 
     private Agent _owner;
     private Health _health;
@@ -33,7 +34,8 @@ public class WreckLoot : MonoBehaviour, IAgentComponent
 
     private static readonly List<ItemStack> s_buffer = new();
 
-    public bool HandlesLoot => isActiveAndEnabled;
+    // 꺼 둔 컴포넌트면 전리품은 바닥에(Enemy.DropLoot). 주의: Enemy.HandleWrecked의 Destroy 뒤엔 enabled도 false다 — 구독이 Enemy보다 앞서야 한다(Agent.Awake 안 순서: 컴포넌트 → Agent).
+    public bool HandlesLoot => enabled;
 
     public void Initialize(Agent owner) => _owner = owner;
 
@@ -66,7 +68,7 @@ public class WreckLoot : MonoBehaviour, IAgentComponent
         Roll(s_buffer);
 
         // 자리는 항상 굴린다 — 호출 횟수가 결과에 따라 달라지지 않게.
-        Vector2 velocity = GameRandom.World.InsideUnitCircle() * _drift;
+        Vector2 velocity = GameRandom.World.InsideUnitCircle() * LootWreckSpawner.WreckDrift;
 
         // 메카는 코어 자리(연출이 잔해를 거기서 만든다), 단일 기체는 유닛 자리.
         MechaPartView core = _assembler != null ? _assembler.Core : null;
@@ -74,6 +76,7 @@ public class WreckLoot : MonoBehaviour, IAgentComponent
 
         _fresh = LootWreckSpawner.Spawn("Wreck", start, velocity, s_buffer); // 비면 null — 빈 잔해는 그림만 흐려진다
         _freshFrame = Time.frameCount;
+        if (_fresh != null) OnSpawnedEvent?.Invoke(_fresh);
 
         s_buffer.Clear();
     }

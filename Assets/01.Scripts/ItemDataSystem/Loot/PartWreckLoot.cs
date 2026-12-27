@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,8 +10,8 @@ using UnityEngine;
 /// <b>적의 부위만</b> — 플레이어 기체의 부위 잔해는 비어 있다(자기 파츠를 부숴 특수 부품을 만드는 길을 막는다).
 /// 비지 않은 동안 남고, 비면 <see cref="LootContainer"/>의 규칙대로 흐려져 사라진다. 아무것도 안 나오면 만들지 않는다(조각 그림만 흐려진다).
 ///
-/// <b>게임 쪽이다</b> — 부위 파괴(<see cref="MechaPartHealth.OnPartDestroyedEvent"/>)를 직접 듣는다. 구독은 <see cref="AfterInitialize"/>(Agent.Awake)라
-/// 연출(<see cref="PartBreakFeedback"/>, Start 구독)보다 먼저 불린다 — 연출은 같은 이벤트 안에서 <see cref="TryTakeSpawned"/>로 받아 조각 그림을 붙인다.
+/// <b>게임 쪽이다</b> — 부위 파괴(<see cref="MechaPartHealth.OnPartDestroyedEvent"/>)를 직접 듣는다. 연출(<see cref="PartBreakFeedback"/>)과 누가 먼저 듣는지에 기대지 않는다:
+/// 연출이 나중이면 <see cref="TryTakeSpawned"/>로 가져가고, 먼저였으면 <see cref="OnSpawnedEvent"/>로 받아 만들어 둔 조각을 붙인다.
 /// 굴림·튕기는 자리는 <see cref="GameRandom.World"/>다(전리품·판정 위치는 월드를 만드는 판정). 기체 전체의 잔해는 <see cref="WreckLoot"/>가 따로 맡는다.
 /// </summary>
 public class PartWreckLoot : MonoBehaviour, IAgentComponent
@@ -21,8 +22,8 @@ public class PartWreckLoot : MonoBehaviour, IAgentComponent
     [Tooltip("나오는 특수 부품의 등급. 지역 위협이 더한다(RegionThreat.SalvageTier).")]
     [SerializeField, Range(1, 3)] private int _salvageTier = 1;
 
-    [Tooltip("잔해가 튕겨 나가는 처음 속도 범위(유닛/초). 끌려 멈추는 거리 = 속도 / 3.")]
-    [SerializeField] private Vector2 _speedRange = new(3f, 6f);
+    /// <summary>부위 잔해 적재함을 만들었다(부위, 적재함). 연출이 조각 그림을 붙인다 — 연출이 먼저 들었을 때의 길.</summary>
+    public event Action<EquipSlotType, LootContainer> OnSpawnedEvent;
 
     private Agent _owner;
     private EquipmentController _equipment;
@@ -79,7 +80,7 @@ public class PartWreckLoot : MonoBehaviour, IAgentComponent
         outward.Normalize();
 
         float angle = GameRandom.World.Range(-30f, 30f);
-        float speed = GameRandom.World.Range(Mathf.Min(_speedRange.x, _speedRange.y), Mathf.Max(_speedRange.x, _speedRange.y));
+        float speed = GameRandom.World.Range(LootWreckSpawner.PartSpeedMin, LootWreckSpawner.PartSpeedMax);
         Vector2 velocity = LootWreckSpawner.Rotate(outward, angle) * speed;
 
         LootContainer container = LootWreckSpawner.Spawn($"Wreck_{slot}", start, velocity, s_buffer);
@@ -88,6 +89,7 @@ public class PartWreckLoot : MonoBehaviour, IAgentComponent
             if (_freshFrame != Time.frameCount) _fresh.Clear();
             _freshFrame = Time.frameCount;
             _fresh[slot] = container;
+            OnSpawnedEvent?.Invoke(slot, container);
         }
 
         s_buffer.Clear();

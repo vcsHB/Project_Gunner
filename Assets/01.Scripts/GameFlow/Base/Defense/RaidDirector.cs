@@ -42,11 +42,12 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
     private IRandomSource _random;
     private int _scoreAtStart;
     private int _toSpawn;
-    // 파도 타이머는 WorldClock 끝 시각(정수 ms). 저장하지 않는다(진행 중엔 저장 안 함).
-    // 싱글 멈춤·감기·앱 내려감 동안은 끝 시각을 그만큼 민다(ShiftTimers) — 전처럼 게임 시간으로 흐르게. 멀티는 멈춤이 없다.
+    // 파도 타이머 = 습격 시계(_raidMs, 정수 ms)의 끝 시각. 습격 시계는 프레임 시간(TakeMs — timeScale·maximumDeltaTime 적용)으로만 흐른다:
+    // 멈춤 = 0, 히트스톱 = 느리게, 얼어붙은 프레임 = 한 틱 상한, 감기(F1)·앱 내려감 = 안 흐름. 전의 deltaTime 누적과 같은 박자.
+    // 저장하지 않는다(진행 중엔 저장 안 함).
+    private long _raidMs;
     private long _nextSpawnMs;
     private long _waveEndMs;   // 0 = 아직 다 안 나왔다(타임아웃은 마지막 적이 나온 뒤부터)
-    private long _pausedAtMs = -1;
     private int _killed;
     private int _broken;
     private bool _towerFell;
@@ -91,8 +92,6 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         BaseState.OnBuildingChangedEvent += HandleBuildingChanged;
         BaseState.OnBuildingRemovedEvent += HandleBuildingChanged;
         BaseState.OnBuildingBrokenEvent += HandleBuildingBroken;
-        GameTime.OnPausedChangedEvent += HandlePausedChanged;
-        WorldClock.OnResumedEvent += HandleClockResumed;
         if (_table == null) Debug.LogError("[RaidDirector] 습격 표가 없습니다.", this);
     }
 
@@ -101,35 +100,7 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         BaseState.OnBuildingChangedEvent -= HandleBuildingChanged;
         BaseState.OnBuildingRemovedEvent -= HandleBuildingChanged;
         BaseState.OnBuildingBrokenEvent -= HandleBuildingBroken;
-        GameTime.OnPausedChangedEvent -= HandlePausedChanged;
-        WorldClock.OnResumedEvent -= HandleClockResumed;
         if (Current == this) Current = null;
-    }
-
-    private void HandlePausedChanged(bool paused)
-    {
-        if (paused)
-        {
-            _pausedAtMs = WorldClock.NowMs;
-            return;
-        }
-
-        if (_pausedAtMs >= 0) ShiftTimers(WorldClock.NowMs - _pausedAtMs);
-        _pausedAtMs = -1;
-    }
-
-    // 감기(F1)·앱이 쉬었다 돌아옴. 멈춤 중이면 멈춤이 풀릴 때 한꺼번에 민다.
-    private void HandleClockResumed(long ms)
-    {
-        if (_pausedAtMs < 0) ShiftTimers(ms);
-    }
-
-    private void ShiftTimers(long ms)
-    {
-        if (Phase != RaidPhase.Active || ms <= 0) return;
-
-        _nextSpawnMs += ms;
-        if (_waveEndMs > 0) _waveEndMs += ms;
     }
 
     private void HandleBuildingChanged(BuildingRecord record) => _flowDirty = true;
@@ -148,11 +119,12 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
 
         long skipped = WorldClock.SkippedMs - _lastSkip;
         _lastSkip = WorldClock.SkippedMs;
-        long ms = Math.Max(0L, skipped) + TakeMs();
+        long frameMs = TakeMs();
+        long ms = Math.Max(0L, skipped) + frameMs;
 
         if (OutpostSite.Current != null) OutpostSite.Current.Advance(ms);
 
-        if (Phase == RaidPhase.Active) TickRaid();
+        if (Phase == RaidPhase.Active) TickRaid(frameMs);
         else TickClock(ms);
     }
 
@@ -326,15 +298,17 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
     {
         Wave++;
         _toSpawn = _first ? _table.FirstRaidCount(Wave) : _table.CountFor(_scoreAtStart);
-        _nextSpawnMs = WorldClock.NowMs; // 첫 적은 바로
+        _nextSpawnMs = _raidMs; // 첫 적은 바로
         _waveEndMs = 0;
 
         if (_toSpawn == 0) // 낼 적이 없는 파도 — 타임아웃을 바로 건다
             _waveEndMs = _nextSpawnMs + WorldClock.SecondsToMs(Wave >= WaveCount ? _table.LastWaveTimeout : _table.WaveTimeout);
     }
 
-    private void TickRaid()
+    private void TickRaid(long frameMs)
     {
+        _raidMs += frameMs;
+
         if (_flowDirty) RebuildFlow();
 
         for (int i = _alive.Count - 1; i >= 0; i--)
@@ -350,9 +324,9 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
             return;
         }
 
-        if (GameTime.IsPaused) return; // 멈춘 동안은 끝 시각이 밀린다(HandlePausedChanged)
+        if (GameTime.IsPaused) return;
 
-        long now = WorldClock.NowMs;
+        long now = _raidMs;
         bool last = Wave >= WaveCount;
 
         if (_toSpawn > 0)

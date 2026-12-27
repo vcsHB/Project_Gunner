@@ -27,11 +27,7 @@ internal static class TimeCheats
     private static void Skip(double seconds = 30) => WorldClock.Skip(WorldClock.SecondsToMs(seconds));
 
     [Cheat(Category, "오프라인 흉내", Order = 20, Tooltip = "앱이 내려갔다가 입력한 초 뒤에 돌아온 것처럼 — 마지막 본 시각이 찍히고 그만큼 흐른다")]
-    private static void SimulateOffline(double seconds = 3600)
-    {
-        WorldClock.Suspend();
-        WorldClock.Skip(WorldClock.SecondsToMs(seconds));
-    }
+    private static void SimulateOffline(double seconds = 3600) => WorldClock.SimulateAway(WorldClock.SecondsToMs(seconds));
 
     public static string Format(double seconds)
     {

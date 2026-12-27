@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -5,8 +6,10 @@ using UnityEngine;
 ///
 /// 부서진 부위의 스프라이트를 어둡게 칠한 <b>복제본</b>(<see cref="PartDebris"/>)으로 날려 보내고, 원래 스프라이트는 숨긴다.
 /// 원본은 곧 사라진다 — 부서진 파츠는 슬롯에서 빠지고 조립이 그 부위를 지운다. 숨기는 것은 그 사이 한 프레임 겹쳐 보이지 않게.
-/// <b>그림만 만든다.</b> 잔해 적재함(게임 상태)은 게임 쪽(<see cref="PartWreckLoot"/>·<see cref="WreckLoot"/>)이 같은 이벤트에서 먼저 만든다.
-/// 만들어졌으면 받아서(<c>TryTakeSpawned</c>) 조각을 거기 붙인다(<see cref="PartDebris.AnchorTo"/>) — 그 자리로 끌려가 비울 때까지 남는다. 아니면 날아가 흐려진다.
+/// <b>그림만 만든다.</b> 잔해 적재함(게임 상태)은 게임 쪽(<see cref="PartWreckLoot"/>·<see cref="WreckLoot"/>)이 같은 이벤트에서 만든다.
+/// 누가 먼저 듣든 붙는다 — 게임 쪽이 먼저면 <c>TryTakeSpawned</c>로 가져가고, 연출이 먼저면 조각을 이 프레임 대기로 두고 <c>OnSpawnedEvent</c>에서 붙인다
+/// (<see cref="PartDebris.AnchorTo"/>) — 그 자리로 끌려가 비울 때까지 남는다. 적재함이 없으면 날아가 흐려진다.
+/// 튕기는 속도는 게임 쪽과 같은 값(<see cref="LootWreckSpawner.PartSpeedMin"/>·<see cref="LootWreckSpawner.WreckDrift"/>).
 /// 여기 난수는 전부 연출(<c>UnityEngine.Random</c>)이다 — 판정 자리는 게임 쪽이 <see cref="GameRandom.World"/>로 정했다.
 ///
 /// 화면 흔들림은 여기가 아니다 — 내 화면만 흔들려야 하므로 카메라 쪽(<see cref="PartBreakCameraShake"/>)이 듣는다.
@@ -25,8 +28,6 @@ public class PartBreakFeedback : MonoBehaviour
     [Header("Debris")]
     [Tooltip("떨어져 나간 조각에 곱하는 색. 어둡게.")]
     [SerializeField] private Color _debrisTint = new(0.35f, 0.35f, 0.38f, 1f);
-    [Tooltip("튕겨 나가는 속도 범위(유닛/초).")]
-    [SerializeField] private Vector2 _speedRange = new(3f, 6f);
     [Tooltip("회전 속도 범위(도/초). 방향은 무작위.")]
     [SerializeField] private Vector2 _spinRange = new(180f, 540f);
     [SerializeField, Min(0.1f)] private float _lifetime = 1.4f;
@@ -52,6 +53,11 @@ public class PartBreakFeedback : MonoBehaviour
     private PartWreckLoot _partLoot;
     private WreckLoot _wreckLoot;
 
+    // 적재함보다 먼저 만든 조각(이번 프레임). 게임 쪽이 나중에 만들면 OnSpawnedEvent에서 붙인다.
+    private readonly Dictionary<EquipSlotType, PartDebris> _pendingParts = new();
+    private PartDebris _pendingWreck;
+    private int _pendingFrame = -1;
+
     private void Start()
     {
         Agent owner = GetComponentInParent<Agent>();
@@ -65,6 +71,8 @@ public class PartBreakFeedback : MonoBehaviour
 
         if (_health != null)
             _health.OnWreckedEvent += HandleWrecked;
+        if (_partLoot != null) _partLoot.OnSpawnedEvent += HandlePartLootSpawned;
+        if (_wreckLoot != null) _wreckLoot.OnSpawnedEvent += HandleWreckLootSpawned;
 
         if (_parts == null) return;
 
@@ -75,10 +83,35 @@ public class PartBreakFeedback : MonoBehaviour
     {
         if (_health != null)
             _health.OnWreckedEvent -= HandleWrecked;
+        if (_partLoot != null) _partLoot.OnSpawnedEvent -= HandlePartLootSpawned;
+        if (_wreckLoot != null) _wreckLoot.OnSpawnedEvent -= HandleWreckLootSpawned;
 
         if (_parts == null) return;
 
         _parts.OnPartDestroyedEvent -= HandleDestroyed;
+    }
+
+    // 게임 쪽이 연출보다 나중에 적재함을 만들었다 — 대기 중인 조각을 붙인다.
+    private void HandlePartLootSpawned(EquipSlotType slot, LootContainer loot)
+    {
+        if (_pendingFrame != Time.frameCount || !_pendingParts.Remove(slot, out PartDebris pieces) || pieces == null) return;
+        if (_partLoot.TryTakeSpawned(slot, out LootContainer taken)) pieces.AnchorTo(taken);
+    }
+
+    private void HandleWreckLootSpawned(LootContainer loot)
+    {
+        if (_pendingFrame != Time.frameCount || _pendingWreck == null) return;
+        PartDebris pieces = _pendingWreck;
+        _pendingWreck = null;
+        if (_wreckLoot.TryTakeSpawned(out LootContainer taken)) pieces.AnchorTo(taken);
+    }
+
+    private void MarkPendingFrame()
+    {
+        if (_pendingFrame == Time.frameCount) return;
+        _pendingFrame = Time.frameCount;
+        _pendingParts.Clear();
+        _pendingWreck = null;
     }
 
     private void HandleDestroyed(EquipSlotType slot)
@@ -95,7 +128,7 @@ public class PartBreakFeedback : MonoBehaviour
         outward.Normalize();
 
         // 한 부위의 조각은 같은 방향·회전으로 날아가야 한 덩어리로 보인다.
-        Vector2 velocity = Rotate(outward, Random.Range(-30f, 30f)) * Random.Range(_speedRange.x, _speedRange.y);
+        Vector2 velocity = Rotate(outward, Random.Range(-30f, 30f)) * Random.Range(LootWreckSpawner.PartSpeedMin, LootWreckSpawner.PartSpeedMax);
         float spin = Random.Range(_spinRange.x, _spinRange.y) * (Random.value < 0.5f ? -1f : 1f);
 
         GameObject debris = new($"Debris_{slot}");
@@ -112,7 +145,11 @@ public class PartBreakFeedback : MonoBehaviour
 
         PartDebris pieces = debris.AddComponent<PartDebris>();
         pieces.Launch(velocity, spin, _lifetime);
-        if (_partLoot != null && _partLoot.TryTakeSpawned(slot, out LootContainer loot)) pieces.AnchorTo(loot);
+        if (_partLoot != null)
+        {
+            if (_partLoot.TryTakeSpawned(slot, out LootContainer loot)) pieces.AnchorTo(loot);
+            else { MarkPendingFrame(); _pendingParts[slot] = pieces; } // 게임 쪽이 아직이면 OnSpawnedEvent에서
+        }
 
         EffectPlayer.Play(_breakEffect, partCenter, outward);
         SoundManager.Play(_breakSound, partCenter);
@@ -147,11 +184,15 @@ public class PartBreakFeedback : MonoBehaviour
             source.enabled = false;
         }
 
-        Vector2 drift = Random.insideUnitCircle * 0.6f;
+        Vector2 drift = Random.insideUnitCircle * LootWreckSpawner.WreckDrift;
         float spin = Random.Range(-40f, 40f);
         PartDebris pieces = wreck.AddComponent<PartDebris>();
         pieces.Launch(drift, spin, _wreckLifetime);
-        if (_wreckLoot != null && _wreckLoot.TryTakeSpawned(out LootContainer loot)) pieces.AnchorTo(loot);
+        if (_wreckLoot != null)
+        {
+            if (_wreckLoot.TryTakeSpawned(out LootContainer loot)) pieces.AnchorTo(loot);
+            else { MarkPendingFrame(); _pendingWreck = pieces; }
+        }
 
         EffectPlayer.Play(_wreckEffect, root.position, Vector2.up);
         SoundManager.Play(_wreckSound, root.position);

@@ -169,6 +169,16 @@ public static class WorldClock
         OnSuspendingEvent?.Invoke();
     }
 
+    /// <summary>[개발용] 앱이 내려갔다가 ms 뒤에 돌아온 것처럼 — 내려감(<see cref="OnSuspendingEvent"/>)과 돌아옴(<see cref="OnResumedEvent"/>)을 한 쌍으로. 감기 알림은 따로 안 낸다.</summary>
+    public static void SimulateAway(long ms)
+    {
+        if (ms <= 0) return;
+
+        Suspend();
+        s_offset += ms;
+        Resume();
+    }
+
     internal static void Resume()
     {
         if (s_suspendedAt <= 0) return;

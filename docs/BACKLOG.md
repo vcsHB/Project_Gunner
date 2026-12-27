@@ -77,6 +77,10 @@
 
 ## 무기 / 전투
 
+### 잔해 조각이 벽을 지나 보일 수 있다
+
+잔해 적재함 자리는 벽 굴림(`LootWreckSpawner.RestPoint`)으로 정하지만, 붙은 조각(`PartDebris.AnchorTo`)은 그 자리로 직선으로 끌려간다. 벽에 꺾인 경우 조각이 벽 위를 지나 보인다. 그림만의 문제 — 고치려면 같은 굴림 경로를 조각이 따라가게.
+
 ### 근접 무기
 `PlayerWeaponBase`를 상속해 `OnUsePressed`에서 캐스터를 직접 `Cast()`하면 됩니다. 탄약을 쓰지 않는 무기는 `PlayerWeaponDataSO.Calibers`를 비워두면 됩니다.
 

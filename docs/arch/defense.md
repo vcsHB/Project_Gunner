@@ -44,7 +44,7 @@
 - 방향·구성 = `Seed`+`count` 시드. 표 = `Assets/08.SO/Base/RaidTable.asset`
 - 마지막 파도 300초 넘으면 남은 적 물러남 = 성공
 - 끝은 피해 콜백이 아니라 다음 `Update`에서(`_towerFell`)
-- 파도 타이머(P-3) = `WorldClock` 끝 시각 정수 ms, 저장 안 함: `_nextSpawnMs`(0.5초 간격, 첫 적 바로) · `_waveEndMs`(마지막 적이 나온 순간 + 90/300초, 0 = 아직). 싱글 멈춤(`GameTime.OnPausedChangedEvent` 동안의 NowMs 차)·감기/앱 복귀(`WorldClock.OnResumedEvent`, 멈춤 중이면 무시 — 이중 방지)만큼 둘 다 민다(`ShiftTimers`) — 전처럼 게임 시간 페이스. 멈춤 중엔 `TickRaid` 타이머 부분 건너뜀
+- 파도 타이머(P-3) = 습격 시계 `_raidMs`(정수 ms, 저장 안 함)의 끝 시각: `_nextSpawnMs`(0.5초 간격, 첫 적 바로) · `_waveEndMs`(마지막 적이 나온 순간 + 90/300초, 0 = 아직). `_raidMs`는 `TakeMs`(Time.deltaTime 누적)로만 흐름 → 멈춤 0, 히트스톱 ×0.15, 얼어붙은 프레임은 `maximumDeltaTime`(0.333초) 상한, 감기(F1)·앱 내려감 = 안 흐름. 전의 float 누적과 같은 박자. 멈춤 중엔 `TickRaid` 타이머 부분 건너뜀
 - 저장: 진행 중 금지. `Begin`에서 예고 직전 시계로 저장 → 끄면 없던 일
 - 출격 차단 `SceneFlow.CanSortie`(습격 중·센터타워 부서짐)
 - 실패 = `LoseStorage(200‰)` 칸마다 내림

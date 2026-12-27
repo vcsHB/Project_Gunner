@@ -36,8 +36,10 @@ Health.OnWreckedEvent — 몸이 부서짐(땅에 닿음)
 적이 부서지면 `WreckLoot`가 **적재함**을 만듭니다(게임 쪽, P-3 2026-12-27).
 
 - 생성 = 게임: `WreckLoot`·`PartWreckLoot`가 `IAgentComponent` — `AfterInitialize`(Agent.Awake)에서 `Health.OnWreckedEvent`·`MechaPartHealth.OnPartDestroyedEvent` 직접 구독 → `LootWreckSpawner.Spawn` = 그림 없는 GO + `LootContainer`, 자리 = **멈출 자리** 고정(`RestPoint`: 속도 `GameRandom.World`, 끌림 3·`MapGrid.ClampVelocity` 미리 굴림). 자리 난수는 내용이 비어도 늘 굴린다
-- 그림 = 연출: `PartBreakFeedback`(Start 구독 → 게임보다 뒤)이 조각을 만들고 `TryTakeSpawned`(같은 프레임만)로 받아 `PartDebris.AnchorTo` — 적재함 자식, 오프셋이 끌림만큼 줄어 그 자리에 멈춤. 조각 속도·회전은 `UnityEngine.Random`
-- **순서 의존**: 게임 구독(Awake) → 연출 구독(Start). 연출을 Awake 구독으로 바꾸면 그림이 안 붙는다
+- 그림 = 연출: `PartBreakFeedback`이 조각을 만들고 `PartDebris.AnchorTo` — 적재함 자식, 오프셋이 끌림만큼 줄어 그 자리에 멈춤. 조각 속도·회전은 `UnityEngine.Random`, 속도 범위는 `LootWreckSpawner.PartSpeedMin/Max`·`WreckDrift` 공용(한 곳)
+- 순서 무관: 게임이 먼저면 `TryTakeSpawned`(같은 프레임만), 연출이 먼저면 조각을 프레임 대기(`_pendingParts`/`_pendingWreck`) → 게임 쪽 `OnSpawnedEvent`에서 붙임. 그림이 끝내 안 붙으면 `LootWreckVisualCheck`(Start 한 번) 경고
+- `WreckLoot`는 `Enemy.HandleWrecked`(Destroy → `enabled` false)보다 먼저 들어야 한다 — Agent.Awake 안에서 컴포넌트 구독이 Agent 구독보다 앞이라 지금은 성립
+- 적재함은 `LockUntil(NowMs + ArriveMs 800)` — 조각이 닿기 전 [E] 안 뜸. 조각은 멈출 자리로 직선이라 벽 굴림(`ClampVelocity`)으로 꺾인 경우 벽을 지나 보일 수 있음(BACKLOG)
 
 | | |
 |---|---|
