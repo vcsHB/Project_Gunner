@@ -973,6 +973,244 @@ MonoBehaviour:
       \uC2DC\uD2B8\uC5D0 \uB123\uC5B4 FloorDefSO._sprites\uB85C \uC787\uB294\uB2E4(\uCCAD\uD06C
       \uBA54\uC2DC \uD558\uB098 = \uD14D\uC2A4\uCC98 \uD558\uB098). \uACBD\uACC4
       \uD750\uB9AC\uAE30(M-2)\uAC00 \uC885\uB958\uB07C\uB9AC \uC11E\uB294\uB2E4"
+  - slot: Floor_Gravel
+    category: 8
+    usedBy: "\uD544\uB4DC \uBC14\uB2E5 \uC790\uAC08 (08.SO/Map/Floors/Floor_Gravel,
+      FloorDatabase Id 6, \uD0A4 Gravel). TerrainType.Floor \uCE78\uC5D0\uB9CC"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 199249360466117110, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
+    placeholderNote: "Floor \uD0C0\uC77C \xD7 \uC0C9(FloorDefSO._tint) + \uCE78 \uB178\uC774\uC988"
+    notes: "\uD0D1\uBDF0 \uBC14\uB2E5 \uD55C \uCE78, \uC774\uC5B4 \uBD99\uC5EC\uB3C4
+      \uC774\uC74C\uC0C8 \uC548 \uBCF4\uC774\uAC8C. \uBCC0\uD615 2~4\uC7A5 \uAD8C\uC7A5,
+      FloorDefSO._sprites\uB85C \uC787\uB294\uB2E4. \uCC44\uB3C4\uB294 \uC9C0\uAE08\uBCF4\uB2E4
+      \uC870\uAE08 \uB192\uAC8C. \uACBD\uACC4 \uD750\uB9AC\uAE30(M-2)\uAC00 \uC885\uB958\uB07C\uB9AC
+      \uC11E\uB294\uB2E4. \uACB0: \uC794\uB3CC\uC774 \uACE0\uB974\uAC8C \uAE54\uB9B0
+      \uC790\uC5F0 \uBC14\uB2E5, \uBC1D\uC740 \uD68C\uC0C9"
+  - slot: Floor_CrackedRock
+    category: 8
+    usedBy: "\uD544\uB4DC \uBC14\uB2E5 \uAC08\uB77C\uC9C4 \uC554\uBC18 (08.SO/Map/Floors/Floor_CrackedRock,
+      FloorDatabase Id 7, \uD0A4 CrackedRock). TerrainType.Floor \uCE78\uC5D0\uB9CC"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 199249360466117110, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
+    placeholderNote: "Floor \uD0C0\uC77C \xD7 \uC0C9(FloorDefSO._tint) + \uCE78 \uB178\uC774\uC988"
+    notes: "\uD0D1\uBDF0 \uBC14\uB2E5 \uD55C \uCE78, \uC774\uC5B4 \uBD99\uC5EC\uB3C4
+      \uC774\uC74C\uC0C8 \uC548 \uBCF4\uC774\uAC8C. \uBCC0\uD615 2~4\uC7A5 \uAD8C\uC7A5,
+      FloorDefSO._sprites\uB85C \uC787\uB294\uB2E4. \uCC44\uB3C4\uB294 \uC9C0\uAE08\uBCF4\uB2E4
+      \uC870\uAE08 \uB192\uAC8C. \uACBD\uACC4 \uD750\uB9AC\uAE30(M-2)\uAC00 \uC885\uB958\uB07C\uB9AC
+      \uC11E\uB294\uB2E4. \uACB0: \uAE08\uC774 \uAC04 \uB113\uC740 \uC554\uBC18,
+      \uBCF4\uB78F\uBE5B \uD68C\uC0C9"
+  - slot: Floor_HiveMembrane
+    category: 8
+    usedBy: "\uD544\uB4DC \uBC14\uB2E5 \uD558\uC774\uBE0C \uC0DD\uCCB4\uB9C9 (08.SO/Map/Floors/Floor_HiveMembrane,
+      FloorDatabase Id 8, \uD0A4 HiveMembrane). TerrainType.Floor \uCE78\uC5D0\uB9CC"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 199249360466117110, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
+    placeholderNote: "Floor \uD0C0\uC77C \xD7 \uC0C9(FloorDefSO._tint) + \uCE78 \uB178\uC774\uC988"
+    notes: "\uD0D1\uBDF0 \uBC14\uB2E5 \uD55C \uCE78, \uC774\uC5B4 \uBD99\uC5EC\uB3C4
+      \uC774\uC74C\uC0C8 \uC548 \uBCF4\uC774\uAC8C. \uBCC0\uD615 2~4\uC7A5 \uAD8C\uC7A5,
+      FloorDefSO._sprites\uB85C \uC787\uB294\uB2E4. \uCC44\uB3C4\uB294 \uC9C0\uAE08\uBCF4\uB2E4
+      \uC870\uAE08 \uB192\uAC8C. \uACBD\uACC4 \uD750\uB9AC\uAE30(M-2)\uAC00 \uC885\uB958\uB07C\uB9AC
+      \uC11E\uB294\uB2E4. \uACB0: \uD558\uC774\uBE0C\uAC00 \uB36E\uC740 \uC720\uAE30\uC9C8
+      \uB9C9, \uD54F\uC904\xB7\uC810\uC561 \uACB0, \uC790\uD64D"
+  - slot: Floor_TreadPlate
+    category: 8
+    usedBy: "\uD544\uB4DC \uBC14\uB2E5 \uC904\uBB34\uB2AC \uCCA0\uD310 (08.SO/Map/Floors/Floor_TreadPlate,
+      FloorDatabase Id 9, \uD0A4 TreadPlate). TerrainType.Floor \uCE78\uC5D0\uB9CC"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 199249360466117110, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
+    placeholderNote: "Floor \uD0C0\uC77C \xD7 \uC0C9(FloorDefSO._tint) + \uCE78 \uB178\uC774\uC988"
+    notes: "\uD0D1\uBDF0 \uBC14\uB2E5 \uD55C \uCE78, \uC774\uC5B4 \uBD99\uC5EC\uB3C4
+      \uC774\uC74C\uC0C8 \uC548 \uBCF4\uC774\uAC8C. \uBCC0\uD615 2~4\uC7A5 \uAD8C\uC7A5,
+      FloorDefSO._sprites\uB85C \uC787\uB294\uB2E4. \uCC44\uB3C4\uB294 \uC9C0\uAE08\uBCF4\uB2E4
+      \uC870\uAE08 \uB192\uAC8C. \uACBD\uACC4 \uD750\uB9AC\uAE30(M-2)\uAC00 \uC885\uB958\uB07C\uB9AC
+      \uC11E\uB294\uB2E4. \uACB0: \uBBF8\uB044\uB7FC \uBC29\uC9C0 \uB3CC\uAE30 \uC904\uBB34\uB2AC
+      \uCCA0\uD310, \uD478\uB978 \uAC15\uCCA0"
+  - slot: Floor_RivetPanel
+    category: 8
+    usedBy: "\uD544\uB4DC \uBC14\uB2E5 \uB9AC\uBCB3 \uD328\uB110 (08.SO/Map/Floors/Floor_RivetPanel,
+      FloorDatabase Id 10, \uD0A4 RivetPanel). TerrainType.Floor \uCE78\uC5D0\uB9CC
+      \u2014 \uD14C\uB450\uB9AC \uD310"
+    sizePx: {x: 48, y: 32}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 21300000, guid: 7d390e3b24b4d9c48ad0f34b32f5936a, type: 3}
+    placeholderNote: "FloorBorder_Temp(\uD68C\uC0C9 \uD310 \uC2DC\uD2B8) \xD7 \uC0C9(FloorDefSO._tint)"
+    notes: "\uD14C\uB450\uB9AC \uD310 \uC2DC\uD2B8 \uD55C \uC7A5 48\xD732(PPU 16)
+      \u2192 FloorDefSO._borderSheet\uB85C \uC787\uB294\uB2E4. \uC704 \uC904 [\uD310
+      \uC67C\uC704 16][\uD310 \uC624\uB978\uC704 16][\uC548\uCABD \uBAA8\uC11C\uB9AC
+      16] / \uC544\uB798 \uC904 [\uD310 \uC67C\uC544\uB798][\uD310 \uC624\uB978\uC544\uB798][\uBE48\uCE78].
+      \uD310 4\uCE78 = 2\xD72\uCE78 32\xD732 \uD310 \uD558\uB098(\uBC14\uAE65 \uB458\uB808\uC5D0
+      \uD14C\uB450\uB9AC \u22647px, \uAD8C\uC7A5 2~4), \uC548\uCABD \uBB34\uB2AC\uB294
+      16px \uC8FC\uAE30\uB85C \uC774\uC74C\uB9E4 \uC5C6\uC774. \uC548\uCABD \uBAA8\uC11C\uB9AC
+      \uCE78 = \uB124 \uADC0\uD241\uC774\uC5D0 \uD14C\uB450\uB9AC \uAEBE\uC784\uB9CC.
+      \uB178\uC774\uC988\xB7\uBCC0\uD615 \uC5C6\uC74C, \uACBD\uACC4 \uD750\uB9AC\uAE30
+      \uC5C6\uC74C. \uACB0: \uB9AC\uBCB3 \uBC15\uD78C \uCCA0\uD310 \uD310, \uB458\uB808
+      \uB9AC\uBCB3 \uC904, \uCCAD\uB85D \uAC15\uCCA0"
+  - slot: Floor_PerforatedPlate
+    category: 8
+    usedBy: "\uD544\uB4DC \uBC14\uB2E5 \uD380\uCE6D \uCCA0\uD310 (08.SO/Map/Floors/Floor_PerforatedPlate,
+      FloorDatabase Id 11, \uD0A4 PerforatedPlate). TerrainType.Floor \uCE78\uC5D0\uB9CC"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 199249360466117110, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
+    placeholderNote: "Floor \uD0C0\uC77C \xD7 \uC0C9(FloorDefSO._tint) + \uCE78 \uB178\uC774\uC988"
+    notes: "\uD0D1\uBDF0 \uBC14\uB2E5 \uD55C \uCE78, \uC774\uC5B4 \uBD99\uC5EC\uB3C4
+      \uC774\uC74C\uC0C8 \uC548 \uBCF4\uC774\uAC8C. \uBCC0\uD615 2~4\uC7A5 \uAD8C\uC7A5,
+      FloorDefSO._sprites\uB85C \uC787\uB294\uB2E4. \uCC44\uB3C4\uB294 \uC9C0\uAE08\uBCF4\uB2E4
+      \uC870\uAE08 \uB192\uAC8C. \uACBD\uACC4 \uD750\uB9AC\uAE30(M-2)\uAC00 \uC885\uB958\uB07C\uB9AC
+      \uC11E\uB294\uB2E4. \uACB0: \uB465\uADFC \uAD6C\uBA4D\uC774 \uADDC\uCE59\uC801\uC73C\uB85C
+      \uB6AB\uB9B0 \uCCA0\uD310, \uCCAD\uB85D"
+  - slot: Floor_Grating
+    category: 8
+    usedBy: "\uD544\uB4DC \uBC14\uB2E5 \uADF8\uB808\uC774\uD305 (08.SO/Map/Floors/Floor_Grating,
+      FloorDatabase Id 12, \uD0A4 Grating). TerrainType.Floor \uCE78\uC5D0\uB9CC
+      \u2014 \uD14C\uB450\uB9AC \uD310"
+    sizePx: {x: 48, y: 32}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 21300000, guid: 7d390e3b24b4d9c48ad0f34b32f5936a, type: 3}
+    placeholderNote: "FloorBorder_Temp(\uD68C\uC0C9 \uD310 \uC2DC\uD2B8) \xD7 \uC0C9(FloorDefSO._tint)"
+    notes: "\uD14C\uB450\uB9AC \uD310 \uC2DC\uD2B8 \uD55C \uC7A5 48\xD732(PPU 16)
+      \u2192 FloorDefSO._borderSheet\uB85C \uC787\uB294\uB2E4. \uC704 \uC904 [\uD310
+      \uC67C\uC704 16][\uD310 \uC624\uB978\uC704 16][\uC548\uCABD \uBAA8\uC11C\uB9AC
+      16] / \uC544\uB798 \uC904 [\uD310 \uC67C\uC544\uB798][\uD310 \uC624\uB978\uC544\uB798][\uBE48\uCE78].
+      \uD310 4\uCE78 = 2\xD72\uCE78 32\xD732 \uD310 \uD558\uB098(\uBC14\uAE65 \uB458\uB808\uC5D0
+      \uD14C\uB450\uB9AC \u22647px, \uAD8C\uC7A5 2~4), \uC548\uCABD \uBB34\uB2AC\uB294
+      16px \uC8FC\uAE30\uB85C \uC774\uC74C\uB9E4 \uC5C6\uC774. \uC548\uCABD \uBAA8\uC11C\uB9AC
+      \uCE78 = \uB124 \uADC0\uD241\uC774\uC5D0 \uD14C\uB450\uB9AC \uAEBE\uC784\uB9CC.
+      \uB178\uC774\uC988\xB7\uBCC0\uD615 \uC5C6\uC74C, \uACBD\uACC4 \uD750\uB9AC\uAE30
+      \uC5C6\uC74C. \uACB0: \uACA9\uC790 \uCCA0\uB9DD \uBC14\uB2E5(\uD2C8 \uC544\uB798
+      \uC5B4\uB461\uAC8C), \uB458\uB808 \uD504\uB808\uC784, \uC5B4\uB450\uC6B4 \uAC15\uCCA0"
+  - slot: Floor_HexTile
+    category: 8
+    usedBy: "\uD544\uB4DC \uBC14\uB2E5 \uC721\uAC01 \uD0C0\uC77C (08.SO/Map/Floors/Floor_HexTile,
+      FloorDatabase Id 13, \uD0A4 HexTile). TerrainType.Floor \uCE78\uC5D0\uB9CC"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 199249360466117110, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
+    placeholderNote: "Floor \uD0C0\uC77C \xD7 \uC0C9(FloorDefSO._tint) + \uCE78 \uB178\uC774\uC988"
+    notes: "\uD0D1\uBDF0 \uBC14\uB2E5 \uD55C \uCE78, \uC774\uC5B4 \uBD99\uC5EC\uB3C4
+      \uC774\uC74C\uC0C8 \uC548 \uBCF4\uC774\uAC8C. \uBCC0\uD615 2~4\uC7A5 \uAD8C\uC7A5,
+      FloorDefSO._sprites\uB85C \uC787\uB294\uB2E4. \uCC44\uB3C4\uB294 \uC9C0\uAE08\uBCF4\uB2E4
+      \uC870\uAE08 \uB192\uAC8C. \uACBD\uACC4 \uD750\uB9AC\uAE30(M-2)\uAC00 \uC885\uB958\uB07C\uB9AC
+      \uC11E\uB294\uB2E4. \uACB0: \uC721\uAC01 \uD0C0\uC77C \uBC14\uB2E5, \uBCF4\uB78F\uBE5B
+      \uD30C\uB791"
+  - slot: Floor_GroovedPlate
+    category: 8
+    usedBy: "\uD544\uB4DC \uBC14\uB2E5 \uC0AC\uC120 \uD648 \uD310 (08.SO/Map/Floors/Floor_GroovedPlate,
+      FloorDatabase Id 14, \uD0A4 GroovedPlate). TerrainType.Floor \uCE78\uC5D0\uB9CC"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 199249360466117110, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
+    placeholderNote: "Floor \uD0C0\uC77C \xD7 \uC0C9(FloorDefSO._tint) + \uCE78 \uB178\uC774\uC988"
+    notes: "\uD0D1\uBDF0 \uBC14\uB2E5 \uD55C \uCE78, \uC774\uC5B4 \uBD99\uC5EC\uB3C4
+      \uC774\uC74C\uC0C8 \uC548 \uBCF4\uC774\uAC8C. \uBCC0\uD615 2~4\uC7A5 \uAD8C\uC7A5,
+      FloorDefSO._sprites\uB85C \uC787\uB294\uB2E4. \uCC44\uB3C4\uB294 \uC9C0\uAE08\uBCF4\uB2E4
+      \uC870\uAE08 \uB192\uAC8C. \uACBD\uACC4 \uD750\uB9AC\uAE30(M-2)\uAC00 \uC885\uB958\uB07C\uB9AC
+      \uC11E\uB294\uB2E4. \uACB0: \uC0AC\uC120 \uD648\uC774 \uD30C\uC778 \uCCA0\uD310,
+      \uC9D9\uC740 \uD30C\uB791"
+  - slot: Floor_RustPlate
+    category: 8
+    usedBy: "\uD544\uB4DC \uBC14\uB2E5 \uB179\uC2A8 \uCCA0\uD310 (08.SO/Map/Floors/Floor_RustPlate,
+      FloorDatabase Id 15, \uD0A4 RustPlate). TerrainType.Floor \uCE78\uC5D0\uB9CC"
+    sizePx: {x: 16, y: 16}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 199249360466117110, guid: b9a31555ab095a643a2011a3ae36a2a6, type: 3}
+    placeholderNote: "Floor \uD0C0\uC77C \xD7 \uC0C9(FloorDefSO._tint) + \uCE78 \uB178\uC774\uC988"
+    notes: "\uD0D1\uBDF0 \uBC14\uB2E5 \uD55C \uCE78, \uC774\uC5B4 \uBD99\uC5EC\uB3C4
+      \uC774\uC74C\uC0C8 \uC548 \uBCF4\uC774\uAC8C. \uBCC0\uD615 2~4\uC7A5 \uAD8C\uC7A5,
+      FloorDefSO._sprites\uB85C \uC787\uB294\uB2E4. \uCC44\uB3C4\uB294 \uC9C0\uAE08\uBCF4\uB2E4
+      \uC870\uAE08 \uB192\uAC8C. \uACBD\uACC4 \uD750\uB9AC\uAE30(M-2)\uAC00 \uC885\uB958\uB07C\uB9AC
+      \uC11E\uB294\uB2E4. \uACB0: \uB179\uC774 \uBC88\uC9C4 \uB0A1\uC740 \uCCA0\uD310,
+      \uC8FC\uD669 \uAC08\uC0C9"
+  - slot: Floor_HazardYellow
+    category: 8
+    usedBy: "\uD544\uB4DC \uBC14\uB2E5 \uACBD\uACE0 \uC904\uBB34\uB2AC \uB178\uB791
+      (08.SO/Map/Floors/Floor_HazardYellow, FloorDatabase Id 16, \uD0A4 HazardYellow).
+      TerrainType.Floor \uCE78\uC5D0\uB9CC \u2014 \uD14C\uB450\uB9AC \uD310"
+    sizePx: {x: 48, y: 32}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 21300000, guid: 7d390e3b24b4d9c48ad0f34b32f5936a, type: 3}
+    placeholderNote: "FloorBorder_Temp(\uD68C\uC0C9 \uD310 \uC2DC\uD2B8) \xD7 \uC0C9(FloorDefSO._tint)"
+    notes: "\uD14C\uB450\uB9AC \uD310 \uC2DC\uD2B8 \uD55C \uC7A5 48\xD732(PPU 16)
+      \u2192 FloorDefSO._borderSheet\uB85C \uC787\uB294\uB2E4. \uC704 \uC904 [\uD310
+      \uC67C\uC704 16][\uD310 \uC624\uB978\uC704 16][\uC548\uCABD \uBAA8\uC11C\uB9AC
+      16] / \uC544\uB798 \uC904 [\uD310 \uC67C\uC544\uB798][\uD310 \uC624\uB978\uC544\uB798][\uBE48\uCE78].
+      \uD310 4\uCE78 = 2\xD72\uCE78 32\xD732 \uD310 \uD558\uB098(\uBC14\uAE65 \uB458\uB808\uC5D0
+      \uD14C\uB450\uB9AC \u22647px, \uAD8C\uC7A5 2~4), \uC548\uCABD \uBB34\uB2AC\uB294
+      16px \uC8FC\uAE30\uB85C \uC774\uC74C\uB9E4 \uC5C6\uC774. \uC548\uCABD \uBAA8\uC11C\uB9AC
+      \uCE78 = \uB124 \uADC0\uD241\uC774\uC5D0 \uD14C\uB450\uB9AC \uAEBE\uC784\uB9CC.
+      \uB178\uC774\uC988\xB7\uBCC0\uD615 \uC5C6\uC74C, \uACBD\uACC4 \uD750\uB9AC\uAE30
+      \uC5C6\uC74C. \uACB0: \uB178\uB791\xB7\uAC80\uC815 \uC0AC\uC120 \uACBD\uACE0
+      \uC904\uBB34\uB2AC \uD310, \uB458\uB808 \uD14C\uB450\uB9AC"
+  - slot: Floor_HazardRed
+    category: 8
+    usedBy: "\uD544\uB4DC \uBC14\uB2E5 \uACBD\uACE0 \uC904\uBB34\uB2AC \uBE68\uAC15
+      (08.SO/Map/Floors/Floor_HazardRed, FloorDatabase Id 17, \uD0A4 HazardRed).
+      TerrainType.Floor \uCE78\uC5D0\uB9CC \u2014 \uD14C\uB450\uB9AC \uD310"
+    sizePx: {x: 48, y: 32}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 21300000, guid: 7d390e3b24b4d9c48ad0f34b32f5936a, type: 3}
+    placeholderNote: "FloorBorder_Temp(\uD68C\uC0C9 \uD310 \uC2DC\uD2B8) \xD7 \uC0C9(FloorDefSO._tint)"
+    notes: "\uD14C\uB450\uB9AC \uD310 \uC2DC\uD2B8 \uD55C \uC7A5 48\xD732(PPU 16)
+      \u2192 FloorDefSO._borderSheet\uB85C \uC787\uB294\uB2E4. \uC704 \uC904 [\uD310
+      \uC67C\uC704 16][\uD310 \uC624\uB978\uC704 16][\uC548\uCABD \uBAA8\uC11C\uB9AC
+      16] / \uC544\uB798 \uC904 [\uD310 \uC67C\uC544\uB798][\uD310 \uC624\uB978\uC544\uB798][\uBE48\uCE78].
+      \uD310 4\uCE78 = 2\xD72\uCE78 32\xD732 \uD310 \uD558\uB098(\uBC14\uAE65 \uB458\uB808\uC5D0
+      \uD14C\uB450\uB9AC \u22647px, \uAD8C\uC7A5 2~4), \uC548\uCABD \uBB34\uB2AC\uB294
+      16px \uC8FC\uAE30\uB85C \uC774\uC74C\uB9E4 \uC5C6\uC774. \uC548\uCABD \uBAA8\uC11C\uB9AC
+      \uCE78 = \uB124 \uADC0\uD241\uC774\uC5D0 \uD14C\uB450\uB9AC \uAEBE\uC784\uB9CC.
+      \uB178\uC774\uC988\xB7\uBCC0\uD615 \uC5C6\uC74C, \uACBD\uACC4 \uD750\uB9AC\uAE30
+      \uC5C6\uC74C. \uACB0: \uBE68\uAC15\xB7\uAC80\uC815 \uC0AC\uC120 \uACBD\uACE0
+      \uC904\uBB34\uB2AC \uD310, \uB458\uB808 \uD14C\uB450\uB9AC"
+  - slot: Floor_AngledPanel
+    category: 8
+    usedBy: "\uD544\uB4DC \uBC14\uB2E5 \uAC01\uC9C4 \uBC14\uB2E5 \uD328\uB110 (08.SO/Map/Floors/Floor_AngledPanel,
+      FloorDatabase Id 18, \uD0A4 AngledPanel). TerrainType.Floor \uCE78\uC5D0\uB9CC
+      \u2014 \uD14C\uB450\uB9AC \uD310"
+    sizePx: {x: 48, y: 32}
+    frames: 1
+    directions: 1
+    linked: 0
+    placeholder: {fileID: 21300000, guid: 7d390e3b24b4d9c48ad0f34b32f5936a, type: 3}
+    placeholderNote: "FloorBorder_Temp(\uD68C\uC0C9 \uD310 \uC2DC\uD2B8) \xD7 \uC0C9(FloorDefSO._tint)"
+    notes: "\uD14C\uB450\uB9AC \uD310 \uC2DC\uD2B8 \uD55C \uC7A5 48\xD732(PPU 16)
+      \u2192 FloorDefSO._borderSheet\uB85C \uC787\uB294\uB2E4. \uC704 \uC904 [\uD310
+      \uC67C\uC704 16][\uD310 \uC624\uB978\uC704 16][\uC548\uCABD \uBAA8\uC11C\uB9AC
+      16] / \uC544\uB798 \uC904 [\uD310 \uC67C\uC544\uB798][\uD310 \uC624\uB978\uC544\uB798][\uBE48\uCE78].
+      \uD310 4\uCE78 = 2\xD72\uCE78 32\xD732 \uD310 \uD558\uB098(\uBC14\uAE65 \uB458\uB808\uC5D0
+      \uD14C\uB450\uB9AC \u22647px, \uAD8C\uC7A5 2~4), \uC548\uCABD \uBB34\uB2AC\uB294
+      16px \uC8FC\uAE30\uB85C \uC774\uC74C\uB9E4 \uC5C6\uC774. \uC548\uCABD \uBAA8\uC11C\uB9AC
+      \uCE78 = \uB124 \uADC0\uD241\uC774\uC5D0 \uD14C\uB450\uB9AC \uAEBE\uC784\uB9CC.
+      \uB178\uC774\uC988\xB7\uBCC0\uD615 \uC5C6\uC74C, \uACBD\uACC4 \uD750\uB9AC\uAE30
+      \uC5C6\uC74C. \uACB0: \uBAA8\uC11C\uB9AC\uB97C \uAE4E\uC740 \uAC01\uC9C4 \uD328\uB110
+      \uD310, \uC62C\uB9AC\uBE0C \uAD70\uC6A9"
   - slot: Wall_Outer
     category: 8
     usedBy: "\uD544\uB4DC \uC678\uBCBD \uAE30\uBCF8 (08.SO/Map/Walls/Wall_Outer,

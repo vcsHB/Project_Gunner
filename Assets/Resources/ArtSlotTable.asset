@@ -175,6 +175,32 @@ MonoBehaviour:
     art: {fileID: 0}
   - slot: Floor_Rubble
     art: {fileID: 0}
+  - slot: Floor_Gravel
+    art: {fileID: 0}
+  - slot: Floor_CrackedRock
+    art: {fileID: 0}
+  - slot: Floor_HiveMembrane
+    art: {fileID: 0}
+  - slot: Floor_TreadPlate
+    art: {fileID: 0}
+  - slot: Floor_RivetPanel
+    art: {fileID: 0}
+  - slot: Floor_PerforatedPlate
+    art: {fileID: 0}
+  - slot: Floor_Grating
+    art: {fileID: 0}
+  - slot: Floor_HexTile
+    art: {fileID: 0}
+  - slot: Floor_GroovedPlate
+    art: {fileID: 0}
+  - slot: Floor_RustPlate
+    art: {fileID: 0}
+  - slot: Floor_HazardYellow
+    art: {fileID: 0}
+  - slot: Floor_HazardRed
+    art: {fileID: 0}
+  - slot: Floor_AngledPanel
+    art: {fileID: 0}
   - slot: Wall_Outer
     art: {fileID: 0}
   - slot: Wall_Weak

@@ -17,6 +17,7 @@ MonoBehaviour:
   _key: Moss
   _displayName: "\uC774\uB07C"
   _sprites: []
-  _tint: {r: 0.68, g: 0.88, b: 0.62, a: 1}
+  _borderSheet: {fileID: 0}
+  _tint: {r: 0.58, g: 0.88, b: 0.48, a: 1}
   _noise: 0.08
-  _mapColor: {r: 0.26, g: 0.36, b: 0.24, a: 1}
+  _mapColor: {r: 0.22, g: 0.4, b: 0.18, a: 1}

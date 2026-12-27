@@ -17,6 +17,7 @@ MonoBehaviour:
   _key: Sand
   _displayName: "\uBAA8\uB798"
   _sprites: []
-  _tint: {r: 1, g: 0.92, b: 0.7, a: 1}
+  _borderSheet: {fileID: 0}
+  _tint: {r: 1, g: 0.88, b: 0.56, a: 1}
   _noise: 0.06
-  _mapColor: {r: 0.44, g: 0.4, b: 0.3, a: 1}
+  _mapColor: {r: 0.5, g: 0.43, b: 0.24, a: 1}

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b702e174edc661244b0356b97019cf8d, type: 3}
+  m_Name: Floor_HexTile
+  m_EditorClassIdentifier: Assembly-CSharp::FloorDefSO
+  _id: 13
+  _idGuid: 7107e8b727731194cbafebec98eeda40
+  _key: HexTile
+  _displayName: "\uC721\uAC01 \uD0C0\uC77C"
+  _sprites: []
+  _borderSheet: {fileID: 0}
+  _tint: {r: 0.72, g: 0.7, b: 1, a: 1}
+  _noise: 0.03
+  _mapColor: {r: 0.34, g: 0.32, b: 0.54, a: 1}

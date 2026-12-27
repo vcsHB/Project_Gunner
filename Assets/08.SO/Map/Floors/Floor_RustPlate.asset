@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b702e174edc661244b0356b97019cf8d, type: 3}
+  m_Name: Floor_RustPlate
+  m_EditorClassIdentifier: Assembly-CSharp::FloorDefSO
+  _id: 15
+  _idGuid: 1571067102aed764c9ba23e8309922b4
+  _key: RustPlate
+  _displayName: "\uB179\uC2A8 \uCCA0\uD310"
+  _sprites: []
+  _borderSheet: {fileID: 0}
+  _tint: {r: 0.96, g: 0.56, b: 0.34, a: 1}
+  _noise: 0.08
+  _mapColor: {r: 0.5, g: 0.24, b: 0.12, a: 1}

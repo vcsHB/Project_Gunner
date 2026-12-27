@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b702e174edc661244b0356b97019cf8d, type: 3}
+  m_Name: Floor_HiveMembrane
+  m_EditorClassIdentifier: Assembly-CSharp::FloorDefSO
+  _id: 8
+  _idGuid: 4afae8e7ef38faa479958ad0621798a9
+  _key: HiveMembrane
+  _displayName: "\uD558\uC774\uBE0C \uC0DD\uCCB4\uB9C9"
+  _sprites: []
+  _borderSheet: {fileID: 0}
+  _tint: {r: 0.92, g: 0.46, b: 0.78, a: 1}
+  _noise: 0.1
+  _mapColor: {r: 0.46, g: 0.16, b: 0.38, a: 1}

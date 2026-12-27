@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b702e174edc661244b0356b97019cf8d, type: 3}
+  m_Name: Floor_TreadPlate
+  m_EditorClassIdentifier: Assembly-CSharp::FloorDefSO
+  _id: 9
+  _idGuid: ffe087a701611e44ea218bfaba319080
+  _key: TreadPlate
+  _displayName: "\uC904\uBB34\uB2AC \uCCA0\uD310"
+  _sprites: []
+  _borderSheet: {fileID: 0}
+  _tint: {r: 0.6, g: 0.74, b: 0.92, a: 1}
+  _noise: 0.02
+  _mapColor: {r: 0.22, g: 0.32, b: 0.46, a: 1}
