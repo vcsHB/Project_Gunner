@@ -209,4 +209,45 @@ public class ProfileTests
 
         Assert.IsFalse(new ProfileWire.Assembler().Add(0, ProfileWire.MaxChunks + 1, chunks[0], out _), "너무 많은 조각");
     }
+
+    private static ProfileSnapshot Profile(uint a, uint b, float x)
+    {
+        ProfileSnapshot p = new();
+        p.personal.Add(Slot(0, 200, a));
+        MechaSnapshot m = new() { position = new UnityEngine.Vector2(x, 1f) };
+        m.equipped.Add(new ItemStack(300, 1, b));
+        p.hangar.Add(m);
+        p.supportPicks.Add(1);
+        p.instances.Add(Inst(b, 300));
+        p.instances.Add(Inst(a, 200));
+        return p;
+    }
+
+    [Test]
+    public void Canonical_IgnoresInstanceIdsAndPositions()
+    {
+        // 호스트·게스트 사본은 개체 번호와 격납고 위치가 달라도 같은 판으로 본다
+        Assert.AreEqual(Profile(5, 9, 0f).ToCanonicalJson(), Profile(40, 12, 3f).ToCanonicalJson());
+    }
+
+    [Test]
+    public void Canonical_SeesContentChange()
+    {
+        ProfileSnapshot changed = Profile(5, 9, 0f);
+        changed.personal[0].stack = new ItemStack(201, 1, 5);
+        Assert.AreNotEqual(Profile(5, 9, 0f).ToCanonicalJson(), changed.ToCanonicalJson());
+
+        ProfileSnapshot picks = Profile(5, 9, 0f);
+        picks.supportPicks.Add(2);
+        Assert.AreNotEqual(Profile(5, 9, 0f).ToCanonicalJson(), picks.ToCanonicalJson());
+    }
+
+    [Test]
+    public void Canonical_DoesNotTouchSource()
+    {
+        ProfileSnapshot p = Profile(5, 9, 3f);
+        p.ToCanonicalJson();
+        Assert.AreEqual(5u, p.personal[0].stack.instanceId);
+        Assert.AreEqual(3f, p.hangar[0].position.x);
+    }
 }

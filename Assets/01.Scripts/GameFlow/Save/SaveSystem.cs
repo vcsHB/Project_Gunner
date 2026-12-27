@@ -274,8 +274,8 @@ public static class SaveSystem
 
         if (ProfileService.IsGuest)
         {
-            // 게스트 — 개인 것만 파일에 끼운다(모아서). 호스트가 준 게 더 새 것이면 손에 든 것으로 덮지 않는다
-            if (!s_guestHostAhead) s_guestQueued = CaptureLocalProfile();
+            // 게스트 — 개인 것만 파일에 끼운다(모아서). 호스트 사본은 받을 때 런타임에 입혔다 — 손에 든 것이 최신
+            s_guestQueued = CaptureLocalProfile();
             return;
         }
         if (WritesBlocked) return;
@@ -342,7 +342,6 @@ public static class SaveSystem
         {
             // 게스트(또는 나왔는데 아직 안 읽음) — 개인 것만, 출격 표시와 함께. 필드에서 끄면 출격 기체 손실 규칙 그대로
             s_guestQueued = null;
-            s_guestHostAhead = false;
             WriteGuestSplice(ProfileSnapshot.Capture(pilot.Profile, null), sortie != null, name, rotate: false);
             return;
         }
@@ -417,8 +416,6 @@ public static class SaveSystem
     private const float GuestWriteSeconds = 3f;
 
     private static ProfileSnapshot s_guestQueued;  // 쓸 것(모아서 GuestWriteSeconds마다)
-    private static ProfileSnapshot s_guestLatest;  // 호스트가 마지막으로 준 것
-    private static bool s_guestHostAhead;          // 호스트 것이 손에 든 프로필보다 새 것 — 손에 든 것으로 덮지 않는다
     private static float s_guestNextWrite;
     private static bool s_quitting;
     private static bool s_reloadNext;              // 다음 프레임에 자기 주둔지를 읽는다 — 넷 정리(끄는 중일 수 있다) 안에서 씬을 열지 않게
@@ -427,8 +424,6 @@ public static class SaveSystem
     {
         ReloadPending = false;
         s_guestQueued = null;
-        s_guestLatest = null;
-        s_guestHostAhead = false;
         s_guestNextWrite = 0f;
         s_reloadNext = false;
     }
@@ -454,23 +449,11 @@ public static class SaveSystem
         return mine;
     }
 
-    /// <summary>
-    /// 게스트 — 호스트가 돌려준 내 프로필. 주둔지에 있을 때만 받는다(출격 중 것은 출격 결과와 엇갈린다 — 버림).
-    /// </summary>
-    /// <returns>받았으면 true.</returns>
-    public static bool QueueHostProfile(ProfileSnapshot profile)
+    /// <summary>게스트 — 호스트 사본을 런타임에 입혔다(<see cref="ProfileService.ReceiveFromHost"/>). 손에 든 것을 모아 쓴다.</summary>
+    public static void QueueGuestProfile()
     {
-        if (profile == null) return false;
-        if (!SceneFlow.IsInGarrison || SceneFlow.IsLoading)
-        {
-            Debug.LogWarning("[SaveSystem] 게스트 — 주둔지 밖이라 호스트 프로필을 버렸다.");
-            return false;
-        }
-
-        s_guestLatest = profile;
-        s_guestHostAhead = true;
-        s_guestQueued = profile;
-        return true;
+        if (!ProfileService.IsGuest || !SceneFlow.IsInGarrison || SceneFlow.IsLoading || PlayerPilot.Local == null) return;
+        s_guestQueued = CaptureLocalProfile();
     }
 
     /// <summary>
@@ -497,10 +480,9 @@ public static class SaveSystem
         WriteGuestSplice(profile, false, null, rotate: false);
     }
 
-    // 나갈 때 파일에 남길 개인 것 — 호스트 것이 더 새 것이면 그것, 아니면 손에 든 것(주둔지).
+    // 나갈 때 파일에 남길 개인 것 — 손에 든 것(주둔지). 필드면 없음(돌아와서 ResumeAfterGuest).
     private static ProfileSnapshot GuestFinalProfile()
     {
-        if (s_guestHostAhead && s_guestLatest != null) return s_guestLatest;
         if (!SceneFlow.IsInGarrison || SceneFlow.IsLoading || PlayerPilot.Local == null) return null;
         return CaptureLocalProfile();
     }
@@ -520,8 +502,6 @@ public static class SaveSystem
 
         ProfileSnapshot final = Application.isPlaying && Enabled && SessionOpen ? GuestFinalProfile() : null;
         s_guestQueued = null;
-        s_guestLatest = null;
-        s_guestHostAhead = false;
         if (final != null) WriteGuestSplice(final, false, null, rotate: false);
 
         // 남은 평소 저장을 막는다 — 타이틀(CloseSession)·다시 읽기가 푼다

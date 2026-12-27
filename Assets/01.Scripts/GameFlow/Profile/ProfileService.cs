@@ -7,8 +7,10 @@ using UnityEngine;
 ///
 /// | 쪽 | 하는 일 |
 /// |---|---|
-/// | 호스트 | 게스트가 참가 때 보낸 프로필(<see cref="ProfileSnapshot"/>)을 클라 번호별로 든다(<see cref="AddRemote"/>). 기지 것이 주인을 번호로 찾게 <see cref="PlayerDirectory"/>에 넣는다. 바뀐 것(<see cref="TakeChanged"/> — 담은 JSON 비교)을 돌려보낸다. 호스트 저장에는 안 들어간다 |
-/// | 게스트 | 참가·나감·호스트가 바꾼 것을 <see cref="SaveSystem"/>의 게스트 저장으로 넘긴다(<see cref="BeginGuest"/>·<see cref="ReceiveFromHost"/>·<see cref="EndGuest"/>) |
+/// | 호스트 | 게스트가 참가 때 보낸 프로필(<see cref="ProfileSnapshot"/>)을 클라 번호별로 든다(<see cref="AddRemote"/>). 기지 것이 주인을 번호로 찾게 <see cref="PlayerDirectory"/>에 넣는다. 바뀐 것(<see cref="TakeChanged"/> — 정규 JSON 비교)을 판 번호를 올려 돌려보낸다. 게스트가 고친 것은 판 번호가 맞을 때만 받는다(<see cref="AcceptEdit"/>). 호스트 저장에는 안 들어간다 |
+/// | 게스트 | 호스트 사본이 정본 — 받으면 개인 창고·지원 선택을 런타임에 입힌다(<see cref="ReceiveFromHost"/>, 주둔지에서만). 자기가 고친 것은 <see cref="TakeLocalEdit"/>로 올린다. 참가·나감은 <see cref="SaveSystem"/>의 게스트 저장으로(<see cref="BeginGuest"/>·<see cref="EndGuest"/>) |
+///
+/// 판 번호(rev) — 호스트가 사본을 바꿔 보낼 때마다 +1. 게스트는 받은 번호를 붙여 고친 것을 올리고, 그 사이 호스트가 바꿨으면(번호가 다르면) 버려진다 — 곧 올 호스트 판이 덮는다.
 ///
 /// 프로필 번호(<see cref="PlayerProfile.Id"/>) = 클라 번호 + 1 — 호스트(클라 0)가 <see cref="PlayerProfile.LocalId"/>.
 /// 세션 상태라 정적(프로세스당 하나). 플레이어별 상태는 각 <see cref="PlayerProfile"/>에 있고 여기는 번호로 가리키기만 한다.
@@ -27,7 +29,11 @@ public static class ProfileService
     }
 
     private static readonly Dictionary<ulong, PlayerProfile> s_remote = new();
-    private static readonly Dictionary<ulong, string> s_sent = new();
+    private static readonly Dictionary<ulong, string> s_sent = new(); // 정규 JSON
+    private static readonly Dictionary<ulong, int> s_rev = new();
+    private static string s_guestKnown; // 게스트: 마지막으로 맞춘(받았거나 올린) 내 프로필의 정규 JSON
+    private static int s_guestRev;
+    private static ProfileSnapshot s_guestPending; // 씬을 여는 중에 온 호스트 판 — 열리면 입힌다
     private static LeaveMode s_leaveMode;
 
     /// <summary>이 실행이 남의 세션에 참가 중 — 자기 저장의 기지 부분을 쓰지 않는다(<see cref="SaveSystem"/>).</summary>
@@ -50,6 +56,10 @@ public static class ProfileService
     {
         s_remote.Clear();
         s_sent.Clear();
+        s_rev.Clear();
+        s_guestKnown = null;
+        s_guestRev = 0;
+        s_guestPending = null;
         s_leaveMode = LeaveMode.Reload;
         IsGuest = false;
         OnHostProfileEvent = null;
@@ -91,7 +101,8 @@ public static class ProfileService
         snapshot.Clone().ApplyTo(profile);
         s_remote[clientId] = profile;
         PlayerDirectory.Register(profile);
-        s_sent[clientId] = JsonUtility.ToJson(ProfileSnapshot.Capture(profile, null)); // 받은 그대로는 돌려보내지 않는다
+        s_sent[clientId] = ProfileSnapshot.Capture(profile, null).ToCanonicalJson(); // 받은 그대로는 돌려보내지 않는다
+        s_rev[clientId] = 0;
         return profile;
     }
 
@@ -99,6 +110,7 @@ public static class ProfileService
     public static void RemoveRemote(ulong clientId)
     {
         s_sent.Remove(clientId);
+        s_rev.Remove(clientId);
         if (!s_remote.TryGetValue(clientId, out PlayerProfile profile)) return;
 
         PlayerDirectory.Unregister(profile);
@@ -118,21 +130,46 @@ public static class ProfileService
     }
 
     /// <summary>
-    /// 마지막으로 보낸 것과 달라진 게스트 프로필(클라 번호, JSON)을 꺼낸다 — 창고·격납고·지원 선택·안내 무엇이든.
+    /// 마지막으로 맞춘 것과 달라진 게스트 프로필(클라 번호, 정규 JSON, 새 판 번호)을 꺼낸다 — 창고·격납고·지원 선택·안내 무엇이든.
     /// 꺼낸 것은 보낸 것으로 친다. 고치는 쪽이 따로 알릴 필요 없음.
     /// </summary>
-    public static void TakeChanged(List<ulong> ids, List<string> jsons)
+    public static void TakeChanged(List<ulong> ids, List<string> jsons, List<int> revs)
     {
         ids.Clear();
         jsons.Clear();
+        revs.Clear();
         foreach (KeyValuePair<ulong, PlayerProfile> kv in s_remote)
         {
-            string json = JsonUtility.ToJson(ProfileSnapshot.Capture(kv.Value, null));
+            string json = ProfileSnapshot.Capture(kv.Value, null).ToCanonicalJson();
             if (s_sent.TryGetValue(kv.Key, out string last) && last == json) continue;
             ids.Add(kv.Key);
             jsons.Add(json);
         }
-        for (int i = 0; i < ids.Count; i++) s_sent[ids[i]] = jsons[i];
+        for (int i = 0; i < ids.Count; i++)
+        {
+            s_sent[ids[i]] = jsons[i];
+            int rev = (s_rev.TryGetValue(ids[i], out int r) ? r : 0) + 1;
+            s_rev[ids[i]] = rev;
+            revs.Add(rev);
+        }
+    }
+
+    /// <summary>
+    /// 게스트가 자기 프로필을 고쳐 올렸다(창고 정리·모듈·지원 선택…). <paramref name="rev"/>가 지금 판이면 사본을 갈아 끼운다 — 판 번호는 그대로(되돌려 보내지 않는다).
+    /// 다르면(그 사이 호스트가 바꿨다) 버린다.
+    /// </summary>
+    public static bool AcceptEdit(ulong clientId, int rev, ProfileSnapshot snapshot)
+    {
+        if (snapshot == null || !s_remote.TryGetValue(clientId, out PlayerProfile profile)) return false;
+        if (!s_rev.TryGetValue(clientId, out int current) || current != rev) return false;
+
+        HashSet<uint> old = new();
+        profile.CollectInstanceIds(old);
+        snapshot.Clone().ApplyTo(profile);
+        foreach (uint id in old) ItemInstanceRegistry.Release(id);
+
+        s_sent[clientId] = ProfileSnapshot.Capture(profile, null).ToCanonicalJson();
+        return true;
     }
 
     /// <summary>게스트 프로필을 보낼 모양으로 담는다. 없으면 null.</summary>
@@ -154,15 +191,51 @@ public static class ProfileService
     {
         ProfileSnapshot snapshot = SaveSystem.BeginGuestSave();
         IsGuest = true;
+        s_guestRev = 0;
+        s_guestKnown = snapshot != null ? snapshot.ToCanonicalJson() : null;
         return snapshot;
     }
 
-    /// <summary>호스트가 바꾼 내 프로필 — 자기 저장 파일의 프로필 부분에 쓴다(모아서).</summary>
-    public static void ReceiveFromHost(ProfileSnapshot snapshot)
+    /// <summary>
+    /// 호스트가 바꾼 내 프로필(판 <paramref name="rev"/>) — 주둔지면 개인 창고·지원 선택을 입히고 자기 저장에 모아 쓴다.
+    /// 씬을 여는 중이면 들고 있다가 열린 뒤에. 필드면 버린다(출격 결과와 엇갈린다) — 판 번호만 따라가 돌아와 올리는 것이 받아들여지게.
+    /// </summary>
+    public static void ReceiveFromHost(int rev, ProfileSnapshot snapshot)
     {
         if (!IsGuest || snapshot == null) return;
+        s_guestRev = rev;
+        s_guestPending = null;
 
-        if (SaveSystem.QueueHostProfile(snapshot)) OnHostProfileEvent?.Invoke(snapshot);
+        PlayerPilot pilot = PlayerPilot.Local;
+        if (SceneFlow.IsLoading || pilot == null) { s_guestPending = snapshot; return; }
+        if (!SceneFlow.IsInGarrison)
+        {
+            Debug.LogWarning("[ProfileService] 게스트 — 주둔지 밖이라 호스트 프로필을 버렸다.");
+            return;
+        }
+
+        snapshot.ApplyPersonalTo(pilot.Profile);
+        s_guestKnown = SaveSystem.CaptureLocalProfile().ToCanonicalJson();
+        SaveSystem.QueueGuestProfile();
+        OnHostProfileEvent?.Invoke(snapshot);
+    }
+
+    /// <summary>
+    /// 게스트: 마지막으로 맞춘 뒤 내가 고친 프로필 — 있으면 (판 번호, 담은 것), 없으면 null. 호스트 기지를 비추는 주둔지에서만(그 전은 자기 기지 것이 섞인다).
+    /// 꺼낸 것은 맞춘 것으로 친다.
+    /// </summary>
+    public static ProfileSnapshot TakeLocalEdit(out int rev)
+    {
+        if (s_guestPending != null && !SceneFlow.IsLoading && PlayerPilot.Local != null) ReceiveFromHost(s_guestRev, s_guestPending);
+
+        rev = s_guestRev;
+        if (!IsGuest || !BaseAuthority.IsMirror || PlayerPilot.Local == null || !SceneFlow.IsInGarrison || SceneFlow.IsLoading) return null;
+
+        ProfileSnapshot mine = SaveSystem.CaptureLocalProfile();
+        string json = mine.ToCanonicalJson();
+        if (json == s_guestKnown) return null;
+        s_guestKnown = json;
+        return mine;
     }
 
     /// <summary>세션을 나왔다(까닭 무관) — 개인 것을 파일에 끼우고 자기 주둔지를 다시 읽는다(<see cref="SaveSystem.EndGuestSave"/>).</summary>
@@ -171,6 +244,9 @@ public static class ProfileService
         if (!IsGuest) return;
 
         IsGuest = false;
+        s_guestKnown = null;
+        s_guestRev = 0;
+        s_guestPending = null;
         SaveSystem.EndGuestSave(s_leaveMode);
     }
 

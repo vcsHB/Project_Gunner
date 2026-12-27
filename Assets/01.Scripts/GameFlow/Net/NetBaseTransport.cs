@@ -198,6 +198,8 @@ public static class NetBaseTransport
     {
         NetworkManager nm = s_manager;
         if (nm == null || nm.IsServer || !nm.IsConnectedClient || !s_channel.IsRegistered) return false;
+        // 조작이 가리키는 창고 칸이 호스트 사본과 맞게 프로필 편집을 먼저 — 같은 파이프라인이라 순서가 지켜진다
+        NetProfileTransport.PushEdit();
         return s_channel.Send(nm, NetworkManager.ServerClientId, KindCommand, JsonUtility.ToJson(cmd));
     }
 

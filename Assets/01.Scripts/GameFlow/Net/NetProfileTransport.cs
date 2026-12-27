@@ -9,8 +9,10 @@ using UnityEngine;
 /// |---|---|
 /// | 게스트 연결됨 | <see cref="ProfileService.BeginGuest"/> → 호스트로 Join |
 /// | 호스트가 Join 받음 | <see cref="ProfileService.AddRemote"/>(보낸 클라 번호) |
-/// | 호스트 틱(1초에 한 번) | 담은 JSON이 지난번과 다른 게스트 → 그 게스트에게 Update(<see cref="ProfileService.TakeChanged"/>) |
-/// | 게스트가 Update 받음 | <see cref="ProfileService.ReceiveFromHost"/>(자기 저장에 모아서 끼움) |
+/// | 호스트 틱(1초에 한 번) | 정규 JSON이 지난번과 다른 게스트 → 그 게스트에게 Update {판 번호, 프로필}(<see cref="ProfileService.TakeChanged"/>) |
+/// | 게스트가 Update 받음 | <see cref="ProfileService.ReceiveFromHost"/>(개인 창고·지원 선택을 런타임에, 자기 저장에 모아서) |
+/// | 게스트 틱(1초에 한 번)·기지 조작 직전 | 내가 고친 것 → Edit {받은 판 번호, 프로필}(<see cref="ProfileService.TakeLocalEdit"/>) |
+/// | 호스트가 Edit 받음 | <see cref="ProfileService.AcceptEdit"/> — 판 번호가 맞을 때만 |
 /// | 게스트 나감(호스트) | <see cref="ProfileService.RemoveRemote"/> |
 /// | 세션 끝 | 호스트 = 게스트 프로필 전부 버림, 게스트 = <see cref="ProfileService.EndGuest"/> |
 ///
@@ -22,7 +24,16 @@ public static class NetProfileTransport
     public const string MessageName = "gunner.profile";
 
     private const byte KindJoin = 1;   // 게스트 → 호스트
-    private const byte KindUpdate = 2; // 호스트 → 게스트
+    private const byte KindUpdate = 2; // 호스트 → 게스트, Envelope
+    private const byte KindEdit = 3;   // 게스트 → 호스트, Envelope
+
+    /// <summary>Update·Edit의 몸 — 판 번호와 프로필.</summary>
+    [System.Serializable]
+    private sealed class Envelope
+    {
+        public int rev;
+        public ProfileSnapshot profile;
+    }
 
     private static NetworkManager s_manager;
     private static readonly NetChannel s_channel = new(MessageName, ProfileWire.MaxChunks, HandleJson);
@@ -30,6 +41,7 @@ public static class NetProfileTransport
 
     private static readonly List<ulong> s_changedIds = new();
     private static readonly List<string> s_changedJsons = new();
+    private static readonly List<int> s_changedRevs = new();
     private static float s_nextSend;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -39,6 +51,7 @@ public static class NetProfileTransport
         s_channel.Unregister();
         s_changedIds.Clear();
         s_changedJsons.Clear();
+        s_changedRevs.Clear();
         s_nextSend = 0f;
     }
 
@@ -91,34 +104,62 @@ public static class NetProfileTransport
         if (nm == null || s_channel.IsRegistered || nm.CustomMessagingManager == null) return;
 
         s_channel.Register(nm);
-        if (nm.IsServer && nm.NetworkTickSystem != null) nm.NetworkTickSystem.Tick += HandleTick;
+        if (nm.NetworkTickSystem != null) nm.NetworkTickSystem.Tick += HandleTick;
     }
 
-    // 호스트: 바뀐 게스트 프로필을 돌려보낸다 — 1초에 한 번, 담은 JSON이 지난번과 다를 때만(수동 표시 없이 격납고·지원·튜토리얼까지).
+    // 1초에 한 번. 호스트: 바뀐 게스트 프로필을 돌려보낸다(수동 표시 없이 격납고·지원·튜토리얼까지). 게스트: 내가 고친 것을 올린다.
     private static void HandleTick()
     {
         NetworkManager nm = s_manager;
-        if (nm == null || !nm.IsServer) return;
+        if (nm == null) return;
         if (Time.unscaledTime < s_nextSend) return;
         s_nextSend = Time.unscaledTime + SendSeconds;
 
-        ProfileService.TakeChanged(s_changedIds, s_changedJsons);
+        if (!nm.IsServer)
+        {
+            PushEdit();
+            return;
+        }
+
+        ProfileService.TakeChanged(s_changedIds, s_changedJsons, s_changedRevs);
         for (int i = 0; i < s_changedIds.Count; i++)
         {
             ulong clientId = s_changedIds[i];
             if (!nm.ConnectedClients.ContainsKey(clientId)) continue;
-            s_channel.Send(nm, clientId, KindUpdate, s_changedJsons[i]);
+            // 정규 JSON을 그대로 몸에 — 번호는 1..n이고 게스트가 새로 만든다
+            s_channel.Send(nm, clientId, KindUpdate, "{\"rev\":" + s_changedRevs[i] + ",\"profile\":" + s_changedJsons[i] + "}");
         }
+    }
+
+    /// <summary>게스트: 고친 프로필이 있으면 지금 올린다. 기지 조작 직전에도 — 조작이 가리키는 창고 칸이 호스트 사본과 맞게(같은 파이프라 순서대로 간다).</summary>
+    public static void PushEdit()
+    {
+        NetworkManager nm = s_manager;
+        if (nm == null || nm.IsServer || !nm.IsConnectedClient || !s_channel.IsRegistered) return;
+
+        ProfileSnapshot edit = ProfileService.TakeLocalEdit(out int rev);
+        if (edit == null) return;
+        s_channel.Send(nm, NetworkManager.ServerClientId, KindEdit, JsonUtility.ToJson(new Envelope { rev = rev, profile = edit }));
     }
 
     private static void HandleJson(ulong sender, byte kind, string json)
     {
         NetworkManager nm = s_manager;
         if (nm == null) return;
-        if (kind != KindJoin && kind != KindUpdate) { Debug.LogWarning($"[NetProfile] {sender} — 모르는 종류 {kind}"); return; }
+        if (kind != KindJoin && kind != KindUpdate && kind != KindEdit) { Debug.LogWarning($"[NetProfile] {sender} — 모르는 종류 {kind}"); return; }
 
         ProfileSnapshot snapshot;
-        try { snapshot = JsonUtility.FromJson<ProfileSnapshot>(json); }
+        int rev = 0;
+        try
+        {
+            if (kind == KindJoin) snapshot = JsonUtility.FromJson<ProfileSnapshot>(json);
+            else
+            {
+                Envelope envelope = JsonUtility.FromJson<Envelope>(json);
+                snapshot = envelope != null ? envelope.profile : null;
+                rev = envelope != null ? envelope.rev : 0;
+            }
+        }
         catch (System.Exception e)
         {
             Debug.LogWarning($"[NetProfile] {sender}의 프로필을 못 읽음: {e.Message}");
@@ -133,7 +174,11 @@ public static class NetProfileTransport
         }
         else if (kind == KindUpdate && !nm.IsServer && sender == NetworkManager.ServerClientId)
         {
-            ProfileService.ReceiveFromHost(snapshot);
+            ProfileService.ReceiveFromHost(rev, snapshot);
+        }
+        else if (kind == KindEdit && nm.IsServer && sender != NetworkManager.ServerClientId)
+        {
+            if (!ProfileService.AcceptEdit(sender, rev, snapshot)) Debug.Log($"[NetProfile] 게스트 {sender} 고침 버림(판 {rev}) — 호스트 판이 덮는다");
         }
     }
 }

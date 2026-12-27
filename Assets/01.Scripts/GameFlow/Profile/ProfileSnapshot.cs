@@ -144,6 +144,61 @@ public sealed class ProfileSnapshot
     }
 
     /// <summary>
+    /// 비교용 글 — 개체 번호를 나오는 차례(1..n)로 바꾼다. 레지스트리가 달라도(호스트 사본·게스트 원본) 내용이 같으면 같은 글.
+    /// 세워 둔 기체 자리는 뺀다(걸어 다닐 때마다 바뀌었다고 치지 않게).
+    /// </summary>
+    public string ToCanonicalJson()
+    {
+        ProfileSnapshot c = Clone();
+        foreach (MechaSnapshot m in c.hangar) m.position = UnityEngine.Vector2.zero;
+        Dictionary<uint, uint> map = new();
+        c.RemapIds(id =>
+        {
+            if (!map.TryGetValue(id, out uint n)) { n = (uint)map.Count + 1; map[id] = n; }
+            return n;
+        });
+        c.instances.Sort((x, y) => x.id.CompareTo(y.id));
+        return UnityEngine.JsonUtility.ToJson(c);
+    }
+
+    /// <summary>
+    /// 개인 창고·지원 선택만 <paramref name="profile"/>에 입힌다(게스트가 호스트 사본을 받을 때). 격납고는 씬에 선 기체와 엮여 있어 그대로, 안내는 자기 것.
+    /// 창고 개체는 새로 만들고 전에 든 것은 놓는다.
+    /// </summary>
+    public void ApplyPersonalTo(PlayerProfile profile)
+    {
+        if (profile == null) return;
+
+        List<uint> old = new();
+        for (int i = 0; i < profile.Storage.Capacity; i++)
+            if (profile.Storage[i].instanceId != 0) old.Add(profile.Storage[i].instanceId);
+
+        HashSet<uint> used = new();
+        foreach (SlotSnapshot slot in personal)
+            if (slot.stack.instanceId != 0) used.Add(slot.stack.instanceId);
+
+        Dictionary<uint, uint> map = new();
+        foreach (InstanceSnapshot inst in instances)
+        {
+            if (!used.Contains(inst.id)) continue;
+            if (ItemDatabaseSO.Instance == null || !ItemDatabaseSO.Instance.TryGet(inst.itemId, out ItemDataSO data)) continue;
+            ItemInstance created = ItemInstanceRegistry.Create(data);
+            if (created == null) continue;
+            inst.ApplyTo(created);
+            map[inst.id] = created.InstanceId;
+        }
+
+        profile.Storage.Clear();
+        foreach (SlotSnapshot slot in personal) profile.Storage.SetAt(slot.index, DropData(MapOrZero(slot.stack, map)));
+        for (int i = 0; i < old.Count; i++) ItemInstanceRegistry.Release(old[i]); // 칸을 비운 뒤에 — UI가 놓인 개체를 찾지 않게
+
+        profile.SupportPicks.Clear();
+        if (supportPicks != null)
+            for (int i = 0; i < supportPicks.Count && profile.SupportPicks.Count < SupportService.Slots; i++)
+                if (supportPicks[i] != (int)SupportType.None) profile.SupportPicks.Add(supportPicks[i]);
+    }
+
+    /// <summary>
     /// 개체 번호 바꿔 끼우기. 지워진 아이템(데이터 없음)은 빈 칸으로 — 빈 데이터로 칸을 차지하면 UI가 null을 만난다.
     /// </summary>
     public static ItemStack DropMissing(ItemStack stack, Dictionary<uint, uint> map)
