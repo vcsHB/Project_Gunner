@@ -159,11 +159,11 @@ public class ResourceFieldGenerator : MonoBehaviour
         if (_persistInBase) BaseState.OnNodeChangedEvent += HandleNodeChanged;
     }
 
-    // 보장 블록이 둘러쌀 칸(격자 좌표, 실수) — 센터타워 가운데. 없으면 이 오브젝트.
+    // 보장 블록이 둘러쌀 칸(격자 좌표, 실수) — 스폰 자리(= 센터타워 가운데, 가정 29). 센터타워 기록은 안 본다:
+    // 처음 Generate 때 없거나 옮겨지면 뽑기가 밀려 저장된 남은 양(state.Nodes[순번])이 다른 블록에 붙는다.
     private Vector2 NearCenter(BuildGrid grid)
     {
-        BuildingRecord tower = BaseState.Current != null ? BaseState.Current.FindTower() : null;
-        if (tower != null) return (Vector2)tower.cell + Vector2.one * (tower.size * 0.5f);
+        if (_grid != null) return _grid.SpawnPoint;
         return ((Vector2)transform.position - grid.Origin) / grid.CellSize;
     }
 
@@ -273,7 +273,7 @@ public class ResourceFieldGenerator : MonoBehaviour
 
         // 맵 격자(주둔지 고정 맵) — 개수는 땅 넓이에 맞춘다. 옛 격자는 _baseCount 그대로.
         bool onMap = grid != null && _grid.FromFieldMap;
-        int baseCount = onMap ? Mathf.Min(_mapMaxNodes, grid.OpenCells / _mapCellsPerNode) : _baseCount;
+        int baseCount = onMap ? Mathf.Min(_mapMaxNodes, grid.InitialOpenCells / _mapCellsPerNode) : _baseCount;
         int total = Mathf.Max(0, baseCount + random.Range(-_countVariance, _countVariance + 1));
         int[] counts = Distribute(total);
 
@@ -398,7 +398,7 @@ public class ResourceFieldGenerator : MonoBehaviour
         for (int attempt = 0; attempt < 30; attempt++)
         {
             cell = new Vector2Int(random.Range(area.xMin, area.xMax - _nodeCells + 1), random.Range(area.yMin, area.yMax - _nodeCells + 1));
-            if (grid.CanPlace(cell, _nodeCells) && IsClear(grid.FootprintCenter(cell, _nodeCells))) return true;
+            if (grid.CanPlace(cell, _nodeCells) && grid.IsPlayable(cell, _nodeCells) && IsClear(grid.FootprintCenter(cell, _nodeCells))) return true;
         }
 
         cell = default;
@@ -417,7 +417,7 @@ public class ResourceFieldGenerator : MonoBehaviour
             if (d2 < min * min || d2 > max * max) continue;
 
             cell = c + new Vector2Int(dx, dy) - Vector2Int.one * (_nodeCells / 2);
-            if (grid.CanPlace(cell, _nodeCells) && IsClear(grid.FootprintCenter(cell, _nodeCells))) return true;
+            if (grid.CanPlace(cell, _nodeCells) && grid.IsPlayable(cell, _nodeCells) && IsClear(grid.FootprintCenter(cell, _nodeCells))) return true;
         }
 
         cell = default;

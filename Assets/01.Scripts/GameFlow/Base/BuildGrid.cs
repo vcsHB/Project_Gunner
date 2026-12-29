@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>
@@ -40,8 +41,9 @@ public sealed class BuildGrid
         _cells = new int[Width * Height];
         _reservedMask = new bool[Width * Height];
         _wallMask = new bool[Width * Height];
-        Area = new RectInt(0, 0, Width, Height);
-        OpenCells = Width * Height;
+        _area = new RectInt(0, 0, Width, Height);
+        _openCells = Width * Height;
+        InitialOpenCells = _openCells;
     }
 
     /// <summary>왼쪽 아래 모서리(월드).</summary>
@@ -54,18 +56,64 @@ public sealed class BuildGrid
     /// 쓰는 땅의 상자(칸) — 맵 격자면 걸을 수 있는 땅을 감싼 상자(<see cref="BaseGrid"/>가 정함), 아니면 격자 전체.
     /// 카메라·건설 시점 범위, 전초기지 구석, 광석 흩기가 격자 모서리 대신 이걸 본다.
     /// </summary>
-    public RectInt Area { get; private set; }
+    public RectInt Area { get { EnsureArea(); return _area; } }
 
     /// <summary><see cref="Area"/> 안 걸을 수 있는 칸 수. 격자 전체면 넓이.</summary>
-    public int OpenCells { get; private set; }
+    public int OpenCells { get { EnsureArea(); return _openCells; } }
+
+    /// <summary>처음 정한 <see cref="OpenCells"/>(맵을 묶을 때) — 칸이 바뀌어도 그대로. 광석 개수처럼 다시 읽어도 같아야 하는 값.</summary>
+    public int InitialOpenCells { get; private set; }
+
+    /// <summary>쓰는 땅을 다시 셀 때 부르는 것(<see cref="BaseGrid"/>). <see cref="MarkAreaDirty"/> 뒤 처음 읽을 때 한 번.</summary>
+    public Action AreaRefresh;
+
+    /// <summary>칸이 벽 ↔ 빈 칸, 빈 칸 → 비워 둘 자리로 바뀌었다(칸 상자). 미니맵.</summary>
+    public event Action<RectInt> OnCellsChangedEvent;
+
+    private RectInt _area;
+    private int _openCells;
+    private bool[] _playable; // null = 상자 안 전부(필드·옛 격자)
+    private bool _areaSet, _areaDirty;
 
     /// <summary><see cref="Area"/>의 가운데(월드).</summary>
     public Vector2 AreaCenter => Origin + Area.center * CellSize;
 
-    public void SetArea(RectInt area, int openCells)
+    /// <param name="playable">칸마다 쓰는 땅인가(길이 = 넓이) — 상자 안 떨어진 주머니를 뺀다. null = 상자 안 전부.</param>
+    public void SetArea(RectInt area, int openCells, bool[] playable = null)
     {
-        Area = area;
-        OpenCells = Mathf.Max(0, openCells);
+        _area = area;
+        _openCells = Mathf.Max(0, openCells);
+        _playable = playable != null && playable.Length == Width * Height ? playable : null;
+        _areaDirty = false;
+        if (!_areaSet) InitialOpenCells = _openCells;
+        _areaSet = true;
+    }
+
+    /// <summary>맵 칸이 풀리거나 막혔다 — 쓰는 땅을 다음에 읽을 때 다시 센다(칸마다 세지 않는다).</summary>
+    public void MarkAreaDirty() => _areaDirty = AreaRefresh != null;
+
+    private void EnsureArea()
+    {
+        if (!_areaDirty) return;
+        _areaDirty = false;
+        AreaRefresh?.Invoke();
+    }
+
+    /// <summary>쓰는 땅(<see cref="Area"/> 안, 주둔지면 스폰 칸에서 걸어 닿는 칸)인가.</summary>
+    public bool IsPlayable(Vector2Int cell)
+    {
+        if (!IsInside(cell)) return false;
+        EnsureArea();
+        return _area.Contains(cell) && (_playable == null || _playable[cell.y * Width + cell.x]);
+    }
+
+    /// <summary>size×size 자리가 전부 쓰는 땅인가.</summary>
+    public bool IsPlayable(Vector2Int cell, int size)
+    {
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+            if (!IsPlayable(cell + new Vector2Int(x, y))) return false;
+        return true;
     }
 
     /// <summary>자원 블록의 주인 값. 순번 0 → -1.</summary>
@@ -82,9 +130,11 @@ public sealed class BuildGrid
         if (!IsInside(cell)) return;
 
         int i = cell.y * Width + cell.x;
+        int before = _cells[i];
         _wallMask[i] = wall;
         if (wall && _cells[i] == Empty) _cells[i] = Wall;
         else if (!wall && _cells[i] == Wall) _cells[i] = _reservedMask[i] ? Reserved : Empty;
+        if (before != _cells[i]) OnCellsChangedEvent?.Invoke(new RectInt(cell.x, cell.y, 1, 1));
     }
 
     /// <summary>맵 벽 칸인가(주인과 무관 — <see cref="SetWall"/> 표시).</summary>
@@ -175,6 +225,7 @@ public sealed class BuildGrid
         for (int y = Mathf.Max(0, min.y); y < Mathf.Min(Height, min.y + size.y); y++)
         for (int x = Mathf.Max(0, min.x); x < Mathf.Min(Width, min.x + size.x); x++)
             if (_cells[y * Width + x] == Empty) _cells[y * Width + x] = Reserved;
+        OnCellsChangedEvent?.Invoke(new RectInt(min, size));
     }
 
     /// <summary>월드 원 안에 걸치는 칸을 비워 둘 자리로 막는다. 이미 주인이 있는 칸은 그대로.</summary>
@@ -195,5 +246,6 @@ public sealed class BuildGrid
                 _reservedMask[i] = true;
             }
         }
+        OnCellsChangedEvent?.Invoke(new RectInt(min, max - min + Vector2Int.one));
     }
 }

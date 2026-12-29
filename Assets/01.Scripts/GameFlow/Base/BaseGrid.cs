@@ -104,9 +104,11 @@ public class BaseGrid : MonoBehaviour
     {
         if (_map != null) _map.OnCellChangedEvent -= HandleCellChanged;
         _map = map;
+        _grid.AreaRefresh = null;
         if (_map == null) return;
 
         _map.OnCellChangedEvent += HandleCellChanged;
+        _grid.AreaRefresh = () => { if (_map != null) SetPlayArea(_map); };
         for (int y = 0; y < _map.Height; y++)
         for (int x = 0; x < _map.Width; x++)
             _grid.SetWall(new Vector2Int(x, y), Blocks(_map.Get(x, y)));
@@ -134,11 +136,18 @@ public class BaseGrid : MonoBehaviour
         }
 
         if (open == 0) return; // 땅이 없다 — 격자 전체 그대로
-        _grid.SetArea(new RectInt(minX, minY, maxX - minX + 1, maxY - minY + 1), open);
+        _grid.SetArea(new RectInt(minX, minY, maxX - minX + 1, maxY - minY + 1), open, reach);
     }
 
+    // 칸마다 다시 세지 않는다 — 막힘이 바뀌면 표시만, 다음에 Area를 읽을 때 한 번(BuildGrid.EnsureArea).
     private void HandleCellChanged(Vector2Int cell, TerrainType before, TerrainType after)
-        => _grid.SetWall(cell, Blocks(after));
+    {
+        _grid.SetWall(cell, Blocks(after));
+        if (Blocks(before) != Blocks(after)) _grid.MarkAreaDirty();
+    }
+
+    /// <summary>스폰 자리(격자 좌표, 실수) — 이 오브젝트 위치. 주둔지 센터타워 가운데(가정 29), 맵·저장과 무관하게 고정.</summary>
+    public Vector2 SpawnPoint => _grid != null ? ((Vector2)transform.position - _grid.Origin) / _grid.CellSize : Vector2.zero;
 
     private static bool Blocks(TerrainType t) => t.IsWall() || t == TerrainType.Chasm;
 

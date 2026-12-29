@@ -75,6 +75,7 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
         BaseState.OnBuildingChangedEvent -= MarkBuilding;
         BaseState.OnBuildingRemovedEvent -= MarkBuilding;
         BaseState.OnNodeChangedEvent -= MarkNodeDirty;
+        if (_paintedGrid != null) _paintedGrid.OnCellsChangedEvent -= MarkCells;
         if (_texture != null) Destroy(_texture);
     }
 
@@ -93,6 +94,17 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
     }
 
     private void MarkNodeDirty(int a, int b) => _repaintContent = true;
+
+    // 벽 ↔ 바닥(맵 칸 바뀜), 비워 둘 자리 — 그 칸들의 텍셀.
+    private void MarkCells(RectInt cells)
+    {
+        if (_dirtyMark == null) return;
+        int x0 = Mathf.Max(0, cells.xMin) / _k, y0 = Mathf.Max(0, cells.yMin) / _k;
+        int x1 = Mathf.Min(_texW - 1, (cells.xMax - 1) / _k), y1 = Mathf.Min(_texH - 1, (cells.yMax - 1) / _k);
+        for (int y = y0; y <= y1; y++)
+        for (int x = x0; x <= x1; x++)
+            MarkTexel(y * _texW + x);
+    }
 
     private void MarkTexel(int t)
     {
@@ -140,7 +152,9 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
     private void CreateTexture(BuildGrid grid)
     {
         if (_texture != null) Destroy(_texture);
+        if (_paintedGrid != null) _paintedGrid.OnCellsChangedEvent -= MarkCells;
         _paintedGrid = grid;
+        _paintedGrid.OnCellsChangedEvent += MarkCells;
 
         // 한 칸이 1픽셀보다 작아지면 k×k칸을 한 픽셀로 모은다. 화면 픽셀 = 텍스처 픽셀 × 정수(점 필터가 고르게).
         float fit = Mathf.Min(_pixelsPerCell, _maxSize.x / grid.Width, _maxSize.y / grid.Height);

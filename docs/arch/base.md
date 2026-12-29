@@ -120,6 +120,7 @@
 - 블록 설치(M6)도 같은 배열에 1×1로. 넓은 필드에서 칸이 수십만이 되면 청크로 나눈다
 - `BaseGrid`(씬 컴포넌트) — 오브젝트 위치가 격자 가운데. 처음 접근할 때 격자를 만든다(Awake 순서 무관)
 - `BuildGrid.Area`(RectInt)·`OpenCells`·`AreaCenter` — 쓰는 땅 상자(U-7b). 기본 = 격자 전체. 맵 모드는 `BaseGrid.SetPlayArea`(BindMap 끝): 주둔지 = `BaseGrid` 오브젝트 칸에서 `MapGrid.FloodWalkable` 닿는 칸의 상자, 필드 확보 지역 = 걸을 수 있는 칸 전부의 상자. BaseCamp_0 = (5,25) 467×484, 열린 칸 129360. 쓰는 곳: 건설 시점 카메라 범위(`BuildPlacementController` + `_panMarginCells` 6), `OutpostSite` 구석(상자 모서리, 탐색 = max(10, 짧은 변/4)), `SpawnRing` 안쪽 방향, 광석 흩기
+- (U-7c 리뷰) `IsPlayable(cell[,size])` = 상자 안 + 주둔지 flood 마스크(떨어진 주머니 뺌, 필드 = null) — 광석 후보·전초기지 `CanSit`. 맵 칸 막힘이 바뀌면 `MarkAreaDirty` → 다음 `Area`/`OpenCells`/`IsPlayable` 읽기에 `AreaRefresh`(=SetPlayArea, 512 = ~60ms) 한 번. `InitialOpenCells` = 첫 SetArea 값 → 광석 개수(다시 읽어도 같음). 광석 보장 중심 = `BaseGrid.SpawnPoint`(이 오브젝트, = 센터타워 가운데 (76,145)), 타워 기록 안 봄. `OnCellsChangedEvent(RectInt)` = SetWall 바뀜·ReserveRect·ReserveCircle → 미니맵 `MarkCells`
 - 기즈모: 칸 선은 줄 수만큼, 플레이 중에는 주인 있는 칸을 색칠
 
 **차지 순서가 중요하다** — 예약 칸 → 자원 블록(`ResourceFieldGenerator`, `_grid`가 있으면 칸에 맞춰 `_nodeCells`×`_nodeCells`) → 건물(`BaseBuilder`, `DefaultExecutionOrder(100)`). 블록이 시드로 늘 같은 칸을 먼저 잡아야 저장된 순번이 맞는다. **잔해도 칸을 차지한다.**

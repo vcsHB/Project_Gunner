@@ -419,7 +419,13 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
 
         if (_awaitFlow)
         {
-            if (_flow != null && _flow.IsBuilding) return;
+            if (_flow == null || !_flow.IsReady)
+            {
+                // 격자·빌더가 아직 없어 깔기를 못 시작했다 — 다음 프레임에 다시.
+                if (_flow == null || !_flow.IsBuilding) StartFlowRebuild();
+                return;
+            }
+            if (_flow.IsBuilding) return;
             _awaitFlow = false;
             FindSpawnCells();
             NextWave();

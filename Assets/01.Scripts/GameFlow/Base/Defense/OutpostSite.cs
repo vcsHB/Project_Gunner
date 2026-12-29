@@ -130,8 +130,8 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
             for (int a = 1; a <= reach; a++)
             {
                 Vector2Int cell = corners[c] + new Vector2Int(step.x * reach, step.y * a);
-                if (!grid.CanPlace(cell, Size)) cell = corners[c] + new Vector2Int(step.x * a, step.y * reach);
-                if (!grid.CanPlace(cell, Size)) continue;
+                if (!CanSit(grid, cell)) cell = corners[c] + new Vector2Int(step.x * a, step.y * reach);
+                if (!CanSit(grid, cell)) continue;
 
                 State.placed = true;
                 State.cell = cell;
@@ -141,6 +141,9 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
 
         return false;
     }
+
+    // 상자 안 떨어진 주머니(스폰에서 못 걸어 가는 땅)는 뺀다.
+    private static bool CanSit(BuildGrid grid, Vector2Int cell) => grid.CanPlace(cell, Size) && grid.IsPlayable(cell, Size);
 
     private static float SqrDistance(Vector2Int corner, Vector2 from) => ((Vector2)corner + Vector2.one * (Size * 0.5f) - from).sqrMagnitude;
 
