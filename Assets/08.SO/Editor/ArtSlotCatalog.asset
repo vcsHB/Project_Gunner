@@ -348,6 +348,20 @@ MonoBehaviour:
     placeholderNote: "\uC6D0 + \uC774\uB984\uD45C"
     notes: "\uC9C0\uAE08 \uC0C9 \uB124\uBAA8\uB77C \uAD11\uB9E5 \uBE14\uB85D\uACFC
       \uD5F7\uAC08\uB9B0\uB2E4(\uB2E4\uB4EC\uAE30 1). 1\uCE78 = 16px"
+  - slot: Building_StrongholdCore
+    category: 4
+    usedBy: "\uD655\uBCF4 \uC9C0\uC5ED \uAC70\uC810 \uD575\uC2EC(4\xD74) \uD0D1\uBDF0
+      \u2014 \uD655\uBCF4 \uD018\uC2A4\uD2B8\uAC00 \uC138\uC6B0\uB294 \uADF8 \uD130\uC758
+      \uD0C0\uC6CC(\uCC3D\uACE0\xB7\uB4DC\uB860 \uC9D1)"
+    sizePx: {x: 64, y: 64}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 21300000, guid: 4cf6558e1d1fd03499c1d999f5257e2a, type: 3}
+    placeholderNote: "\uC6D0 + \uC774\uB984\uD45C"
+    notes: "\uC13C\uD130\uD0C0\uC6CC\uC640 \uAC19\uC740 \uACC4\uC5F4, \uB354 \uC791\uACE0
+      \uC784\uC2DC \uAC70\uC810 \uB290\uB08C(\uC804\uC120 \uC7A5\uBE44). 1\uCE78
+      = 16px"
   - slot: Building_TurretBase
     category: 4
     usedBy: "\uC8FC\uB454\uC9C0 \uD3EC\uD0D1 \uBC1B\uCE68(2\xD72) \u2014 \uAE30\uAD00\uD3EC\xB7\uC720\uD0C4

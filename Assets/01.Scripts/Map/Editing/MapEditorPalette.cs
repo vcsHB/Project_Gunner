@@ -94,6 +94,7 @@ public static class MapEditorPalette
         MapMarkerType.Extraction => Localization.Get("ui.mapEditor.marker.Extraction", "탈출"),
         MapMarkerType.Stronghold => Localization.Get("ui.mapEditor.marker.Stronghold", "거점"),
         MapMarkerType.Interact => Localization.Get("ui.mapEditor.marker.Interact", "상호작용"),
+        MapMarkerType.CoreSite => Localization.Get("ui.mapEditor.marker.CoreSite", "핵심 자리"),
         MapMarkerType.Enemy => Localization.Get("ui.mapEditor.marker.Enemy.sub", "적"),
         MapMarkerType.Crate => Localization.Get("ui.mapEditor.marker.Crate.sub", "상자"),
         _ => kind.ToString(),
@@ -143,6 +144,7 @@ public static class MapEditorPalette
         AddMarker(into, Localization.Get("ui.mapEditor.marker.Extraction", "탈출"), Localization.Get("ui.mapEditor.marker.Extraction.sub", "귀환 지점"), MapMarker.Of(MapMarkerType.Extraction));
         AddMarker(into, Localization.Get("ui.mapEditor.marker.Stronghold", "거점"), Localization.Get("ui.mapEditor.marker.Stronghold.sub", "적 거점"), MapMarker.Of(MapMarkerType.Stronghold));
         AddMarker(into, Localization.Get("ui.mapEditor.marker.Interact", "상호작용"), Localization.Get("ui.mapEditor.marker.Interact.sub", "조사·장치"), MapMarker.Of(MapMarkerType.Interact));
+        AddMarker(into, Localization.Get("ui.mapEditor.marker.CoreSite", "핵심 자리"), Localization.Get("ui.mapEditor.marker.CoreSite.sub", "확보 때 거점 핵심"), MapMarker.Of(MapMarkerType.CoreSite));
 
         ItemDatabaseSO db = ItemDatabaseSO.Instance;
         if (db != null)

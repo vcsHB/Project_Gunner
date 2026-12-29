@@ -197,6 +197,21 @@ public class SaveTests
     }
 
     [Test]
+    public void PendingSite_NotSaved()
+    {
+        BaseState st = Track(BaseState.Rebuild(JsonUtility.FromJson<BaseSnapshot>("{\"seed\":11}"), shiftTime: false, out _));
+        st.AddSite(3).Pending = true;
+        st.AddSite(4);
+        Assert.IsTrue(st.SetActiveSite(3));
+
+        BaseSnapshot s = st.Capture(null, null);
+        Assert.AreEqual(1, s.sites.Count, "확보 퀘스트 중인 터는 아직 기지가 아니다");
+        Assert.AreEqual(4, s.sites[0].regionId);
+        Assert.AreEqual(SiteState.GarrisonId, s.activeSite);
+        Assert.IsTrue(st.SetActiveSite(SiteState.GarrisonId));
+    }
+
+    [Test]
     public void VersionIsStable()
     {
         // 올리면 지금 저장이 전부 새 게임으로 밀린다(save.md). 단계 6은 "없으면 0"으로 버전 유지가 추천안.

@@ -49,7 +49,16 @@
 - 격자 = `MapGrid.Current` 크기·원점, 칸 1. 걷지 못함(벽·Empty·Chasm) = `BuildGrid.Wall`. `OnCellChangedEvent` 따라감, `MapGrid.OnCurrentChangedEvent`(판 다시 시작) = 같은 크기면 벽만 다시
 - 광석: `PlaceFromMap`이 확보 지역이면 양 = `SiteSeed` 난수, 남은 양 = `Nodes[i]`, 1칸 `NodeOccupant(i)`, `Base = this`(자동 채굴기), `OnNodeChangedEvent` 구독
 - 배치: 필드는 B = `SetActive(!IsActive)`(기체 탄 채), 기체 null → 끔, ESC(고른 것 없음) → 끔
-- 치트 `BaseCheats.CaptureRegion` "지역 확보(디버그)" = Enable + 기체 앞 센터타워(Id 5) `AddBuilt` — 드론 집
+- 치트 `BaseCheats.CaptureRegion` "지역 확보(디버그)" = Enable + 기체 앞 거점 핵심(`CaptureQuest.CoreDataId`=14) `AddBuilt` — 드론 집
+- 필드 BaseBuilder 카탈로그 = 주둔지 것에서 센터타워(5) → 거점 핵심(14). `FieldSiteHost.Builder` = 꺼진 자식에서도 찾음
+
+### 거점 핵심 + 확보 퀘스트 (C-3)
+
+- 건물 Id 14 `08.SO/Base/Building_StrongholdCore`(4×4, 레벨 1뿐: 구리 300·강철 100, HP 4000, 드론 2, unique, 철거 불가), 프리팹 `03.Prefabs/World/Building_StrongholdCore`(센터타워 복사, 비주얼 ×4/6, 아트 슬롯 `Building_StrongholdCore`)
+- `BaseBuilder.IsTower(d)` = 레벨 1 드론 > 0. `MeetsRequirement` 거절(`ui.base.tower`), `PanelBuild.Shows` = 타워는 이미 있을 때만 줄·탭
+- `SiteState.Pending` — 방어 중 터. `Capture`가 sites[]에서 뺌·activeSite 주둔지로. `SceneFlow.IsInCapturedRegion` = !Pending. `ActivateGarrisonSite`가 떠난 Pending 터 `RemoveSite`. `FieldSiteHost.Enable(pending)`(새 터만 표시)
+- `CaptureQuest`(GameFlow/Contract, 런타임 생성, IInteractable + IEnemyDirector) — 페이즈 Strongholds → Ready(추적기가 거점 다 깸 알림, 상호작용 등록) → Defending → Done/Failed. 설치 = 로컬 기체 적재함 `CostWallet.Single` → `Place`(Enable pending + `AddBuilt(CoreSite)`) → 비용. `HoldsClock`(Defending) → `HiveAlert.IsSuppressed`
+- 방어: 0초·45초 물결 6·9 = `HiveAlert.SpawnAround(core, n, ThreatFor(map), this, _attackers)`(LiveCap 무시, `_reinforcements`에 넣음). 목표 = 10칸(또는 사거리) 안 위협 → 핵심 TargetBase. 90초 → Done: Pending false, `BindSite()`, 공격자 하이브에 돌려줌. 핵심 없음·health ≤ 0 → Failed(터는 Pending 그대로 → 떠날 때 버림)
 
 ### 확보 지역 불러오기 (C-4)
 

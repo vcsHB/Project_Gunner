@@ -71,6 +71,8 @@ MonoBehaviour:
     art: {fileID: 21300000, guid: 46e532d3a51f319469e4ba74364cebc5, type: 3}
   - slot: Building_CenterTower
     art: {fileID: 21300000, guid: b939a35e84ed06640bbfdecf9c53830b, type: 3}
+  - slot: Building_StrongholdCore
+    art: {fileID: 0}
   - slot: Building_TurretBase
     art: {fileID: 21300000, guid: e267479adc6afe847b43e40878ba2eb9, type: 3}
   - slot: Building_Workshop

@@ -72,6 +72,7 @@ public static class MapFile
         public List<JCell> extractions = new();
         public List<JCell> strongholds = new();
         public List<JCell> interacts = new();
+        public List<JCell> coreSites = new();
         public List<JEnemy> enemies = new();
         public List<JOre> ores = new();
         public List<JCrate> crates = new();
@@ -133,6 +134,7 @@ public static class MapFile
         AddCells(j.extractions, data.Extractions);
         AddCells(j.strongholds, data.Strongholds);
         AddCells(j.interacts, data.Interacts);
+        AddCells(j.coreSites, data.CoreSites);
         foreach (MapFileData.EnemySpot e in data.Enemies)
             j.enemies.Add(new JEnemy { x = e.Cell.x, y = e.Cell.y, unit = e.Unit, count = e.Count, squad = e.Squad ?? string.Empty, boss = e.Boss });
         foreach (MapFileData.OreSpot o in data.Ores)
@@ -231,6 +233,7 @@ public static class MapFile
         ReadCells(j.extractions, data.Extractions, data, "탈출", warnings);
         ReadCells(j.strongholds, data.Strongholds, data, "거점", warnings);
         ReadCells(j.interacts, data.Interacts, data, "상호작용", warnings);
+        ReadCells(j.coreSites, data.CoreSites, data, "핵심 자리", warnings);
 
         int dropped = 0, clamped = 0;
         if (j.enemies != null)

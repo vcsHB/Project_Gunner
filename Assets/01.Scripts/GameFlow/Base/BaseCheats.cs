@@ -163,7 +163,7 @@ internal static class BaseCheats
         Debug.LogWarning("[Cheat] 빈 자리를 못 찾았다.");
     }
 
-    [Cheat(Category, "지역 확보(디버그)", Order = 20, Tooltip = "필드 — 이 지역에 터를 만들고 기지를 켠다. 드론 집으로 기체 옆에 센터타워를 세운다(점령 C-3 전 시험용)")]
+    [Cheat(Category, "지역 확보(디버그)", Order = 20, Tooltip = "필드 — 이 지역에 터를 만들고 기지를 켠다. 기체 옆에 거점 핵심을 세운다(퀘스트를 건너뛴 시험용)")]
     private static void CaptureRegion()
     {
         FieldSiteHost host = FieldSiteHost.Current;
@@ -174,14 +174,12 @@ internal static class BaseCheats
         BaseBuilder builder = BaseBuilder.Current;
         if (builder == null || BaseState.Current.FindTower() != null) return;
 
-        BuildingDataSO tower = builder.FindData(CenterTowerDataId);
+        BuildingDataSO tower = builder.FindData(CaptureQuest.CoreDataId);
         Vector2 at = (Vector2)mecha.transform.position + (Vector2)mecha.transform.up * 4f;
-        string reason = "센터타워 데이터 없음";
-        if (tower == null || !builder.AddBuilt(tower, at, 1, out reason)) Debug.LogWarning($"[Cheat] 센터타워를 못 세웠다: {reason}");
+        string reason = "거점 핵심 데이터 없음";
+        if (tower == null || !builder.AddBuilt(tower, at, 1, out reason)) Debug.LogWarning($"[Cheat] 거점 핵심을 못 세웠다: {reason}");
         else Toast.Show($"지역 확보 — {FieldMap.Current.Region.DisplayName}");
     }
-
-    private const int CenterTowerDataId = 5; // Building_CenterTower
 
     [Cheat(Category, "공사 없는 건물 전부 업그레이드 계획", Order = 11)]
     private static void PlanUpgradeAll(bool free = true)

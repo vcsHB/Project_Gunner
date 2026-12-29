@@ -178,6 +178,7 @@ public static class ContractService
                 ? Localization.Format("contract.obj.interact.n", "{0} 통신 지점 {1}곳 연결", where, count)
                 : Localization.Format("contract.obj.interact", "{0} 통신 지점 연결", where),
             ContractObjectiveType.Salvage => Localization.Format("contract.obj.salvage", "{0} 상자·잔해 {1}개 뒤지기", where, Math.Max(1, amount)),
+            ContractObjectiveType.Capture => Localization.Format("contract.obj.capture", "{0} 확보 — 거점 전부 파괴, 핵심 설치, {1}초 방어", where, (int)CaptureQuest.DefendSeconds),
             _ => where,
         };
 
@@ -187,6 +188,7 @@ public static class ContractService
         string progress = c.Objective switch
         {
             ContractObjectiveType.Explore or ContractObjectiveType.KillRatio => $"{active.progress / 10}%",
+            ContractObjectiveType.Capture => $"{active.progress}/{(int)CaptureQuest.DefendSeconds}s",
             _ => count > 0 ? $"{active.progress}/{count}" : active.progress.ToString(),
         };
         return active.met ? $"{goal} ({Localization.Get("contract.met", "탈출 대기")})" : $"{goal} — {progress}";

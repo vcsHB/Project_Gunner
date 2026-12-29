@@ -21,7 +21,7 @@ public sealed partial class BaseState
             regions = Regions,
             contracts = Contracts,
             projects = Projects,
-            activeSite = garrisonOnly ? SiteState.GarrisonId : ActiveSiteId,
+            activeSite = garrisonOnly || ActiveSite.Pending ? SiteState.GarrisonId : ActiveSiteId,
         };
 
         // 주둔지 = 평평한 필드(옛 저장과 같은 자리), 확보 지역 = sites[](regionId 순 — 비춤이 글자로 비교한다).
@@ -29,7 +29,7 @@ public sealed partial class BaseState
         List<int> keys = new(_sites.Keys);
         keys.Sort();
         foreach (int key in keys)
-            if (key != SiteState.GarrisonId && !garrisonOnly) s.sites.Add(CaptureSite(_sites[key]));
+            if (key != SiteState.GarrisonId && !garrisonOnly && !_sites[key].Pending) s.sites.Add(CaptureSite(_sites[key])); // 퀘스트 중인 터는 아직 기지가 아니다
 
         s.bossKills.AddRange(BossKills);
 

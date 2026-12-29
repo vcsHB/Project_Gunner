@@ -159,7 +159,7 @@ public class PanelBuild : UIPanelBase
 
         _visible.Clear();
         foreach (BuildingDataSO d in builder.Catalog)
-            if (d != null && d.Category == _category) _visible.Add(d);
+            if (d != null && d.Category == _category && Shows(d)) _visible.Add(d);
 
         EnsureRows(_visible.Count);
 
@@ -266,11 +266,14 @@ public class PanelBuild : UIPanelBase
 
     #region 탭
 
+    // 타워(센터타워·거점 핵심)는 그 터에 선 것만 — 다른 터의 타워 줄은 짓지도 못하니 감춘다.
+    private static bool Shows(BuildingDataSO data) => !BaseBuilder.IsTower(data) || BaseState.Current.Has(data.Id);
+
     private void RenderTabs(IReadOnlyList<BuildingDataSO> catalog)
     {
         _categories.Clear();
         for (int i = 0; i < catalog.Count; i++)
-            if (catalog[i] != null && !_categories.Contains(catalog[i].Category)) _categories.Add(catalog[i].Category);
+            if (catalog[i] != null && Shows(catalog[i]) && !_categories.Contains(catalog[i].Category)) _categories.Add(catalog[i].Category);
 
         // 기타는 맨 뒤.
         _categories.Sort(CompareCategory);

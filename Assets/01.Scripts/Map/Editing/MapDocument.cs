@@ -698,6 +698,7 @@ public class MapDocument
         foreach (Vector2Int c in data.Extractions) put(c, MapMarker.Of(MapMarkerType.Extraction));
         foreach (Vector2Int c in data.Strongholds) put(c, MapMarker.Of(MapMarkerType.Stronghold));
         foreach (Vector2Int c in data.Interacts) put(c, MapMarker.Of(MapMarkerType.Interact));
+        foreach (Vector2Int c in data.CoreSites) put(c, MapMarker.Of(MapMarkerType.CoreSite));
         foreach (MapFileData.EnemySpot e in data.Enemies)
             put(e.Cell, new MapMarker { Kind = MapMarkerType.Enemy, Unit = e.Unit, Count = MapFile.ClampEnemyCount(e.Count), Squad = e.Squad ?? string.Empty, Boss = e.Boss });
         foreach (MapFileData.CrateSpot c in data.Crates) put(c.Cell, MapMarker.CrateOf(c.Crate ?? string.Empty));
@@ -780,6 +781,7 @@ public class MapDocument
                 case MapMarkerType.Extraction: d.Extractions.Add(c); break;
                 case MapMarkerType.Stronghold: d.Strongholds.Add(c); break;
                 case MapMarkerType.Interact: d.Interacts.Add(c); break;
+                case MapMarkerType.CoreSite: d.CoreSites.Add(c); break;
                 case MapMarkerType.Enemy:
                     d.Enemies.Add(new MapFileData.EnemySpot { Cell = c, Unit = m.Unit, Count = m.Count, Squad = m.Squad ?? string.Empty, Boss = m.Boss });
                     break;

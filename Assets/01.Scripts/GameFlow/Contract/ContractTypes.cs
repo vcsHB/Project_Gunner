@@ -41,6 +41,9 @@ public enum ContractObjectiveType
 
     /// <summary>보관함(상자·잔해) N개를 끝까지 뒤진다 — 이 판, 로컬 기체 기준(<see cref="LootContainer.OnAnySearchedEvent"/>).</summary>
     Salvage = 5,
+
+    /// <summary>지역 확보 — 거점 전부 파괴 → 핵심 자리에 거점 핵심 → 방어(<see cref="CaptureQuest"/>). 끝나면 그 지역이 기지(터).</summary>
+    Capture = 6,
 }
 
 public static class ContractFactionTypeExtensions

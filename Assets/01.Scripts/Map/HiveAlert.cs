@@ -825,6 +825,7 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
         if (_map == null || _map.Grid == null) return true;
         if (_run != null && _run.IsWaitingRespawn) return true;
         if (SceneFlow.IsInCapturedRegion) return true; // 확보 지역 — 제한 시간·탈출구 닫힘·보스 투하 없음
+        if (CaptureQuest.HoldsClock) return true; // 거점 핵심을 놓고 방어 중 — 시계가 멈춘다(SPEC 질문 3)
 
         Player mecha = PlayerPilot.LocalMecha;
         if (mecha == null || mecha.IsDead) return true;
@@ -866,6 +867,40 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
             _reinforcements.Add(enemy);
             SpawnedTotal++;
         }
+    }
+
+    /// <summary>
+    /// 확보 방어 물결 — <paramref name="around"/> 둘레 고리에서 <paramref name="count"/>마리, 대상은 <paramref name="director"/>가 고른다.
+    /// 증원으로 센다(처치율·보상 표 밖). 상한(LiveCap)은 보지 않는다 — 방어 물결 크기는 부르는 쪽이 정한다. 낳은 수.
+    /// </summary>
+    public int SpawnAround(Vector2 around, int count, int threat, IEnemyDirector director, List<Enemy> into = null)
+    {
+        if (Mirrors || _enemies == null || _units.Count == 0 || count <= 0) return 0;
+        if (!TryPickOrigin(around, out Vector2 origin)) return 0;
+
+        int spawned = 0;
+        for (int i = 0; i < count; i++)
+        {
+            bool swarm = _swarmUnits.Count > 0 && GameRandom.World.Range(0f, 1f) < _swarmShare;
+            List<UnitDataSO> pool = swarm ? _swarmUnits : _units;
+            UnitDataSO unit = pool[GameRandom.World.Range(0, pool.Count)];
+            if (unit == null) continue;
+
+            Enemy enemy = _enemies.SpawnAt(unit, Scatter(origin), threat);
+            if (enemy == null) continue;
+
+            enemy.GrantsExclusiveReward = false;
+            enemy.DropsPartSalvage = false;
+
+            EnemyAIController ai = enemy.GetCompo<EnemyAIController>();
+            if (ai != null) ai.SetDirector(director ?? this);
+            _reinforcements.Add(enemy);
+            into?.Add(enemy);
+            SpawnedTotal++;
+            spawned++;
+        }
+
+        return spawned;
     }
 
     // 기체 둘레 고리에서 바닥 칸 하나. 벽·구렁·맵 밖·걸어 못 닿는 칸·탈출 원·착지 불가 지역은 다시 굴린다.

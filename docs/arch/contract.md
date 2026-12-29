@@ -44,6 +44,7 @@ amount 뜻: Explore·KillRatio = permille, 거점·통신 = 개수(0 = points �
 - Salvage: `LootContainer.OnAnySearchedEvent`(가려진 칸이 다 드러난 순간, 보는 사람당 한 번) 중 viewer = 로컬 기체 → `_searched` HashSet, `SearchedCount`. Setup에서 비움. TODO 협동 조종사별
 - 목표 줄(`HudObjective`): `FirstOpen` = 못 채운 것 중 자리 있는 목표(뒤지기·거점·통신)를 탐사·처치율보다 먼저 · `AnyAwaitingExtraction`
 - 안내 화살표: 0.5초마다 `UpdateGuide` → `FieldGuide.Set(this, 가장 가까운 남은 자리, Objective)` — 안 깬 거점 / 안 이은 uplink / 안 뒤진 `CanInteract` 보관함. 없으면 Clear(OnDestroy도)
+- 확보(`Capture`=6, C-3): 이미 `HasSite(region)`면 트랙 안 함. 점 = SO points → 맵 거점. 핵심 자리 = `MapDataSO.TryGetCoreSite`(CoreSite 표식 → 첫 거점) → 트랙 첫 칸. `CaptureQuest.Create` → Measure: Strongholds 페이즈에서 다 깨면 `SetStrongholdsCleared`, 진행 = `HeldSeconds`, met = Done. Id 14 "외곽 폐허 확보"(Branch, requires 2, 2·4번 자리 넷)
 - 다 채우면: 탈출 요구 → `met` + 토스트, 아니면 즉시 `Complete`
 - `PlayerPilot.LeaveScene`(로컬, 결과 기록 때) → `EndRun(carried)` → `RunResult.Contracts`
 

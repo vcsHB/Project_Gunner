@@ -136,6 +136,7 @@ public class MapFileTests
         d.Extractions.Add(new Vector2Int(4, 3));
         d.Strongholds.Add(new Vector2Int(2, 2));
         d.Interacts.Add(new Vector2Int(4, 1));
+        d.CoreSites.Add(new Vector2Int(3, 2));
         d.Enemies.Add(new MapFileData.EnemySpot { Cell = new Vector2Int(2, 3), Unit = 9001, Count = 3, Squad = string.Empty });
         d.Enemies.Add(new MapFileData.EnemySpot { Cell = new Vector2Int(4, 2), Unit = 9001, Count = 1, Squad = string.Empty, Boss = true });
         d.Enemies.Add(new MapFileData.EnemySpot { Cell = new Vector2Int(1, 3), Count = 1, Squad = "Scout" });
@@ -159,6 +160,7 @@ public class MapFileTests
         CollectionAssert.AreEqual(a.Extractions, b.Extractions);
         CollectionAssert.AreEqual(a.Strongholds, b.Strongholds);
         CollectionAssert.AreEqual(a.Interacts, b.Interacts);
+        CollectionAssert.AreEqual(a.CoreSites, b.CoreSites);
         CollectionAssert.AreEqual(a.Enemies, b.Enemies);
         CollectionAssert.AreEqual(a.Ores, b.Ores);
         if (crates) CollectionAssert.AreEqual(a.Crates, b.Crates);

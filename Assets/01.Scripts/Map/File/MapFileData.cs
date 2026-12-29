@@ -61,6 +61,7 @@ public class MapFileData
     public readonly List<Vector2Int> Extractions = new();
     public readonly List<Vector2Int> Strongholds = new();
     public readonly List<Vector2Int> Interacts = new();
+    public readonly List<Vector2Int> CoreSites = new();
     public readonly List<EnemySpot> Enemies = new();
     public readonly List<OreSpot> Ores = new();
     public readonly List<CrateSpot> Crates = new();

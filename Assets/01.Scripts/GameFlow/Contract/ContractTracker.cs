@@ -22,6 +22,7 @@ public class ContractTracker : MonoBehaviour
         public ContractDataSO contract;
         public readonly List<Vector2Int> points = new();
         public readonly List<ContractUplink> uplinks = new();
+        public CaptureQuest capture; // 확보 의뢰만
     }
 
     private readonly List<Track> _tracks = new();
@@ -132,6 +133,8 @@ public class ContractTracker : MonoBehaviour
         for (int i = 0; i < _tracks.Count; i++)
         for (int k = 0; k < _tracks[i].uplinks.Count; k++)
             if (_tracks[i].uplinks[k] != null) Destroy(_tracks[i].uplinks[k].gameObject);
+        for (int i = 0; i < _tracks.Count; i++)
+            if (_tracks[i].capture != null) Destroy(_tracks[i].capture.gameObject);
         _tracks.Clear();
         _searched.Clear();
         _kills = 0;
@@ -149,7 +152,7 @@ public class ContractTracker : MonoBehaviour
 
             Track track = new() { contract = c };
             IReadOnlyList<Vector2Int> source = c.Points.Count > 0 ? c.Points
-                : c.Objective == ContractObjectiveType.DestroyStrongholds ? _map.Data.Strongholds
+                : c.Objective is ContractObjectiveType.DestroyStrongholds or ContractObjectiveType.Capture ? _map.Data.Strongholds
                 : c.Objective == ContractObjectiveType.Interact ? _map.Data.Interacts
                 : null;
             if (source != null) track.points.AddRange(source);
@@ -157,6 +160,19 @@ public class ContractTracker : MonoBehaviour
             if (c.Objective == ContractObjectiveType.Interact && _uplinkPrefab != null)
                 for (int k = 0; k < track.points.Count; k++)
                     track.uplinks.Add(Instantiate(_uplinkPrefab, _map.Grid.CellCenter(track.points[k]), Quaternion.identity, transform));
+
+            // 확보 — 이미 확보한 지역이면 할 일이 없다(완료는 확보한 판에 났다). 핵심 자리 = 표식 → 맵 거점 → 의뢰 첫 칸.
+            if (c.Objective == ContractObjectiveType.Capture)
+            {
+                if (BaseState.Current.HasSite(region.Id)) continue;
+                Vector2Int core;
+                if (!_map.Data.TryGetCoreSite(out core))
+                {
+                    if (track.points.Count == 0) continue;
+                    core = track.points[0];
+                }
+                track.capture = CaptureQuest.Create(transform, c, _map.Grid.CellCenter(core));
+            }
 
             _tracks.Add(track);
         }
@@ -223,6 +239,15 @@ public class ContractTracker : MonoBehaviour
                 for (int k = 0; k < track.points.Count; k++)
                     if (_spawner == null || !_spawner.IsCleared(track.points[k], _strongholdRadius)) consider(_map.Grid.CellCenter(track.points[k]));
                 break;
+            case ContractObjectiveType.Capture:
+                if (track.capture == null) break;
+                if (track.capture.Phase == CapturePhase.Strongholds)
+                {
+                    for (int k = 0; k < track.points.Count; k++)
+                        if (_spawner == null || !_spawner.IsCleared(track.points[k], _strongholdRadius)) consider(_map.Grid.CellCenter(track.points[k]));
+                }
+                else if (track.capture.Phase is CapturePhase.Ready or CapturePhase.Defending) consider(track.capture.CoreSite);
+                break;
             case ContractObjectiveType.Interact:
                 for (int k = 0; k < track.uplinks.Count; k++)
                     if (track.uplinks[k] != null && !track.uplinks[k].Linked) consider(track.uplinks[k].transform.position);
@@ -287,6 +312,20 @@ public class ContractTracker : MonoBehaviour
                     if (track.uplinks[k] != null && track.uplinks[k].Linked) done++;
                 met = track.uplinks.Count > 0 && done >= Target(amount, track.uplinks.Count);
                 return done;
+            }
+            case ContractObjectiveType.Capture:
+            {
+                CaptureQuest quest = track.capture;
+                met = quest != null && quest.Phase == CapturePhase.Done;
+                if (quest == null) return 0;
+                if (quest.Phase == CapturePhase.Strongholds)
+                {
+                    int cleared = 0;
+                    for (int k = 0; k < track.points.Count; k++)
+                        if (_spawner != null && _spawner.IsCleared(track.points[k], _strongholdRadius)) cleared++;
+                    quest.SetStrongholdsCleared(cleared >= track.points.Count);
+                }
+                return quest.HeldSeconds;
             }
             case ContractObjectiveType.Salvage:
             {

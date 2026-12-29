@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67eec27e97d50634d85002c4dabad9bf, type: 3}
+  m_Name: Contract_14_CaptureRuins
+  m_EditorClassIdentifier: Assembly-CSharp::ContractDataSO
+  _id: 14
+  _nameKey: 
+  _displayName: "\uC678\uACFD \uD3D0\uD5C8 \uD655\uBCF4"
+  _description: "\uAC70\uC810\uC744 \uC804\uBD80 \uBD80\uC218\uACE0, \uD575\uC2EC
+    \uC790\uB9AC\uC5D0 \uAC70\uC810 \uD575\uC2EC\uC744 \uC138\uC6CC \uBC84\uD2F4\uB2E4.
+    \uBC84\uD2F0\uBA74 \uC774 \uC9C0\uC5ED\uC774 \uAE30\uC9C0\uAC00 \uB41C\uB2E4.
+    \uD575\uC2EC \uC7AC\uB8CC\uB294 \uC801\uC7AC\uD568\uC5D0 \uC2E3\uACE0 \uAC04\uB2E4."
+  _kind: 1
+  _faction: 0
+  _anonymous: 1
+  _revealOnComplete: 0
+  _requiresId: 2
+  _branchGroup: 0
+  _regionId: 1
+  _objective: 6
+  _amount: 0
+  _points:
+  - {x: 96, y: 36}
+  - {x: 67, y: 72}
+  - {x: 146, y: 46}
+  - {x: 54, y: 96}
+  _requiresExtraction: 0
+  _rewards:
+  - item: {fileID: 11400000, guid: 2f70317c139bb6b4a8afccfaeca113bb, type: 2}
+    count: 30
+  _reputation: 0
+  _rivalPenalty: 0

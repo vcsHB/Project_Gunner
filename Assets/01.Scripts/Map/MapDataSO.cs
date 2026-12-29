@@ -60,6 +60,7 @@ public class MapDataSO : ScriptableObject
     [Tooltip("의뢰 목표 — 적 거점(가까운 적 자리를 다 없애면 파괴)·통신 지점.")]
     [SerializeField] private List<Vector2Int> _strongholds = new();
     [SerializeField] private List<Vector2Int> _interacts = new();
+    [SerializeField] private List<Vector2Int> _coreSites = new();
 
     [Tooltip("필드 상자(맵 파일의 상자 표시).")]
     [SerializeField] private List<CrateSpot> _crates = new();
@@ -108,6 +109,16 @@ public class MapDataSO : ScriptableObject
     public IReadOnlyList<OreSpot> Ores => _ores;
     public IReadOnlyList<Vector2Int> Strongholds => _strongholds;
     public IReadOnlyList<Vector2Int> Interacts => _interacts;
+    public IReadOnlyList<Vector2Int> CoreSites => _coreSites;
+
+    /// <summary>거점 핵심 자리 — 첫 <see cref="CoreSites"/>, 없으면 첫 거점. 둘 다 없으면 false.</summary>
+    public bool TryGetCoreSite(out Vector2Int cell)
+    {
+        if (_coreSites != null && _coreSites.Count > 0) { cell = _coreSites[0]; return true; }
+        if (_strongholds != null && _strongholds.Count > 0) { cell = _strongholds[0]; return true; }
+        cell = Vector2Int.zero;
+        return false;
+    }
     public IReadOnlyList<CrateSpot> Crates => _crates;
     public PatrolShapeType SquadPatrolShape => _squadPatrolShape;
     public int SquadPatrolRadius => _squadPatrolRadius;
@@ -166,6 +177,8 @@ public class MapDataSO : ScriptableObject
     }
 
     /// <summary>맵 파일에서 만든 SO가 채운다(<see cref="MapFileConvert.ToMap"/>).</summary>
+    public void SetCoreSites(List<Vector2Int> cells) => _coreSites = cells ?? new List<Vector2Int>();
+
     public void SetSquadPatrol(PatrolShapeType shape, int radius)
     {
         _squadPatrolShape = shape;

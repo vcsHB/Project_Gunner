@@ -204,6 +204,9 @@ public class BaseBuilder : MonoBehaviour
         return l != null ? l.drones : 0;
     }
 
+    /// <summary>터의 타워(드론 거점 — 센터타워·거점 핵심). 건설 창에서 짓지 않는다 — 주둔지는 처음부터, 확보 지역은 확보 퀘스트가 세운다.</summary>
+    public static bool IsTower(BuildingDataSO data) => DronesOf(data, 1) > 0;
+
     public static int MaxHealthOf(BuildingDataSO data, int level)
     {
         BuildingDataSO.Level value = data != null ? data.GetLevel(level) : null;
@@ -314,6 +317,7 @@ public class BaseBuilder : MonoBehaviour
         if (data == null) return false;
 
         if (data.Unique && State.Has(data.Id)) { reason = Localization.Get("ui.base.unique", "이미 있습니다"); return false; }
+        if (IsTower(data)) { reason = Localization.Get("ui.base.tower", "터마다 하나 — 직접 짓지 않습니다"); return false; }
 
         // 플레이어마다 하나 — 처음부터 서 있다. 다시 짓기·옮기기는 멀티에서 자리 정하기와 같이.
         if (data.PerPlayer) { reason = Localization.Get("ui.base.perPlayer", "플레이어마다 하나 — 이미 있습니다"); return false; }

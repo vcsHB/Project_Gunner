@@ -26,6 +26,9 @@ public enum MapMarkerType : byte
     Interact = 4,
     Enemy = 5,
     Crate = 6,
+
+    /// <summary>거점 핵심 자리 — 확보 의뢰(<see cref="ContractObjectiveType.Capture"/>)에서 핵심을 세우는 곳. 없으면 첫 거점 자리.</summary>
+    CoreSite = 7,
 }
 
 /// <summary>편집 한 번의 결과 — 화면이 토스트를 고른다.</summary>

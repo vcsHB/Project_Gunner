@@ -17,6 +17,9 @@ public sealed class SiteState
 
     public bool IsGarrison => RegionId == GarrisonId;
 
+    /// <summary>확보 퀘스트 중(핵심을 놓고 방어 중·실패) — 아직 기지가 아니다. 저장하지 않고 씬을 떠나면 버린다(<see cref="CaptureQuest"/>).</summary>
+    public bool Pending { get; set; }
+
     public Inventory Storage { get; } = new(BaseState.StorageCapacity) { Filter = StorageRoute.BaseOnly, StackScale = BaseState.StorageStackScale };
 
     public Dictionary<int, int> Nodes { get; } = new();

@@ -42,7 +42,7 @@ public static class SceneFlow
             if (IsInGarrison) return false;
             FieldMap map = FieldMap.Current;
             return map != null && map.Region != null && map.Region.Id != SiteState.GarrisonId
-                && BaseState.Current.ActiveSiteId == map.Region.Id;
+                && BaseState.Current.ActiveSiteId == map.Region.Id && !BaseState.Current.ActiveSite.Pending;
         }
     }
 
@@ -385,8 +385,12 @@ public static class SceneFlow
     // 씬을 바꾸기 전에 주둔지 터로 — 다음 씬이 깰 때(Awake) 주둔지 것을 본다. 확보 지역이면 FieldSiteHost가 다시 그 터를 켠다.
     private static void ActivateGarrisonSite()
     {
-        if (BaseState.Current.ActiveSiteId != SiteState.GarrisonId)
-            BaseState.Current.SetActiveSite(SiteState.GarrisonId);
+        BaseState state = BaseState.Current;
+        SiteState left = state.ActiveSite;
+        if (left.IsGarrison) return;
+
+        state.SetActiveSite(SiteState.GarrisonId);
+        if (left.Pending) state.RemoveSite(left.RegionId); // 확보 퀘스트를 못 끝내고 떠났다 — 그 터는 없던 일
     }
 
     private static void LeaveAll(bool carryMecha, bool endsRun, bool startsRun)

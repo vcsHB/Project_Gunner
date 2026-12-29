@@ -159,6 +159,7 @@ public class MapEditorMarkers : MonoBehaviour
             case MapMarkerType.Stronghold: sides = 4; rotation = 45f; color = new Color(1f, 0.6f, 0.2f); return;
             case MapMarkerType.Interact: sides = 8; rotation = 22.5f; color = new Color(1f, 0.92f, 0.35f); return;
             case MapMarkerType.Crate: sides = 4; rotation = 45f; color = new Color(0.72f, 0.5f, 0.28f); return;
+            case MapMarkerType.CoreSite: sides = 6; rotation = 0f; color = new Color(0.4f, 1f, 0.85f); return;
             case MapMarkerType.Enemy when !string.IsNullOrEmpty(m.Squad): sides = 3; rotation = -90f; color = new Color(1f, 0.35f, 0.55f); return;
             case MapMarkerType.Enemy: sides = 10; rotation = 0f; color = new Color(1f, 0.28f, 0.22f); return;
             default: sides = 4; rotation = 45f; color = Color.white; return;

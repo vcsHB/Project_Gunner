@@ -897,7 +897,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 67d1b5e94b1ebee488bb819f05bd23dd, type: 2}
   - {fileID: 11400000, guid: 9941a0b0b95df144f9147cc1af5befd5, type: 2}
   - {fileID: 11400000, guid: 89d1bf7a937476640918d615e93742c2, type: 2}
-  - {fileID: 11400000, guid: 9a10b0a313557c5469e91fa5f641b853, type: 2}
+  - {fileID: 11400000, guid: da458e6917e9dba48bb7567590280428, type: 2}
   - {fileID: 11400000, guid: 3a51b7d4d05f8874ea4f60e100acfa18, type: 2}
   - {fileID: 11400000, guid: 3f0e05b2ed7fb6c41b729a8b4968fc84, type: 2}
   - {fileID: 11400000, guid: 30b53ce5563dd3a42a7379ff001304e4, type: 2}
@@ -4105,6 +4105,14 @@ PrefabInstance:
     - target: {fileID: 7922221499284557862, guid: 864f1af9cbf3d104486758d115783b9b, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8080404473117215233, guid: 864f1af9cbf3d104486758d115783b9b, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 3003121663
+      objectReference: {fileID: 0}
+    - target: {fileID: 8080404473117215233, guid: 864f1af9cbf3d104486758d115783b9b, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     - target: {fileID: 8368319208782959846, guid: 864f1af9cbf3d104486758d115783b9b, type: 3}
       propertyPath: m_AnchorMax.y

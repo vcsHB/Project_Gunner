@@ -16,6 +16,9 @@ public class FieldSiteHost : MonoBehaviour
 
     public static FieldSiteHost Current { get; private set; }
 
+    /// <summary>꺼져 있어도 찾는다 — 터를 켜기 전에 카탈로그를 볼 때(확보 퀘스트 비용).</summary>
+    public BaseBuilder Builder => _base != null ? _base.GetComponentInChildren<BaseBuilder>(true) : null;
+
     /// <summary>기지가 켜졌다(씬 시작 또는 판 도중 확보).</summary>
     public static event Action OnEnabledEvent;
 
@@ -99,15 +102,20 @@ public class FieldSiteHost : MonoBehaviour
         }
     }
 
-    /// <summary>판 도중 확보 — 터를 만들고 켜고, 블록을 기지 쪽으로 넘긴다. 이미 켜져 있으면 true.</summary>
-    public bool Enable()
+    /// <summary>
+    /// 판 도중 확보 — 터를 만들고 켜고, 블록을 기지 쪽으로 넘긴다. 이미 켜져 있으면 true.
+    /// <paramref name="pending"/> = 확보 퀘스트 방어 중(<see cref="SiteState.Pending"/>) — 지을 수는 있지만 아직 기지가 아니다.
+    /// </summary>
+    public bool Enable(bool pending = false)
     {
         if (IsEnabled) return true;
 
         int regionId = RegionId;
         if (regionId == SiteState.GarrisonId || BaseAuthority.IsMirror || _base == null) return false;
 
-        BaseState.Current.AddSite(regionId);
+        bool fresh = !BaseState.Current.HasSite(regionId);
+        SiteState site = BaseState.Current.AddSite(regionId);
+        if (fresh) site.Pending = pending;
         BaseState.Current.SetActiveSite(regionId);
         Open();
 

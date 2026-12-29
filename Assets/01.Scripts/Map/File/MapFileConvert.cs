@@ -164,6 +164,7 @@ public static class MapFileConvert
             new List<Vector2Int>(data.Spawns), new List<Vector2Int>(data.Extractions), enemies, ores,
             new List<Vector2Int>(data.Strongholds), new List<Vector2Int>(data.Interacts), crates, floor, wall);
         map.SetSquadPatrol(data.SquadPatrolShape, data.SquadPatrolRadius);
+        map.SetCoreSites(new List<Vector2Int>(data.CoreSites));
         return map;
     }
 
@@ -214,6 +215,7 @@ public static class MapFileConvert
         data.Extractions.AddRange(map.Extractions);
         data.Strongholds.AddRange(map.Strongholds);
         data.Interacts.AddRange(map.Interacts);
+        data.CoreSites.AddRange(map.CoreSites);
 
         foreach (MapDataSO.EnemySpot e in map.Enemies)
         {
