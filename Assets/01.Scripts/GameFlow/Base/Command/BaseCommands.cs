@@ -289,6 +289,12 @@ public static class BaseCommands
                 ContractService.CompleteState(c);
                 return true;
             }
+            case BaseCommandType.WorkPause:
+            {
+                if (!sameSite) { reason = NotInSite; return false; } // 켜진 터의 공사만 멈춘다
+                state.SetWorkPaused(cmd.arg != 0);
+                return true;
+            }
         }
 
         // 나머지는 건물이 서 있는 씬이 있어야 한다 — 보낸 쪽과 같은 터의.

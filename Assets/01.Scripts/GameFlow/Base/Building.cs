@@ -41,6 +41,27 @@ public class Building : MonoBehaviour
 
     public Transform WorkPoint => _workPoint != null ? _workPoint : transform;
 
+    /// <summary>
+    /// 다 지은 몸의 대표 그림 — 슬롯 그림(<see cref="ArtSlotSprite"/>)이 있으면 그것(색 흰), 없으면 첫 SpriteRenderer의 임시 그림·색.
+    /// 프리팹 에셋에서 부른다(Awake 전이라 슬롯을 직접 찾는다). 건설 창 칸·놓기 미리보기용.
+    /// </summary>
+    public Sprite PreviewSprite(out Color color)
+    {
+        color = Color.white;
+        if (_builtVisual == null) return null;
+
+        foreach (ArtSlotSprite slot in _builtVisual.GetComponentsInChildren<ArtSlotSprite>(true))
+        {
+            Sprite art = ArtSlotTableSO.GetArt(slot.Slot);
+            if (art != null) return art;
+        }
+
+        SpriteRenderer sr = _builtVisual.GetComponentInChildren<SpriteRenderer>(true);
+        if (sr == null) return null;
+        color = sr.color;
+        return sr.sprite;
+    }
+
     internal void Bind(BuildingDataSO data, BuildingRecord record)
     {
         Data = data;

@@ -85,7 +85,7 @@ public class ConstructionDrone : MonoBehaviour
         if (_builder == null || state == null || _index >= state.Drones.Count) return false;
 
         DroneState drone = state.Drones[_index];
-        long now = WorldClock.NowMs;
+        long now = BaseState.WorkNowMs; // 일시정지 중엔 날던 자리에 선다
         Vector3 bob = new(0f, Mathf.Sin(Time.time * 3f + _phase) * _bobAmplitude, 0f);
         Vector3 at = _builder.HalfCellToWorld(drone.x, drone.y);
 

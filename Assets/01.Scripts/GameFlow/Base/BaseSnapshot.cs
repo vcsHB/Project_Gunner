@@ -65,6 +65,9 @@ public sealed class BaseSnapshot
     /// <summary>저장할 때 켜져 있던 터(<see cref="BaseState.ActiveSiteId"/>). 없던 저장 = 0(주둔지).</summary>
     public int activeSite;
 
+    /// <summary>주둔지 공사를 멈춘 시각(<see cref="SiteState.WorkPausedMs"/>). 0 = 돈다. 없던 저장 = 0(덧붙인 필드, Version 유지).</summary>
+    public long workPausedMs;
+
     /// <summary>평평한 터 필드를 터 하나로 본다(같은 목록을 가리킨다 — 복사 아님). regionId 0.</summary>
     public SiteSnapshot Flat() => new()
     {
@@ -84,6 +87,7 @@ public sealed class BaseSnapshot
         belts = belts,
         extracts = extracts,
         drones = drones,
+        workPausedMs = workPausedMs,
     };
 
     /// <summary>터 하나를 평평한 필드에 넣는다(주둔지). 블럭 차이는 주둔지에 없어 버린다.</summary>
@@ -104,6 +108,7 @@ public sealed class BaseSnapshot
         belts = site.belts;
         extracts = site.extracts;
         drones = site.drones;
+        workPausedMs = site.workPausedMs;
     }
 
     /// <summary>주둔지 + 확보 지역 터 전부.</summary>
@@ -248,6 +253,9 @@ public sealed class SiteSnapshot
 
     /// <summary>지형 변경(<see cref="MapBlockDiff"/> 정수 줄).</summary>
     public List<int> blocks = new();
+
+    /// <summary>공사를 멈춘 시각(<see cref="SiteState.WorkPausedMs"/>). 0 = 돈다. 없던 저장 = 0.</summary>
+    public long workPausedMs;
 
     /// <summary>이 터의 칸들이 가리키는 개체 번호.</summary>
     public void CollectIds(ICollection<uint> into)

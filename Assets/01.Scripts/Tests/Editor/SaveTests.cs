@@ -159,7 +159,7 @@ public class SaveTests
         src.buildings.Add(new BuildingRecord { id = 1, dataId = 5, level = 1, cell = new Vector2Int(2, 3), maxHealth = 100, health = 100 });
         src.nodeKeys.Add(1); src.nodeValues.Add(4);
 
-        var site = new SiteSnapshot { regionId = 3, droneOverride = 2 };
+        var site = new SiteSnapshot { regionId = 3, droneOverride = 2, workPausedMs = 4242 };
         site.buildings.Add(new BuildingRecord { id = 7, dataId = 6, level = 2, cell = new Vector2Int(40, 50), maxHealth = 300, health = 120 });
         site.nodeKeys.Add(12); site.nodeValues.Add(0);
         site.storage.Add(new SlotSnapshot { index = 4, stack = new ItemStack(7005, 30) });
@@ -168,6 +168,7 @@ public class SaveTests
         site.blocks.AddRange(new[] { 5, 6, 1, 0, 0, 0 });
         src.sites.Add(site);
         src.activeSite = 3;
+        src.workPausedMs = 5151;
 
         string json = JsonUtility.ToJson(src);
         StringAssert.Contains("\"activeSite\":3", json, "기록은 된다");
@@ -180,6 +181,8 @@ public class SaveTests
         Assert.AreEqual(7, region.Buildings[0].id);
         Assert.AreEqual(30, region.Storage[4].count);
         Assert.AreEqual(2, region.DroneOverride);
+        Assert.AreEqual(4242L, region.WorkPausedMs, "공사 멈춤은 터마다");
+        Assert.AreEqual(5151L, st.FindSite(SiteState.GarrisonId).WorkPausedMs);
         Assert.AreEqual(6, region.Blocks.Count);
         Assert.IsTrue(st.SetActiveSite(3));
         Assert.AreEqual(2, st.DroneCount);

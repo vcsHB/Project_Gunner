@@ -2,54 +2,84 @@ using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 /// <summary>
-/// 건설 창 — 건설 모드(<see cref="BuildPlacementController"/>)가 켜져 있는 동안 뜬다. 지을 수 있는 건물을 줄로 늘어놓고, 누르면 고른다.
-/// 위에 <b>분류 탭</b>(<see cref="BuildingCategoryType"/>) — 카탈로그에 있는 분류만 탭이 된다. 고른 건물이 있으면 그 탭이 열린다.
-/// 줄마다 크기·짓는 시간 + 재료 칸(<see cref="CostStrip"/>). 고른 줄은 강조. 아래 줄에 밀린 계획 수(드론 수는 센터타워 창). 못 한 까닭은 토스트(<see cref="Toast"/>).
-/// 조건이 안 되는 건물 줄은 검은 덮개(줄 견본의 자식 "Blocked") 위에 까닭, 재료만 모자라면 재료 칸이 붉다.
-/// 건설 모드는 B로만 꺼진다 — ESC로 이 창이 닫히지 않는다(<c>_closesOnCancel</c> 끔). UI 임시.
+/// 건설 창 — 건설 모드(<see cref="BuildPlacementController"/>)가 켜져 있는 동안 화면 왼쪽에 좁게 뜬다(U-2).
+///
+/// | 위→아래 | |
+/// |---|---|
+/// | 정보 | 고른(커서를 올린) 건물 — 이름·크기·시간, 재료 칸(<see cref="CostStrip"/>), 못 짓는 까닭 |
+/// | 분류 탭 | 그림만(<see cref="BuildingCategoryType"/>). 커서를 올리면 분류 이름. 그림 = 슬롯 <c>UI_BuildCat_*</c>, 없으면 그 분류 첫 건물 그림 |
+/// | 건물 칸 | 4열(<see cref="GridLayoutGroup"/>). 순서 = <see cref="BuildingDataSO.Order"/> → 목록 순서 |
+///
+/// 칸 규칙 — 연구가 안 풀린 건물은 아예 안 보인다. 재료가 모자라면 흐리게(고를 수는 있다 — 자리를 미리 보고 모으러 간다).
+/// 다른 조건(이미 있음·조립기 Lv 필요)은 검은 덮개(칸 견본의 자식 "Blocked") + 까닭은 정보 칸에.
+/// 조작 안내는 화면 가운데 아래 한 줄(<see cref="_hintRoot"/> — 창 부모로 옮겨 단다). 공사 일시정지(P)도 거기.
+/// 건설 모드는 B로만 꺼진다 — ESC로 이 창이 닫히지 않는다(<c>_closesOnCancel</c> 끔).
 /// </summary>
 public class PanelBuild : UIPanelBase
 {
     [SerializeField] private TextMeshProUGUI _textTitle;
-    [SerializeField] private TextMeshProUGUI _textHint;
+
+    [Header("정보")]
+    [SerializeField] private TextMeshProUGUI _textInfo;
+    [SerializeField] private CostStrip _cost;
+    [SerializeField] private TextMeshProUGUI _textReason;
     [SerializeField] private TextMeshProUGUI _textStatus;
 
-    [Tooltip("줄 견본. 꺼 둔다. Button + 자식 TextMeshProUGUI.")]
+    [Header("조작 안내 — 화면 가운데 아래")]
+    [Tooltip("안내 줄(바탕 + 글). 열릴 때 창의 부모(캔버스 층)로 옮겨 단다 — 앵커는 그 부모 기준.")]
+    [SerializeField] private RectTransform _hintRoot;
+    [SerializeField] private TextMeshProUGUI _textHint;
+
+    [Header("칸")]
+    [Tooltip("칸 견본. 꺼 둔다. Button + 자식 Icon(Image) + 자식 Blocked(덮개).")]
     [SerializeField] private UnityEngine.UI.Button _rowTemplate;
 
     [SerializeField] private RectTransform _rowRoot;
 
     [Header("탭")]
-    [Tooltip("탭 견본. 꺼 둔다. Button + 자식 TextMeshProUGUI.")]
+    [Tooltip("탭 견본. 꺼 둔다. Button + 자식 Icon(Image).")]
     [SerializeField] private UnityEngine.UI.Button _tabTemplate;
 
     [SerializeField] private RectTransform _tabRoot;
 
+    [Tooltip("탭에 커서를 올리면 뜨는 분류 이름.")]
+    [SerializeField] private TextMeshProUGUI _tabTooltip;
+
+    [Tooltip("재료가 모자란 칸의 그림 알파.")]
+    [SerializeField, Range(0f, 1f)] private float _dimAlpha = 0.35f;
+
     private readonly List<UnityEngine.UI.Button> _rows = new();
+    private readonly List<BuildingDataSO> _rowData = new();
     private readonly List<UnityEngine.UI.Button> _tabs = new();
+    private readonly List<BuildingCategoryType> _tabCategory = new();
     private readonly List<BuildingCategoryType> _categories = new();
     private readonly List<BuildingDataSO> _visible = new();
+    private readonly List<BuildingDataSO> _sorted = new();
     private BuildingCategoryType _category;
     private bool _categoryChosen;
+    private BuildingDataSO _hovered;
     private readonly StringBuilder _sb = new();
 
     private BuildPlacementController _controller;
-    private Color _textColor = Color.white;
 
     protected override void Awake()
     {
         base.Awake();
 
-        if (_rowTemplate != null)
-        {
-            TextMeshProUGUI text = _rowTemplate.GetComponentInChildren<TextMeshProUGUI>(true);
-            if (text != null) _textColor = text.color;
-            _rowTemplate.gameObject.SetActive(false);
-        }
-
+        if (_rowTemplate != null) _rowTemplate.gameObject.SetActive(false);
         if (_tabTemplate != null) _tabTemplate.gameObject.SetActive(false);
+        if (_tabTooltip != null) _tabTooltip.gameObject.SetActive(false);
+
+        // 안내 줄은 창 밖(화면 가운데) — 창 부모로 옮긴다. 앵커는 프리팹에서 가운데 아래.
+        if (_hintRoot != null && transform.parent != null)
+        {
+            _hintRoot.SetParent(transform.parent, false);
+            _hintRoot.gameObject.SetActive(false);
+        }
 
         // 처음 건설 모드에 들어갈 때 만들어진다(GarrisonUILoader) — Start를 기다리지 않고 바로 듣는다.
         _controller = BuildPlacementController.Current;
@@ -57,7 +87,6 @@ public class PanelBuild : UIPanelBase
 
         _controller.OnModeChangedEvent += HandleModeChanged;
         _controller.OnSelectionChangedEvent += HandleSelectionChanged;
-        _controller.OnMessageEvent += HandleMessage;
         PanelInventory.OnShownChangedEvent += HandleInventory;
         TutorialDirector.OnStepChangedEvent += HandleTutorialStep;
     }
@@ -66,11 +95,11 @@ public class PanelBuild : UIPanelBase
     {
         PanelInventory.OnShownChangedEvent -= HandleInventory;
         TutorialDirector.OnStepChangedEvent -= HandleTutorialStep;
+        if (_hintRoot != null && _hintRoot.parent != transform) Destroy(_hintRoot.gameObject);
         if (_controller == null) return;
 
         _controller.OnModeChangedEvent -= HandleModeChanged;
         _controller.OnSelectionChangedEvent -= HandleSelectionChanged;
-        _controller.OnMessageEvent -= HandleMessage;
     }
 
     private void HandleModeChanged(bool active)
@@ -81,7 +110,7 @@ public class PanelBuild : UIPanelBase
 
     private void HandleSelectionChanged(BuildingDataSO _) => Render();
 
-    // 창을 연 채 안내 단계가 바뀌면 탭·줄 고리를 바로 다시 정한다(Render가 안 열렸으면 그냥 돌아감).
+    // 창을 연 채 안내 단계가 바뀌면 탭·칸 고리를 바로 다시 정한다(Render가 안 열렸으면 그냥 돌아감).
     private void HandleTutorialStep() => Render();
 
     // 인벤토리가 열리면 비킨다 — 건설 모드는 켠 채로 그림·입력만. 정보·작업 창도 닫고 고르던 건물은 거둔다.
@@ -102,14 +131,12 @@ public class PanelBuild : UIPanelBase
 
     private void ApplyInventoryHide()
     {
+        if (_hintRoot != null) _hintRoot.gameObject.SetActive(IsShown && !_hiddenByInventory);
         if (canvasGroup == null || !IsShown) return;
         canvasGroup.alpha = _hiddenByInventory ? 0f : 1f;
         canvasGroup.blocksRaycasts = !_hiddenByInventory;
         canvasGroup.interactable = !_hiddenByInventory;
     }
-
-    // 까닭은 토스트가 띄운다(컨트롤러가 직접). 여기는 듣기만 남겨 둔다.
-    private void HandleMessage(string message) { }
 
     protected override void OnShow()
     {
@@ -120,6 +147,9 @@ public class PanelBuild : UIPanelBase
     // ESC로 닫혔다 — 건설 모드도 끈다.
     protected override void OnHide()
     {
+        _hovered = null;
+        if (_tabTooltip != null) _tabTooltip.gameObject.SetActive(false);
+        if (_hintRoot != null) _hintRoot.gameObject.SetActive(false);
         if (_controller != null && _controller.IsActive) _controller.SetActive(false);
     }
 
@@ -135,7 +165,11 @@ public class PanelBuild : UIPanelBase
             _nextRender = Time.unscaledTime + 0.5f;
             Render();
         }
-        else RenderStatus();
+        else
+        {
+            RenderStatus();
+            RenderHint();
+        }
     }
 
     private void Render()
@@ -146,102 +180,175 @@ public class PanelBuild : UIPanelBase
         if (builder == null) return;
 
         if (_textTitle != null) _textTitle.text = Localization.Get("ui.build.title", "건설");
-        if (_textHint != null)
-        {
-            _textHint.text = _controller.Selected != null
-                ? (_controller.Selected.Rotatable
-                    ? Localization.Get("ui.build.hintPlaceRotate", "좌클릭(끌기): 깔기   R: 돌리기   우클릭: 철거·선택 해제")
-                    : Localization.Get("ui.build.hintPlace", "좌클릭: 건설 계획   우클릭: 철거·선택 해제"))
-                : Localization.Get("ui.build.hintCommand", "건물·기체 클릭: 정보   우클릭(끌기): 철거\n휠: 줌   WASD: 이동");
-        }
 
-        RenderTabs(builder.Catalog);
+        SortCatalog(builder.Catalog);
+        RenderTabs();
 
         _visible.Clear();
-        foreach (BuildingDataSO d in builder.Catalog)
-            if (d != null && d.Category == _category && Shows(d)) _visible.Add(d);
+        foreach (BuildingDataSO d in _sorted)
+            if (d.Category == _category) _visible.Add(d);
 
         EnsureRows(_visible.Count);
 
         CostWallet storage = StorageRoute.LocalWallet; // 비용 = 기지 창고 + 내 개인 창고
+        UIPaletteSO palette = UIPaletteSO.Current;
 
+        _rowData.Clear();
         for (int i = 0; i < _rows.Count; i++)
         {
             bool used = i < _visible.Count;
             _rows[i].gameObject.SetActive(used);
-            if (!used) continue;
+            if (!used) { _rowData.Add(null); continue; }
 
             BuildingDataSO data = _visible[i];
+            _rowData.Add(data);
             BuildingDataSO.Level first = data.GetLevel(1);
 
-            TextMeshProUGUI text = _rows[i].GetComponentInChildren<TextMeshProUGUI>(true);
-            if (text != null)
+            bool blocked = !builder.MeetsRequirement(data, out _);
+            bool afford = BaseBuilder.CanAfford(storage, first);
+            bool selected = data == _controller.Selected;
+
+            Image icon = IconOf(_rows[i]);
+            if (icon != null)
             {
-                text.text = Describe(data, first, storage);
-                text.color = data == _controller.Selected ? UIPaletteSO.Current.accent : _textColor;
+                icon.sprite = data.IconSprite(out Color tint);
+                icon.preserveAspect = true;
+                tint.a *= afford || blocked ? 1f : _dimAlpha;
+                icon.color = tint;
             }
 
-            CostStrip cost = _rows[i].GetComponentInChildren<CostStrip>(true);
-            if (cost != null) cost.Set(first != null ? first.cost : null, storage);
+            if (_rows[i].targetGraphic != null) _rows[i].targetGraphic.color = selected ? palette.rowSelected : palette.rowNormal;
 
-            // 조건이 안 되면(조립기 Lv2 필요·이미 있음) 줄을 검게 덮고 까닭을 적는다. 재료만 모자라면 덮지 않는다 — 재료 칸이 붉다.
-            bool blocked = !builder.MeetsRequirement(data, out string blockReason);
-            RenderBlocked(_rows[i], blocked, blockReason);
+            RenderBlocked(_rows[i], blocked);
             MarkTutorial(_rows[i], data.TutorialTarget);
-            if (blocked && _controller.Selected == data) _controller.Select(null);
+            if (blocked && selected) _controller.Select(null);
 
-            // 재료가 모자라도 고를 수는 있다 — 놓을 때 까닭을 알린다. 미리 자리를 보고 재료를 모으러 갈 수 있게.
+            // 재료가 모자라도 고를 수는 있다 — 놓을 때 까닭을 알린다. 막힌 칸은 까닭만(정보 칸).
             _rows[i].onClick.RemoveAllListeners();
-            _rows[i].onClick.AddListener(() => _controller.Select(_controller.Selected == data ? null : data));
-            _rows[i].interactable = first != null && !blocked;
+            _rows[i].onClick.AddListener(() => ClickRow(data));
+            _rows[i].interactable = first != null;
         }
 
+        RenderInfo(builder, storage);
         RenderStatus();
+        RenderHint();
+    }
+
+    private void ClickRow(BuildingDataSO data)
+    {
+        BaseBuilder builder = BaseBuilder.Current;
+        if (builder != null && !builder.MeetsRequirement(data, out string reason))
+        {
+            Toast.Warn(reason);
+            return;
+        }
+
+        _controller.Select(_controller.Selected == data ? null : data);
+    }
+
+    // 정보 칸 — 커서를 올린 건물, 없으면 고른 건물.
+    private void RenderInfo(BaseBuilder builder, CostWallet storage)
+    {
+        BuildingDataSO data = _hovered != null ? _hovered : _controller.Selected;
+        BuildingDataSO.Level first = data != null ? data.GetLevel(1) : null;
+        UIPaletteSO palette = UIPaletteSO.Current;
+
+        if (_textInfo != null)
+        {
+            if (data == null)
+            {
+                _textInfo.text = Localization.Get("ui.build.pick", "지을 건물을 고르세요");
+                _textInfo.color = palette.textDim;
+            }
+            else
+            {
+                _sb.Clear();
+                _sb.Append("<size=22>").Append(data.DisplayName).Append("</size>\n")
+                   .Append(data.Size).Append('×').Append(data.Size);
+                if (first != null) _sb.Append("   ").Append(FormatSeconds(first.buildSeconds));
+                _textInfo.text = _sb.ToString();
+                _textInfo.color = data == _controller.Selected ? palette.accent : palette.text;
+            }
+        }
+
+        if (_cost != null)
+        {
+            _cost.gameObject.SetActive(first != null);
+            if (first != null) _cost.Set(first.cost, storage);
+        }
+
+        if (_textReason != null)
+        {
+            string reason = null;
+            // 조건 까닭이 먼저, 조건이 되면 재료.
+            if (data != null && builder.MeetsRequirement(data, out reason) && first != null && !BaseBuilder.CanAfford(storage, first))
+                reason = Localization.Get("ui.build.short", "재료가 모자랍니다");
+
+            _textReason.text = reason ?? string.Empty;
+            _textReason.color = palette.bad;
+        }
     }
 
     private void RenderStatus()
     {
         if (_textStatus == null) return;
 
-        // 드론 수는 센터타워 창에만 — 여기는 지금 놓은 계획이 밀려 있는지만.
+        // 드론 수는 센터타워 창에만 — 여기는 지금 놓은 계획이 밀려 있는지, 공사가 멈췄는지만.
         BaseState state = BaseState.Current;
         _sb.Clear();
 
         int waiting = state.WaitingCount;
         if (waiting > 0) _sb.Append(Localization.Get("ui.build.waiting", "대기")).Append(' ').Append(waiting);
+        if (state.IsWorkPaused)
+        {
+            if (_sb.Length > 0) _sb.Append("   ");
+            _sb.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(UIPaletteSO.Current.warn)).Append('>')
+               .Append(Localization.Get("ui.build.paused", "공사 멈춤")).Append("</color>");
+        }
 
         _textStatus.text = _sb.ToString();
     }
 
-    private string Describe(BuildingDataSO data, BuildingDataSO.Level level, CostWallet storage)
+    // 짧게 — 이동(WASD)·줌(휠)은 적지 않는다.
+    private void RenderHint()
     {
-        _sb.Clear();
-        _sb.Append(data.DisplayName).Append("  ").Append(data.Size).Append('×').Append(data.Size);
+        if (_textHint == null || _controller == null) return;
 
-        if (level == null) return _sb.ToString();
+        BuildingDataSO selected = _controller.Selected;
+        string pause = BaseState.Current.IsWorkPaused
+            ? Localization.Get("ui.build.hintResume", "P 공사 잇기")
+            : Localization.Get("ui.build.hintPause", "P 공사 멈춤");
 
-        _sb.Append("  ").Append(FormatSeconds(level.buildSeconds));
-        return _sb.ToString();
+        string line = selected == null
+            ? Localization.Get("ui.build.hintCommand2", "클릭 정보   우클릭(끌기) 철거")
+            : selected.Rotatable
+                ? Localization.Get("ui.build.hintPlaceRotate2", "좌클릭(끌기) 깔기   R 돌리기   우클릭 취소")
+                : Localization.Get("ui.build.hintPlace2", "좌클릭 짓기   우클릭 취소");
+
+        _textHint.text = line + "   " + pause;
     }
 
-    // 줄 견본의 자식 "Blocked"(검은 덮개 + 글). 없으면 아무것도 안 한다.
-    private static void RenderBlocked(UnityEngine.UI.Button row, bool blocked, string reason)
+    // 칸 견본의 자식 "Blocked"(검은 덮개). 없으면 아무것도 안 한다.
+    private static void RenderBlocked(UnityEngine.UI.Button row, bool blocked)
     {
         Transform cover = row.transform.Find(BlockedName);
         if (cover == null) return;
 
         cover.gameObject.SetActive(blocked);
-        if (!blocked) return;
-
-        cover.SetAsLastSibling();
-        TextMeshProUGUI text = cover.GetComponentInChildren<TextMeshProUGUI>(true);
-        if (text != null) text.text = reason;
+        if (blocked) cover.SetAsLastSibling();
     }
 
     private const string BlockedName = "Blocked";
+    private const string IconName = "Icon";
 
-    // 안내 "이걸 지어라" — 그 건물 줄(BuildingDataSO.TutorialTarget)과 (다른 탭을 보고 있으면) 그 분류 탭에 고리. 고리는 지금 단계 강조와 같을 때만 보인다.
-    // 줄·탭은 재사용되니 매번 대상을 다시 정한다.
+    private static Image IconOf(UnityEngine.UI.Button button)
+    {
+        Transform t = button.transform.Find(IconName);
+        return t != null ? t.GetComponent<Image>() : null;
+    }
+
+    // 안내 "이걸 지어라" — 그 건물 칸(BuildingDataSO.TutorialTarget)과 (다른 탭을 보고 있으면) 그 분류 탭에 고리. 고리는 지금 단계 강조와 같을 때만 보인다.
+    // 칸·탭은 재사용되니 매번 대상을 다시 정한다.
     private static void MarkTutorial(UnityEngine.UI.Button button, TutorialTargetType target)
     {
         TutorialMarker marker = button.GetComponent<TutorialMarker>();
@@ -254,26 +361,48 @@ public class PanelBuild : UIPanelBase
     }
 
     /// <summary>지금 안내 단계가 가리키는 건물이 이 분류에 있으면 그 자리, 없으면 None.</summary>
-    private static TutorialTargetType TabTarget(IReadOnlyList<BuildingDataSO> catalog, BuildingCategoryType category)
+    private TutorialTargetType TabTarget(BuildingCategoryType category)
     {
         TutorialStepSO step = TutorialDirector.Current != null ? TutorialDirector.Current.Step : null;
         if (step == null || step.Highlight == TutorialTargetType.None) return TutorialTargetType.None;
 
-        for (int i = 0; i < catalog.Count; i++)
-            if (catalog[i] != null && catalog[i].Category == category && catalog[i].TutorialTarget == step.Highlight) return step.Highlight;
+        for (int i = 0; i < _sorted.Count; i++)
+            if (_sorted[i].Category == category && _sorted[i].TutorialTarget == step.Highlight) return step.Highlight;
         return TutorialTargetType.None;
     }
 
+    #region 목록
+
+    // 보이는 건물 — 연구가 안 풀린 것은 빼고, 타워(센터타워·거점 핵심)는 그 터에 선 것만. 순서 = Order → 목록 순서.
+    private void SortCatalog(IReadOnlyList<BuildingDataSO> catalog)
+    {
+        _sorted.Clear();
+        for (int i = 0; i < catalog.Count; i++)
+        {
+            BuildingDataSO d = catalog[i];
+            if (d == null || !Shows(d)) continue;
+
+            int at = _sorted.Count;
+            while (at > 0 && _sorted[at - 1].Order > d.Order) at--; // 안정 삽입 — 같은 Order는 목록 순서
+            _sorted.Insert(at, d);
+        }
+    }
+
+    private static bool Shows(BuildingDataSO data)
+    {
+        if (BaseBuilder.IsTower(data)) return BaseState.Current.Has(data.Id);
+        return !TechEffects.IsLocked(data, 1, out _);
+    }
+
+    #endregion
+
     #region 탭
 
-    // 타워(센터타워·거점 핵심)는 그 터에 선 것만 — 다른 터의 타워 줄은 짓지도 못하니 감춘다.
-    private static bool Shows(BuildingDataSO data) => !BaseBuilder.IsTower(data) || BaseState.Current.Has(data.Id);
-
-    private void RenderTabs(IReadOnlyList<BuildingDataSO> catalog)
+    private void RenderTabs()
     {
         _categories.Clear();
-        for (int i = 0; i < catalog.Count; i++)
-            if (catalog[i] != null && Shows(catalog[i]) && !_categories.Contains(catalog[i].Category)) _categories.Add(catalog[i].Category);
+        for (int i = 0; i < _sorted.Count; i++)
+            if (!_categories.Contains(_sorted[i].Category)) _categories.Add(_sorted[i].Category);
 
         // 기타는 맨 뒤.
         _categories.Sort(CompareCategory);
@@ -288,9 +417,13 @@ public class PanelBuild : UIPanelBase
         {
             UnityEngine.UI.Button tab = Instantiate(_tabTemplate, _tabRoot);
             tab.gameObject.SetActive(true);
+            int index = _tabs.Count;
+            AddHover(tab.gameObject, () => ShowTabTooltip(index), HideTabTooltip);
             _tabs.Add(tab);
+            _tabCategory.Add(BuildingCategoryType.Etc);
         }
 
+        UIPaletteSO palette = UIPaletteSO.Current;
         for (int i = 0; i < _tabs.Count; i++)
         {
             bool used = i < _categories.Count;
@@ -298,21 +431,63 @@ public class PanelBuild : UIPanelBase
             if (!used) continue;
 
             BuildingCategoryType category = _categories[i];
+            _tabCategory[i] = category;
             bool selected = category == _category;
 
-            TextMeshProUGUI text = _tabs[i].GetComponentInChildren<TextMeshProUGUI>(true);
-            if (text != null)
+            Image icon = IconOf(_tabs[i]);
+            if (icon != null)
             {
-                text.text = CategoryName(category);
-                text.color = selected ? Color.black : _textColor;
+                icon.sprite = CategoryIcon(category, out Color tint);
+                icon.preserveAspect = true;
+                icon.color = tint;
             }
 
-            if (_tabs[i].targetGraphic != null) _tabs[i].targetGraphic.color = selected ? UIPaletteSO.Current.buttonPrimary : UIPaletteSO.Current.buttonSecondary;
-            MarkTutorial(_tabs[i], selected ? TutorialTargetType.None : TabTarget(catalog, category));
+            if (_tabs[i].targetGraphic != null) _tabs[i].targetGraphic.color = selected ? palette.buttonPrimary : palette.buttonSecondary;
+            MarkTutorial(_tabs[i], selected ? TutorialTargetType.None : TabTarget(category));
 
             _tabs[i].onClick.RemoveAllListeners();
             _tabs[i].onClick.AddListener(() => SelectCategory(category));
         }
+    }
+
+    /// <summary>탭 그림 — 슬롯 <c>UI_BuildCat_{분류}</c>, 없으면 그 분류 첫 건물 그림.</summary>
+    private Sprite CategoryIcon(BuildingCategoryType category, out Color tint)
+    {
+        tint = Color.white;
+        Sprite art = ArtSlotTableSO.GetArt("UI_BuildCat_" + category);
+        if (art != null) return art;
+
+        for (int i = 0; i < _sorted.Count; i++)
+            if (_sorted[i].Category == category) return _sorted[i].IconSprite(out tint);
+        return null;
+    }
+
+    private void ShowTabTooltip(int index)
+    {
+        if (_tabTooltip == null || index >= _tabs.Count || !_tabs[index].gameObject.activeSelf) return;
+
+        RectTransform over = (RectTransform)_tabs[index].transform;
+        _tabTooltip.text = CategoryName(_tabCategory[index]);
+        _tabTooltip.gameObject.SetActive(true);
+        _tabTooltip.transform.position = over.position + new Vector3(0f, over.rect.height * over.lossyScale.y * 0.5f, 0f);
+    }
+
+    private void HideTabTooltip()
+    {
+        if (_tabTooltip != null) _tabTooltip.gameObject.SetActive(false);
+    }
+
+    private static void AddHover(GameObject go, System.Action enter, System.Action exit)
+    {
+        EventTrigger trigger = go.GetComponent<EventTrigger>();
+        if (trigger == null) trigger = go.AddComponent<EventTrigger>();
+
+        EventTrigger.Entry e = new() { eventID = EventTriggerType.PointerEnter };
+        e.callback.AddListener(_ => enter());
+        EventTrigger.Entry x = new() { eventID = EventTriggerType.PointerExit };
+        x.callback.AddListener(_ => exit());
+        trigger.triggers.Add(e);
+        trigger.triggers.Add(x);
     }
 
     private void SelectCategory(BuildingCategoryType category)
@@ -357,7 +532,17 @@ public class PanelBuild : UIPanelBase
         {
             UnityEngine.UI.Button row = Instantiate(_rowTemplate, _rowRoot);
             row.gameObject.SetActive(true);
+            int index = _rows.Count;
+            AddHover(row.gameObject, () => HoverRow(index), () => HoverRow(-1));
             _rows.Add(row);
         }
+    }
+
+    // 칸에 커서 — 정보 칸이 그 건물을 보인다. 벗어나면 고른 건물로.
+    private void HoverRow(int index)
+    {
+        _hovered = index >= 0 && index < _rowData.Count ? _rowData[index] : null;
+        BaseBuilder builder = BaseBuilder.Current;
+        if (builder != null) RenderInfo(builder, StorageRoute.LocalWallet);
     }
 }

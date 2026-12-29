@@ -95,7 +95,7 @@ public sealed class BuildingRecord
     public bool IsWaiting => HasJob && jobEndMs <= 0;
 
     /// <summary>드론이 맡았지만 아직 날아오는 중.</summary>
-    public bool IsDroneFlying => IsWorking && WorldClock.NowMs < jobStartMs;
+    public bool IsDroneFlying => IsWorking && BaseState.WorkNowMs < jobStartMs;
 
     /// <summary>가운데(반 칸 단위 정수). 칸 (x, y)·크기 s → (2x + s, 2y + s).</summary>
     public Vector2Int CenterHalf => new(cell.x * 2 + size, cell.y * 2 + size);
@@ -111,7 +111,12 @@ public sealed class BuildingRecord
     /// <summary>기능이 도는가 — 다 지었고 부서지지 않았다.</summary>
     public bool IsOperational => level > 0 && !IsBroken;
 
-    public float Progress => IsWorking ? WorldClock.Progress(jobStartMs, jobEndMs) : 0f;
+    /// <summary>공사 진행률(0~1). 작업 일시정지 중엔 멈춘 시각 기준(<see cref="BaseState.WorkNowMs"/>).</summary>
+    public float Progress => !IsWorking ? 0f : jobEndMs <= jobStartMs ? 1f
+        : Mathf.Clamp01((float)((double)(BaseState.WorkNowMs - jobStartMs) / (jobEndMs - jobStartMs)));
+
+    /// <summary>공사 시각 <paramref name="endMs"/>까지 남은 초(표시용, 일시정지 중엔 멈춘다).</summary>
+    public static double JobRemainingSeconds(long endMs) => Math.Max(0L, endMs - BaseState.WorkNowMs) * 0.001;
 
     /// <summary>방향의 칸 걸음.</summary>
     public static Vector2Int DirStep(int dir) => (dir & 3) switch

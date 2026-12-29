@@ -55,6 +55,7 @@ public sealed partial class BaseState
         {
             regionId = site.RegionId,
             droneOverride = site.DroneOverride,
+            workPausedMs = site.WorkPausedMs,
             raid = site.Raid,
             outpost = site.Outpost,
         };
@@ -232,6 +233,7 @@ public sealed partial class BaseState
         st.ActiveSite = site;
 
         site.DroneOverride = s.droneOverride;
+        site.WorkPausedMs = shift(s.workPausedMs);
         site.Raid = s.raid ?? new RaidState();
         site.Outpost = s.outpost ?? new OutpostState();
 

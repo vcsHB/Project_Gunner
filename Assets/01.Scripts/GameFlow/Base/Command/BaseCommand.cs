@@ -24,6 +24,7 @@ public enum BaseCommandType
     Deposit = 18,
     Pay = 19,
     ContractComplete = 20,
+    WorkPause = 21,
 }
 
 /// <summary>
@@ -44,6 +45,7 @@ public enum BaseCommandType
 /// | ContractAccept·Abandon·ProjectBegin | — | 의뢰·공사 Id | |
 /// | ContractComplete | — | 의뢰 Id | 게스트가 자기 판에서 끝낸 것 — 호스트는 상태·평판만(보상은 게스트가 이미 받음). 받아 둔 것만 |
 /// | Deposit·Pay | — | 아이템 Id(기지 물자) | arg = 개수. 게스트가 자기 쪽에서 기지 창고에 넣고 뺀 것(적재함 내리기·즉시 수리 등)을 호스트에 옮긴다 |
+/// | WorkPause | — | — | arg = 1 멈춤 / 0 이음. 켜진 터의 드론 공사 전부(<see cref="BaseState.SetWorkPaused"/>) |
 /// </summary>
 [Serializable]
 public sealed class BaseCommand

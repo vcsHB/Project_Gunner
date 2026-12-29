@@ -50,8 +50,9 @@ public class BuildPlacementController : MonoBehaviour
     [Tooltip("미리보기 그림. 비우면 흰 사각형을 만들어 쓴다.")]
     [SerializeField] private Sprite _ghostSprite;
 
-    [SerializeField] private Color _validColor = new(0.3f, 1f, 0.45f, 0.45f);
-    [SerializeField] private Color _invalidColor = new(1f, 0.3f, 0.3f, 0.45f);
+    [Tooltip("놓기 미리보기(건물 그림, 반투명)의 색 — 그림 색에 곱한다. 놓을 수 있을 때 / 없을 때(U-2).")]
+    [SerializeField] private Color _ghostTint = new(1f, 1f, 1f, 0.55f);
+    [SerializeField] private Color _ghostBlockedTint = new(1f, 0.25f, 0.2f, 0.65f);
     [SerializeField] private Color _selectColor = new(1f, 0.9f, 0.3f, 0.35f);
     [SerializeField] private Color _removeAreaColor = new(1f, 0.25f, 0.2f, 0.18f);
     [SerializeField] private Color _removeTargetColor = new(1f, 0.2f, 0.15f, 0.5f);
@@ -73,6 +74,7 @@ public class BuildPlacementController : MonoBehaviour
     private CameraFollowEffector _cameraFollow;
 
     private SpriteRenderer _ghost;
+    private Color _ghostColor = Color.white; // 그림 자체 색(임시 그림의 색)
     private SpriteRenderer _ghostArrow;
     private SpriteRenderer _selection;
 
@@ -215,6 +217,18 @@ public class BuildPlacementController : MonoBehaviour
         }
 
         if (PlayerPilot.LocalMecha != null && PlayerPilot.Local != null) PlayerPilot.Local.Disembark();
+    }
+
+    /// <summary>P — 켜진 터의 공사(드론 일) 전부를 멈추거나 잇는다. 게스트는 호스트에 명령으로.</summary>
+    public void ToggleWorkPause()
+    {
+        bool pause = !BaseState.Current.IsWorkPaused;
+        BaseCommand cmd = new() { type = BaseCommandType.WorkPause, arg = pause ? 1 : 0 };
+        if (!BaseCommands.Run(cmd, out string reason)) { Notify(reason); return; }
+
+        Toast.Show(pause
+            ? Localization.Get("ui.build.workPaused", "공사를 멈췄습니다 — 드론이 기다립니다")
+            : Localization.Get("ui.build.workResumed", "공사를 잇습니다"));
     }
 
     public void SetActive(bool active)
@@ -613,6 +627,9 @@ public class BuildPlacementController : MonoBehaviour
     {
         if (!IsActive || _input == null) return;
 
+        UnityEngine.InputSystem.Keyboard kb = UnityEngine.InputSystem.Keyboard.current;
+        if (kb != null && kb.pKey.wasPressedThisFrame && !IsTyping()) ToggleWorkPause();
+
         UpdateDrag();
         UpdateRemoveDrag();
         if (_cameraFollow == null) return;
@@ -652,8 +669,8 @@ public class BuildPlacementController : MonoBehaviour
         BuildGrid grid = _builder.Grid;
         Vector2Int cell = grid.FootprintAt(MouseWorld(), Selected.Size);
 
-        PlaceMarker(_ghost, grid, cell, Selected.Size);
-        _ghost.color = _builder.CanPlace(Selected, cell, out _) ? _validColor : _invalidColor;
+        PlaceGhost(grid, cell, Selected.Size);
+        _ghost.color = _ghostColor * (_builder.CanPlace(Selected, cell, out _) ? _ghostTint : _ghostBlockedTint);
 
         // 방향 — 가운데에서 앞쪽으로 뻗은 막대.
         _ghostArrow.enabled = Selected.Rotatable;
@@ -672,6 +689,12 @@ public class BuildPlacementController : MonoBehaviour
     {
         _ghost.enabled = IsActive && Selected != null;
         _ghostArrow.enabled = _ghost.enabled && Selected.Rotatable;
+        if (_ghost.enabled)
+        {
+            Sprite art = Selected.PreviewSprite(out _ghostColor);
+            _ghost.sprite = art != null ? art : _ghostSprite != null ? _ghostSprite : WhiteSprite();
+            if (art == null) _ghostColor = Color.white;
+        }
 
         BuildingDataSO data = SelectedRecord != null && _builder != null ? _builder.FindData(SelectedRecord.dataId) : null;
         _selection.enabled = IsActive && data != null;
@@ -680,6 +703,16 @@ public class BuildPlacementController : MonoBehaviour
             PlaceMarker(_selection, _builder.Grid, SelectedRecord.cell, data.Size);
             _selection.color = _selectColor;
         }
+    }
+
+    // 미리보기 — 건물 그림을 비율 그대로 자리(정사각형)에 맞춘다.
+    private void PlaceGhost(BuildGrid grid, Vector2Int cell, int size)
+    {
+        _ghost.transform.position = grid.FootprintCenter(cell, size);
+
+        Vector2 spriteSize = _ghost.sprite != null ? (Vector2)_ghost.sprite.bounds.size : Vector2.one;
+        float scale = grid.CellSize * size / Mathf.Max(0.01f, Mathf.Max(spriteSize.x, spriteSize.y));
+        _ghost.transform.localScale = new Vector3(scale, scale, 1f);
     }
 
     private static void PlaceMarker(SpriteRenderer marker, BuildGrid grid, Vector2Int cell, int size)

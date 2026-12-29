@@ -251,3 +251,13 @@ MonoBehaviour:
     art: {fileID: 0}
   - slot: UI_GuideArrow
     art: {fileID: 0}
+  - slot: UI_BuildCat_Production
+    art: {fileID: 0}
+  - slot: UI_BuildCat_Logistics
+    art: {fileID: 0}
+  - slot: UI_BuildCat_Facility
+    art: {fileID: 0}
+  - slot: UI_BuildCat_Defense
+    art: {fileID: 0}
+  - slot: UI_BuildCat_Etc
+    art: {fileID: 0}

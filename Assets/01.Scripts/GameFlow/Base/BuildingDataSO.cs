@@ -39,6 +39,12 @@ public class BuildingDataSO : ScriptableObject
     [Tooltip("재사용 금지. 1부터.")]
     [SerializeField, Min(1)] private int _id = 1;
 
+    [Tooltip("건설 창 칸의 순서(작은 것부터, 같으면 목록 순서).")]
+    [SerializeField] private int _order;
+
+    [Tooltip("건설 창 칸 그림. 비우면 다 지은 몸의 그림(Building.PreviewSprite).")]
+    [SerializeField] private Sprite _icon;
+
     [SerializeField] private string _displayName;
 
     [Tooltip("건설 창의 탭.")]
@@ -83,6 +89,33 @@ public class BuildingDataSO : ScriptableObject
     [SerializeField] private TutorialTargetType _tutorialTarget;
 
     public int Id => _id;
+    public int Order => _order;
+
+    // 대표 그림 캐시 — 슬롯 그림은 플레이 중 안 바뀐다(창 Tools/Art Slots에서 바꾸면 다음 플레이).
+    [NonSerialized] private bool _previewCached;
+    [NonSerialized] private Sprite _previewSprite;
+    [NonSerialized] private Color _previewColor;
+
+    /// <summary>놓기 미리보기 그림 — 다 지은 몸의 그림. 없으면 null.</summary>
+    public Sprite PreviewSprite(out Color color)
+    {
+        if (!_previewCached)
+        {
+            _previewSprite = _prefab != null ? _prefab.PreviewSprite(out _previewColor) : null;
+            if (_previewSprite == null) _previewColor = Color.white;
+            _previewCached = true;
+        }
+
+        color = _previewColor;
+        return _previewSprite;
+    }
+
+    /// <summary>건설 창 칸 그림 — <see cref="_icon"/>, 없으면 미리보기 그림.</summary>
+    public Sprite IconSprite(out Color color)
+    {
+        if (_icon != null) { color = Color.white; return _icon; }
+        return PreviewSprite(out color);
+    }
     public int Size => _size;
     public BuildingCategoryType Category => _category;
     public Building Prefab => _prefab;

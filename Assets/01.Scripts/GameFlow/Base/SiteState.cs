@@ -41,6 +41,9 @@ public sealed class SiteState
 
     public int DroneOverride { get; set; } = -1;
 
+    /// <summary>공사(드론 일)를 멈춘 시각(UTC 밀리초). 0 = 돈다. <see cref="BaseState.SetWorkPaused"/>.</summary>
+    public long WorkPausedMs { get; set; }
+
     internal readonly Dictionary<int, TimerHandle> timers = new();
     internal readonly Dictionary<int, TimerHandle> repairTimers = new();
 }

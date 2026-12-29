@@ -64,7 +64,7 @@
 
 ## 터 (C-1)
 
-Version 1 유지, 덧붙이기만. 평평한 터 필드(`buildings`·`storage`·`raid`·`droneOverride`…) = 주둔지(터 0) — 옛 저장 = 주둔지 하나. 확보 지역 = `sites[]`(`SiteSnapshot`, regionId 순 — 비춤이 글자 비교), `activeSite`(없던 저장 0).
+Version 1 유지, 덧붙이기만. 평평한 터 필드(`buildings`·`storage`·`raid`·`droneOverride`…) = 주둔지(터 0) — 옛 저장 = 주둔지 하나. 확보 지역 = `sites[]`(`SiteSnapshot`, regionId 순 — 비춤이 글자 비교), `activeSite`(없던 저장 0). `workPausedMs`(U-2, 공사 멈춘 시각 — `BaseSnapshot` 끝 = 주둔지, `SiteSnapshot` 끝 = 지역, `RestoreSite`가 shift, 없던 저장 0 = 진행).
 - `BaseSnapshot.Flat()`(평평한 필드를 같은 목록 가리키는 `SiteSnapshot`으로)·`SetFlat`·`AllSites()`(주둔지 + sites, regionId 0 중복은 거름)
 - `CollectBaseIds`·`CollectRepairCores` = 모든 터
 - `BaseState.Rebuild(s, shiftTime, out remap)` = 싱글턴·타이머 없이 세움(테스트 왕복). `Restore` = Rebuild → s_current → ResumeTimers. 터마다 `RestoreSite`가 그 터를 켜 둔 채 품(GetOutput 등이 켜진 터를 봄, 같은 regionId 둘째부터 무시), 끝에 **늘 주둔지**(`activeSite`는 기록만 — 확보 지역은 필드 들어갈 때 `FieldSiteHost`가 켬). `ReloadGarrison`도 beforeLoad 뒤 다시 `ActivateGarrisonSite`

@@ -217,7 +217,7 @@ public class PopupCenterTower : UIPanelBase
         if (_textNext != null)
         {
             _textNext.text = locked ? TechEffects.NeedText(tech) : _record.HasJob
-                ? $"{Localization.Get("ui.build.job.upgrade", "업그레이드")} {PanelBuild.FormatSeconds(_record.IsWorking ? WorldClock.RemainingSeconds(_record.jobEndMs) : _record.jobMs * 0.001)}"
+                ? $"{Localization.Get("ui.build.job.upgrade", "업그레이드")} {PanelBuild.FormatSeconds(_record.IsWorking ? BuildingRecord.JobRemainingSeconds(_record.jobEndMs) : _record.jobMs * 0.001)}"
                 : next == null
                     ? Localization.Get("ui.base.maxlevel", "최고 레벨입니다")
                     : $"{Localization.Get("ui.build.nextLevel", "다음 레벨")}  {PanelBuild.FormatSeconds(next.buildSeconds)}  ·  {Localization.Get("ui.tower.drones", "건설 드론")} {next.drones}";

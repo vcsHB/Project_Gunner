@@ -771,7 +771,7 @@ public sealed partial class BaseState
 
         BuildJobType job = record.job;
         CancelTimer(record.id);
-        FreeDrone(record, cancelled: true, WorldClock.NowMs);
+        FreeDrone(record, cancelled: true, WorkClockMs);
         ClearJob(record);
 
         // 헐기 계획 동안 멈춰 있던 채굴기 — 지금부터 다시 센다(멈춘 동안 몫은 없다).
@@ -841,6 +841,7 @@ public sealed partial class BaseState
     private void Dispatch(long atMs)
     {
         EnsureDrones(atMs);
+        if (IsWorkPaused) return; // 풀 때 SetWorkPaused가 맡긴다
         int limit = Math.Min(DroneCount, Drones.Count);
 
         for (int guard = 0; guard < 10000; guard++)
@@ -914,7 +915,7 @@ public sealed partial class BaseState
     private void ResumeSiteTimers()
     {
         if (BaseAuthority.IsMirror) return;
-        for (int i = 0; i < Buildings.Count; i++)
+        for (int i = 0; !IsWorkPaused && i < Buildings.Count; i++)
             if (Buildings[i].IsWorking) Arm(Buildings[i]);
 
         Dispatch(WorldClock.NowMs);
@@ -954,7 +955,7 @@ public sealed partial class BaseState
 
             if (working == null)
             {
-                if (NextWaiting() == null || DroneCount <= 0) return;
+                if (NextWaiting() == null || DroneCount <= 0 || IsWorkPaused) return;
                 Dispatch(WorldClock.NowMs);
                 continue;
             }
@@ -967,6 +968,7 @@ public sealed partial class BaseState
     private void Arm(BuildingRecord record)
     {
         CancelTimer(record.id);
+        if (IsWorkPaused) return;
 
         int id = record.id;
         _timers[id] = WorldClock.Schedule(record.jobEndMs, () =>
@@ -1059,7 +1061,7 @@ public sealed partial class BaseState
         if (!Buildings.Remove(record)) return;
 
         CancelTimer(record.id);
-        FreeDrone(record, cancelled: true, WorldClock.NowMs);
+        FreeDrone(record, cancelled: true, WorkClockMs);
 
         // 헐기 계획은 제작소가 비어 있어야 걸린다(BaseBuilder). 짓기 계획 취소는 레벨 0이라 제작이 없다 — 여기서는 타이머만 거둔다.
         if (Fabricators.TryGetValue(record.id, out FabricatorState fab))

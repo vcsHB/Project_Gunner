@@ -99,6 +99,7 @@ public sealed partial class BaseState
         BaseSnapshot v = new();
         v.SetFlat(site);
         _droneOverride = v.droneOverride;
+        ActiveSite.WorkPausedMs = v.workPausedMs;
         if (v.raid != null) Overwrite("raid", v.raid, Raid);
         if (v.outpost != null) Overwrite("outpost", v.outpost, Outpost);
 
