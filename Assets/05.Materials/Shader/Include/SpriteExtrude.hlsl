@@ -31,6 +31,8 @@ CBUFFER_START(UnityPerMaterial)
     half   _GlowSatMin;
     half   _GlowValMin;
     half   _GlowOutline;
+    float  _BuildProgress;
+    float4 _BuildRect;
 CBUFFER_END
 
 // 진영 강조색 발광 마스크(E-4). 스프라이트 보조 텍스처 _Emission(흰 = 빛남)이 있으면 그것, 없으면 채도 높은 픽셀을 고른다.
@@ -124,14 +126,51 @@ half3 ApplyAccentGlow(half3 lit, half3 raw, half4 vcol, float2 uv, half isSide)
     return lerp(lit, glow, saturate(m));
 }
 
-// 이 픽셀의 색. isSide = 옆면인가. hitUV = 색을 가져온 uv(마스크·노멀맵을 같은 자리에서 읽게).
-half4 ExtrudedColor(float2 uv, float2 stepUV, out half isSide, out float2 hitUV)
+// 건설 디졸브(U-3) — 짓는 중 건물의 그림이 PPU 픽셀 칸 단위로 가장자리부터 가운데로 채워진다.
+// _BuildProgress 0~1(1 = 끔, 기본), _BuildRect = 오브젝트 공간 (가운데 xy, 반 크기 zw). Building이 렌더러별 MaterialPropertyBlock으로 넣는다.
+// 칸은 오브젝트 공간 자리로 정한다(텍스처 텍셀이 아니라) — Sliced로 늘린 그림도 월드 픽셀 격자에 맞는다.
+// 아직 안 지은 칸은 옅은 청사진(BuildGhost), 막 지어지는 칸은 밝게(BuildFront).
+static const half3 BuildTint = half3(0.45, 0.85, 1.0);
+static const half BuildGhostAlpha = 0.14;
+static const half BuildFrontWidth = 0.05;
+
+float BuildHash(float2 c)
 {
-    half4 top = SampleSpriteMasked(uv);
+    return frac(sin(dot(c, float2(12.9898, 78.233))) * 43758.5453);
+}
+
+// x = 지어졌나(0/1), y = 막 지어지는 칸(0/1).
+half2 BuildMask(float2 posOS)
+{
+    if (_BuildProgress >= 1.0) return half2(1, 0);
+    float2 cell = floor(posOS * _PixelsPerUnit);
+    float2 rel = abs((cell + 0.5) / _PixelsPerUnit - _BuildRect.xy) / max(_BuildRect.zw, 1e-3);
+    float edge = saturate(max(rel.x, rel.y));                   // 0 = 가운데, 1 = 가장자리
+    float th = saturate((1.0 - edge) * 0.85 + BuildHash(cell) * 0.15);
+    half built = th < _BuildProgress ? 1.0 : 0.0;
+    return half2(built, built * (th > _BuildProgress - BuildFrontWidth ? 1.0 : 0.0));
+}
+
+half4 BuildFinish(half4 c, half4 rawTop, half2 topMask)
+{
+    if (_BuildProgress >= 1.0) return c;
+    if (topMask.y > 0.0) c.rgb = lerp(c.rgb, BuildTint, 0.65);
+    half ghost = rawTop.a * (1.0 - topMask.x) * BuildGhostAlpha;
+    if (c.a < ghost) c = half4(lerp(rawTop.rgb, BuildTint, 0.6), ghost);
+    return c;
+}
+
+// 이 픽셀의 색. isSide = 옆면인가. hitUV = 색을 가져온 uv(마스크·노멀맵을 같은 자리에서 읽게).
+// buildPos = (오브젝트 자리 xy, 두께 방향 downOS) — 건설 디졸브용. 옆면은 거슬러 올라간 자리의 칸으로 판정해 윗면과 같이 사라진다.
+half4 ExtrudedColor(float2 uv, float2 stepUV, float4 buildPos, out half isSide, out float2 hitUV)
+{
+    half4 rawTop = SampleSpriteMasked(uv);
+    half2 topMask = BuildMask(buildPos.xy);
+    half4 top = rawTop * topMask.x;
     isSide = 0;
     hitUV = uv;
 
-    if (top.a >= 0.99 || _Thickness <= 0.0) return top;
+    if (top.a >= 0.99 || _Thickness <= 0.0) return BuildFinish(top, rawTop, topMask);
 
     half4 side = half4(0, 0, 0, 0);
     float2 sideUV = uv;
@@ -143,6 +182,7 @@ half4 ExtrudedColor(float2 uv, float2 stepUV, out half isSide, out float2 hitUV)
         float t = (float)i / steps;
         float2 suv = uv - stepUV * t;
         half4 s = SampleSpriteMasked(suv);
+        s.a *= BuildMask(buildPos.xy - buildPos.zw * t).x;
 
         if (s.a > 0.5)
         {
@@ -154,11 +194,11 @@ half4 ExtrudedColor(float2 uv, float2 stepUV, out half isSide, out float2 hitUV)
     }
 
     // 반투명 윗면(가장자리)은 옆면 위에 얹는다.
-    if (side.a <= 0.0) return top;
+    if (side.a <= 0.0) return BuildFinish(top, rawTop, topMask);
 
     isSide = 1.0 - top.a;
     hitUV = top.a > 0.5 ? uv : sideUV;
-    return half4(lerp(side.rgb, top.rgb, top.a), max(top.a, side.a));
+    return BuildFinish(half4(lerp(side.rgb, top.rgb, top.a), max(top.a, side.a)), rawTop, topMask);
 }
 
 #endif

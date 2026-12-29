@@ -10,6 +10,7 @@
 - **조각** — 윗면이 비었으면 위로 거슬러 올라가며(`_Steps`번) 처음 걸리는 불투명 픽셀이 옆면. 깊을수록 어둡다(`_SideShadeTop→Bottom`, `_SideColor`). 반투명 가장자리는 옆면 위에 얹는다
 - **노멀 패스** — 옆면은 화면 아래를 향한 노멀. 아래에서 오는 2D 조명에 옆면이 밝아진다
 - 패스 셋: `Universal2D`(조명) · `NormalsRendering` · `UniversalForward`(2D 렌더러 밖)
+- **건설 디졸브(U-3)** — `_BuildProgress`(기본 1 = 끔, 균일 분기로 빠짐)·`_BuildRect`(오브젝트 공간 가운데 xy·반 크기 zw). `BuildMask(posOS)`: 칸 = `floor(posOS × PPU)`(텍셀 아님 → Sliced 그림도 월드 픽셀 격자), 문턱 = (1 − 가장자리 거리(체비셰프))×0.85 + 해시×0.15 → 가장자리부터. 옆면 단계도 `posOS − downOS·t`로 판정 → 사라진 윗면은 옆면도 없음. 안 지은 칸 = 청사진(알파 0.14, `BuildTint`), 막 지은 칸(문턱 0.05 안) = 밝게. varying `buildPos`(posOS, downOS) 패스마다 TEXCOORD 하나. 값은 `Building`이 렌더러별 MPB로
 
 ### 두께는 머티리얼 값
 

@@ -30,6 +30,9 @@ Shader "Gunner/CommonUnit"
         _GlowOutline("Glow Outline (silhouette edge)", Range(0, 1)) = 0
         [NoScaleOffset] _Emission("Emission Mask (sprite secondary)", 2D) = "red" {}
 
+        [HideInInspector] _BuildProgress("Build Progress (U-3, 1 = off)", Range(0, 1)) = 1
+        [HideInInspector] _BuildRect("Build Rect (center xy, half size zw)", Vector) = (0,0,0.5,0.5)
+
         [MaterialToggle] _ZWrite("ZWrite", Float) = 0
 
         // 스프라이트 렌더러가 기대하는 것들.
@@ -75,6 +78,7 @@ Shader "Gunner/CommonUnit"
                 float2 uv         : TEXCOORD0;
                 half2  lightingUV : TEXCOORD1;
                 float2 stepUV     : TEXCOORD2;
+                float4 buildPos   : TEXCOORD3;
                 half4  color      : COLOR;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -99,6 +103,7 @@ Shader "Gunner/CommonUnit"
                 ExtrudeVertex(input.positionOS, input.uv, unity_SpriteProps.xy, o.stepUV, downOS);
 
                 o.positionCS = TransformObjectToHClip(input.positionOS);
+                o.buildPos = float4(input.positionOS.xy, downOS);
                 o.uv = input.uv;
                 o.lightingUV = half2(ComputeScreenPos(o.positionCS / o.positionCS.w).xy);
                 o.color = input.color * _Color * unity_SpriteColor;
@@ -109,7 +114,7 @@ Shader "Gunner/CommonUnit"
             {
                 half isSide;
                 float2 hitUV;
-                half4 raw = ExtrudedColor(input.uv, input.stepUV, isSide, hitUV);
+                half4 raw = ExtrudedColor(input.uv, input.stepUV, input.buildPos, isSide, hitUV);
                 half4 main = raw;
                 main.rgb = ApplyHitBlink(main.rgb);
                 main *= input.color;
@@ -157,6 +162,7 @@ Shader "Gunner/CommonUnit"
                 half3  bitangentWS : TEXCOORD3;
                 float2 stepUV      : TEXCOORD4;
                 half2  sideDirTS   : TEXCOORD5;
+                float4 buildPos    : TEXCOORD6;
                 half4  color       : COLOR;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -181,6 +187,7 @@ Shader "Gunner/CommonUnit"
                 ExtrudeVertex(input.positionOS, input.uv, unity_SpriteProps.xy, o.stepUV, downOS);
 
                 o.positionCS = TransformObjectToHClip(input.positionOS);
+                o.buildPos = float4(input.positionOS.xy, downOS);
                 o.uv = input.uv;
                 o.normalWS = TransformObjectToWorldDir(input.normal);
                 o.tangentWS = TransformObjectToWorldDir(input.tangent.xyz);
@@ -194,7 +201,7 @@ Shader "Gunner/CommonUnit"
             {
                 half isSide;
                 float2 hitUV;
-                half4 main = ExtrudedColor(input.uv, input.stepUV, isSide, hitUV);
+                half4 main = ExtrudedColor(input.uv, input.stepUV, input.buildPos, isSide, hitUV);
                 main *= input.color;
 
                 // 옆면은 화면 아래를 본다 — 조명이 위에서 오면 어둡고, 아래에서 오면 밝게.
@@ -232,6 +239,7 @@ Shader "Gunner/CommonUnit"
                 float4 positionCS : SV_POSITION;
                 float2 uv         : TEXCOORD0;
                 float2 stepUV     : TEXCOORD1;
+                float4 buildPos   : TEXCOORD2;
                 half4  color      : COLOR;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -252,6 +260,7 @@ Shader "Gunner/CommonUnit"
                 ExtrudeVertex(input.positionOS, input.uv, unity_SpriteProps.xy, o.stepUV, downOS);
 
                 o.positionCS = TransformObjectToHClip(input.positionOS);
+                o.buildPos = float4(input.positionOS.xy, downOS);
                 o.uv = input.uv;
                 o.color = input.color * _Color * unity_SpriteColor;
                 return o;
@@ -261,7 +270,7 @@ Shader "Gunner/CommonUnit"
             {
                 half isSide;
                 float2 hitUV;
-                half4 raw = ExtrudedColor(input.uv, input.stepUV, isSide, hitUV);
+                half4 raw = ExtrudedColor(input.uv, input.stepUV, input.buildPos, isSide, hitUV);
                 half4 main = raw;
                 main.rgb = ApplyHitBlink(main.rgb);
                 main *= input.color;

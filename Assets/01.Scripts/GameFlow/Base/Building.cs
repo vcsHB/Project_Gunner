@@ -7,8 +7,8 @@ using UnityEngine;
 ///
 /// | 비주얼 | 언제 |
 /// |---|---|
-/// | <see cref="_constructionVisual"/> | 아직 레벨 0(계획·처음 짓는 중) |
-/// | <see cref="_builtVisual"/> | 다 지었다 |
+/// | <see cref="_constructionVisual"/> | 아직 레벨 0(계획·처음 짓는 중) — 디졸브를 못 쓰는 그림(재질에 `_BuildProgress` 없음)만 |
+/// | <see cref="_builtVisual"/> | 다 지었다. 디졸브 그림이면 짓는 중에도(진행률만큼 픽셀이 채워진다, U-3) |
 /// | <see cref="_planMark"/> | 공사가 계획돼 드론을 기다린다 |
 ///
 /// 처음 짓는 중에는 기능이 꺼진다. 업그레이드·헐기 중에는 이전 레벨로 계속 돈다.
@@ -71,8 +71,10 @@ public class Building : MonoBehaviour
 
     internal void Refresh()
     {
-        if (_constructionVisual != null) _constructionVisual.SetActive(!IsBuilt);
-        if (_builtVisual != null) _builtVisual.SetActive(IsBuilt);
+        bool dissolve = UsesDissolve;
+        if (_constructionVisual != null) _constructionVisual.SetActive(!IsBuilt && !dissolve);
+        if (_builtVisual != null) _builtVisual.SetActive(IsBuilt || dissolve);
+        SetDissolving(dissolve && Record != null && (!IsBuilt || Record.job == BuildJobType.Demolish && Record.IsWorking));
         TintBroken(IsBroken);
 
         if (IsBuilt && Data != null && !Data.IsWalkable && Body == null) Body = BuildingBody.Create(this);
@@ -106,5 +108,85 @@ public class Building : MonoBehaviour
             Color c = _originalColors[i];
             if (_tinted[i] != null) _tinted[i].color = broken ? new Color(c.r * BrokenDim, c.g * BrokenDim, c.b * BrokenDim, c.a) : c;
         }
+    }
+
+    // 건설 디졸브(U-3) — 다 지은 그림을 셰이더(Gunner/CommonUnit `_BuildProgress`)로 진행률만큼 채운다.
+    // 처음 짓기 = 0 → 1(기다리는 동안 0 = 청사진), 헐기 = 1 → 0(가운데부터 흩어짐). 업그레이드는 다 지은 그림 그대로(드론 광선만).
+    // 렌더러별 MaterialPropertyBlock — 재질 복제 없음. 끝나면 블록을 비워 배처로 돌려보낸다. 도는 동안만 enabled(Update).
+    private static readonly int BuildProgressId = Shader.PropertyToID("_BuildProgress");
+    private static readonly int BuildRectId = Shader.PropertyToID("_BuildRect");
+    private static MaterialPropertyBlock s_block;
+
+    private SpriteRenderer[] _dissolveRenderers;
+    private bool _dissolveChecked;
+    private bool _dissolving;
+
+    /// <summary>다 지은 그림이 모두 디졸브 셰이더다(포탑 등 Sprite-Lit-Default면 옛 짓는 중 그림).</summary>
+    private bool UsesDissolve
+    {
+        get
+        {
+            if (_dissolveChecked) return _dissolveRenderers != null;
+            _dissolveChecked = true;
+            if (_builtVisual == null) return false;
+
+            SpriteRenderer[] all = _builtVisual.GetComponentsInChildren<SpriteRenderer>(true);
+            if (all.Length == 0) return false;
+            foreach (SpriteRenderer sr in all)
+                if (sr.sharedMaterial == null || !sr.sharedMaterial.HasProperty(BuildProgressId)) return false;
+            _dissolveRenderers = all;
+            return true;
+        }
+    }
+
+    /// <summary>지금 디졸브 진행률(0~1, 1 = 다 보임). 확인용.</summary>
+    public float BuildDissolve => !_dissolving || Record == null ? 1f
+        : Record.job == BuildJobType.Demolish ? 1f - Record.Progress : Record.IsBuilt ? 1f : Record.Progress;
+
+    private void SetDissolving(bool on)
+    {
+        if (on) enabled = true;
+        if (_dissolving == on) return;
+        _dissolving = on;
+        if (on) { ApplyDissolve(); return; }
+
+        foreach (SpriteRenderer sr in _dissolveRenderers)
+        {
+            if (sr == null) continue;
+            if (sr.TryGetComponent(out SpriteExtrusion extrusion) && extrusion.isActiveAndEnabled) SetBlock(sr, 1f, Vector4.zero);
+            else sr.SetPropertyBlock(null);
+        }
+    }
+
+    private void Update()
+    {
+        if (!_dissolving) { enabled = false; return; }
+        ApplyDissolve();
+    }
+
+    private void ApplyDissolve()
+    {
+        float p = BuildDissolve;
+        Vector3 center = transform.position;
+        float half = Record != null ? Record.size * 0.5f : 0.5f;
+
+        foreach (SpriteRenderer sr in _dissolveRenderers)
+        {
+            if (sr == null) continue;
+            // 칸 자리 = 건물 발자국(가운데·반 크기)을 렌더러의 오브젝트 공간으로.
+            Transform t = sr.transform;
+            Vector3 c = t.InverseTransformPoint(center);
+            Vector3 s = t.lossyScale;
+            SetBlock(sr, p, new Vector4(c.x, c.y, half / Mathf.Max(0.001f, Mathf.Abs(s.x)), half / Mathf.Max(0.001f, Mathf.Abs(s.y))));
+        }
+    }
+
+    private static void SetBlock(SpriteRenderer sr, float progress, Vector4 rect)
+    {
+        s_block ??= new MaterialPropertyBlock();
+        sr.GetPropertyBlock(s_block);
+        s_block.SetFloat(BuildProgressId, progress);
+        s_block.SetVector(BuildRectId, rect);
+        sr.SetPropertyBlock(s_block);
     }
 }

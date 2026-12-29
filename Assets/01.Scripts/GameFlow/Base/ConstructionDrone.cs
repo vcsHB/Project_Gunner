@@ -2,10 +2,9 @@ using UnityEngine;
 
 /// <summary>
 /// 건설 드론 — <b>표현</b>. 상태의 드론(<see cref="BaseState.Drones"/>)을 그대로 따라 그린다.
-/// 떠난 시각 ~ 도착 시각 동안 직선으로 날고, 도착하면 건물 위를 돌며 빔. 쉬면 그 자리에 떠 있다.
+/// 떠난 시각 ~ 도착 시각 동안 직선으로 날고, 도착하면 건물 위를 돌며 부채꼴 광선으로 건물을 가로·세로로 쓴다(U-3). 쉬면 그 자리에 떠 있다.
 /// 시간은 상태가 정한다(비행 포함, 꺼진 동안과 같은 식) — 그림이 앞서거나 늦지 않는다. 궤도 진입 같은 튐은 부드럽게 따라간다.
 /// </summary>
-[RequireComponent(typeof(LineRenderer))]
 public class ConstructionDrone : MonoBehaviour
 {
     [Tooltip("일하는 건물 위에서 도는 반지름.")]
@@ -21,7 +20,21 @@ public class ConstructionDrone : MonoBehaviour
     [Tooltip("몸을 돌리는 빠르기(클수록 바로). 그림 앞 = +Y. 일할 때 = 건물 가운데, 날 때 = 가는 쪽.")]
     [SerializeField, Min(1f)] private float _turn = 10f;
 
-    private LineRenderer _beam;
+    [Header("광선 (U-3)")]
+    [Tooltip("부채꼴 광선 재질 — 모든 드론이 같이 쓴다(Gunner/BeamFan, 가산).")]
+    [SerializeField] private Material _beamMaterial;
+
+    [Tooltip("끝 선이 건물을 한 번 가로지르는 초. 위로 → 아래로 → 오른쪽으로 → 왼쪽으로 반복.")]
+    [SerializeField, Min(0.1f)] private float _sweepSeconds = 0.8f;
+
+    [Tooltip("끝 선 길이 = 건물 크기 × 이 값.")]
+    [SerializeField, Min(0.1f)] private float _beamSpread = 1f;
+
+    private MeshRenderer _beam;
+    private Transform _beamTransform;
+    private Mesh _beamMesh;
+    private readonly Vector3[] _beamVerts = new Vector3[3];
+    private readonly Color[] _beamColors = { Color.white, Color.white, Color.white };
     private BaseBuilder _builder;
     private int _index;
     private float _phase;
@@ -29,10 +42,35 @@ public class ConstructionDrone : MonoBehaviour
 
     private void Awake()
     {
-        _beam = GetComponent<LineRenderer>();
-        _beam.positionCount = 2;
-        _beam.useWorldSpace = true;
+        // 드론마다 꼭짓점 3개짜리 메시 하나(꼭짓점 = 드론, 끝 = 건물 위 쓸기 선). 재질은 공유.
+        var go = new GameObject("Beam");
+        _beamTransform = go.transform;
+        _beamTransform.SetParent(transform, false);
+
+        _beamMesh = new Mesh { name = "DroneBeam" };
+        _beamMesh.MarkDynamic();
+        _beamMesh.vertices = _beamVerts;
+        _beamMesh.uv = new[] { new Vector2(0.5f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f) };
+        _beamMesh.colors = _beamColors;
+        _beamMesh.triangles = new[] { 0, 1, 2 };
+        go.AddComponent<MeshFilter>().sharedMesh = _beamMesh;
+
+        _beam = go.AddComponent<MeshRenderer>();
+        _beam.sharedMaterial = _beamMaterial;
+        _beam.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        _beam.receiveShadows = false;
+        SpriteRenderer body = GetComponentInChildren<SpriteRenderer>(true);
+        if (body != null)
+        {
+            _beam.sortingLayerID = body.sortingLayerID;
+            _beam.sortingOrder = body.sortingOrder - 1; // 드론 몸 밑
+        }
         _beam.enabled = false;
+    }
+
+    private void OnDestroy()
+    {
+        if (_beamMesh != null) Destroy(_beamMesh);
     }
 
     /// <summary>상태 드론 번호와 떠도는 위상(드론끼리 겹치지 않게). 연출 값이라 판정 난수를 쓰지 않는다.</summary>
@@ -115,19 +153,41 @@ public class ConstructionDrone : MonoBehaviour
         return true;
     }
 
+    /// <summary>광선이 켜져 있다(확인용).</summary>
+    public bool IsBeamOn => _beam != null && _beam.enabled;
+
+    // 끝 선 = 건물 발자국을 가로지르는 선분. 가로 선이 위로·아래로, 세로 선이 오른쪽으로·왼쪽으로 차례로 쓴다.
+    // 시간은 _orbitTime(공사 멈춤 중 안 흐름) — 연출 값.
     private void UpdateBeam(Building working)
     {
-        bool on = working != null && working.IsWorking && !BaseState.Current.IsWorkPaused;
+        bool on = working != null && working.IsWorking && !BaseState.Current.IsWorkPaused && _beamMaterial != null;
 
         _beam.enabled = on;
         if (!on) return;
 
-        _beam.SetPosition(0, transform.position);
-        _beam.SetPosition(1, working.WorkPoint.position);
+        float half = (working.Record != null ? working.Record.size : 1) * 0.5f;
+        float reach = half * _beamSpread;
+        Vector3 center = working.transform.position;
+
+        float phase = _orbitTime / _sweepSeconds + _phase;
+        int pass = Mathf.FloorToInt(phase) & 3;
+        float s = phase - Mathf.Floor(phase);
+        float along = Mathf.Lerp(-half, half, (pass & 1) == 0 ? s : 1f - s) * 0.9f;
+
+        Vector3 a, b;
+        if (pass < 2) { a = center + new Vector3(-reach, along, 0f); b = center + new Vector3(reach, along, 0f); }
+        else { a = center + new Vector3(along, -reach, 0f); b = center + new Vector3(along, reach, 0f); }
+
+        _beamVerts[0] = _beamTransform.InverseTransformPoint(transform.position);
+        _beamVerts[1] = _beamTransform.InverseTransformPoint(a);
+        _beamVerts[2] = _beamTransform.InverseTransformPoint(b);
 
         // 깜빡임 — 시간 기반 연출.
-        float w = 0.05f + Mathf.Abs(Mathf.Sin(Time.time * 25f + _phase)) * 0.04f;
-        _beam.startWidth = w;
-        _beam.endWidth = w * 0.5f;
+        float alpha = 0.8f + Mathf.Abs(Mathf.Sin(Time.time * 25f + _phase)) * 0.2f;
+        for (int i = 0; i < 3; i++) _beamColors[i] = new Color(1f, 1f, 1f, alpha);
+
+        _beamMesh.vertices = _beamVerts;
+        _beamMesh.colors = _beamColors;
+        _beamMesh.RecalculateBounds();
     }
 }

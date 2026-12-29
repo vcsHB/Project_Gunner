@@ -91,7 +91,7 @@
 - **드론이 빈 그 시각에 다음 공사를 시작한다**(지금이 아니라, `Dispatch(끝난 공사의 끝 시각)`). 꺼져 있던 동안 여러 공사가 줄줄이 끝나도 시각만으로 정확히 따라잡는다. 다만 계획한 시각보다 먼저 시작하지는 않는다(`jobPlannedMs`)
 - **드론 비행 = 상태(2026-12-16)** — `BaseState.Drones`(`DroneState`: x·y 반 칸 정수, freeMs, jobId, from·depart·arrive). 맡기기 = 계획 순서대로 **가장 먼저 빈 드론**. depart = max(freeMs, plannedMs), arrive = depart + 거리 ÷ 16반칸/s(`DroneTravelMs`), **record.jobStartMs = arrive**(공사는 도착부터), end = arrive + jobMs. `record.jobDepartMs`, `IsDroneFlying`
 - 위치 = `record.CenterHalf`(2·cell + size, `record.size`는 계획·AddBuilt·Spawn에서 적음). 새 드론 = 코어(drones>0 건물) 가운데, 코어 적히기 전엔 안 만듦. 끝나면 그 자리. 취소·RemoveRecord 중 비행이면 from으로 되돌림(`FreeDrone`)
-- `ConstructionDrone` = 상태 그림 — Setup(builder, index). 비행 중 from→to 선형, 도착 후 `WorkPoint` 궤도+빔, 쉬면 제자리. 튐은 지수 추종(`_follow`). 방향(U-1): 짓는 중이면 건물 중심, 아니면 비행 방향을 본다(그림 앞 = +Y, `_turn` 10 지수 회전, Snap은 즉시). `BaseBuilder.SyncDrones` = 개수만 맞춤, `HalfCellToWorld`, `FindSpawned`
+- `ConstructionDrone` = 상태 그림 — Setup(builder, index). 비행 중 from→to 선형, 도착 후 `WorkPoint` 궤도+광선, 쉬면 제자리. 광선(U-3) = 자식 `Beam`(Awake에서 만듦) 꼭짓점 3 메시(드론마다 하나, `MarkDynamic`) + 공유 재질 `FX/DroneBeam`(`Gunner/BeamFan`, 가산, SRPDefaultUnlit). 끝 선 = 건물 발자국(`record.size`) 폭, `_sweepSeconds` 0.8마다 위로→아래로→오른쪽→왼쪽. 시간 = `_orbitTime`(멈춤 중 안 흐름), 멈춤이면 끔. 정렬 = 드론 몸 −1(Effect_Front 4). LineRenderer 지움 튐은 지수 추종(`_follow`). 방향(U-1): 짓는 중이면 건물 중심, 아니면 비행 방향을 본다(그림 앞 = +Y, `_turn` 10 지수 회전, Snap은 즉시). `BaseBuilder.SyncDrones` = 개수만 맞춤, `HalfCellToWorld`, `FindSpawned`
 - 건물 창: 비행 중 "드론 이동 중 n초"
 - 헐기는 끝나면 기록째 사라지고 칸이 빈다
 
@@ -130,6 +130,7 @@
 - `BuildingDataSO` — `Id`(**재사용 금지**, 아이템 Id와 따로), 크기, 프리팹, 레벨별 비용(`ItemAmount`)·짓는 초. 레벨 1 = 처음 짓기
 - `Building` — 씬 표현. 상태는 기록에 있다. 짓는 중/완성 비주얼 전환. 기능 컴포넌트(수리 시설 등)는 `IsOperational`·`Level`·`OnChangedEvent`를 본다. 업그레이드 중에는 이전 레벨로 계속 돈다
 - `Building` 비주얼 세 칸: 짓기 전(`_constructionVisual`) / 다 지음(`_builtVisual`) / 드론 기다림(`_planMark`). 빔 받는 곳 `_workPoint`
+- 건설 디졸브(U-3): `_builtVisual` 렌더러가 전부 `_BuildProgress` 있는 재질(`World_Block`)이면 레벨 0에도 `_builtVisual`을 켜고 `_constructionVisual`은 끔. 진행률 = 짓기 `Progress`(기다림 0 = 청사진) / 헐기 `1 − Progress` / 업그레이드 = 디졸브 없음. 렌더러별 MPB(`_BuildProgress`·`_BuildRect` = 발자국을 렌더러 오브젝트 공간으로), 도는 동안만 `enabled`(Update), 끝나면 `SetPropertyBlock(null)`(SpriteExtrusion 있으면 1만). 포탑(Sprite-Lit-Default)은 옛 짓는 중 그림. 확인 값 `BuildDissolve`
 - 그림: BuiltVisual = 아트 슬롯 `Building_*`(칸 크기 Sliced) + 자식 `Work` 작동 시트 — `IBuildingActivity.IsBusy`(Fabricator·Workshop·ResearchLab·RepairBay·AutoMiner·CenterTower·AssemblyStation, 표현 전용)일 때만 돈다 ([rendering](rendering.md#아트-슬롯--artslottableso-결정-i))
 - `BaseBuilder` — 기지 씬에 하나. 계획의 확인·지불(계획하는 사람의 창고에서), 기록 → 오브젝트, 드론 수 맞추기·배정. 카탈로그는 컴포넌트의 목록(전역 조회 SO를 만들지 않았다)
 
