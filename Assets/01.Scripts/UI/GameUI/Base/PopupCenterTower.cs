@@ -91,7 +91,8 @@ public class PopupCenterTower : UIPanelBase
         // 확보 지역 — 같은 자리가 "출발"(주둔지로, 탄 기체와 적재물을 들고). 탈출과 같은 결과 창
         if (SceneFlow.IsInCapturedRegion)
         {
-            if (!SceneFlow.IsLoading) SceneFlow.ReturnToGarrison(withMecha: true);
+            if (RaidDirector.IsUnderAttack) Toast.Warn(Localization.Get("ui.sortie.raid", "습격 중에는 출격할 수 없습니다"));
+            else if (!SceneFlow.IsLoading) SceneFlow.ReturnToGarrison(withMecha: true);
             return;
         }
 

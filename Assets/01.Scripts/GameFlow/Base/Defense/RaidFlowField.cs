@@ -26,7 +26,7 @@ public sealed class RaidFlowField
     private readonly int[] _distance;
     private readonly int[] _next;
 
-    // (거리 << 16 | 칸) 최소 힙. 칸은 65536개까지.
+    // (거리 << 24 | 칸) 최소 힙. 칸은 16M개까지(필드 확보 지역 = 맵 크기).
     private readonly List<long> _heap = new();
 
     public RaidFlowField(BuildGrid grid)
@@ -67,8 +67,8 @@ public sealed class RaidFlowField
         while (_heap.Count > 0)
         {
             long top = Pop();
-            int at = (int)(top & 0xFFFF);
-            if ((int)(top >> 16) != _distance[at]) continue; // 더 싼 길로 이미 지났다
+            int at = (int)(top & 0xFFFFFF);
+            if ((int)(top >> 24) != _distance[at]) continue; // 더 싼 길로 이미 지났다
 
             Vector2Int cell = CellOf(at);
             for (int dy = -1; dy <= 1; dy++)
@@ -164,7 +164,7 @@ public sealed class RaidFlowField
 
     private void Push(int distance, int index)
     {
-        _heap.Add(((long)distance << 16) | (uint)index);
+        _heap.Add(((long)distance << 24) | (uint)index);
         int i = _heap.Count - 1;
         while (i > 0)
         {

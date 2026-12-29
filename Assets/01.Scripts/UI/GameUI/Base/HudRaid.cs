@@ -40,6 +40,18 @@ public class HudRaid : MonoBehaviour
         RaidDirector raid = RaidDirector.Current;
         if (raid == null || _text == null) return;
 
+        bool shown = !BaseState.Current.ActiveSite.Pending; // 확보 방어 중(C-3) — 습격은 확보가 끝난 뒤부터
+        if (_text.enabled != shown)
+        {
+            _text.enabled = shown;
+            if (_background != null) _background.enabled = shown;
+        }
+        if (!shown)
+        {
+            DrawArrow(false, Vector2Int.zero, Color.clear);
+            return;
+        }
+
         UIPaletteSO palette = UIPaletteSO.Current;
         bool alert = raid.ShowsSide;
 

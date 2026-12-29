@@ -66,6 +66,7 @@ public class GarrisonUILoader : MonoBehaviour
         FieldSiteHost.OnEnabledEvent += HandleSiteEnabled;
 
         if (SceneFlow.IsInBase) SpawnHud("HudBaseResources"); // 확보 지역도 — 그 터의 보관함
+        if (SceneFlow.IsInCapturedRegion) SpawnHud("HudRaid"); // 확보 지역 습격(C-5)
         if (SceneFlow.IsInGarrison)
         {
             SpawnHud("HudMinimap");
@@ -112,6 +113,7 @@ public class GarrisonUILoader : MonoBehaviour
 
         BindController();
         SpawnHud("HudBaseResources");
+        SpawnHud("HudRaid"); // 방어 중(Pending)엔 스스로 숨는다
     }
 
     private const string PopupLayerName = "PopupGroup";

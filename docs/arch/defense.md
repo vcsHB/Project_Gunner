@@ -49,6 +49,16 @@
 - 출격 차단 `SceneFlow.CanSortie`(습격 중·센터타워 부서짐)
 - 실패 = `LoseStorage(200‰)` 칸마다 내림
 
+### 확보 지역 습격 (C-5)
+
+- IngameScene `FieldSite/Base/Defense`(RaidDirector만, 표 같음) — `Base`가 켜질 때만 `Current`. 상태 = `ActiveSite.Raid`(터별), 시계는 그 씬에 있을 때만
+- `InField`(= !IsInGarrison): `Side` = `FieldSide` — `FieldAnchor(count)` = 맵 `Strongholds` 중 핵심 가운데서 ≥20칸, 시드(`SeedOf ^ 0x2c1b3c6d`)로 하나(캐시 키 seed·tower.id·map). 없으면 `SideOf`
+- `FindFieldSpawnCells` = 앵커(없으면 가운데 + Side×40, 격자 안으로) 둘레 정사각 3·6·12…, `IsFree && IsReachable`, 핵심 15칸 안 제외. 못 찾으면 주둔지 변 규칙
+- `ActiveSite.Pending` → Phase None·시계 정지(`TakeMs` 버림). `HudRaid`도 숨김. `GarrisonUILoader`: 확보 지역 시작·`FieldSiteHost.OnEnabledEvent`에 `HudRaid`
+- `PopupCenterTower.OpenPlanet`(확보 지역 = 출발) 습격 중 막음
+- `RaidFlowField` 힙 키 `distance << 24 | index`(칸 16M까지 — 160×120 = 19200). 다시 깔기 ≈ 19ms(외곽 폐허), 건물 변화 때만
+- 짐 = 아직 주둔지 규칙(`LoseStorage`) — C-6에서 터 상실
+
 ### 정해진 첫 습격 (9-6)
 
 - 새 게임 안내(`GarrisonBootstrap`, `StartsTutorial`) → `held = true` = 평소 시계 멈춤(Phase None)

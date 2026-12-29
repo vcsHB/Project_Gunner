@@ -12,7 +12,8 @@ public enum RaidPhase
 }
 
 /// <summary>
-/// 습격 — 시계·예고·파도·끝. 주둔지 씬에 하나. 적에게 대상과 길을 준다(<see cref="IEnemyDirector"/>).
+/// 습격 — 시계·예고·파도·끝. 주둔지 씬에 하나, 필드 씬은 확보 지역 기지(<see cref="FieldSiteHost"/>) 안에 하나. 적에게 대상과 길을 준다(<see cref="IEnemyDirector"/>).
+/// 상태는 켜진 터의 것(<see cref="BaseState.Raid"/> = <see cref="SiteState.Raid"/>). 확보 지역: 타워 = 거점 핵심, 들어오는 자리 = 옛 거점 표식 쪽(<see cref="FieldAnchor"/>), 방어 중 터(<see cref="SiteState.Pending"/>)는 시계 정지.
 ///
 /// 시계는 <b>주둔지에 있는 동안만</b> 흐르고 기지 상태에 남는다(<see cref="RaidState"/>). F1로 감은 만큼도 흐르되 예고는 건너뛰지 않는다.
 /// 진행 중에는 저장하지 않는다(<see cref="SaveSystem"/>) — 시작할 때 "예고 직전" 시계로 한 번 저장해 두어, 끄면 그 습격은 없던 일이 된다.
@@ -62,7 +63,10 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
     public int EnemiesLeft => _alive.Count + _toSpawn;
 
     /// <summary>적이 오는 쪽(안 → 밖). 예고부터 정해져 있다.</summary>
-    public Vector2Int Side => SideOf(State.Raid.count);
+    public Vector2Int Side => InField ? FieldSide(State.Raid.count) : SideOf(State.Raid.count);
+
+    /// <summary>필드 확보 지역의 습격(C-5)이다 — 격자 = 맵, 들어오는 자리 = 옛 거점 쪽.</summary>
+    private static bool InField => !SceneFlow.IsInGarrison;
 
     public long RemainingMs => _table != null ? Math.Max(0L, _table.IntervalMs - State.Raid.clockMs) : 0L;
 
@@ -119,6 +123,13 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
     private void Update()
     {
         if (_table == null || SceneFlow.IsLoading || BaseAuthority.IsMirror) return; // 습격은 호스트 것 — 협동 습격은 아직
+        if (State.ActiveSite.Pending) // 확보 방어 중(CaptureQuest) — 습격 시계는 확보가 끝난 뒤부터
+        {
+            Phase = RaidPhase.None;
+            _lastSkip = WorldClock.SkippedMs;
+            TakeMs();
+            return;
+        }
 
         long skipped = WorldClock.SkippedMs - _lastSkip;
         _lastSkip = WorldClock.SkippedMs;
@@ -256,6 +267,53 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
     }
 
     private static int SeedOf(int count) => unchecked(State.Seed * 486187739 + count * 16777619);
+
+    // 필드: 옛 거점 표식 중 핵심에서 먼 것 하나(시드) — 없으면 null(주둔지처럼 변 하나).
+    private const int MinAnchorCells = 20;
+    private const int FallbackAnchorCells = 40;
+    private const int MinSpawnCells = 15;
+
+    private static int s_anchorSeed;
+    private static int s_anchorTower;
+    private static MapDataSO s_anchorMap;
+    private static Vector2Int? s_anchor;
+    private static bool s_anchorCached;
+
+    private static Vector2Int TowerCenter(BuildingRecord tower) => tower.cell + new Vector2Int(tower.size / 2, tower.size / 2);
+
+    /// <summary>필드 습격이 들어오는 옛 거점 칸(맵 칸 = 격자 칸). 핵심에서 <see cref="MinAnchorCells"/> 넘게 떨어진 거점 중 시드로 하나.</summary>
+    public static Vector2Int? FieldAnchor(int count)
+    {
+        BuildingRecord tower = State.FindTower();
+        MapDataSO map = FieldMap.Current != null ? FieldMap.Current.Data : null;
+        if (tower == null || map == null) return null;
+
+        int seed = SeedOf(count);
+        if (s_anchorCached && seed == s_anchorSeed && tower.id == s_anchorTower && map == s_anchorMap) return s_anchor;
+
+        Vector2Int center = TowerCenter(tower);
+        List<Vector2Int> far = new();
+        IReadOnlyList<Vector2Int> strongholds = map.Strongholds;
+        for (int i = 0; i < strongholds.Count; i++)
+            if ((strongholds[i] - center).sqrMagnitude >= MinAnchorCells * MinAnchorCells) far.Add(strongholds[i]);
+
+        s_anchorSeed = seed;
+        s_anchorTower = tower.id;
+        s_anchorMap = map;
+        s_anchor = far.Count > 0 ? far[new SeededRandomSource(seed ^ 0x2c1b3c6d).Range(0, far.Count)] : (Vector2Int?)null;
+        s_anchorCached = true;
+        return s_anchor;
+    }
+
+    private static Vector2Int FieldSide(int count)
+    {
+        Vector2Int? anchor = FieldAnchor(count);
+        BuildingRecord tower = State.FindTower();
+        if (anchor == null || tower == null) return SideOf(count);
+
+        Vector2Int d = anchor.Value - TowerCenter(tower);
+        return Mathf.Abs(d.x) >= Mathf.Abs(d.y) ? new Vector2Int(d.x >= 0 ? 1 : -1, 0) : new Vector2Int(0, d.y >= 0 ? 1 : -1);
+    }
 
     public static string SideName(Vector2Int side)
         => side == Vector2Int.up ? Localization.Get("ui.raid.north", "북쪽")
@@ -442,9 +500,12 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
     }
 
     // 그 변의 바깥 줄에서, 가운데를 하나 뽑아 그 둘레 — 한 무리로 들어온다. 막힌 변이면 다음 변.
+    // 필드: 옛 거점(없으면 그 방향 40칸) 둘레에서 핵심에 닿는 빈 칸 — 핵심 15칸 안은 뺀다. 못 찾으면 변 규칙.
     private void FindSpawnCells()
     {
         BuildGrid grid = BaseGrid.Current.Grid;
+        if (InField && FindFieldSpawnCells(grid)) return;
+
         int start = Array.IndexOf(Sides, Side);
 
         for (int turn = 0; turn < Sides.Length; turn++)
@@ -469,6 +530,30 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         }
 
         Debug.LogWarning("[RaidDirector] 적이 들어올 자리가 없다.", this);
+    }
+
+    private bool FindFieldSpawnCells(BuildGrid grid)
+    {
+        BuildingRecord tower = State.FindTower();
+        if (tower == null) return false;
+
+        Vector2Int center = TowerCenter(tower);
+        Vector2Int? found = FieldAnchor(State.Raid.count);
+        Vector2Int anchor = found ?? center + Side * FallbackAnchorCells;
+        anchor = new Vector2Int(Mathf.Clamp(anchor.x, 0, grid.Width - 1), Mathf.Clamp(anchor.y, 0, grid.Height - 1));
+
+        int limit = Mathf.Max(grid.Width, grid.Height);
+        _spawnCells.Clear();
+        for (int reach = 3; reach <= limit * 2 && _spawnCells.Count == 0; reach *= 2)
+        for (int y = Mathf.Max(0, anchor.y - reach); y <= Mathf.Min(grid.Height - 1, anchor.y + reach); y++)
+        for (int x = Mathf.Max(0, anchor.x - reach); x <= Mathf.Min(grid.Width - 1, anchor.x + reach); x++)
+        {
+            Vector2Int cell = new(x, y);
+            if ((cell - center).sqrMagnitude < MinSpawnCells * MinSpawnCells) continue;
+            if (_flow.IsFree(cell) && _flow.IsReachable(cell)) _spawnCells.Add(cell);
+        }
+
+        return _spawnCells.Count > 0;
     }
 
     #endregion
