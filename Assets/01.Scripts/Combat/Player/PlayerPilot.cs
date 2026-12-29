@@ -271,6 +271,24 @@ public class PlayerPilot : MonoBehaviour
     }
 
     /// <summary>
+    /// 확보 지역에서 저장하고 세션을 끝낸다(타이틀·끄기) — 탈출과 같은 판 끝 정리(의뢰·보스 확정·지원 환불·프로토타입), 결과 화면·기체 이동 없이.
+    /// <paramref name="extracted"/> = 기체를 들고 나간 셈(교전 중이 아니고 살아 있다). 아니면 부서진 판처럼 무른다.
+    /// </summary>
+    public void EndRunWithoutResult(bool extracted)
+    {
+        bool local = _isLocal && Local == this;
+        bool ownBase = !SaveSystem.ReloadPending;
+        bool carried = extracted && Mecha != null && !Mecha.IsDead;
+
+        if (local && ownBase) ContractService.EndRun(carried);
+        if (local) BaseState.Current.EndRunBossKills(carried && ownBase);
+        if (local) ContractService.TakeRunLog(); // 결과 화면이 없다 — 판 로그를 비운다
+        SupportService.RefundUnused(Profile);
+        if (carried) ConsumePrototype(Mecha, null);
+        Profile.DepartureCargo.Clear();
+    }
+
+    /// <summary>
     /// 출격에서 돌아온다 — 프로토타입 모듈의 출격 수를 하나 쓴다. 0이면 칸에서 뺀다(사라진다).
     /// 파괴되면 부르지 않는다 — 장착 파츠와 함께 잃는다(<see cref="RunResult"/>).
     /// </summary>
@@ -283,8 +301,11 @@ public class PlayerPilot : MonoBehaviour
         if (stack.IsEmpty || stack.ResolveInstance() is not PrototypeItemInstance proto) return;
 
         bool spent = proto.ConsumeSortie();
-        result.PrototypeName = stack.Resolve() != null ? stack.Resolve().DisplayName : "?";
-        result.PrototypeLeft = proto.RemainingSorties;
+        if (result != null)
+        {
+            result.PrototypeName = stack.Resolve() != null ? stack.Resolve().DisplayName : "?";
+            result.PrototypeLeft = proto.RemainingSorties;
+        }
 
         if (!spent) return;
 

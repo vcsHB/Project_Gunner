@@ -1053,7 +1053,7 @@ MonoBehaviour:
     values:
     - "\uC218\uB9AC"
     - Repair
-  - key: ui.item.action.repair.garrison
+  - key: ui.item.action.repair.base
     values:
     - "\uAE30\uC9C0\uC5D0\uC11C\uB9CC"
     - Base only
@@ -1895,3 +1895,17 @@ MonoBehaviour:
     - "\uB2E4\uC74C\uC5D4 \uC0C1\uC790\uBD80\uD130 \uB4A4\uC9C0\uACE0 \uCD08\uB85D
       \uD0C8\uCD9C\uAD6C\uB85C."
     - Next time, search crates first and head for the green exit.
+  - key: ui.hangar.depart
+    values:
+    - "\uCD9C\uBC1C"
+    - Depart
+  - key: ui.hangar.departGarrison
+    values:
+    - "\uC8FC\uB454\uC9C0\uB85C \uCD9C\uBC1C \u2014 \uD0C4 \uAE30\uCCB4\uC640 \uC801\uC7AC\uBB3C\uC744
+      \uB4E4\uACE0"
+    - "Depart to garrison \u2014 with your mecha and cargo"
+  - key: ui.pause.inCombat
+    values:
+    - "\uAD50\uC804 \uC911\uC5D0\uB294 \uB098\uAC08 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4
+      \u2014 {0}\uCD08 \uB4A4\uC5D0"
+    - "Can't leave during combat \u2014 wait {0}s"

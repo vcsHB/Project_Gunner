@@ -83,6 +83,10 @@ public sealed class MapBlocks
             for (int i = 0; i < ores.Nodes.Count; i++)
                 if (ores.Nodes[i] != null && Grid.WorldToCell(ores.Nodes[i].transform.position) == cell) return false;
 
+        // 확보 지역 — 기지 격자(맵과 칸 1:1)에 주인이 있는 칸(건물·벨트·예약)에는 못 놓는다
+        if (SceneFlow.IsInCapturedRegion && BaseGrid.Current != null && BaseGrid.Current.Grid != null
+            && BaseGrid.Current.Grid[cell] != BuildGrid.Empty) return false;
+
         return true;
     }
 

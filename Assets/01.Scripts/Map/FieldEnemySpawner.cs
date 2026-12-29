@@ -24,6 +24,7 @@ public class FieldEnemySpawner : MonoBehaviour
     private sealed class Site
     {
         public MapDataSO.EnemySpot spot;
+        public int mapIndex; // MapDataSO.Enemies 안의 번호 — 협동 진행 전송은 이 번호로(확보 지역은 빠진 자리가 있어 목록 번호가 다르다)
         public bool spawned;
         public int spawnedCount; // 실제로 나온 수 — 하이브 경계로 위협이 올라 나온 자리는 맵 위협 기준보다 많다
         public readonly List<Enemy> members = new();
@@ -98,24 +99,38 @@ public class FieldEnemySpawner : MonoBehaviour
         _sites.Clear();
         if (_map.Grid == null) return;
 
-        // 확보 지역 — 거점 둘레·보스 자리는 빼고, 남은 떠도는 자리는 둘에 하나(맵 순서 짝수 번째 — 시드 없이 같은 결과).
+        // 확보 지역 — 보스 자리는 빼고, 거점 둘레 자리는 이미 정리된 자리로 둔다(안 나옴·거점 파괴 의뢰는 끝난 것으로),
+        // 남은 떠도는 자리는 둘에 하나(맵 순서 짝수 번째 — 시드 없이 같은 결과).
         bool captured = SceneFlow.IsInCapturedRegion;
         int roaming = 0;
         CapturedSkipped = 0;
+        PreClearedCount = 0;
         for (int i = 0; i < _map.Data.Enemies.Count; i++)
         {
             MapDataSO.EnemySpot spot = _map.Data.Enemies[i];
-            if (captured && (spot.boss || NearStronghold(spot.cell) || roaming++ % 2 == 1))
+            if (captured && NearStronghold(spot.cell))
+            {
+                _sites.Add(new Site { spot = spot, mapIndex = i, spawned = true }); // 나온 셈, 산 것 없음 = 정리됨
+                PreClearedCount++;
+                continue;
+            }
+            if (captured && (spot.boss || roaming++ % 2 == 1))
             {
                 CapturedSkipped++;
                 continue;
             }
-            _sites.Add(new Site { spot = spot });
+            _sites.Add(new Site { spot = spot, mapIndex = i });
         }
     }
 
     /// <summary>확보 지역이라 뺀 자리 수(확인용).</summary>
     public int CapturedSkipped { get; private set; }
+
+    /// <summary>확보 지역이라 처음부터 정리된 자리 수(거점 둘레).</summary>
+    public int PreClearedCount { get; private set; }
+
+    /// <summary>목록 번호 → 맵 자리 번호(<see cref="MapDataSO.Enemies"/>). 협동 진행 전송용.</summary>
+    public int MapIndexOf(int index) => index >= 0 && index < _sites.Count ? _sites[index].mapIndex : -1;
 
     /// <summary>적 거점 반경(칸) — <see cref="ContractTracker"/> 기본값과 같다. 확보 지역에서 이 안의 자리는 안 나온다(거점 파괴 상태 유지).</summary>
     public const int StrongholdRadius = 8;
@@ -186,7 +201,7 @@ public class FieldEnemySpawner : MonoBehaviour
 
             any = true;
             // 합류 게스트 — 자리를 깨우지 않으니 호스트가 알린 것으로(호스트 판 기준).
-            if (NetWorldTransport.IsJoined ? !NetWorldTransport.HostSiteCleared(i) : !IsSiteCleared(i)) return false;
+            if (NetWorldTransport.IsJoined ? !NetWorldTransport.HostSiteCleared(site.mapIndex) : !IsSiteCleared(i)) return false;
         }
 
         return any;

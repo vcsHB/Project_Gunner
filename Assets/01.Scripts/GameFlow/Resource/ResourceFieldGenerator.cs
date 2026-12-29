@@ -190,6 +190,7 @@ public class ResourceFieldGenerator : MonoBehaviour
         if (_persistInBase || !SceneFlow.IsInCapturedRegion) return;
 
         BaseState state = BaseState.Current;
+        SiteState site = state.ActiveSite; // 터를 바꾼 뒤(떠날 때) 남은 양이 주둔지로 새지 않게 이 터에 묶는다
         BuildGrid grid = BaseGrid.Current != null ? BaseGrid.Current.Grid : null;
         Base = this;
         if (!_siteBound)
@@ -204,8 +205,8 @@ public class ResourceFieldGenerator : MonoBehaviour
 
             int key = kv.Key;
             if (grid != null && key < _map.Data.Ores.Count) grid.Fill(_map.Data.Ores[key].cell, 1, BuildGrid.NodeOccupant(key));
-            state.Nodes[key] = kv.Value.Remaining;
-            kv.Value.OnRemainingChangedEvent += left => state.Nodes[key] = left;
+            site.Nodes[key] = kv.Value.Remaining;
+            kv.Value.OnRemainingChangedEvent += left => site.Nodes[key] = left;
         }
     }
 

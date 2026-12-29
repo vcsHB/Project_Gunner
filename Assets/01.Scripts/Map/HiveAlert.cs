@@ -436,7 +436,7 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
     private void TickFromHost()
     {
         long target = NetWorldTransport.HostHiveMs;
-        Suppressed = target < 0;
+        Suppressed = target < 0 || NetWorldTransport.HostCaptured;
         if (target < 0) return;
 
         if (target > ElapsedMs) Advance(target - ElapsedMs);
@@ -507,7 +507,7 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
 
         // 한 번에 여럿 닫혀도(시계 점프) 통신 줄은 한 번, 남은 수는 다 닫은 뒤로.
         // 확보 지역 = 다 연다(판 도중 확보로 이미 닫힌 것도).
-        bool captured = SceneFlow.IsInCapturedRegion;
+        bool captured = NetWorldTransport.IsJoined ? NetWorldTransport.HostCaptured : SceneFlow.IsInCapturedRegion; // 게스트는 호스트 값
         int newlyClosed = 0;
         for (int i = 0; i < count; i++)
         {

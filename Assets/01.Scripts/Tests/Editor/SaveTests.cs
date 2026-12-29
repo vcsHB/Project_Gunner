@@ -12,6 +12,18 @@ using UnityEngine;
 /// </summary>
 public class SaveTests
 {
+    // Rebuild가 세운 기지 — 시계 구독(WorldClock.OnSuspendingEvent)이 쌓이지 않게 끝에 푼다
+    private readonly List<BaseState> _built = new();
+
+    private BaseState Track(BaseState st) { _built.Add(st); return st; }
+
+    [TearDown]
+    public void DisposeBuilt()
+    {
+        foreach (BaseState st in _built) st.Dispose();
+        _built.Clear();
+    }
+
     private const int MaxDepth = 8;
 
     [Test]
@@ -118,13 +130,13 @@ public class SaveTests
     public void OldSaveWithoutSites_IsGarrisonOnly()
     {
         var file = JsonUtility.FromJson<SaveFile>(
-            "{\"version\":1,\"data\":{\"seed\":7,\"nextBuildingId\":3,\"droneOverride\":-1,\"buildings\":[{\"id\":1,\"dataId\":5,\"level\":2,\"cell\":{\"x\":4,\"y\":6}}],"
+            "{\"version\":1,\"data\":{\"seed\":7,\"nextBuildingId\":3,\"buildings\":[{\"id\":1,\"dataId\":5,\"level\":2,\"cell\":{\"x\":4,\"y\":6}}],"
             + "\"nodeKeys\":[9],\"nodeValues\":[2],\"raid\":{\"clockMs\":5000,\"count\":2}}}");
         Assert.IsNotNull(file.data.sites);
         Assert.AreEqual(0, file.data.sites.Count);
         Assert.AreEqual(0, file.data.activeSite);
 
-        BaseState st = BaseState.Rebuild(file.data, shiftTime: false, out _);
+        BaseState st = Track(BaseState.Rebuild(file.data, shiftTime: false, out _));
         Assert.AreEqual(1, st.Sites.Count);
         Assert.AreEqual(SiteState.GarrisonId, st.ActiveSiteId);
         Assert.AreEqual(1, st.Buildings.Count);
@@ -143,7 +155,7 @@ public class SaveTests
     [Test]
     public void SitesRoundTrip_SameJsonAndSeparated()
     {
-        var src = JsonUtility.FromJson<BaseSnapshot>("{\"seed\":11,\"nextBuildingId\":10,\"droneOverride\":-1}");
+        var src = JsonUtility.FromJson<BaseSnapshot>("{\"seed\":11,\"nextBuildingId\":10}");
         src.buildings.Add(new BuildingRecord { id = 1, dataId = 5, level = 1, cell = new Vector2Int(2, 3), maxHealth = 100, health = 100 });
         src.nodeKeys.Add(1); src.nodeValues.Add(4);
 
@@ -157,19 +169,24 @@ public class SaveTests
         src.sites.Add(site);
         src.activeSite = 3;
 
-        BaseState st = BaseState.Rebuild(JsonUtility.FromJson<BaseSnapshot>(JsonUtility.ToJson(src)), shiftTime: false, out _);
+        string json = JsonUtility.ToJson(src);
+        StringAssert.Contains("\"activeSite\":3", json, "기록은 된다");
+        BaseState st = Track(BaseState.Rebuild(JsonUtility.FromJson<BaseSnapshot>(json), shiftTime: false, out _));
         Assert.AreEqual(2, st.Sites.Count);
-        Assert.AreEqual(3, st.ActiveSiteId);
-        Assert.AreEqual(7, st.Buildings[0].id, "켜진 터 = 지역 3");
-        Assert.AreEqual(30, st.Storage[4].count);
+        Assert.AreEqual(SiteState.GarrisonId, st.ActiveSiteId, "불러오면 늘 주둔지 — 확보 지역은 필드에서 켠다");
+        Assert.AreEqual(1, st.Buildings[0].id);
+        Assert.IsTrue(st.Storage[4].IsEmpty, "창고는 터마다");
+        SiteState region = st.FindSite(3);
+        Assert.AreEqual(7, region.Buildings[0].id);
+        Assert.AreEqual(30, region.Storage[4].count);
+        Assert.AreEqual(2, region.DroneOverride);
+        Assert.AreEqual(6, region.Blocks.Count);
+        Assert.IsTrue(st.SetActiveSite(3));
         Assert.AreEqual(2, st.DroneCount);
-        Assert.AreEqual(1, st.Garrison.Buildings.Count);
-        Assert.AreEqual(1, st.Garrison.Buildings[0].id);
-        Assert.IsTrue(st.Garrison.Storage[4].IsEmpty, "창고는 터마다");
-        Assert.AreEqual(6, st.FindSite(3).Blocks.Count);
+        Assert.IsTrue(st.SetActiveSite(SiteState.GarrisonId));
 
         BaseSnapshot a = st.Capture(null, null);
-        BaseState st2 = BaseState.Rebuild(JsonUtility.FromJson<BaseSnapshot>(JsonUtility.ToJson(a)), shiftTime: false, out _);
+        BaseState st2 = Track(BaseState.Rebuild(JsonUtility.FromJson<BaseSnapshot>(JsonUtility.ToJson(a)), shiftTime: false, out _));
         BaseSnapshot b = st2.Capture(null, null);
         a.savedMs = b.savedMs = 0;
         a.lastSeenMs = b.lastSeenMs = 0;

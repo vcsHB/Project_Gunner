@@ -29,11 +29,9 @@ public sealed partial class BaseState
     /// <summary>호스트: 게스트에게 보낼 기지 한 벌(JSON, 개인 것 없음). 시각 칸(savedMs·lastSeenMs)은 0 — 지난번 것과 글자로 비교한다.</summary>
     public string CaptureSyncJson()
     {
-        BaseSnapshot s = Capture(null, null);
+        BaseSnapshot s = Capture(null, null, garrisonOnly: true); // 확보 지역 터는 아직 안 비춘다 — 주둔지(평평한 필드)와 그 개체만
         s.savedMs = 0;
         s.lastSeenMs = 0;
-        s.sites.Clear(); // 확보 지역 터는 아직 안 비춘다 — 주둔지(평평한 필드)만
-        s.activeSite = 0;
         return JsonUtility.ToJson(s);
     }
 
@@ -45,7 +43,7 @@ public sealed partial class BaseState
     {
         if (s == null) return;
 
-        s_current?.CancelAllTimers();
+        s_current?.Dispose();
         s_pendingPersonal = null;
         ClearMirrorMaps(release: false);
 

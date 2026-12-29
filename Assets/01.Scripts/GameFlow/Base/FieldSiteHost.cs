@@ -44,14 +44,23 @@ public class FieldSiteHost : MonoBehaviour
 
     private void Start()
     {
-        if (FieldMap.Current != null) FieldMap.Current.OnLoadedEvent += HandleMapLoaded;
+        if (FieldMap.Current == null) return;
+        FieldMap.Current.OnLayingEvent += HandleMapLaying;
+        FieldMap.Current.OnLoadedEvent += HandleMapLoaded;
     }
 
     private void OnDestroy()
     {
-        if (FieldMap.Current != null) FieldMap.Current.OnLoadedEvent -= HandleMapLoaded;
+        if (FieldMap.Current != null)
+        {
+            FieldMap.Current.OnLayingEvent -= HandleMapLaying;
+            FieldMap.Current.OnLoadedEvent -= HandleMapLoaded;
+        }
         if (Current == this) Current = null;
     }
+
+    // 다시 깔기 직전 — 지금까지 바뀐 블럭을 적는다(안 적으면 들어온 뒤 바꾼 것이 사라진다).
+    private void HandleMapLaying() => CaptureBlocks();
 
     // 맵을 다시 깔았다(새 판·맵 교체 치트) — 마지막으로 적은 블럭 차이를 다시 입힌다.
     private void HandleMapLoaded()

@@ -5,7 +5,10 @@ using System.Collections.Generic;
 public sealed partial class BaseState
 {
     /// <summary>지금 기지 + <paramref name="profile"/>의 개인 창고·격납고를 담는다. <paramref name="parked"/> = 씬에 세워 둔 기체(아직 격납고에 안 적힌 것).</summary>
-    public BaseSnapshot Capture(PlayerProfile profile, List<MechaRecord> parked = null)
+    public BaseSnapshot Capture(PlayerProfile profile, List<MechaRecord> parked = null) => Capture(profile, parked, garrisonOnly: false);
+
+    /// <param name="garrisonOnly">주둔지만(확보 지역 터 빼고, activeSite 0) — 게스트 비춤용(<see cref="CaptureSyncJson"/>).</param>
+    private BaseSnapshot Capture(PlayerProfile profile, List<MechaRecord> parked, bool garrisonOnly)
     {
         BaseSnapshot s = new()
         {
@@ -18,7 +21,7 @@ public sealed partial class BaseState
             regions = Regions,
             contracts = Contracts,
             projects = Projects,
-            activeSite = ActiveSiteId,
+            activeSite = garrisonOnly ? SiteState.GarrisonId : ActiveSiteId,
         };
 
         // 주둔지 = 평평한 필드(옛 저장과 같은 자리), 확보 지역 = sites[](regionId 순 — 비춤이 글자로 비교한다).
@@ -26,7 +29,7 @@ public sealed partial class BaseState
         List<int> keys = new(_sites.Keys);
         keys.Sort();
         foreach (int key in keys)
-            if (key != SiteState.GarrisonId) s.sites.Add(CaptureSite(_sites[key]));
+            if (key != SiteState.GarrisonId && !garrisonOnly) s.sites.Add(CaptureSite(_sites[key]));
 
         s.bossKills.AddRange(BossKills);
 
@@ -127,7 +130,7 @@ public sealed partial class BaseState
     {
         if (s == null) return;
 
-        s_current?.CancelAllTimers();
+        s_current?.Dispose();
         s_pendingPersonal = null;
 
         BaseState st = Rebuild(s, shiftTime, out Func<ItemStack, ItemStack> remap);
@@ -189,8 +192,10 @@ public sealed partial class BaseState
             for (int i = 0; i < s.bossKills.Count; i++) st.RecordBossKill(s.bossKills[i]);
 
         // 터마다 — 그 터를 켜 둔 채 푼다(GetOutput 같은 것이 켜진 터를 본다). 타이머는 아직 없다.
+        HashSet<int> seenSites = new();
         foreach (SiteSnapshot site in s.AllSites())
-            RestoreSite(st, site, Shift, Remap, RemapId);
+            if (site != null && seenSites.Add(site.regionId)) // 같은 regionId가 또 오면 앞의 것만
+                RestoreSite(st, site, Shift, Remap, RemapId);
 
         for (int i = 0; i < s.researchKeys.Count && i < s.researchValues.Count; i++) st.Research.SetLevel(s.researchKeys[i], s.researchValues[i], notify: false);
         foreach (ResearchJob j in s.research)
@@ -201,7 +206,8 @@ public sealed partial class BaseState
             st.Research.Jobs.Add(j);
         }
 
-        st.ActiveSite = st.FindSite(s.activeSite) ?? st.Garrison;
+        // activeSite는 기록일 뿐 — 늘 주둔지로 연다. 확보 지역은 필드에서 FieldSiteHost가 다시 켠다.
+        st.ActiveSite = st.Garrison;
         remap = Remap;
         return st;
     }
@@ -317,11 +323,18 @@ public sealed partial class BaseState
     /// <summary>새 게임 — 기지를 비운다(새 시드). 타이머를 거둔다. 개인 것·아이템 개체는 부르는 쪽(<see cref="SaveSystem.NewGame"/>).</summary>
     public static void ResetForNewGame()
     {
-        s_current?.CancelAllTimers();
+        s_current?.Dispose();
         s_current = null;
         s_pendingPersonal = null;
         ClearMirror();
         BaseAuthority.EndMirror(); // 비춘 기지를 버리면 비춤도 끝 — 세션 밖에서 남으면 혼자 하기가 계산을 안 돌린다
+    }
+
+    /// <summary>버리는 기지 — 타이머를 거두고 시계 구독을 푼다(갈아 끼우기 전에, 테스트가 세운 것도).</summary>
+    public void Dispose()
+    {
+        CancelAllTimers();
+        WorldClock.OnSuspendingEvent -= HandleSuspending;
     }
 
     /// <summary>걸어 둔 타이머(공사·수리·제작)를 전부 거둔다 — 갈아 끼우기 전에.</summary>

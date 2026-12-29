@@ -66,8 +66,16 @@
 Version 1 유지, 덧붙이기만. 평평한 터 필드(`buildings`·`storage`·`raid`·`droneOverride`…) = 주둔지(터 0) — 옛 저장 = 주둔지 하나. 확보 지역 = `sites[]`(`SiteSnapshot`, regionId 순 — 비춤이 글자 비교), `activeSite`(없던 저장 0).
 - `BaseSnapshot.Flat()`(평평한 필드를 같은 목록 가리키는 `SiteSnapshot`으로)·`SetFlat`·`AllSites()`(주둔지 + sites, regionId 0 중복은 거름)
 - `CollectBaseIds`·`CollectRepairCores` = 모든 터
-- `BaseState.Rebuild(s, shiftTime, out remap)` = 싱글턴·타이머 없이 세움(테스트 왕복). `Restore` = Rebuild → s_current → ResumeTimers. 터마다 `RestoreSite`가 그 터를 켜 둔 채 품(GetOutput 등이 켜진 터를 봄), 끝에 `activeSite`
-- 비춤(`CaptureSyncJson`)은 `sites` 비움 — 주둔지만(C-8까지)
+- `BaseState.Rebuild(s, shiftTime, out remap)` = 싱글턴·타이머 없이 세움(테스트 왕복). `Restore` = Rebuild → s_current → ResumeTimers. 터마다 `RestoreSite`가 그 터를 켜 둔 채 품(GetOutput 등이 켜진 터를 봄, 같은 regionId 둘째부터 무시), 끝에 **늘 주둔지**(`activeSite`는 기록만 — 확보 지역은 필드 들어갈 때 `FieldSiteHost`가 켬). `ReloadGarrison`도 beforeLoad 뒤 다시 `ActivateGarrisonSite`
+- 비춤(`CaptureSyncJson`) = `Capture(.., garrisonOnly: true)` — 터 복사 없이 주둔지만(C-8까지)
+- `BaseState.Dispose()` = 타이머 + `WorldClock.OnSuspendingEvent` 구독 풀기(교체·테스트 TearDown)
+
+## 확보 지역 저장 — 교전 창
+
+- `CombatWindow`(정적, `Health.OnAnyDamagedEvent` 구독, `Time.time`) — 로컬 기체가 받거나 준 피해 뒤 10초 `IsActive`·`LeftSeconds`
+- `SaveSystem.CapturedSaveLosesMecha` = 확보 지역 && (창 안 || 탄 기체 없음·죽음·원격). 참이면 `SaveGarrison`이 parked 없이 `inSortie=true`·`sortieName`(코어 이름) → 켜면 기존 "출격 중 종료" 손실
+- `SaveLeavingSession()` = 타이틀로·끄기(`HandleQuitting`) — 확보 지역이면 먼저 `PlayerPilot.EndRunWithoutResult(extracted)`(의뢰 `EndRun`·`EndRunBossKills`·`TakeRunLog`·`RefundUnused`·프로토타입·`DepartureCargo.Clear`). 1분 자동 저장은 판 안 닫음
+- 타이틀로: 확보 지역 && 창 안 → `PanelGamePause`가 `ui.pause.inCombat` 토스트, `GoToTitle`도 거름
 - 확인: 지금 save.json → Rebuild → Capture = 원본과 같은 JSON(개체 번호만 새로) · `SaveTests.OldSaveWithoutSites_IsGarrisonOnly`·`SitesRoundTrip_SameJsonAndSeparated`
 
 ## 습격 중 저장 금지

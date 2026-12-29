@@ -32,11 +32,35 @@ public sealed partial class BaseState
         return site;
     }
 
-    /// <summary>터를 지운다(상실). 주둔지·켜진 터는 못 지운다.</summary>
+    /// <summary>
+    /// 터를 지운다(상실). 주둔지·켜진 터는 못 지운다.
+    /// 그 터 수리 시설에 걸린 기체는 수리만 거둔다(기체는 격납고에 그대로, 내구도는 건 때 그대로 — 재료는 잃는다).
+    /// 그 터 칸(창고·출력·제작 대기·벨트·작업장)이 쥔 아이템 개체는 레지스트리에서 놓는다.
+    /// </summary>
     public bool RemoveSite(int regionId)
     {
         if (regionId == SiteState.GarrisonId || ActiveSite.RegionId == regionId) return false;
+        if (!_sites.TryGetValue(regionId, out SiteState site)) return false;
+
+        site.Repairs.Clear(); // 꺼진 터라 타이머는 없다
+        HashSet<uint> ids = new();
+        CaptureSite(site).CollectIds(ids);
+        foreach (uint id in ids) ItemInstanceRegistry.Release(id);
+
         return _sites.Remove(regionId);
+    }
+
+    /// <summary>터 전부에서 그 건물의 가장 높은 레벨(멀쩡한 것만) — 전역 기능(연구)용.</summary>
+    public int HighestLevelAnySite(int dataId)
+    {
+        int best = 0;
+        foreach (SiteState site in _sites.Values)
+            for (int i = 0; i < site.Buildings.Count; i++)
+            {
+                BuildingRecord b = site.Buildings[i];
+                if (b.dataId == dataId && b.IsOperational && b.level > best) best = b.level;
+            }
+        return best;
     }
 
     /// <summary>

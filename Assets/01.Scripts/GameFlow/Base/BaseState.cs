@@ -89,8 +89,10 @@ public sealed partial class BaseState
         Seed = seed;
         ActiveSite = _sites[SiteState.GarrisonId];
         LastSeenMs = WorldClock.NowMs;
-        WorldClock.OnSuspendingEvent += () => LastSeenMs = WorldClock.NowMs;
+        WorldClock.OnSuspendingEvent += HandleSuspending;
     }
+
+    private void HandleSuspending() => LastSeenMs = WorldClock.NowMs;
 
     public int Seed { get; }
 
@@ -606,7 +608,7 @@ public sealed partial class BaseState
         {
             if (line.cargo[c].arriveMs > now) continue;
 
-            if (Miners.ContainsKey(line.sourceId)) MinedDelivered += line.cargo[c].stack.count;
+            if (ActiveSite.IsGarrison && Miners.ContainsKey(line.sourceId)) MinedDelivered += line.cargo[c].stack.count; // 안내용 — 주둔지 것만
             Deposit(sink, line.cargo[c].stack);
             line.cargo.RemoveAt(c--);
         }

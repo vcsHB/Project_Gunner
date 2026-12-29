@@ -216,6 +216,11 @@ public class PanelGamePause : UIPanelBase
         }
 
         if (!CanGoToTitle) return;
+        if (SceneFlow.IsInCapturedRegion && CombatWindow.IsActive)
+        {
+            Toast.Warn(string.Format(Localization.Get("ui.pause.inCombat", "교전 중에는 나갈 수 없습니다 — {0}초 뒤에"), CombatWindow.LeftSeconds));
+            return;
+        }
         Hide();
         SceneFlow.GoToTitle();
     }

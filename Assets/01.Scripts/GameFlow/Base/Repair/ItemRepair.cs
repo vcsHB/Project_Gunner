@@ -45,7 +45,7 @@ public static class ItemRepair
     /// <summary>할 수 있으면 null, 아니면 이유.</summary>
     public static string Check(List<ItemStack> cost, CostWallet wallet)
     {
-        if (!SceneFlow.IsInBase) return Localization.Get("ui.item.action.repair.garrison", "기지에서만");
+        if (!SceneFlow.IsInBase) return Localization.Get("ui.item.action.repair.base", "기지에서만");
         if (!AnyBay()) return Localization.Get("ui.item.action.repair.noBay", "수리 시설 없음");
         if (wallet == null || !wallet.CanAfford(cost)) return Localization.Get("ui.repair.cost", "재료가 모자랍니다");
         return null;

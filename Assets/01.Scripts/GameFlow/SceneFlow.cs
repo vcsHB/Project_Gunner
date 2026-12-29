@@ -283,6 +283,7 @@ public static class SceneFlow
         LeaveAll(carryMecha: false, endsRun: false, startsRun: false);
         ActivateGarrisonSite();
         beforeLoad?.Invoke();
+        ActivateGarrisonSite(); // 불러온 기지도 주둔지로(Rebuild가 이미 그렇다 — 겹쳐 둔다)
 
         IsLoading = true;
         SceneManager.LoadScene(GarrisonScene);
@@ -295,6 +296,7 @@ public static class SceneFlow
     public static void GoToTitle()
     {
         if (IsLoading || !IsInBase) return; // 확보 지역도 — 저장이 기체를 격납고에 적는다
+        if (IsInCapturedRegion && CombatWindow.IsActive) return; // 교전 직후엔 못 나간다(PanelGamePause가 알린다)
 
         if (!Application.CanStreamedLevelBeLoaded(TitleScene))
         {
@@ -304,7 +306,7 @@ public static class SceneFlow
 
         // 협동 세션부터 나온다 — 호스트는 게스트 개체를 정리, 게스트는 개인 것만 끼우고 평소 저장을 막는다
         ProfileService.RequestLeave(ProfileService.LeaveMode.Keep);
-        SaveSystem.SaveGarrison();
+        SaveSystem.SaveLeavingSession();
 
         // 조종권은 DontDestroyOnLoad라 씬과 함께 사라지지 않는다 — 다음에 주둔지가 열리면 씬의 조종권이 새로 선다.
         for (int i = PlayerPilot.All.Count - 1; i >= 0; i--)

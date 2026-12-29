@@ -28,6 +28,9 @@ public sealed class BuildGrid
     // 비워 둘 자리였던 칸 — 그 위에 깐 것(벨트)이 사라지면 다시 비워 둘 자리로 돌아간다.
     private readonly bool[] _reservedMask;
 
+    // 맵 벽인 칸(SetWall) — 비우면(Clear) 벽으로 돌아가고, 채우기(Fill)가 덮어쓰지 않는다.
+    private readonly bool[] _wallMask;
+
     public BuildGrid(Vector2 origin, int width, int height, float cellSize = 1f)
     {
         Origin = origin;
@@ -36,6 +39,7 @@ public sealed class BuildGrid
         CellSize = Mathf.Max(0.01f, cellSize);
         _cells = new int[Width * Height];
         _reservedMask = new bool[Width * Height];
+        _wallMask = new bool[Width * Height];
     }
 
     /// <summary>왼쪽 아래 모서리(월드).</summary>
@@ -51,16 +55,22 @@ public sealed class BuildGrid
     public static bool IsNode(int owner) => owner < 0 && owner != Reserved && owner != Wall;
 
     /// <summary>
-    /// 맵 칸이 벽이 되거나 풀렸다 — 빈 칸 ↔ <see cref="Wall"/>만 바꾼다(건물·블록 칸은 그대로). 필드 블록 설치·드릴.
+    /// 맵 칸이 벽이 되거나 풀렸다 — 벽 표시를 바꾸고, 빈 칸 ↔ <see cref="Wall"/>만 바꾼다(건물·블록 칸은 그대로 — 비울 때 벽이 된다). 필드 블록 설치·드릴.
     /// </summary>
     public void SetWall(Vector2Int cell, bool wall)
     {
         if (!IsInside(cell)) return;
 
         int i = cell.y * Width + cell.x;
+        _wallMask[i] = wall;
         if (wall && _cells[i] == Empty) _cells[i] = Wall;
         else if (!wall && _cells[i] == Wall) _cells[i] = _reservedMask[i] ? Reserved : Empty;
     }
+
+    /// <summary>맵 벽 칸인가(주인과 무관 — <see cref="SetWall"/> 표시).</summary>
+    public bool IsWallCell(Vector2Int cell) => IsInside(cell) && _wallMask[cell.y * Width + cell.x];
+
+    private int EmptyValue(int i) => _wallMask[i] ? Wall : _reservedMask[i] ? Reserved : Empty;
 
     public bool IsInside(Vector2Int cell) => cell.x >= 0 && cell.y >= 0 && cell.x < Width && cell.y < Height;
 
@@ -106,7 +116,7 @@ public sealed class BuildGrid
         return true;
     }
 
-    /// <summary>영역을 채운다. 밖으로 나간 칸은 버린다. 확인은 <see cref="CanPlace"/>로 먼저.</summary>
+    /// <summary>영역을 채운다. 밖으로 나간 칸·맵 벽 칸은 버린다. 확인은 <see cref="CanPlace"/>로 먼저.</summary>
     public void Fill(Vector2Int cell, int size, int occupant)
     {
         int xMin = Mathf.Max(0, cell.x), yMin = Mathf.Max(0, cell.y);
@@ -116,11 +126,11 @@ public sealed class BuildGrid
         {
             int row = y * Width;
             for (int x = xMin; x < xMax; x++)
-                _cells[row + x] = occupant;
+                if (!_wallMask[row + x]) _cells[row + x] = occupant;
         }
     }
 
-    /// <summary>영역에서 <paramref name="occupant"/>의 칸만 비운다 — 남의 칸은 건드리지 않는다.</summary>
+    /// <summary>영역에서 <paramref name="occupant"/>의 칸만 비운다 — 남의 칸은 건드리지 않는다. 맵 벽 칸은 벽으로 돌아간다.</summary>
     public void Clear(Vector2Int cell, int size, int occupant)
     {
         int xMin = Mathf.Max(0, cell.x), yMin = Mathf.Max(0, cell.y);
@@ -130,7 +140,7 @@ public sealed class BuildGrid
         {
             int row = y * Width;
             for (int x = xMin; x < xMax; x++)
-                if (_cells[row + x] == occupant) _cells[row + x] = _reservedMask[row + x] ? Reserved : Empty;
+                if (_cells[row + x] == occupant) _cells[row + x] = EmptyValue(row + x);
         }
     }
 

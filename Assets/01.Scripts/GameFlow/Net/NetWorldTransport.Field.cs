@@ -43,10 +43,11 @@ public static partial class NetWorldTransport
         public List<int> s = new(); // 다 잡은 적 자리 순번(MapDataSO.Enemies)
         public long h = -1;         // 하이브 경계 판 시계(ms) — R-3, -1 없음
         public List<int> b = new(); // 보스 투하 예고 칸 (x, y) 짝
+        public bool c;              // 호스트가 확보 지역에 있다 — 탈출구 다 열림·시계 멈춤(게스트는 자기 기지에 그 터가 없다)
 
         public bool Equal(ProgressWire other)
         {
-            if (other == null || k != other.k || h != other.h || s.Count != other.s.Count || b.Count != other.b.Count) return false;
+            if (other == null || k != other.k || h != other.h || c != other.c || s.Count != other.s.Count || b.Count != other.b.Count) return false;
             for (int i = 0; i < s.Count; i++) if (s[i] != other.s[i]) return false;
             for (int i = 0; i < b.Count; i++) if (b[i] != other.b[i]) return false;
             return true;
@@ -73,8 +74,11 @@ public static partial class NetWorldTransport
     /// <summary>합류 게스트: 호스트 판의 처치 비율 ‰. 아직 못 받았으면 -1.</summary>
     public static int HostKillPermille => IsJoined && s_hostProgress != null ? s_hostProgress.k : -1;
 
-    /// <summary>합류 게스트: 호스트 판에서 그 적 자리를 다 잡았다.</summary>
+    /// <summary>합류 게스트: 호스트 판에서 그 적 자리(맵 자리 번호, <see cref="FieldEnemySpawner.MapIndexOf"/>)를 다 잡았다.</summary>
     public static bool HostSiteCleared(int index) => IsJoined && s_hostProgress != null && s_hostProgress.s.Contains(index);
+
+    /// <summary>합류 게스트: 호스트가 확보 지역에서 판을 연다(<see cref="SceneFlow.IsInCapturedRegion"/>의 호스트 값).</summary>
+    public static bool HostCaptured => IsJoined && s_hostProgress != null && s_hostProgress.c;
 
     /// <summary>합류 게스트: 호스트 판의 하이브 경계 시계(ms). 아직 못 받았으면 -1.</summary>
     public static long HostHiveMs => IsJoined && s_hostProgress != null ? s_hostProgress.h : -1;
@@ -342,7 +346,7 @@ public static partial class NetWorldTransport
 
     private static ProgressWire CaptureProgress()
     {
-        ProgressWire wire = new();
+        ProgressWire wire = new() { c = SceneFlow.IsInCapturedRegion };
         HiveAlert alert = HiveAlert.Current;
         if (alert != null)
         {
@@ -357,7 +361,7 @@ public static partial class NetWorldTransport
         FieldEnemySpawner spawner = tracker.Spawner;
         if (spawner != null)
             for (int i = 0; i < spawner.SiteCount; i++)
-                if (spawner.IsSiteCleared(i)) wire.s.Add(i);
+                if (spawner.IsSiteCleared(i)) wire.s.Add(spawner.MapIndexOf(i)); // 맵 자리 번호 — 호스트만 확보 지역이라 목록이 달라도 맞는다
         return wire;
     }
 

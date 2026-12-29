@@ -38,7 +38,7 @@
 - 기존 멤버(`Buildings`·`Storage`·`Raid`·`_timers`·`_droneOverride`…)는 `ActiveSite` 것을 넘기는 속성 → 부르는 곳 그대로
 - 전역(BaseState) = Seed·_nextBuildingId(건물 번호 터 사이에도 안 겹침)·_nextOrder·LastSeenMs·MinedDelivered·Research·Regions·Contracts·Projects·BossKills
 - `SetActiveSite(id)` = 지금 터 타이머 거둠(`CancelSiteTimers`, 연구 빼고) → 바꿈 → `ResumeSiteTimers`(지난 끝 시각은 다음 프레임 — 불러오기와 같은 길). 꺼진 터 = 타이머 없음, 켤 때 시각으로 따라잡음. 씬 바꾸기 전에 부른다
-- `AddSite`·`RemoveSite`(주둔지·켜진 터 불가)·`FindSite`·`HasSite`·`SiteSeed(id)` = 주둔지 Seed, 지역 `Seed ^ (id * 0x9E3779B1)`
+- `AddSite`·`RemoveSite`(주둔지·켜진 터 불가, 수리 비우고 그 터 개체 `ItemInstanceRegistry.Release`)·`FindSite`·`HasSite`·`SiteSeed(id)` = 주둔지 Seed, 지역 `Seed ^ (id * 0x9E3779B1)`
 - 저장 = [save](save.md#터-c-1)
 
 ### 필드 확보 지역 기지 (C-2)
@@ -53,10 +53,10 @@
 
 ### 확보 지역 불러오기 (C-4)
 
-- 블럭 차이 `SiteState.Blocks` — `FieldSiteHost.CaptureBlocks()`(`MapBlockDiff.CaptureFull`, 처음 `.gmap` 기준) = `SceneFlow.Go` 직전·`SaveGarrison` 직전. `ApplyBlocks()`(full=false) = Awake에서 `Base` 켜기 전(BaseGrid가 벽 읽기 전) + `FieldMap.OnLoadedEvent`
+- 블럭 차이 `SiteState.Blocks` — `FieldSiteHost.CaptureBlocks()`(`MapBlockDiff.CaptureFull`, 처음 `.gmap` 기준) = `SceneFlow.Go` 직전·`SaveGarrison` 직전·`FieldMap.OnLayingEvent`(판 다시 시작·맵 다시 깔기 전). `ApplyBlocks()`(full=false) = Awake에서 `Base` 켜기 전(BaseGrid가 벽 읽기 전) + `FieldMap.OnLoadedEvent`
 - 건물 = BaseBuilder Start가 기록 그대로 스폰, 광맥 = `PlaceFromMap`이 `Nodes[i]` — C-2 그대로
 - `HiveAlert.IsSuppressed` += `IsInCapturedRegion` → 시계·물결·투하 멈춤. `ApplyExits` 확보 지역 = 전부 염(판 도중 확보 포함)
-- `FieldEnemySpawner.Rebuild` 확보 지역 = 보스 자리·거점(`Strongholds`) 반경 `StrongholdRadius`=8 안 자리 빼고, 남은 자리 짝수 번째만. `CapturedSkipped`(확인용). Start 때 정해짐 — 판 도중 확보는 안 줄어듦. 자리 순번이 바뀜(협동 `HostSiteCleared(i)` 순번은 C-8에서)
+- `FieldEnemySpawner.Rebuild` 확보 지역 = 보스 자리·거점(`Strongholds`) 반경 `StrongholdRadius`=8 안 자리 빼고, 남은 자리 짝수 번째만. 거점 둘레 자리는 `spawned=true`로 넣음 = 이미 정리(의뢰·진행), `PreClearedCount`. `CapturedSkipped`(확인용). Start 때 정해짐 — 판 도중 확보는 안 줄어듦. 협동: `Site.mapIndex`(맵 표식 순번)로 보냄·찾음(`MapIndexOf`), `ProgressWire.c` = 호스트 확보 지역 → 손님 `HostCaptured`(하이브 억제·탈출구)
 - 저장: `SaveGarrison`·`HandleQuitting` 조건 `IsInBase`. `CaptureParked` 확보 지역 = 탄 기체 하나(격납고엔 출격 때 세워 둔 것이 이미). inSortie=false. `SaveDriver`는 필드 씬에도 1초 뒤·1분마다 부르고 `SaveGarrison`이 거름. 게스트는 확보 지역 아님(터 안 켬)
 - 타이틀로: `PanelGamePause.CanGoToTitle`·`SceneFlow.GoToTitle` = `IsInBase`
 - 출발: `PopupCenterTower` `_buttonPlanet` — 확보 지역이면 글 "출발" + `ReturnToGarrison(true)`(탈출과 같은 결과), 목적지 줄 "주둔지로 출발"
@@ -90,7 +90,7 @@
 | 0 | 빈 칸 |
 | 양수 | 건물 `BuildingRecord.id` |
 | `int.MinValue` (`Reserved`) | 비워 둘 자리(출격구·도착 지점·조립기 둘레) |
-| `int.MinValue + 1` (`Wall`) | 맵 벽(필드 확보 지역, `SetWall`). 흐름장 Blocked, `IsNode` 아님 |
+| `int.MinValue + 1` (`Wall`) | 맵 벽(필드 확보 지역, `SetWall`). 흐름장 Blocked, `IsNode` 아님. `_wallMask`가 기억 — `Clear`는 벽으로 되돌림, `Fill`은 벽 칸 건너뜀. 확보 지역 `MapBlocks.CanPlace`는 주인 있는 칸 거절 |
 | 그 밖의 음수 | 자원 블록 `NodeOccupant(순번)` |
 
 - 건물은 **정사각형**(2×2, 3×3 …). 확인·채우기 비용 = size². 50×36 기지 전체가 int 1800개

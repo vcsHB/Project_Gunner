@@ -18,7 +18,7 @@ public sealed class BaseSnapshot
     public int seed;
     public int nextBuildingId;
     public long nextOrder;
-    public int droneOverride;
+    public int droneOverride = -1;
     public long lastSeenMs;
     public long researchPausedMs;
     public RaidState raid = new();

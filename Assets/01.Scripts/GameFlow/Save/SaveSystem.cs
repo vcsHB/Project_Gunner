@@ -288,7 +288,41 @@ public static class SaveSystem
         BaseState.Current.SettleAllMiners();
         BaseState.Current.SettleBelts();
 
-        Write(BaseState.Current.Capture(pilot.Profile, CaptureParked()), inSortie: false, sortieName: null);
+        // 확보 지역에서 교전 직후·재출격 대기 — 출격 중 저장(탄 기체·적재물 손실, 켜면 알림). 교전에서 끄고 빠져나가지 못하게
+        bool lost = CapturedSaveLosesMecha;
+        string name = lost ? MechaName(PlayerPilot.LocalMecha != null ? MechaRecord.Capture(PlayerPilot.LocalMecha) : null) : null;
+        Write(BaseState.Current.Capture(pilot.Profile, lost ? null : CaptureParked()), inSortie: lost, sortieName: name);
+    }
+
+    /// <summary>
+    /// 확보 지역에서 지금 저장하면 기체를 잃는가 — 최근 교전(<see cref="CombatWindow"/>, 받거나 준 피해 10초) 또는 탄 기체가 없거나 부서졌다(재출격 대기).
+    /// </summary>
+    public static bool CapturedSaveLosesMecha
+    {
+        get
+        {
+            if (!SceneFlow.IsInCapturedRegion) return false;
+            Player local = PlayerPilot.LocalMecha;
+            return CombatWindow.IsActive || local == null || local.IsDead || local.IsRemoteView;
+        }
+    }
+
+    /// <summary>
+    /// 세션을 끝내며 저장한다(타이틀로·끄기). 확보 지역이면 먼저 탈출과 같은 판 끝 정리(<see cref="PlayerPilot.EndRunWithoutResult"/>) — 정기 저장은 판을 닫지 않는다.
+    /// </summary>
+    public static void SaveLeavingSession()
+    {
+        bool write = Enabled && SessionOpen && !SceneFlow.IsLoading && !ProfileService.IsGuest && !WritesBlocked && !RaidDirector.IsUnderAttack;
+        if (write && SceneFlow.IsInCapturedRegion && PlayerPilot.Local != null)
+            PlayerPilot.Local.EndRunWithoutResult(extracted: !CapturedSaveLosesMecha);
+        SaveGarrison();
+    }
+
+    private static string MechaName(MechaRecord mecha)
+    {
+        if (mecha == null) return null;
+        ItemStack core = mecha.GetEquipped(EquipSlotType.Core);
+        return !core.IsEmpty && ItemDatabaseSO.Instance != null && ItemDatabaseSO.Instance.TryGet(core.itemId, out ItemDataSO data) ? data.DisplayName : null;
     }
 
     // 주둔지에 있는 동안 격납고 기록은 비어 있다(기체가 씬에 서 있다, GarrisonZone) — 씬에서 적는다.
@@ -343,12 +377,7 @@ public static class SaveSystem
         BaseState.Current.SettleBelts();
 
         MechaRecord sortie = pilot.Profile.Sortie;
-        string name = null;
-        if (sortie != null)
-        {
-            ItemStack core = sortie.GetEquipped(EquipSlotType.Core);
-            if (!core.IsEmpty && ItemDatabaseSO.Instance != null && ItemDatabaseSO.Instance.TryGet(core.itemId, out ItemDataSO data)) name = data.DisplayName;
-        }
+        string name = MechaName(sortie);
 
         if (ProfileService.IsGuest || ReloadPending)
         {
@@ -417,7 +446,7 @@ public static class SaveSystem
             FlushGuest(force: true);
             return;
         }
-        SaveGarrison(); // 다시 읽기 전이면 안 쓴다
+        SaveLeavingSession(); // 다시 읽기 전이면 안 쓴다
     }
 
     #endregion

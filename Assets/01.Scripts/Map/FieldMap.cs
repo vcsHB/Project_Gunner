@@ -23,6 +23,9 @@ public class FieldMap : MonoBehaviour
     /// <summary>맵이 다시 깔렸다(새 판·맵 교체). 처음 것은 각자 Start에서 <see cref="Current"/>를 본다.</summary>
     public event Action OnLoadedEvent;
 
+    /// <summary>맵을 다시 깔기 직전(아직 옛 맵·옛 블록) — 확보 지역이 블럭 차이를 적어 둔다(<see cref="FieldSiteHost"/>).</summary>
+    public event Action OnLayingEvent;
+
     public MapDataSO Data => _map;
 
     /// <summary>이 판의 지역. 지역 목록에 없는 맵(씬에 박힌 맵·시험 맵)이면 null.</summary>
@@ -96,6 +99,7 @@ public class FieldMap : MonoBehaviour
     {
         if (_map == null || !_map.IsValid) return;
 
+        OnLayingEvent?.Invoke();
         Lay();
         OnLoadedEvent?.Invoke();
     }
@@ -105,6 +109,7 @@ public class FieldMap : MonoBehaviour
     {
         if (map == null || !map.IsValid) return;
 
+        OnLayingEvent?.Invoke();
         if (_owned != null && _owned != map)
         {
             SortieMap.Discard(_owned);

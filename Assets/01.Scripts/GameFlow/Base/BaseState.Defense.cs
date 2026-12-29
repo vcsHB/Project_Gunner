@@ -110,7 +110,7 @@ public sealed partial class BaseState
         if (Workshops.TryGetValue(record.id, out WorkshopState shop)) shop.Pause();
         CancelRepairTimer(record.id);
 
-        if (record.dataId == LabDataId && HighestLevel(LabDataId) == 0) Research.Pause(record.brokenMs);
+        if (record.dataId == LabDataId && HighestLevelAnySite(LabDataId) == 0) Research.Pause(record.brokenMs); // 연구는 전역 — 터 전부의 연구소를 본다
     }
 
     private void CompleteBuildingRepair(BuildingRecord record, long atMs)
@@ -144,7 +144,7 @@ public sealed partial class BaseState
             ArmRepair(repair);
         }
 
-        if (record.dataId == LabDataId) Research.Resume(atMs);
+        if (record.dataId == LabDataId && HighestLevelAnySite(LabDataId) > 0) Research.Resume(atMs);
     }
 
     /// <summary>걸어 둔 고치기를 거두고 낸 재료를 기지 창고로 돌려준다.</summary>
