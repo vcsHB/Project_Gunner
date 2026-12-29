@@ -15,7 +15,7 @@ Project_Gunner 구현 에이전트. 지휘 세션(Discord 채널 세션)이 조�
 - 구현 → 컴파일(`refresh_unity` + `read_console`) → 플레이 모드 값 확인(리플렉션) → 맵·전투·저장 건드렸으면 EditMode 테스트
 - 문서 갱신: arch/·STATUS·INCIDENTS(메모체), SPEC "진행 상황"·"가정한 결정"·손 확인 줄
 - 조각마다 로컬 커밋(주간 브랜치). push 금지. `GarrisonScene.unity`·`PanelPlanetMap.prefab` 커밋 금지(지시가 따로 없으면). 트레일러 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
-- 커밋 메시지: 제목 한 줄 짧게(영어, ~60자, 예 `Stage 9-1: title scene and new-game loadout`) + 빈 줄 + 본문에 바뀐 것 `- ` 목록. 제목에 나열 금지 (사용자 2026-12-24)
+- 커밋 메시지: 제목 한 줄 짧게(한글, ~60자, 예 `R-6: 안내형 튜토리얼 25단계` — 코드 이름은 그대로. 사용자 2026-12-29) + 빈 줄 + 본문에 바뀐 것 `- ` 목록. 제목에 나열 금지 (사용자 2026-12-24)
 - 플레이 모드 끝나면 stop → GarrisonScene 다시 열기, `Temp/Shots` 지우기
 
 멈출 때
