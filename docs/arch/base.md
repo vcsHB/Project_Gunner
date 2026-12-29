@@ -119,6 +119,7 @@
 - `_fromFieldMap` — 격자 = `MapGrid.Current` 원점·크기, 벽 = `Wall`. 확보 지역·**주둔지**(U-7) 둘 다. `_reserved` 원은 두 모드 다(BindMap 뒤). `FromFieldMap` = 맵으로 실제 만들어졌나(맵 못 읽으면 50×36 대체 → false)
 - 블록 설치(M6)도 같은 배열에 1×1로. 넓은 필드에서 칸이 수십만이 되면 청크로 나눈다
 - `BaseGrid`(씬 컴포넌트) — 오브젝트 위치가 격자 가운데. 처음 접근할 때 격자를 만든다(Awake 순서 무관)
+- `BuildGrid.Area`(RectInt)·`OpenCells`·`AreaCenter` — 쓰는 땅 상자(U-7b). 기본 = 격자 전체. 맵 모드는 `BaseGrid.SetPlayArea`(BindMap 끝): 주둔지 = `BaseGrid` 오브젝트 칸에서 `MapGrid.FloodWalkable` 닿는 칸의 상자, 필드 확보 지역 = 걸을 수 있는 칸 전부의 상자. BaseCamp_0 = (5,25) 467×484, 열린 칸 129360. 쓰는 곳: 건설 시점 카메라 범위(`BuildPlacementController` + `_panMarginCells` 6), `OutpostSite` 구석(상자 모서리, 탐색 = max(10, 짧은 변/4)), `SpawnRing` 안쪽 방향, 광석 흩기
 - 기즈모: 칸 선은 줄 수만큼, 플레이 중에는 주인 있는 칸을 색칠
 
 **차지 순서가 중요하다** — 예약 칸 → 자원 블록(`ResourceFieldGenerator`, `_grid`가 있으면 칸에 맞춰 `_nodeCells`×`_nodeCells`) → 건물(`BaseBuilder`, `DefaultExecutionOrder(100)`). 블록이 시드로 늘 같은 칸을 먼저 잡아야 저장된 순번이 맞는다. **잔해도 칸을 차지한다.**
@@ -134,7 +135,7 @@
 ### 씬 구성 (주둔지)
 
 `GarrisonMap`(0,0, U-7, order -200) + `MapChunkView`(`TileSet_Temp`) — `StreamingAssets/Maps/BaseCamp_0.gmap`(512×512)을 `SortieMap.LoadChecked`로 직접 읽어 소유(내장 캐시 X — 주둔지 로딩 `PreloadRegions`가 캐시를 버린다), **첫 스폰 칸 왼쪽 아래 모서리 = 오브젝트 자리(내림 정수)**로 `MapDataSO.SetOrigin`(원점 (-76,-145)) → `MapGrid.SetCurrent`·뷰 Bind. OnDestroy 해제·Discard. `FieldMap`은 안 둔다(`FieldMap.Current` = 필드 판정에 쓰임). MapBlocks 없음(블록 설치·드릴 X). 씬 `Environment/Background` 꺼짐.
-`Base` 오브젝트(0,0) — `BaseGrid`(`_fromFieldMap` 켬, 예약: SortieGate·AssemblyStation·BuildPoint·ArrivalPoint 반지름 3) + `BaseBuilder`. 자식 `DroneDock`(-9,4)·`Buildings`. 센터타워 칸 (73,142) = 월드 (-3,-3)~(3,3) — 자리는 7b. `ResourceField._grid` = 이 격자.
+`Base` 오브젝트(0,0) — `BaseGrid`(`_fromFieldMap` 켬, 예약: SortieGate·AssemblyStation·BuildPoint·ArrivalPoint 반지름 3) + `BaseBuilder`. 자식 `DroneDock`(-9,4)·`Buildings`. 센터타워(6×6) 칸 (73,142) = 월드 (-3,-3)~(3,3) — 짝수 크기라 가운데 = 스폰 칸 왼쪽 아래 모서리(0,0). 조립기(3×3) `AssemblerSpot` (-8.5,0.5) = 칸 가운데(칸 (66,144)) — 홀수 크기는 자리가 칸 가운데여야 `FootprintAt` 반올림(.5 → 짝수)으로 반 칸 밀리지 않는다(U-7b, 옛 (-9,0) → 그림이 (-8.5,0.5)). 출격구 (0,7) = 2칸 모서리. `ResourceField._grid` = 이 격자.
 드론 프리팹 `03.Prefabs/World/ConstructionDrone`(드론 그림 `Unit_Drone_2_0` 0.9유닛 — 2026-12-08). 수리 드론은 `Unit_Drone_2_1`. 시험 건물(Id 1)은 지웠다(2026-12-16) — Id 1은 다시 쓰지 않는다.
 
 ### 건물 표 (2026-12-16)

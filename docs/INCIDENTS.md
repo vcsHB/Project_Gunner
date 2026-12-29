@@ -453,3 +453,9 @@ assets.Sort((a, b) => {
 - `SceneFlow` 주둔지 로딩 → `SortieMap.PreloadRegions()`가 내장 캐시 통째 Discard. 주둔지 맵을 `BuiltIn`으로 받으면 쓰는 중에 버려짐
 - 결론: `GarrisonMap`은 `SortieMap.LoadChecked(MapLibrary.BuiltInPath)`로 직접 읽어 소유, OnDestroy에서 Discard
 - 주둔지에 `FieldMap`을 두면 안 됨 — `FieldMap.Current != null` = "필드" 판정(SceneFlow·HudObjective·GarrisonUILoader·HiveAlert…)
+
+## 홀수 크기 건물 자리가 반 칸 밀린다 (U-7b)
+
+- `BuildGrid.FootprintAt` = `RoundToInt(로컬 - size/2)` — 홀수 크기 + 정수 자리면 .5 → 은행가 반올림(짝수 쪽). 원점이 바뀌면(U-7a 맵 원점 이동) 밀리는 방향도 바뀜
+- 증상: 조립기 `AssemblerSpot` (-9,0) → 건물 그림 (-8.5,0.5). 자식(`BuildPointReserve`)·예약 원은 옛 자리
+- 결론: 미리 세우는 건물 자리 = 짝수 크기는 칸 모서리(정수), 홀수 크기는 칸 가운데(.5)

@@ -37,7 +37,7 @@
 
 | | 시드 | 캔 상태 | 지금 값 |
 |---|---|---|---|
-| 주둔지(`_persistInBase`) | `BaseState.Seed`(기지가 생길 때 한 번) — 늘 같은 배치 | `BaseState.Nodes`(생성 순번 → 남은 개수). 돌아와도 캔 블록은 잔해 | **꺼짐**(U-7) — `GarrisonMap`이 있으면 맵 광석 자리(`PlaceFromMap`, 확보 지역 규칙·`BindNodes`). 흩기는 맵 못 읽을 때 대체(18±4개, 50×36). BaseCamp_0 광석 0 → 7b |
+| 주둔지(`_persistInBase`) | `BaseState.Seed`(기지가 생길 때 한 번) — 늘 같은 배치 | `BaseState.Nodes`(생성 순번 → 남은 개수). 돌아와도 캔 블록은 잔해 | **꺼짐**(U-7) — `GarrisonMap`이 있으면 맵 광석 자리(`PlaceFromMap`, 확보 지역 규칙·`BindNodes`). **맵에 광석을 안 칠했으면 흩기**(U-7b, BaseCamp_0 지금 이 길): 개수 = `OpenCells / _mapCellsPerNode`(400) 상한 `_mapMaxNodes` 400 ± 4, 2×2, 자리 = `Area` 안. 앞 순번 `_nearCount` 4개 = 센터타워 가운데 `_nearRange` 7~14칸 고리(목록 앞 `_nearKinds` 3종 돌아가며 — 구리·납·주석·구리), 그 종류 몫에서 뺌. BaseCamp_0 = 325개. 맵 못 읽으면 옛 흩기(18±4, 50×36) |
 | 필드 | 그 판의 `GameRandom.World` — 기체가 씬에 들어올 때 다시 정해진 뒤(`Start`) | 판과 함께 사라짐 | 24±6개, 60×60 |
 
 격자(`_grid`, [base](base.md#격자--buildgrid--basegrid))가 있으면 칸에 맞춰 놓고 칸을 차지한다(2026-11-30). 주둔지는 격자 있음, 필드는 없음.

@@ -255,9 +255,11 @@ public class BuildPlacementController : MonoBehaviour
                 BuildGrid grid = _builder.Grid;
                 if (grid != null)
                 {
+                    // 쓰는 땅 상자(맵이면 걸을 수 있는 땅) + 여유 — 큰 맵의 바깥 벽만 있는 곳까지 흘러가지 않게.
                     float margin = _panMarginCells * grid.CellSize;
-                    _cameraFollow.SetBuildBounds(new Rect(grid.Origin.x - margin, grid.Origin.y - margin,
-                        grid.Width * grid.CellSize + margin * 2f, grid.Height * grid.CellSize + margin * 2f));
+                    RectInt area = grid.Area;
+                    _cameraFollow.SetBuildBounds(new Rect(grid.Origin.x + area.x * grid.CellSize - margin, grid.Origin.y + area.y * grid.CellSize - margin,
+                        area.width * grid.CellSize + margin * 2f, area.height * grid.CellSize + margin * 2f));
                 }
             }
         }

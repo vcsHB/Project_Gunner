@@ -21,7 +21,8 @@ using UnityEngine.Serialization;
 /// <b>확보한 지역</b>(<see cref="SceneFlow.IsInCapturedRegion"/>)이면 주둔지처럼 — 양은 터 시드(<see cref="BaseState.SiteSeed"/>), 캔 양은 터(<see cref="SiteState.Nodes"/>)에 남고,
 /// 기지 격자에 1칸씩 차지하고(<see cref="BuildGrid.NodeOccupant"/>, 순번 = 맵 광석 순번), 자동 채굴기가 찾게 <see cref="Base"/>가 된다. 판 도중 확보는 <see cref="BindSite"/>.
 /// <b>주둔지 고정 맵</b>(<see cref="GarrisonMap"/>, U-7)이 있으면 주둔지도 흩지 않고 맵 광석 자리 — 확보 지역과 같은 규칙(양 = 기지 시드, 남은 양 = 주둔지 터).
-/// 흩어 놓기(<see cref="Generate"/>)는 맵이 없을 때만(옛 50×36 주둔지) — 코드는 남겨 둔다.
+/// 흩어 놓기(<see cref="Generate"/>)는 맵이 없을 때(옛 50×36 주둔지)와 <b>주둔지 맵에 광석을 안 칠했을 때</b>(U-7b) — 맵 격자면 개수는 걸을 수 있는 칸 수(<see cref="BuildGrid.OpenCells"/>) ÷ <see cref="_mapCellsPerNode"/>,
+/// 자리는 쓰는 땅 상자(<see cref="BuildGrid.Area"/>) 안, 앞 순번 <see cref="_nearCount"/>개는 센터타워 둘레 <see cref="_nearRange"/>칸(처음 쓸 광맥 — 목록 앞 종류부터 돌아가며).
 /// </summary>
 public class ResourceFieldGenerator : MonoBehaviour
 {
@@ -77,6 +78,22 @@ public class ResourceFieldGenerator : MonoBehaviour
     [FormerlySerializedAs("_persistInProfile")]
     [SerializeField] private bool _persistInBase;
 
+    [Header("맵 격자에 흩기 (광석 안 칠한 주둔지 맵)")]
+    [Tooltip("걸을 수 있는 칸 이만큼에 블록 하나(시드 ± 변동 전). 맵 크기가 바뀌어도 밀도가 같다.")]
+    [SerializeField, Min(1)] private int _mapCellsPerNode = 400;
+
+    [Tooltip("맵 격자에 흩는 블록 상한.")]
+    [SerializeField, Min(0)] private int _mapMaxNodes = 400;
+
+    [Tooltip("센터타워 둘레에 보장하는 블록 수 — 처음 쓸 광맥. 종류는 목록 앞에서부터 돌아가며.")]
+    [SerializeField, Min(0)] private int _nearCount = 4;
+
+    [Tooltip("보장 블록이 놓일 센터타워 가운데에서의 거리(칸, 최소~최대).")]
+    [SerializeField] private Vector2Int _nearRange = new(7, 14);
+
+    [Tooltip("보장 블록 종류 — 목록 앞 이만큼을 돌아가며.")]
+    [SerializeField, Min(1)] private int _nearKinds = 3;
+
     [Header("맵 (필드)")]
     [Tooltip("맵에 찍은 자리의 블록에 드는 양의 배율 = x/y(정수, 반올림·최소 1). 필드의 주인공은 특수 부품이라 적게. 필드·확보 지역만 — 주둔지(_persistInBase)는 1배.")]
     [SerializeField] private Vector2Int _mapAmount = new(1, 3);
@@ -128,8 +145,9 @@ public class ResourceFieldGenerator : MonoBehaviour
             return;
         }
 
+        // 주둔지 고정 맵 — 맵에 칠한 광석이 있으면 그 자리, 없으면 시드로 흩는다(아래 Generate, 땅 넓이에 맞춘 개수 + 센터타워 둘레 보장).
         GarrisonMap garrison = _persistInBase ? GarrisonMap.Current : null;
-        if (garrison != null && garrison.Grid != null)
+        if (garrison != null && garrison.Grid != null && garrison.Data.Ores.Count > 0)
         {
             _mapData = garrison.Data;
             _mapGrid = garrison.Grid;
@@ -139,6 +157,14 @@ public class ResourceFieldGenerator : MonoBehaviour
 
         Generate();
         if (_persistInBase) BaseState.OnNodeChangedEvent += HandleNodeChanged;
+    }
+
+    // 보장 블록이 둘러쌀 칸(격자 좌표, 실수) — 센터타워 가운데. 없으면 이 오브젝트.
+    private Vector2 NearCenter(BuildGrid grid)
+    {
+        BuildingRecord tower = BaseState.Current != null ? BaseState.Current.FindTower() : null;
+        if (tower != null) return (Vector2)tower.cell + Vector2.one * (tower.size * 0.5f);
+        return ((Vector2)transform.position - grid.Origin) / grid.CellSize;
     }
 
     private void OnDestroy()
@@ -245,21 +271,44 @@ public class ResourceFieldGenerator : MonoBehaviour
         int seed = persist ? state.Seed : GameRandom.World.Range(int.MinValue, int.MaxValue);
         SeededRandomSource random = new(seed);
 
-        int total = Mathf.Max(0, _baseCount + random.Range(-_countVariance, _countVariance + 1));
+        // 맵 격자(주둔지 고정 맵) — 개수는 땅 넓이에 맞춘다. 옛 격자는 _baseCount 그대로.
+        bool onMap = grid != null && _grid.FromFieldMap;
+        int baseCount = onMap ? Mathf.Min(_mapMaxNodes, grid.OpenCells / _mapCellsPerNode) : _baseCount;
+        int total = Mathf.Max(0, baseCount + random.Range(-_countVariance, _countVariance + 1));
         int[] counts = Distribute(total);
 
-        int index = 0;
-        for (int e = 0; e < _entries.Count; e++)
+        // 보장 블록 — 앞 순번, 종류는 목록 앞 _nearKinds개를 돌아가며. 그 종류 몫에서 뺀다(합은 그대로).
+        List<int> nearKinds = new();
+        if (onMap)
         {
-            Entry entry = _entries[e];
-            if (entry.ore == null) continue;
-
-            for (int k = 0; k < counts[e]; k++, index++)
+            List<int> kinds = new();
+            for (int e = 0; e < _entries.Count && kinds.Count < _nearKinds; e++)
+                if (_entries[e].ore != null) kinds.Add(e);
+            for (int i = 0; i < _nearCount && kinds.Count > 0; i++)
             {
+                int e = kinds[i % kinds.Count];
+                nearKinds.Add(e);
+                counts[e] = Mathf.Max(0, counts[e] - 1);
+            }
+        }
+
+        Vector2 nearCenter = onMap ? NearCenter(grid) : Vector2.zero;
+        int index = 0;
+        // e = -1 → 보장 블록(앞 순번), 그 뒤 = 종류 순서대로 흩기
+        for (int e = -1; e < _entries.Count; e++)
+        {
+            int amountOfKind = e < 0 ? nearKinds.Count : counts[e];
+            if (e >= 0 && _entries[e].ore == null) continue;
+
+            for (int k = 0; k < amountOfKind; k++, index++)
+            {
+                Entry entry = _entries[e < 0 ? nearKinds[k] : e];
                 Vector2 position;
                 if (grid != null)
                 {
-                    if (!TryPickCell(grid, random, out Vector2Int cell)) continue;
+                    Vector2Int cell;
+                    bool picked = e < 0 ? TryPickNear(grid, random, nearCenter, out cell) : TryPickCell(grid, random, out cell);
+                    if (!picked) continue;
 
                     grid.Fill(cell, _nodeCells, BuildGrid.NodeOccupant(index));
                     position = grid.FootprintCenter(cell, _nodeCells);
@@ -345,9 +394,29 @@ public class ResourceFieldGenerator : MonoBehaviour
 
     private bool TryPickCell(BuildGrid grid, IRandomSource random, out Vector2Int cell)
     {
+        RectInt area = grid.Area; // 격자 전체 또는 쓰는 땅 상자
         for (int attempt = 0; attempt < 30; attempt++)
         {
-            cell = new Vector2Int(random.Range(0, grid.Width - _nodeCells + 1), random.Range(0, grid.Height - _nodeCells + 1));
+            cell = new Vector2Int(random.Range(area.xMin, area.xMax - _nodeCells + 1), random.Range(area.yMin, area.yMax - _nodeCells + 1));
+            if (grid.CanPlace(cell, _nodeCells) && IsClear(grid.FootprintCenter(cell, _nodeCells))) return true;
+        }
+
+        cell = default;
+        return false;
+    }
+
+    // 센터타워 둘레 _nearRange칸 고리에서(격자 좌표). 정수 거리 제곱으로 판정.
+    private bool TryPickNear(BuildGrid grid, IRandomSource random, Vector2 center, out Vector2Int cell)
+    {
+        int min = Mathf.Max(0, Mathf.Min(_nearRange.x, _nearRange.y)), max = Mathf.Max(1, Mathf.Max(_nearRange.x, _nearRange.y));
+        Vector2Int c = Vector2Int.FloorToInt(center);
+        for (int attempt = 0; attempt < 60; attempt++)
+        {
+            int dx = random.Range(-max, max + 1), dy = random.Range(-max, max + 1);
+            int d2 = dx * dx + dy * dy;
+            if (d2 < min * min || d2 > max * max) continue;
+
+            cell = c + new Vector2Int(dx, dy) - Vector2Int.one * (_nodeCells / 2);
             if (grid.CanPlace(cell, _nodeCells) && IsClear(grid.FootprintCenter(cell, _nodeCells))) return true;
         }
 

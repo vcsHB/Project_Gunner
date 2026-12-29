@@ -99,14 +99,16 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
 
     #region 자리
 
-    // 센터타워에서 먼 구석부터. 같은 거리면 시드 순서.
+    // 센터타워에서 먼 구석부터. 같은 거리면 시드 순서. 구석 = 쓰는 땅 상자(BuildGrid.Area)의 모서리 — 큰 맵은 격자 모서리가 벽이다.
     private static bool TryPlace(BuildGrid grid)
     {
+        RectInt area = grid.Area;
         BuildingRecord tower = BaseState.Current.FindTower();
-        Vector2 from = tower != null ? (Vector2)tower.cell + Vector2.one * (tower.size * 0.5f) : new Vector2(grid.Width, grid.Height) * 0.5f;
+        Vector2 from = tower != null ? (Vector2)tower.cell + Vector2.one * (tower.size * 0.5f) : area.center;
 
-        int right = grid.Width - Size, top = grid.Height - Size;
-        List<Vector2Int> corners = new() { new(0, 0), new(right, 0), new(0, top), new(right, top) };
+        int left = area.xMin, bottom = area.yMin, right = area.xMax - Size, top = area.yMax - Size;
+        List<Vector2Int> corners = new() { new(left, bottom), new(right, bottom), new(left, top), new(right, top) };
+        int reachMax = Mathf.Max(CornerReach, Mathf.Min(area.width, area.height) / 4); // 상자 모서리가 벽 속일 수 있어 안쪽으로 더 찾는다
 
         SeededRandomSource random = new(unchecked(BaseState.Current.Seed * 31 + 7919));
         for (int i = corners.Count - 1; i > 0; i--)
@@ -122,9 +124,9 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
 
         for (int c = 0; c < corners.Count; c++)
         {
-            Vector2Int step = new(corners[c].x == 0 ? 1 : -1, corners[c].y == 0 ? 1 : -1);
+            Vector2Int step = new(corners[c].x == left ? 1 : -1, corners[c].y == bottom ? 1 : -1);
 
-            for (int reach = 1; reach <= CornerReach; reach++)
+            for (int reach = 1; reach <= reachMax; reach++)
             for (int a = 1; a <= reach; a++)
             {
                 Vector2Int cell = corners[c] + new Vector2Int(step.x * reach, step.y * a);
@@ -191,7 +193,7 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
         if (unit == null) return;
 
         BuildGrid grid = BaseGrid.Current.Grid;
-        Vector2 inward = grid.Origin + new Vector2(grid.Width, grid.Height) * (grid.CellSize * 0.5f) - Center;
+        Vector2 inward = grid.AreaCenter - Center;
         float start = Mathf.Atan2(inward.y, inward.x) * Mathf.Rad2Deg + angleOffset;
 
         for (int i = 0, placed = 0; i < 9 && placed < count; i++)

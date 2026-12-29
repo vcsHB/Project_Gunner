@@ -40,6 +40,8 @@ public sealed class BuildGrid
         _cells = new int[Width * Height];
         _reservedMask = new bool[Width * Height];
         _wallMask = new bool[Width * Height];
+        Area = new RectInt(0, 0, Width, Height);
+        OpenCells = Width * Height;
     }
 
     /// <summary>왼쪽 아래 모서리(월드).</summary>
@@ -47,6 +49,24 @@ public sealed class BuildGrid
     public int Width { get; }
     public int Height { get; }
     public float CellSize { get; }
+
+    /// <summary>
+    /// 쓰는 땅의 상자(칸) — 맵 격자면 걸을 수 있는 땅을 감싼 상자(<see cref="BaseGrid"/>가 정함), 아니면 격자 전체.
+    /// 카메라·건설 시점 범위, 전초기지 구석, 광석 흩기가 격자 모서리 대신 이걸 본다.
+    /// </summary>
+    public RectInt Area { get; private set; }
+
+    /// <summary><see cref="Area"/> 안 걸을 수 있는 칸 수. 격자 전체면 넓이.</summary>
+    public int OpenCells { get; private set; }
+
+    /// <summary><see cref="Area"/>의 가운데(월드).</summary>
+    public Vector2 AreaCenter => Origin + Area.center * CellSize;
+
+    public void SetArea(RectInt area, int openCells)
+    {
+        Area = area;
+        OpenCells = Mathf.Max(0, openCells);
+    }
 
     /// <summary>자원 블록의 주인 값. 순번 0 → -1.</summary>
     public static int NodeOccupant(int nodeIndex) => -(nodeIndex + 1);

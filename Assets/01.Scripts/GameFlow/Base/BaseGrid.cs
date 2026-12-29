@@ -11,6 +11,7 @@ using UnityEngine;
 /// <b>필드 확보 지역</b>(<see cref="_fromFieldMap"/>) — 크기·원점은 <see cref="MapGrid.Current"/>(칸 1:1), 걷지 못하는 칸(벽·빈 칸·낭떠러지)은 <see cref="BuildGrid.Wall"/>.
 /// 맵 칸이 바뀌면(블록 설치·드릴) 따라 바꾼다. 맵이 다시 깔리면(판 다시 시작) 벽만 다시 맞춘다 — 건물·블록 칸은 그대로.
 /// 주둔지도 이 모드다(<see cref="GarrisonMap"/>이 먼저 맵을 깐다). 비워 둘 자리(<see cref="_reserved"/>)는 두 모드 다.
+/// 맵 모드는 쓰는 땅 상자(<see cref="BuildGrid.Area"/>)도 정한다 — 주둔지 = 이 오브젝트 칸에서 걸어 닿는 땅, 필드 = 걸을 수 있는 칸 전부를 감싼 상자.
 /// </summary>
 public class BaseGrid : MonoBehaviour
 {
@@ -109,6 +110,31 @@ public class BaseGrid : MonoBehaviour
         for (int y = 0; y < _map.Height; y++)
         for (int x = 0; x < _map.Width; x++)
             _grid.SetWall(new Vector2Int(x, y), Blocks(_map.Get(x, y)));
+        SetPlayArea(_map);
+    }
+
+    // 쓰는 땅 상자(BuildGrid.Area) — 주둔지는 이 오브젝트 칸(스폰 칸)에서 걸어 닿는 땅, 필드 확보 지역·그 칸이 막혔으면 걸을 수 있는 칸 전부.
+    private void SetPlayArea(MapGrid map)
+    {
+        Vector2Int from = _grid.WorldToCell(transform.position);
+        bool garrison = GarrisonMap.Current != null && GarrisonMap.Current.Grid == map;
+        bool[] reach = garrison && map.Contains(from) && !Blocks(map.Get(from)) ? map.FloodWalkable(from) : null;
+
+        int minX = int.MaxValue, minY = int.MaxValue, maxX = -1, maxY = -1, open = 0;
+        for (int y = 0; y < map.Height; y++)
+        for (int x = 0; x < map.Width; x++)
+        {
+            if (reach != null ? !reach[y * map.Width + x] : Blocks(map.Get(x, y))) continue;
+
+            open++;
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+        }
+
+        if (open == 0) return; // 땅이 없다 — 격자 전체 그대로
+        _grid.SetArea(new RectInt(minX, minY, maxX - minX + 1, maxY - minY + 1), open);
     }
 
     private void HandleCellChanged(Vector2Int cell, TerrainType before, TerrainType after)
