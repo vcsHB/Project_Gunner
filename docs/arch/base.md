@@ -52,6 +52,11 @@
 - 치트 `BaseCheats.CaptureRegion` "지역 확보(디버그)" = Enable + 기체 앞 거점 핵심(`CaptureQuest.CoreDataId`=14) `AddBuilt` — 드론 집
 - 필드 BaseBuilder 카탈로그 = 주둔지 것에서 센터타워(5) → 거점 핵심(14). `FieldSiteHost.Builder` = 꺼진 자식에서도 찾음
 
+### 확보 지역 도착 (C-7)
+
+- `FieldSiteHost.Start` → 켜져 있으면 `ArriveNextFrame`: `TryArrival`(타워 기록 발자국 가운데 + 아래 size/2+1.5) → `FieldMap.Teleport` + `StorageRoute.UnloadCargo`(그 터 창고) + 토스트 `ui.site.unloaded`. 판 도중 확보(`Enable`)는 안 탐
+- 행성 지도 `PanelPlanetMap` — 목록 상태 "확보"(`palette.good`), 정보 끝 `SiteText(site)` = 창고 `Inventory.UsedSlots`/Capacity·건물 수·`RaidDirector.IntervalMs - site.Raid.clockMs`
+
 ### 거점 핵심 + 확보 퀘스트 (C-3)
 
 - 건물 Id 14 `08.SO/Base/Building_StrongholdCore`(4×4, 레벨 1뿐: 구리 300·강철 100, HP 4000, 드론 2, unique, 철거 불가), 프리팹 `03.Prefabs/World/Building_StrongholdCore`(센터타워 복사, 비주얼 ×4/6, 아트 슬롯 `Building_StrongholdCore`)

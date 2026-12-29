@@ -220,6 +220,11 @@ public class PanelPlanetMap : UIPanelBase
                 ? $"{ThreatText(region)}  ·  {Localization.Get("ui.planet.explored", "탐사")} {ExploreText(region)}"
                 : $"<color=#{UIPaletteSO.Hex(palette.textDim)}>{(ProjectService.IsRevealed(region.Id) ? Localization.Get("ui.planet.revealed", "좌표 확보 · 지형 자료 없음") : Localization.Get("ui.planet.locked", "잠김"))}</color>";
             string state = region == destination ? $"<color=#{UIPaletteSO.Hex(palette.accent)}>{Localization.Get("ui.planet.destination", "목적지")}</color>" : string.Empty;
+            if (BaseState.Current.HasSite(region.Id))
+            {
+                string captured = $"<color=#{UIPaletteSO.Hex(palette.good)}>{Localization.Get("ui.planet.captured", "확보")}</color>";
+                state = state.Length > 0 ? $"{captured} · {state}" : captured;
+            }
 
             _rows[i].Set(null, region.DisplayName, sub, state, region == _viewed);
         }
@@ -256,7 +261,27 @@ public class PanelPlanetMap : UIPanelBase
         sb.Append(Localization.Get("ui.planet.salvageMain", "주로 나오는 특수 부품")).Append("  ").Append(FamiliesText(_viewed));
 
         sb.Append('\n').Append(Localization.Get("ui.planet.explored", "탐사")).Append("  ").Append(ExploreText(_viewed));
+
+        SiteState site = BaseState.Current.FindSite(_viewed.Id);
+        if (site != null) sb.Append("\n\n").Append(SiteText(site));
         _textBody.text = sb.ToString();
+    }
+
+    /// <summary>확보 지역 기지 요약(C-7) — 창고 칸·건물 수·습격 시계(그 터에 있을 때만 흐름).</summary>
+    public static string SiteText(SiteState site)
+    {
+        StringBuilder sb = new();
+        sb.Append(Localization.Get("ui.planet.siteHeader", "확보 지역 기지")).Append('\n');
+        sb.Append(Localization.Format("ui.planet.siteStorage", "창고 {0}/{1}칸", site.Storage.UsedSlots, site.Storage.Capacity)).Append("   ");
+        sb.Append(Localization.Format("ui.planet.siteBuildings", "건물 {0}", site.Buildings.Count)).Append('\n');
+
+        long interval = RaidDirector.Current != null ? RaidDirector.Current.IntervalMs : 0L;
+        if (interval > 0)
+        {
+            int minutes = Mathf.Max(1, Mathf.CeilToInt((interval - site.Raid.clockMs) / 60000f));
+            sb.Append(Localization.Format("ui.planet.siteRaid", "습격까지 {0}분 — 그 지역에 있을 때만 흐름", minutes));
+        }
+        return sb.ToString();
     }
 
     private void RenderDestination()

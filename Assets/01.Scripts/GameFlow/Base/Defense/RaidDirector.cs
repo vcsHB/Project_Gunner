@@ -65,6 +65,9 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
     public Vector2Int Side => SideOf(State.Raid.count);
 
     public long RemainingMs => _table != null ? Math.Max(0L, _table.IntervalMs - State.Raid.clockMs) : 0L;
+
+    /// <summary>습격 사이 간격 — 다른 터의 남은 시간 계산(행성 지도).</summary>
+    public long IntervalMs => _table != null ? _table.IntervalMs : 0L;
     public bool ShowsSide => Phase == RaidPhase.Warning || Phase == RaidPhase.Active;
 
     /// <summary>지금(예고·진행) 정해진 첫 습격이다.</summary>

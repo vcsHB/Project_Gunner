@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 
 /// <summary>
@@ -50,6 +51,38 @@ public class FieldSiteHost : MonoBehaviour
         if (FieldMap.Current == null) return;
         FieldMap.Current.OnLayingEvent += HandleMapLaying;
         FieldMap.Current.OnLoadedEvent += HandleMapLoaded;
+        if (IsEnabled) StartCoroutine(ArriveNextFrame());
+    }
+
+    // 확보 지역에 출격해 들어왔다(C-7) — 핵심 옆에 서고 적재함을 이 터 창고에 내린다. 기체·핵심 기록이 다 선 다음 프레임.
+    private IEnumerator ArriveNextFrame()
+    {
+        yield return null;
+        if (!IsEnabled || RegionId != BaseState.Current.ActiveSiteId) yield break;
+
+        if (TryArrival(out Vector2 at)) FieldMap.Current.Teleport(at);
+
+        Player mecha = PlayerPilot.LocalMecha;
+        if (mecha == null || PlayerPilot.Local == null) yield break;
+        int before = BaseState.Current.Storage.UsedSlots;
+        StorageRoute.UnloadCargo(mecha, PlayerPilot.Local.Profile);
+        if (BaseState.Current.Storage.UsedSlots != before)
+            Toast.Show(Localization.Format("ui.site.unloaded", "적재함을 {0} 창고에 내렸습니다", FieldMap.Current.Region.DisplayName));
+    }
+
+    /// <summary>이 터에 들어온 기체가 설 자리 — 타워(거점 핵심) 아래 한 칸 띄워서. 타워가 없으면 false.</summary>
+    public bool TryArrival(out Vector2 position)
+    {
+        position = Vector2.zero;
+        BuildingRecord tower = BaseState.Current.FindTower();
+        BuildingDataSO data = tower != null && Builder != null ? Builder.FindData(tower.dataId) : null;
+        MapGrid grid = FieldMap.Current != null ? FieldMap.Current.Grid : null;
+        if (data == null || grid == null) return false;
+
+        float half = data.Size * 0.5f;
+        Vector2 center = grid.CellCenter(tower.cell) + new Vector2(half - 0.5f, half - 0.5f);
+        position = center + Vector2.down * (half + 1.5f);
+        return true;
     }
 
     private void OnDestroy()

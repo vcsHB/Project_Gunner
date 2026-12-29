@@ -22,6 +22,17 @@ public class Inventory : IItemSlotContainer
 
     public int Capacity => _slots.Length;
 
+    /// <summary>찬 칸 수.</summary>
+    public int UsedSlots
+    {
+        get
+        {
+            int n = 0;
+            for (int i = 0; i < _slots.Length; i++) if (!_slots[i].IsEmpty) n++;
+            return n;
+        }
+    }
+
     /// <summary>
     /// 코드가 채우는 경로(<see cref="Add"/>·<see cref="AddStack"/>·<see cref="CanAdd"/>·<see cref="FindEmptySlot"/>·<see cref="CanAccept"/>)가 쓰는 칸 수.
     /// 줄어들 예정인 적재함(<see cref="InventoryController"/>가 프레임 끝까지 미룸)은 잘릴 칸에 새로 넣지 않는다. 기본 = 전부.
