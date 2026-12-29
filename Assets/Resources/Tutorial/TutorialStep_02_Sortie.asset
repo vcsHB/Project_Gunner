@@ -20,9 +20,16 @@ MonoBehaviour:
   _highlight: 2
   _condition:
     rid: 7282438645828812898
+  _showWhen:
+    rid: -2
+  _rewards: []
+  _startsFirstRaid: 0
+  _acceptContractId: 13
   references:
     version: 2
     RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
     - rid: 7282438645828812876
       type: {class: TutorialCondInField, ns: , asm: Assembly-CSharp}
       data: 

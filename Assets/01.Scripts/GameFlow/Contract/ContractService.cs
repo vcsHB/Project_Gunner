@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 /// <summary>끝낸 의뢰 한 건 — 결과 화면용.</summary>
@@ -54,6 +55,16 @@ public static class ContractService
     public static string AcceptBlockReason(ContractDataSO c) => State == null ? "" : State.AcceptBlockReason(All, c);
 
     public static bool Accept(ContractDataSO c) => State != null && State.Accept(All, c, RegionOf(c));
+
+    /// <summary>안내가 주는 의뢰 — 받았거나 끝냈으면 그대로. 칸이 다 찼으면 못 받는다(거절 사유는 안 띄움).</summary>
+    public static bool AcceptById(int id)
+    {
+        ContractDataSO c = ContractDatabaseSO.Find(id);
+        if (State == null || c == null || State.IsActive(id) || State.IsCompleted(id)) return false;
+        if (!Accept(c)) return false;
+        Toast.Show(Localization.Format("contract.accepted", "의뢰 받음 — {0}", c.DisplayName));
+        return true;
+    }
 
     public static bool Abandon(ContractDataSO c) => State != null && State.Abandon(c);
 
@@ -148,7 +159,7 @@ public static class ContractService
     };
 
     /// <summary>목표 한 줄. <paramref name="active"/>가 있으면 진행을 붙인다.</summary>
-    public static string ObjectiveText(ContractDataSO c, ActiveContract active = null)
+    public static string ObjectiveText(ContractDataSO c, ActiveContract active = null, bool extractSuffix = true)
     {
         RegionDataSO region = RegionDatabaseSO.Find(active != null ? active.regionId : RegionOf(c));
         string where = region != null ? region.DisplayName : Localization.Get("contract.anywhere", "아무 지역");
@@ -166,10 +177,11 @@ public static class ContractService
             ContractObjectiveType.Interact => count > 0
                 ? Localization.Format("contract.obj.interact.n", "{0} 통신 지점 {1}곳 연결", where, count)
                 : Localization.Format("contract.obj.interact", "{0} 통신 지점 연결", where),
+            ContractObjectiveType.Salvage => Localization.Format("contract.obj.salvage", "{0} 상자·잔해 {1}개 뒤지기", where, Math.Max(1, amount)),
             _ => where,
         };
 
-        if (c.RequiresExtraction) goal += Localization.Get("contract.obj.extract", " 후 탈출");
+        if (c.RequiresExtraction && extractSuffix) goal += Localization.Get("contract.obj.extract", " 후 탈출");
         if (active == null) return goal;
 
         string progress = c.Objective switch

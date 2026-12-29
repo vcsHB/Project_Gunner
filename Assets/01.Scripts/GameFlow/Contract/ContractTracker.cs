@@ -25,6 +25,7 @@ public class ContractTracker : MonoBehaviour
     }
 
     private readonly List<Track> _tracks = new();
+    private readonly HashSet<LootContainer> _searched = new();
     private int _kills;
     private float _nextCheck;
     private readonly FieldRunScan _scan = new();
@@ -47,12 +48,55 @@ public class ContractTracker : MonoBehaviour
 
     public FieldEnemySpawner Spawner => _spawner;
 
+    /// <summary>이 판에 다 뒤진 보관함 수(로컬 기체). "뒤지기" 의뢰.</summary>
+    public int SearchedCount => _searched.Count;
+
+    /// <summary>
+    /// 목표 줄·화살표에 쓸 것 — 이 지역에서 보는 의뢰 중 아직 못 채운 것. 가리킬 자리가 있는 것(뒤지기·거점·통신)을
+    /// 넓이로 재는 것(탐사·처치율)보다 먼저. 없으면 null.
+    /// </summary>
+    public ContractDataSO FirstOpen
+    {
+        get
+        {
+            ContractState state = ContractService.State;
+            if (state == null) return null;
+            ContractDataSO fallback = null;
+            for (int i = 0; i < _tracks.Count; i++)
+            {
+                ActiveContract a = state.Find(_tracks[i].contract.Id);
+                if (a == null || a.met) continue;
+                ContractObjectiveType o = _tracks[i].contract.Objective;
+                if (o != ContractObjectiveType.Explore && o != ContractObjectiveType.KillRatio) return _tracks[i].contract;
+                if (fallback == null) fallback = _tracks[i].contract;
+            }
+            return fallback;
+        }
+    }
+
+    /// <summary>이 지역에서 보는 의뢰 중 채웠고 탈출만 남은 것이 있나.</summary>
+    public bool AnyAwaitingExtraction
+    {
+        get
+        {
+            ContractState state = ContractService.State;
+            if (state == null) return false;
+            for (int i = 0; i < _tracks.Count; i++)
+            {
+                ActiveContract a = state.Find(_tracks[i].contract.Id);
+                if (a != null && a.met) return true;
+            }
+            return false;
+        }
+    }
+
     private void Awake() => Current = this;
 
     private void Start()
     {
         ContractService.BeginRun();
         Enemy.OnAnyDeadEvent += HandleEnemyDead;
+        LootContainer.OnAnySearchedEvent += HandleSearched;
         if (_map == null) return;
 
         _map.OnLoadedEvent += Setup;
@@ -63,7 +107,16 @@ public class ContractTracker : MonoBehaviour
     {
         if (Current == this) Current = null;
         Enemy.OnAnyDeadEvent -= HandleEnemyDead;
+        LootContainer.OnAnySearchedEvent -= HandleSearched;
         if (_map != null) _map.OnLoadedEvent -= Setup;
+        FieldGuide.Clear(this);
+    }
+
+    // TODO(협동): 조종사마다 따로 센다 — 지금은 로컬 기체가 다 뒤진 것만.
+    private void HandleSearched(LootContainer container, Agent viewer)
+    {
+        if (container == null || viewer == null || viewer != PlayerPilot.LocalMecha) return;
+        _searched.Add(container);
     }
 
     // 처치율은 맵 적 기준 — 하이브 경계 증원·보스가 부른 적은 안 센다(분모 TotalEnemies에도 없다).
@@ -80,6 +133,7 @@ public class ContractTracker : MonoBehaviour
         for (int k = 0; k < _tracks[i].uplinks.Count; k++)
             if (_tracks[i].uplinks[k] != null) Destroy(_tracks[i].uplinks[k].gameObject);
         _tracks.Clear();
+        _searched.Clear();
         _kills = 0;
         _scan.Reset(_map);
 
@@ -114,11 +168,11 @@ public class ContractTracker : MonoBehaviour
         Player mecha = PlayerPilot.LocalMecha;
         if (mecha != null && !mecha.IsDead) _scan.Scan(mecha.transform.position);
 
-        if (Time.time < _nextCheck || _tracks.Count == 0) return;
+        if (Time.time < _nextCheck) return;
         _nextCheck = Time.time + _checkInterval;
 
         ContractState state = ContractService.State;
-        if (state == null) return;
+        if (state == null || _tracks.Count == 0) { FieldGuide.Clear(this); return; }
 
         for (int i = _tracks.Count - 1; i >= 0; i--)
         {
@@ -140,6 +194,52 @@ public class ContractTracker : MonoBehaviour
             ContractService.Complete(track.contract);
             _tracks.RemoveAt(i);
         }
+
+        UpdateGuide(state, mecha);
+    }
+
+    /// <summary>안내 화살표 — 못 채운 첫 의뢰의 가장 가까운 남은 자리(거점·통신·안 뒤진 보관함). 탐사·처치율은 자리가 없다.</summary>
+    private void UpdateGuide(ContractState state, Player mecha)
+    {
+        ContractDataSO open = FirstOpen;
+        Track track = null;
+        for (int i = 0; i < _tracks.Count; i++)
+            if (_tracks[i].contract == open) track = _tracks[i];
+
+        if (track == null || mecha == null || _map.Grid == null) { FieldGuide.Clear(this); return; }
+
+        Vector2 from = mecha.transform.position;
+        Vector2 best = Vector2.zero;
+        float bestSqr = float.MaxValue;
+        System.Action<Vector2> consider = p =>
+        {
+            float d = (p - from).sqrMagnitude;
+            if (d < bestSqr) { bestSqr = d; best = p; }
+        };
+
+        switch (open.Objective)
+        {
+            case ContractObjectiveType.DestroyStrongholds:
+                for (int k = 0; k < track.points.Count; k++)
+                    if (_spawner == null || !_spawner.IsCleared(track.points[k], _strongholdRadius)) consider(_map.Grid.CellCenter(track.points[k]));
+                break;
+            case ContractObjectiveType.Interact:
+                for (int k = 0; k < track.uplinks.Count; k++)
+                    if (track.uplinks[k] != null && !track.uplinks[k].Linked) consider(track.uplinks[k].transform.position);
+                break;
+            case ContractObjectiveType.Salvage:
+                IReadOnlyList<LootContainer> all = LootContainer.All;
+                for (int k = 0; k < all.Count; k++)
+                {
+                    LootContainer c = all[k];
+                    if (c == null || _searched.Contains(c) || !c.CanInteract(mecha)) continue;
+                    consider(c.transform.position);
+                }
+                break;
+        }
+
+        if (bestSqr < float.MaxValue) FieldGuide.Set(this, best, GuideTargetType.Objective);
+        else FieldGuide.Clear(this);
     }
 
     private int Measure(Track track, out bool met)
@@ -186,6 +286,12 @@ public class ContractTracker : MonoBehaviour
                 for (int k = 0; k < track.uplinks.Count; k++)
                     if (track.uplinks[k] != null && track.uplinks[k].Linked) done++;
                 met = track.uplinks.Count > 0 && done >= Target(amount, track.uplinks.Count);
+                return done;
+            }
+            case ContractObjectiveType.Salvage:
+            {
+                int done = _searched.Count;
+                met = done >= Mathf.Max(1, amount);
                 return done;
             }
             default:

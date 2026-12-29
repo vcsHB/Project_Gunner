@@ -245,3 +245,5 @@ MonoBehaviour:
     art: {fileID: 0}
   - slot: MapMarker_Ore
     art: {fileID: 0}
+  - slot: UI_GuideArrow
+    art: {fileID: 0}

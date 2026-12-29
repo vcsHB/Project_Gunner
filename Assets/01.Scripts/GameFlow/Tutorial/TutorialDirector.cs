@@ -187,6 +187,7 @@ public sealed class TutorialDirector : MonoBehaviour
 
         Highlight.ClearAll(HighlightType.Tutorial);
         if (step != null) Highlight.Mark(HighlightType.Tutorial, TutorialMarker.KeyOf(step.Highlight));
+        if (step != null && step.AcceptContractId > 0) ContractService.AcceptById(step.AcceptContractId);
 
         OnStepChangedEvent?.Invoke();
     }

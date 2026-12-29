@@ -14,15 +14,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TutorialStepSO
   _id: 9
   _lineKeys:
+  - tut.s9.l0
   - tut.s9.l1
   - tut.s9.l2
   _objectiveKey: tut.s9.obj
   _highlight: 0
   _condition:
     rid: 7282438645828812918
+  _showWhen:
+    rid: -2
+  _rewards: []
+  _startsFirstRaid: 0
+  _acceptContractId: 0
   references:
     version: 2
     RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
     - rid: 7282438645828812918
       type: {class: TutorialCondAnyOf, ns: , asm: Assembly-CSharp}
       data:

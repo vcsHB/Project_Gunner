@@ -33,7 +33,11 @@ public class TutorialStepSO : ScriptableObject
     [Tooltip("보이는 동안 주둔지면 정해진 첫 습격을 부른다(RaidDirector.CallFirstRaid — 한 번만).")]
     [SerializeField] private bool _startsFirstRaid;
 
+    [Tooltip("보이면 받는 의뢰 Id(0 = 없음). 이미 받았거나 끝냈으면 그대로.")]
+    [SerializeField, Min(0)] private int _acceptContractId;
+
     public int Id => _id;
+    public int AcceptContractId => _acceptContractId;
     public string[] LineKeys => _lineKeys;
     public string ObjectiveKey => _objectiveKey;
     public TutorialTargetType Highlight => _highlight;

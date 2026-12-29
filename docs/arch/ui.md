@@ -196,6 +196,15 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 - 여는 쪽: `ItemIconLink`(`IPointerClickHandler`, 왼쪽 클릭). `CostStrip`은 칸 아이콘에 저절로 붙인다
 - ESC로 닫힌다(`_closesOnCancel`)
 
+## 목표 줄·안내 화살표 — `HudObjective` (R-1, 2026-12-29)
+
+- `Resources/UI/Base/HudObjective`, 로더가 주둔지·필드 둘 다(HudLayer). 루트 stretch + CanvasGroup(raycast 끔). `Line`(왼쪽 위 (12,-12), Image 바탕 + HLG + CSF) > `Text`(30pt, LayoutElement.preferredWidth = min(`_maxLineWidth` 620, 글 너비) — 위 가운데 자원 줄 −480·보스 체력 −380에 안 닿게)
+- 필드: "목표 · [ContractTracker.FirstOpen 목표 — 진행] → 탈출" / 달성 대기 "탈출 — 의뢰 달성" / 의뢰 없음 "챙길 것 챙겨서 탈출". 0.5초마다. 로컬 기체 없음·`PanelDeathScreen.IsShown`이면 α 0
+- 주둔지: "받은 의뢰" + 줄마다 이름 — 목표 + 보상(accent). 받은 것 없으면 숨김. Start에서 `ContractService.Sync()`(호스트만) — 새 게임 메인이 행성 지도를 안 열어도 들어감
+- 화살표: `Arrows/ArrowTemplate`(꺼 둠) > `Pointer`(코드가 돌리고 밖이면 (0.75,1.5) 늘림) > `Shape`(45도 Image = 마름모) + `Distance` TMP. 복제 풀. 늘 = 켜진(`isActiveAndEnabled`) `ExtractionZone` 중 가장 가까운 것(초록) + `FieldGuide.Targets` 최대 `_maxTargets` 3(의뢰 노랑 accent·보스 빨강). `Camera.main.WorldToViewportPoint` → 루트 좌표, 여백 `_edgeMargin` 70 상자에 붙임, 화면 안이면 그 자리 +40. `_hideWithin` 5칸 안이면 숨김. 확인용 `Shown`·`ArrowsShown`
+- `FieldGuide`(GameFlow/, 정적) — owner → {position, `GuideTargetType` Exit0·Objective1·Boss2}. 로컬 표시 전용, 동기화 아님. 주인이 Set/Clear. 탈출구는 넣지 않음(HUD가 직접)
+- 그림 슬롯 `UI_GuideArrow`
+
 ## 한글 폰트 — 정적 (2026-12-06)
 
 `11.Fonts/MonaS10 SDF`를 **Static**으로 바꿨다. 한글 완성형 11172자 전부 + 자모 + ASCII + 자주 쓰는 기호(11416자), 30pt(원본 10px 도트의 3배), 4096 아틀라스 한 장(Alpha8).

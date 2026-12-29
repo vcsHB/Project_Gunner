@@ -20,6 +20,9 @@ public class LootContainer : MonoBehaviour, IInteractable
     /// <summary>누가 이 적재함을 열려고 한다. 그 사람의 화면이 듣고 연다.</summary>
     public static event Action<LootContainer, Agent> OnOpenRequestedEvent;
 
+    /// <summary>누가 이 적재함의 가려진 칸을 다 드러냈다(그 사람에게 한 번). 의뢰 "뒤지기"가 센다.</summary>
+    public static event Action<LootContainer, Agent> OnAnySearchedEvent;
+
     /// <summary>비었다(true) / 다시 뭔가 들어갔다(false).</summary>
     public event Action<bool> OnEmptyChangedEvent;
 
@@ -215,6 +218,7 @@ public class LootContainer : MonoBehaviour, IInteractable
 
         state.progress = 0f;
         state.hidden.RemoveAt(0);
+        if (state.hidden.Count == 0) OnAnySearchedEvent?.Invoke(this, viewer);
     }
 
     public bool IsConcealed(Agent viewer, int slot)

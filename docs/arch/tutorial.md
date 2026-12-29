@@ -7,6 +7,7 @@
 | 것 | 메모 |
 |---|---|
 | `TutorialStepSO` | 단계 에셋. `_id`(저장됨, 1부터, **재사용 금지** — 순서 바꿔도 그대로) · `_lineKeys`(통신 글, 차례로) · `_objectiveKey` · `_highlight`(`TutorialTargetType`) · `_condition`(`[SerializeReference]`) · `_showWhen`(SerializeReference, null = 바로 보임. 안 맞으면 숨은 채 대기 — 상자·강조·시간 없음) · `_rewards`(`List<ItemAmount>`, 끝날 때 `StorageRoute.Store` → 토스트 `tut.reward`) · `_startsFirstRaid`(보이는 동안 주둔지면 Tick마다 `RaidDirector.CallFirstRaid()` — 멱등) |
+| (단계 필드) | `_acceptContractId`(0 = 없음) — 보이면(`Publish`) `ContractService.AcceptById`. 지금 2 `_02_Sortie` → 13 첫 회수 |
 | `TutorialSequenceSO` | `Resources/Tutorial/TutorialSequence` 하나. 순서 = 목록. `IndexOf(id)` — 0·없는 Id = 첫 non-null(경고), 단계 없음 -1. `NextIndex(i)`·`IsFirst(i)` — 빈 칸(null) 건너뜀. `OnValidate` Id 겹침 에러 |
 | `TutorialCondition` | 추상 `IsMet(TutorialContext)`. **상태로 판정**(UI 클릭 금지). 새 조건 = [Serializable] 서브클래스 `TutorialCond*`(전역 이름 충돌 방지, 드로어가 접두사 떼고 보임) + 인스펙터 드롭다운 자동(`TutorialConditionDrawer`). **클래스 이름 바꾸면 에셋 끊김** → `[MovedFrom]`. SO에 붙어 있으니 필드에 판정 중 상태 금지 |
 | 조건 (`TutorialCond` 접두) | `ArmWeaponEquipped{slot}`(그 팔에 `PlayerWeaponDataSO`) · `CargoHasAmmo{minCount, fitsEquipped}`(팔 무기에 맞는 탄 합) · `InField` · `Extracted`(`Progress.HasExtracted` = 안내 시작 뒤 탈출 ≥1 — 단계 순서 무관) · `AnyOf{any[]}`(중첩 SerializeReference — "이미 했으면 지나감"·시간 끝) · `Acknowledged`(마지막 글 넘김) · `StepTime{seconds, fieldOnly}`(`ctx.StepSeconds` — Director가 일시정지·로딩 빼고 더함. `fieldOnly` = `ctx.FieldStepSeconds`, `TutorialFieldSession.Current` 있는 동안만 — 필드 단계 9~15 켬, 죽고 주둔지에 서 있어도 안 지나감) · `CameraMoved{distance}`(Camera.main, 첫 판정 자리 기준) · `AssemblerOpened`(`PanelAssembly.OpenCount` > 단계 시작 때 값 — 이전 새 게임의 연 기록 안 셈, 저장 안 함) · `Boarded`(`LocalMecha != null`) · `AllOf{all[]}` · `Returned{extractions}`(InGarrison && Extractions ≥ n) · `MinedToStorage`(`BaseState.MinedDelivered` > 0) · `ResearchStarted`(Jobs 또는 Levels 있음) · `Fabricated`(제작소 하나라도 `!IsEmpty`) · `FirstRaidDone`(`Raid.firstRaidDone` — held 풀림만으론 X). 옛 이름 4개 `[MovedFrom]` |
@@ -54,6 +55,7 @@
 - 탄 보충(다듬기 P-1): 훈련 중(~15단계) 0.5초 폴링 — 시작 적재(2프레임 뒤)의 탄 Id별 양 기억, `min(60, 시작)` 아래면 시작 양까지(쏜 만큼 한도) `Inventory.Add`. `_cargoFloor`도 올림(LootGained 오판 X). `AmmoToppedUp` 합계. `ResetCargoFloor`가 두 폴링 시각도 0 — 탄 시작 양·적재 기준이 같은 프레임(2프레임 뒤)에 잡힘. 잠재움은 스포너를 찾은 뒤에만 `_holding` 세움(못 찾으면 다음 프레임 재시도)
 - 맵 적 잠재움(다듬기 P-1): ~15단계 동안 `FieldEnemySpawner.SetHold(Spot(), 60)` → 원 안 자리 안 나옴·나온 무리 끔. 탈출 단계 3·안내 끔·세션 파괴 → `ReleaseHold`. 30은 못 미침(자리가 맵 자리에서 가장 먼 곳 — 가장 가까운 자리 ~47). 훈련조는 맵 자리 아님 — 무관
 - 죽고 귀환(탈출 아님) → 다음 출격에 Director가 다시 만듦 — 지난 단계 무리는 안 띄움. 탈출하면 `HasExtracted` → 다시 안 만듦
+- 9단계 첫 글 `tut.s9.l0` = 탈출·화살표 색 설명(R-1, 탈출 설명을 앞으로)
 - 글 키 `tut.s9..s15.l<n>` / `.obj`. 열·과열, HUD 대시 칸, E 줍기, 미니맵 언급. 목표 줄 접두사 `> `(▸는 MonaS10에 없음)
 
 ## 세 고리 · 첫 습격 (9-6) — 순서 = …,3,**16,21,17,18,19,20**

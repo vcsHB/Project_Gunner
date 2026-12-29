@@ -1645,3 +1645,11 @@ MonoBehaviour:
       \uD558\uB098\uB97C \uBD80\uC21C\uB2E4. \uB4DC\uB86D\xB7\uC0C1\uC810\xB7\uC81C\uC791\uC5D0
       \uC5C6\uB2E4."
     - Developer test gun. One shot breaks one boss part. Never drops, sold or crafted.
+  - key: tut.s9.l0
+    values:
+    - "\uBA3C\uC800 \uC774\uAC83\uBD80\uD130. \uB4E4\uACE0 \uB098\uC640\uC57C \uB124
+      \uAC83\uC774\uB2E4 \u2014 \uCD08\uB85D \uD654\uC0B4\uD45C\uAC00 \uD0C8\uCD9C
+      \uC9C0\uC810, \uB178\uB780 \uD654\uC0B4\uD45C\uAC00 \uC758\uB8B0 \uBAA9\uD45C\uB2E4."
+    - 'First thing: it''s only yours if you bring it out. Green arrow is the exit,
+      yellow is the contract.'
+    - 

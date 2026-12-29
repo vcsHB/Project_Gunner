@@ -38,6 +38,9 @@ public enum ContractObjectiveType
 
     /// <summary>이번 판 맵 전체 적 중 처치 비율(천분율).</summary>
     KillRatio = 4,
+
+    /// <summary>보관함(상자·잔해) N개를 끝까지 뒤진다 — 이 판, 로컬 기체 기준(<see cref="LootContainer.OnAnySearchedEvent"/>).</summary>
+    Salvage = 5,
 }
 
 public static class ContractFactionTypeExtensions

@@ -8,10 +8,10 @@
 |---|---|---|
 | `ContractDataSO` | `08.SO/Contracts/Contract_NN_*.asset` | id · nameKey/displayName/description · kind · faction · anonymous · revealOnComplete · requiresId(선행) · branchGroup(0 = 없음) · regionId(0 = 열린 지역 중 시드) · objective · amount · points(맵 칸) · requiresExtraction · rewards(`ItemAmount`) · reputation · rivalPenalty |
 | `ContractDatabaseSO` | `Resources/Contracts/ContractDatabase` | `Instance` · `Find(id)`. OnValidate로 Id 중복 경고 |
-| enum | `ContractTypes.cs` | `ContractFactionType` None0·Frontier1·Consortium2 (`Rival()`, `DisplayName()`) · `ContractKindType` Main0·Branch1·Misc2 · `ContractObjectiveType` None0·DestroyStrongholds1·Explore2·Interact3·KillRatio4 — 뒤에만 추가 |
-| 지금 에셋 | 12개 | 메인 1~3(익명·faction None, 사슬: 탐사15% → 거점2 → 통신3+탈출) · 분기 묶음1(4 프론티어 거점 / 5 컨소 통신, 1 뒤) · 묶음2 익명(6 블랙박스 통신+탈출 / 7 처치50%, 2 뒤, 완료 때 공개) · 잡다한 것 8~12(지역 0) |
+| enum | `ContractTypes.cs` | `ContractFactionType` None0·Frontier1·Consortium2 (`Rival()`, `DisplayName()`) · `ContractKindType` Main0·Branch1·Misc2 · `ContractObjectiveType` None0·DestroyStrongholds1·Explore2·Interact3·KillRatio4·Salvage5 — 뒤에만 추가 |
+| 지금 에셋 | 13개 | 13 `Contract_13_FirstSalvage` 첫 회수(분기·묶음 0·익명, 외곽 폐허 뒤지기 2 + 탈출, 강철 30) — 안내 2단계(출격)가 자동으로 받음 · 메인 1~3(익명·faction None, 사슬: 탐사15% → 거점2 → 통신3+탈출) · 분기 묶음1(4 프론티어 거점 / 5 컨소 통신, 1 뒤) · 묶음2 익명(6 블랙박스 통신+탈출 / 7 처치50%, 2 뒤, 완료 때 공개) · 잡다한 것 8~12(지역 0) |
 
-amount 뜻: Explore·KillRatio = permille, 거점·통신 = 개수(0 = points 전부, points 없으면 맵 표시 전부).
+amount 뜻: Explore·KillRatio = permille, 거점·통신 = 개수(0 = points 전부, points 없으면 맵 표시 전부), Salvage = 다 뒤진 보관함 수(최소 1).
 
 ## 상태 (`ContractState`, `BaseState.Contracts.cs`, 저장 `BaseSnapshot.contracts`)
 
@@ -30,7 +30,7 @@ amount 뜻: Explore·KillRatio = permille, 거점·통신 = 개수(0 = points �
 
 ## 서비스 (`ContractService`, 정적)
 
-`State`·`All`·`Period`·`OpenRegions()` · `Sync`/`Offers`/`Accept`/`Abandon`(UI용 래퍼) · `BeginRun`(진행·met 리셋, 로그 비움) · `EndRun(extracted)`(met 중 탈출 요구 → 탈출이면 완료, 아니면 met 해제) · `Complete`(상태 + 보상 `StorageRoute.Store` — 넘치면 경고 토스트 + 로그 `ContractOutcome`) · `TakeRunLog` · 글: `KindName`, `ObjectiveText`
+`State`·`All`·`Period`·`OpenRegions()` · `Sync`/`Offers`/`Accept`/`Abandon`(UI용 래퍼) · `AcceptById(id)`(안내용 — 받았거나 끝냈으면 무시, 토스트 "의뢰 받음") · `BeginRun`(진행·met 리셋, 로그 비움) · `EndRun(extracted)`(met 중 탈출 요구 → 탈출이면 완료, 아니면 met 해제) · `Complete`(상태 + 보상 `StorageRoute.Store` — 넘치면 경고 토스트 + 로그 `ContractOutcome`) · `TakeRunLog` · 글: `KindName`, `ObjectiveText(c, active, extractSuffix)`
 
 진행은 판마다 0부터(탐사는 지역 기록이라 남는다).
 
@@ -41,6 +41,9 @@ amount 뜻: Explore·KillRatio = permille, 거점·통신 = 개수(0 = points �
 - 점: SO points, 없으면 맵 표시(`MapDataSO.Strongholds`/`Interacts`, .gmap 표시 층 마커 Stronghold·Interact)
 - 0.5초마다 Measure: Explore = 메인·분기는 누적 `ExplorePermille`, **잡일(Misc)은 이 판에 훑은 ‰**(`ContractTracker.RunScan` = `FieldRunScan` — UI와 무관, 로컬 기체 반경 20, 맵 교체에서 0, `EndRun`이 잡일 탐사 진행을 0으로. TODO 협동: 조종사별. 10-3, 다 밝힌 지역에서 들어가자마자 완료되던 농사 막기) · KillRatio = 처치×1000/`TotalEnemies`(깬 자리는 실제 나온 수, 안 깬 자리는 `HiveAlert.ThreatFor` 기준. 하이브 경계 증원 처치는 안 셈) · 거점 = `FieldEnemySpawner.IsCleared(점, 8칸)` 개수 · Interact = 연결된 uplink 수
 - 합류 게스트(D-7c, `NetWorldTransport.IsJoined`): KillRatio = 호스트 `KillPermille`(Progress 34, 모르면 0) · 거점 = `IsCleared`가 `HostSiteCleared` · 탐사·통신 로컬. `ContractTracker.Current`·`KillPermille` = 호스트가 보낼 값
+- Salvage: `LootContainer.OnAnySearchedEvent`(가려진 칸이 다 드러난 순간, 보는 사람당 한 번) 중 viewer = 로컬 기체 → `_searched` HashSet, `SearchedCount`. Setup에서 비움. TODO 협동 조종사별
+- 목표 줄(`HudObjective`): `FirstOpen` = 못 채운 것 중 자리 있는 목표(뒤지기·거점·통신)를 탐사·처치율보다 먼저 · `AnyAwaitingExtraction`
+- 안내 화살표: 0.5초마다 `UpdateGuide` → `FieldGuide.Set(this, 가장 가까운 남은 자리, Objective)` — 안 깬 거점 / 안 이은 uplink / 안 뒤진 `CanInteract` 보관함. 없으면 Clear(OnDestroy도)
 - 다 채우면: 탈출 요구 → `met` + 토스트, 아니면 즉시 `Complete`
 - `PlayerPilot.LeaveScene`(로컬, 결과 기록 때) → `EndRun(carried)` → `RunResult.Contracts`
 
