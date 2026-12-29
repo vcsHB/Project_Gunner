@@ -23,4 +23,7 @@ public enum TutorialTargetType
 
     /// <summary>건설 창의 제작소 줄·그 분류 탭.</summary>
     BuildFabricator = 6,
+
+    /// <summary>건설 창의 작업장 줄·그 분류 탭(R-6).</summary>
+    BuildWorkshop = 7,
 }

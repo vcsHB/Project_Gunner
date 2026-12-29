@@ -41,8 +41,10 @@ MonoBehaviour:
   _demolishSeconds: 10
   _rotatable: 0
   _overReserved: 0
+  _dragPlace: 0
   _removable: 1
   _requires: {fileID: 0}
   _requiresLevel: 1
   _unique: 0
   _perPlayer: 0
+  _tutorialTarget: 7

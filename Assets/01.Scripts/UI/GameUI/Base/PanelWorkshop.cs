@@ -116,7 +116,17 @@ public class PanelWorkshop : UIPanelBase
         else Show();
     }
 
-    protected override void OnShow() => Render();
+    /// <summary>이번 실행에서 열린 횟수 — 안내 조건 <see cref="TutorialCondWorkshopUsed"/>가 단계 시작 때 값과 비교. 로컬 화면 값(저장 안 함).</summary>
+    public static int OpenCount { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOpenCount() => OpenCount = 0;
+
+    protected override void OnShow()
+    {
+        OpenCount++;
+        Render();
+    }
 
     private void HandleChanged(int buildingId)
     {

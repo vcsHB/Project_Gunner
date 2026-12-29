@@ -93,6 +93,40 @@ public sealed class TutorialDirector : MonoBehaviour
         Current.Tick();
     }
 
+    private void OnEnable()
+    {
+        HiveAlert.OnStepRaisedEvent += HandleHiveRaised;
+        BossController.OnBossKilledEvent += HandleBossKilled;
+    }
+
+    private void OnDisable()
+    {
+        HiveAlert.OnStepRaisedEvent -= HandleHiveRaised;
+        BossController.OnBossKilledEvent -= HandleBossKilled;
+    }
+
+    #region 단계 밖 한 줄
+
+    private void HandleHiveRaised(int step)
+    {
+        if (step < 1) return;
+        TryRemark(TutorialRemarkType.HiveRaised, Localization.Get("tut.remark.hiveRaised", "경계가 한 단계 올랐어. 오래 있을수록 거세지고, 탈출구도 하나씩 닫혀. 챙길 만큼 챙겼으면 나와."));
+    }
+
+    private void HandleBossKilled(string bossName, bool first)
+        => TryRemark(TutorialRemarkType.BossKilled, Localization.Get("tut.remark.bossKilled", "보스를 잡았군. 떨군 특수 부품은 들고 나가야 네 거야. 주둔지 조립기에서 끼워 봐."));
+
+    /// <summary>안내가 도는 동안 그 일이 처음이면 중개인 한 줄 — 단계와 상관없이, 진행을 막지 않는다. 시험 출격은 빼고.</summary>
+    private static void TryRemark(TutorialRemarkType remark, string line)
+    {
+        TutorialProgress progress = LocalProgress;
+        if (progress == null || !progress.IsActive || SortieMap.IsTest) return;
+        if (!progress.MarkRemark(remark)) return;
+        HudTutorialComms.Remark(line);
+    }
+
+    #endregion
+
     private void Update()
     {
         // 단계 시간 — 일시정지·로딩 동안은 안 센다(정보 단계의 시간 끝이 멈춘 화면 뒤에서 지나가지 않게).
@@ -127,30 +161,34 @@ public sealed class TutorialDirector : MonoBehaviour
         int index = sequence.IndexOf(progress.StepId);
         if (index < 0) { progress.Finish(); Activate(null, -1); return; }
 
+        _ctx.Profile = pilot.Profile;
+        _ctx.CollectMechas();
+
         TutorialStepSO step = steps[index];
         progress.SetStep(step.Id);
         Activate(step, index);
-
-        _ctx.Profile = pilot.Profile;
-        _ctx.CollectMechas();
 
         // 첫 출격(아직 탈출 전)이면 필드에 훈련을 세운다 — 필드 씬 것이라 씬과 함께 사라진다.
         if (_ctx.InField && !progress.HasExtracted && TutorialFieldSession.Current == null) TutorialFieldSession.Ensure();
 
         // 보이기 조건(예: n번째 귀환) — 맞을 때까지 숨어서 기다린다. 한 번 보이면 계속 보인다.
+        // 보일 때 이미 끝난 단계(미리 해 둔 것·"다음 귀환"으로 보이고 그 귀환이 끝 조건)는 상자 없이 넘긴다 — 0.25초 번쩍이지 않게(Activate도 같은 판정).
+        bool silent = false;
         if (!_revealed)
         {
             if (!step.IsShown(_ctx)) return;
             _revealed = true;
-            Publish();
+            silent = step.IsMet(_ctx);
+            if (!silent) Publish();
         }
 
         if (step.StartsFirstRaid && _ctx.InGarrison && RaidDirector.Current != null) RaidDirector.Current.CallFirstRaid();
 
         if (!step.IsMet(_ctx)) return;
 
-        Debug.Log($"[Tutorial] 단계 {step.Id}({step.name}) 끝 — {step.Condition?.Describe()}");
+        Debug.Log($"[Tutorial] 단계 {step.Id}({step.name}) 끝{(silent ? "(안 보이고)" : "")} — {step.Condition?.Describe()}");
         GrantRewards(step);
+        if (silent && step.AcceptContractId > 0) ContractService.AcceptById(step.AcceptContractId); // 안 보이고 지나가도 의뢰는 받는다
 
         int next = sequence.NextIndex(index);
         if (next < 0)
@@ -171,7 +209,9 @@ public sealed class TutorialDirector : MonoBehaviour
 
         _active = step;
         _activeIndex = index;
-        _revealed = step != null && step.ShowWhen == null;
+        // 새 단계 기준으로 비우고 판정한다(앞 단계의 넘김·시간이 새 단계를 끝내지 않게). 이미 끝난 단계는 숨긴 채 — 다음 Tick이 조용히 넘긴다.
+        _ctx.BeginStep();
+        _revealed = step != null && step.IsShown(_ctx) && !step.IsMet(_ctx);
         Publish();
     }
 

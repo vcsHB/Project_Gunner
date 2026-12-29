@@ -43,6 +43,9 @@ public sealed class TutorialContext
     /// <summary>단계 시작 때 <see cref="PanelAssembly.OpenCount"/>.</summary>
     public int AssemblerOpensAtStepStart;
 
+    /// <summary>단계 시작 때의 <see cref="PanelWorkshop.OpenCount"/>.</summary>
+    public int WorkshopOpensAtStepStart;
+
     /// <summary>단계가 바뀔 때 — 단계마다 새로 재는 것들을 비운다.</summary>
     public void BeginStep()
     {
@@ -51,6 +54,7 @@ public sealed class TutorialContext
         HasCameraAtStepStart = false;
         Acknowledged = false;
         AssemblerOpensAtStepStart = PanelAssembly.OpenCount;
+        WorkshopOpensAtStepStart = PanelWorkshop.OpenCount;
     }
 
     public bool InField => !SceneFlow.IsLoading && SceneManager.GetActiveScene().name == SceneFlow.FieldScene;
@@ -393,6 +397,42 @@ public sealed class TutorialCondFirstRaidDone : TutorialCondition
     public override bool IsMet(TutorialContext ctx) => ctx.InGarrison && BaseState.Current != null && BaseState.Current.Raid.firstRaidDone;
 
     public override string Describe() => "첫 습격 끝";
+}
+
+/// <summary>필드에 보스가 예고됐거나 내려왔다(<see cref="HiveAlert"/>). 게스트는 호스트 시계를 비춰서 안 맞을 수 있다 — 보이기 조건 전용, 다른 탈출구와 같이 쓴다.</summary>
+[Serializable]
+public sealed class TutorialCondBossSeen : TutorialCondition
+{
+    public override bool IsMet(TutorialContext ctx)
+        => ctx.InField && HiveAlert.Current != null && (HiveAlert.Current.BossesPending > 0 || HiveAlert.Current.BossesDropped > 0);
+
+    public override string Describe() => "보스 예고";
+}
+
+/// <summary>보스를 잡았다 — 이번 판 대기(<see cref="BaseState.PendingBossKills"/>)나 확정 기록(<see cref="BaseState.BossKills"/>).</summary>
+[Serializable]
+public sealed class TutorialCondBossKilled : TutorialCondition
+{
+    public override bool IsMet(TutorialContext ctx)
+        => BaseState.Current != null && (BaseState.Current.BossKills.Count > 0 || BaseState.Current.PendingBossKills.Count > 0);
+
+    public override string Describe() => "보스 처치";
+}
+
+/// <summary>작업장을 썼다 — 단계 시작 뒤 작업장 창을 열었거나(<see cref="PanelWorkshop.OpenCount"/>, 모듈 교체는 즉시라 남는 게 없다) 개량 작업·출고함이 있다.</summary>
+[Serializable]
+public sealed class TutorialCondWorkshopUsed : TutorialCondition
+{
+    public override bool IsMet(TutorialContext ctx)
+    {
+        if (!ctx.InGarrison || BaseState.Current == null) return false;
+        if (PanelWorkshop.OpenCount > ctx.WorkshopOpensAtStepStart) return true;
+        foreach (WorkshopState shop in BaseState.Current.Workshops.Values)
+            if (!shop.IsEmpty) return true;
+        return false;
+    }
+
+    public override string Describe() => "작업장";
 }
 
 #endregion

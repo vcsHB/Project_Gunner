@@ -22,6 +22,18 @@ public sealed class TutorialProgress
     /// <summary>지금 단계가 시작될 때의 <see cref="Extractions"/> — 단계 Id가 실제로 바뀔 때만 적는다.</summary>
     public int StepExtractions { get; private set; }
 
+    /// <summary>한 번만 하는 중개인 한 줄(<see cref="TutorialRemarkType"/> 비트) — 이미 한 것.</summary>
+    public int Remarks { get; private set; }
+
+    /// <summary>처음이면 표시하고 true. 이미 했으면 false.</summary>
+    public bool MarkRemark(TutorialRemarkType remark)
+    {
+        int bit = 1 << (int)remark;
+        if ((Remarks & bit) != 0) return false;
+        Remarks |= bit;
+        return true;
+    }
+
     /// <summary>돌아야 하는가.</summary>
     public bool IsActive => !Finished && !Disabled;
 
@@ -39,6 +51,7 @@ public sealed class TutorialProgress
         Disabled = false;
         Extractions = 0;
         StepExtractions = 0;
+        Remarks = 0;
     }
 
     public void SetStep(int id)
@@ -62,9 +75,10 @@ public sealed class TutorialProgress
         Disabled = false;
         Extractions = 0;
         StepExtractions = 0;
+        Remarks = 0;
     }
 
-    public TutorialSnapshot ToSnapshot() => new() { stepId = StepId, finished = Finished, disabled = Disabled, extractions = Extractions, stepExtractions = StepExtractions };
+    public TutorialSnapshot ToSnapshot() => new() { stepId = StepId, finished = Finished, disabled = Disabled, extractions = Extractions, stepExtractions = StepExtractions, remarks = Remarks };
 
     public void Restore(TutorialSnapshot s)
     {
@@ -74,6 +88,7 @@ public sealed class TutorialProgress
         Disabled = s.disabled;
         Extractions = s.extractions;
         StepExtractions = s.stepExtractions;
+        Remarks = s.remarks;
     }
 }
 
@@ -86,4 +101,17 @@ public sealed class TutorialSnapshot
     public bool disabled;
     public int extractions;
     public int stepExtractions;
+    public int remarks;
+}
+
+/// <summary>
+/// 단계 밖의 중개인 한 줄(<see cref="HudTutorialComms.Remark"/>) — 일이 처음 생길 때 한 번(<see cref="TutorialDirector"/>). 비트 자리가 저장된다(<see cref="TutorialSnapshot.remarks"/>) — <b>재사용 금지, 뒤에만 추가</b>, 31까지.
+/// </summary>
+public enum TutorialRemarkType
+{
+    /// <summary>하이브 경계가 처음 올랐다.</summary>
+    HiveRaised = 0,
+
+    /// <summary>보스를 처음 잡았다.</summary>
+    BossKilled = 1,
 }

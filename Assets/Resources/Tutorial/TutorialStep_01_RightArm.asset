@@ -21,9 +21,16 @@ MonoBehaviour:
   _highlight: 1
   _condition:
     rid: 7282438645828812892
+  _showWhen:
+    rid: -2
+  _rewards: []
+  _startsFirstRaid: 0
+  _acceptContractId: 0
   references:
     version: 2
     RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
     - rid: 7282438645828812892
       type: {class: TutorialCondAnyOf, ns: , asm: Assembly-CSharp}
       data:
@@ -31,6 +38,7 @@ MonoBehaviour:
         - rid: 7282438645828812893
         - rid: 7282438645828812894
         - rid: 7282438645828812903
+        - rid: 7282438849752203394
     - rid: 7282438645828812893
       type: {class: TutorialCondArmWeaponEquipped, ns: , asm: Assembly-CSharp}
       data:
@@ -41,3 +49,8 @@ MonoBehaviour:
     - rid: 7282438645828812903
       type: {class: TutorialCondExtracted, ns: , asm: Assembly-CSharp}
       data: 
+    - rid: 7282438849752203394
+      type: {class: TutorialCondStepTime, ns: , asm: Assembly-CSharp}
+      data:
+        seconds: 45
+        fieldOnly: 0

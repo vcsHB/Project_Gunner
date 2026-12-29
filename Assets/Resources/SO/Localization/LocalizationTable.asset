@@ -270,9 +270,9 @@ MonoBehaviour:
     - Sortie from the Center Tower
   - key: tut.s3.l1
     values:
-    - "\uD544\uB4DC\uB2E4. \uC4F8 \uB9CC\uD55C \uAC78 \uCC59\uACA8\uC11C \uD0C8\uCD9C
-      \uC9C0\uC810\uC73C\uB85C \uB098\uC640."
-    - You're in the field. Grab what's useful and reach an extraction point.
+    - "\uB410\uC73C\uBA74 \uB098\uAC00\uC790. \uCD08\uB85D \uD654\uC0B4\uD45C\uAC00
+      \uD0C8\uCD9C \uC9C0\uC810\uC774\uB2E4."
+    - When you're set, head out. The green arrow is the extraction point.
   - key: tut.s3.l2
     values:
     - "\uAE30\uCCB4\uAC00 \uBD80\uC11C\uC9C0\uBA74 \uC2E4\uC740 \uAC74 \uB2E4 \uC783\uB294\uB2E4.
@@ -1653,3 +1653,68 @@ MonoBehaviour:
     - 'First thing: it''s only yours if you bring it out. Green arrow is the exit,
       yellow is the contract.'
     - 
+  - key: tut.s22.l1
+    values:
+    - "\uD6C8\uB828\uC740 \uC5EC\uAE30\uAE4C\uC9C0. \uC9C0\uAE08\uBD80\uD130 \uD558\uC774\uBE0C
+      \uC2DC\uACC4\uAC00 \uB3C8\uB2E4 \u2014 \uC624\uB798 \uC788\uC744\uC218\uB85D
+      \uB188\uB4E4\uC774 \uB298\uC5B4\uB09C\uB2E4."
+    - "Training's over. The hive clock is running now \u2014 the longer you stay,
+      the more of them show up."
+  - key: tut.s22.l2
+    values:
+    - "\uC67C\uCABD \uC704 \uBAA9\uD45C \uC904\uACFC \uB178\uB780 \uD654\uC0B4\uD45C\uAC00
+      \uC758\uB8B0 \uC790\uB9AC\uB2E4. \uB530\uB77C\uAC00\uB3C4 \uB418\uACE0, \uADF8\uB0E5
+      \uB458\uB7EC\uBD10\uB3C4 \uB41C\uB2E4."
+    - The objective line top-left and the yellow arrow mark the contract. Follow
+      it, or just look around.
+  - key: tut.s22.obj
+    values:
+    - "(\uC120\uD0DD) \uB178\uB780 \uD654\uC0B4\uD45C \u2014 \uC758\uB8B0 \uBAA9\uD45C"
+    - "(Optional) Yellow arrow \u2014 contract objective"
+  - key: tut.s25.l1
+    values:
+    - "\uC758\uB8B0\uB294 \uC13C\uD130\uD0C0\uC6CC \uD589\uC131 \uC9C0\uB3C4\uC5D0\uC11C
+      \uB354 \uBC1B\uC744 \uC218 \uC788\uB2E4. \uBC1B\uC740 \uAC74 \uC67C\uCABD \uC704\uC5D0
+      \uB72C\uB2E4."
+    - You can take more contracts from the planet map at the Center Tower. Accepted
+      ones show top-left.
+  - key: tut.s25.l2
+    values:
+    - "\uC9C0\uC5ED\uB9C8\uB2E4 \uC704\uD611\uC774 \uB2E4\uB974\uB2E4. \uCC98\uC74C\uC5D4
+      \uAC00\uAE4C\uC6B4 \uB370\uBD80\uD130 \uB2E4\uB140."
+    - Threat differs by region. Start close to home.
+  - key: tut.s25.obj
+    values:
+    - "(\uC120\uD0DD) \uC13C\uD130\uD0C0\uC6CC\uC5D0\uC11C \uC758\uB8B0 \uB458\uB7EC\uBCF4\uAE30"
+    - (Optional) Browse contracts at the Center Tower
+  - key: tut.s23.l1
+    values:
+    - "\uBCF4\uC2A4 \uD22C\uD558\uB2E4. \uBE68\uAC04 \uD654\uC0B4\uD45C \uCABD."
+    - Boss drop incoming. Follow the red arrow.
+  - key: tut.s23.l2
+    values:
+    - "\uC7A1\uC73C\uBA74 \uD2B9\uC218 \uBD80\uD488\uC774 \uB098\uC628\uB2E4. \uBC84\uAC70\uC6B0\uBA74
+      \uD53C\uD574\uC11C \uB098\uC640\uB3C4 \uB41C\uB2E4 \u2014 \uC5B5\uC9C0\uB85C
+      \uBD99\uC744 \uD544\uC694 \uC5C6\uB2E4."
+    - "Kill it and it drops special parts. If it's too much, slip away and extract
+      \u2014 no need to force it."
+  - key: tut.s23.obj
+    values:
+    - "(\uC120\uD0DD) \uBCF4\uC2A4 \uCC98\uCE58 \u2014 \uBE68\uAC04 \uD654\uC0B4\uD45C"
+    - "(Optional) Kill the boss \u2014 red arrow"
+  - key: tut.s24.l1
+    values:
+    - "\uC81C\uC791 \uB2E4\uC74C\uC740 \uC791\uC5C5\uC7A5\uC774\uB2E4. \uBB34\uAE30\uC5D0
+      \uBAA8\uB4C8\uC744 \uB07C\uC6B0\uACE0 \uAC1C\uB7C9\uC744 \uAC74\uB2E4."
+    - After the fabricator comes the workshop. Fit modules to weapons and queue upgrades.
+  - key: tut.s24.l2
+    values:
+    - "\uD544\uB4DC\uC5D0\uC11C \uC8FC\uC6B4 \uBAA8\uB4C8\uC774\uB098 \uBCF4\uC2A4
+      \uBD80\uD488\uC774 \uC5EC\uAE30\uC11C \uAC12\uC744 \uD55C\uB2E4. \uAC74\uC124
+      \uCC3D '\uC2DC\uC124' \uD0ED."
+    - 'Modules and boss parts from the field pay off here. Build tab: Facilities.'
+  - key: tut.s24.obj
+    values:
+    - "(\uC120\uD0DD) \uC791\uC5C5\uC7A5 \uC9D3\uACE0 \uC5F4\uC5B4 \uBCF4\uAE30 \u2014
+      \uBAA8\uB4C8\xB7\uAC1C\uB7C9"
+    - "(Optional) Build and open a workshop \u2014 modules and upgrades"
