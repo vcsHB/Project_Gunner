@@ -52,4 +52,4 @@ MonoBehaviour:
     maxCount: 1
   _guaranteedSalvageTier: 0
   _exclusiveReward: {fileID: 0}
-  _groupSize: {x: 5, y: 7}
+  _groupSize: {x: 5, y: 8}

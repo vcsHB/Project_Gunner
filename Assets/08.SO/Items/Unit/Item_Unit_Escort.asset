@@ -27,7 +27,7 @@ MonoBehaviour:
     count: 1
   _disassemblable: 0
   _prefab: {fileID: 2494443894999911409, guid: 4fc373ee83a85ad409678a396d46dacf, type: 3}
-  _maxHealth: 80
+  _maxHealth: 55
   _moveSpeed: 3.2
   _damage: 4
   _defense: 0

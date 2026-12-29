@@ -27,15 +27,30 @@ public class HitStopFeedback : MonoBehaviour
         go.AddComponent<HitStopFeedback>();
     }
 
-    private void OnEnable() => PartBreakFeedback.OnAnyBrokenEvent += HandleBroken;
+    private void OnEnable()
+    {
+        s_instance = this;
+        PartBreakFeedback.OnAnyBrokenEvent += HandleBroken;
+    }
 
     private void OnDisable()
     {
         PartBreakFeedback.OnAnyBrokenEvent -= HandleBroken;
+        if (s_instance == this) s_instance = null;
         End();
     }
 
-    private void HandleBroken(Vector2 position, bool wreck)
+    private static HitStopFeedback s_instance;
+
+    /// <summary>처치 멈칫(<see cref="KillFeedback"/>) — 부위 파괴와 같은 멈칫·쿨을 나눈다(겹쳐 길어지지 않게).</summary>
+    public static void Request(Vector2 position, float duration)
+    {
+        if (s_instance != null) s_instance.TryStop(position, duration);
+    }
+
+    private void HandleBroken(Vector2 position, bool wreck) => TryStop(position, wreck ? WreckDuration : PartDuration);
+
+    private void TryStop(Vector2 position, float duration)
     {
         Camera cam = Camera.main;
         if (cam != null && ((Vector2)cam.transform.position - position).sqrMagnitude > Range * Range) return;
@@ -43,7 +58,7 @@ public class HitStopFeedback : MonoBehaviour
         // 멈칫 중에 또 부서져도 늘리지 않는다 — 쌓이면 답답하다.
         if (_active || Time.unscaledTime < _readyAt) return;
 
-        _until = Time.unscaledTime + (wreck ? WreckDuration : PartDuration);
+        _until = Time.unscaledTime + duration;
 
         _active = true;
         GameTime.RequestHitStop(this);

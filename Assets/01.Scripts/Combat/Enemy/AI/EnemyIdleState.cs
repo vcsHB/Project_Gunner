@@ -114,11 +114,25 @@ public class EnemyIdleState : EnemyState
         else TickFollow(squad);
     }
 
+    /// <summary>필드 판 시작 뒤 이 시간(초, 씬 시간) 동안 먼저 덤비지 않는다 — 착지하자마자 드론 선공 막기.</summary>
+    public const float EntryCalmSeconds = 15f;
+
+    /// <summary>고요 중에도 이 안(몸 가장자리 거리)이면 덤빈다.</summary>
+    public const float EntryCalmCloseRange = 4f;
+
+    private static bool IsEntryCalm => FieldMap.Current != null && Time.timeSinceLevelLoad < EntryCalmSeconds;
+
     private bool ShouldEngage()
     {
         if (!Ai.HasTarget) return false;
 
         float distance = Ai.DistanceToTarget;
+
+        // 진입 직후 고요(R-2) — 판 시작 뒤 EntryCalmSeconds 동안 맵 적은 먼저 덤비지 않는다. 맞았거나(체력 깎임) 바짝 붙으면 예외. 동료 경보는 아래에서 그대로.
+        if (IsEntryCalm && distance > EntryCalmCloseRange && Ai.Owner != null && Ai.Owner.AgentHealth != null
+            && Ai.Owner.AgentHealth.Normalized >= 1f && !(Ai.Squad != null && Ai.Squad.IsAlerted))
+            return false;
+
         if (distance <= Ai.DetectRange && Ai.SeesTarget) return true;
 
         return Ai.Squad != null && Ai.Squad.IsAlerted && distance <= Ai.LoseRange;

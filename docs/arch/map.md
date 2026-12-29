@@ -215,6 +215,7 @@ OnCellsChangedEvent(rect, 문서 교체·크기 = 전체) → MapEditorMarkers(�
 - 보스 처치(`Enemy.OnAnyDeadEvent`, BossController 있으면 고정·투하 다): `WorldItemSpawner.Spawn(_exitKey)` + 통신 줄. 비춤은 이벤트 안 내니 호스트만, 바닥 물건이라 게스트에 비춰 감
 - 빨간 화살표: 0.5초마다 `RefreshGuide` — 예고 자리(호스트 `_drops`, 게스트 `HostBossSpots` 칸 → `s_guestSpotKeys`) + 살아 있는 BossController 적 전부 `FieldGuide.Set(…, Boss)`, 사라진 주인 Clear
 - 리셋 `ResetRun`: Start·`FieldMap.OnLoadedEvent`·`RunController.OnRunStartedEvent`. 증원·투하 보스 Destroy, 투하·제한 시간·다시 연 것·닫는 순서·화살표 비움, 탈출구 전부 열기
+- HUD `HudKillStreak`(R-2, `Resources/UI/Base`, 필드만) — 화면 가운데 오른쪽 (120,90) 왼쪽 정렬 30pt 노랑 "N 연속 처치", 2부터, 잡을 때 DOPunchScale, 창 끝나면 0.4초 흐림. `KillFeedback.OnStreakEvent`
 - HUD `HudHiveAlert` — 미니맵 아래 (−12,−172) 208×40(글 192×30, 16pt). "경계 2/4 · 5:30 · 탈출 1/2"(시간 = 제한까지), 끝나면 "시간 끝 · 탈출 0/2". 3단계부터 bad색, 단계 오르면 3초 깜빡. 훈련 중 숨김. 닫힌 탈출구: 미니맵 회색·`PartExtractionStatus` "탈출구 닫힘…"·HudObjective 초록 화살표 안 가리킴·ExtractionZone 회색(자식 SpriteRenderer)
 - 외곽 폐허 고정 보스 3곳 지움(R-3) — 보스는 투하로만. 이벤트 판 배치는 나중
 - 성능(R-3): 4단계 살아 있는 적 ~40(맵 + 물결 30)에서 적 스크립트 Update/FixedUpdate 리플렉션 호출 ~0.8ms/프레임. 물리·그리기는 손 확인

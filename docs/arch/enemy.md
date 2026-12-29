@@ -129,13 +129,17 @@ MechaPartController.ApplyEntries
 | 판정 · 편 | 공중 · 적 | 공중 · 적 | 공중 · **중립** |
 | 공격 | 조준 연발(`UnitWeapon_Precision_DroneGun`, 지상+공중, 사거리 6.5) — **편대 → 산개 → 조준선 → 6연발 → 자리 옮김**(아래 [편대](#편대--드론-2026-11-26)) | 몸이 무기 — 0.9 안이면 0.6초 멈춰 깜빡이고 폭발(반경 1.6, 60, 플레이어·중립) | 누구든 0.75 안 → 즉시 폭발(반경 2, 80, **전부**) |
 | 죽으면 | 추락 → 잔해(회로 기판 1 + 고철 1) | 추락 → 땅에서 폭발 → 잔해 | 그 자리에서 폭발(0.12초 뒤 — 연쇄가 한 프레임에 안 몰리게) |
-| 무리 | 3~5 | 2~3 | 배치(맵) |
+| 무리 | 4~6 | 3~5 | 배치(맵) |
 
 **고도는 이동이 갖고(`EnemyMoveController._altitude`), 띄워 그리는 건 `UnitHoverFeedback`** — 플레이어 활공(`PlayerMoveController.Altitude` / `GlideFeedback`)과 같은 나눔. 띄우는 대상에 히트박스·총구가 같이 있다(보이는 곳에서 맞고 쏜다). 그림자는 제자리.
 
 **폭발은 `UnitDetonator` 하나.** 자식에 폭발 캐스터(`CircleCaster` + `DamageCastEffector`)를 두고, 터질 때 떼어 내 고정 위력으로 쏜다(`DelayedCast`) — 몸은 부서지는 프레임 끝에 사라지므로 붙어 있으면 늦게 터질 수 없다. AI는 이 캐스터를 근접 공격으로 집지 않는다.
 
 **적의 탄은 적을 맞히지 않는다** — `UnitWeaponSO._hitFactions`(기본 플레이어·중립)가 탄에 실린다(`ProjectileLaunchData.hitFactions` → `CasterBase.OverrideHitFactions`). 떼로 도는 드론이 서로 쏘지 않게. 중립은 맞히므로 **드론의 탄이 부표를 터뜨린다** — 유인 플레이가 된다.
+
+**몰이 적(R-2)** — 체력 사격 드론 60 → 35 · 자폭 30 → 20 · 버즈 14(무리 5~7 → 5~8) · 호위 80 → 55. 정예(엘리트) 120 그대로(헌터 한 팔 ≈3~5초). 헌터 = 9×3점사, 열 11/100/냉각 30 → 첫 1초 ≈80, 지속 ≈34 dps
+
+**진입 직후 고요(R-2)** — `EnemyIdleState.ShouldEngage`: `FieldMap.Current` 있고 `Time.timeSinceLevelLoad` < `EntryCalmSeconds` 15면 먼저 안 덤빔. 예외 = 체력 깎임(맞음)·몸 거리 `EntryCalmCloseRange` 4 안·편대 경보. Director(습격·전초기지) 경로는 Idle 앞에서 갈려 상관없음. 훈련조(10단계)는 15초 뒤라 상관없음
 
 **간격 유지** — `_separationRadius` 안의 같은 다리 동료를 서로 민다. 길찾기가 아니다.
 
