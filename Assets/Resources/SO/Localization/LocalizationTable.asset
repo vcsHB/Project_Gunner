@@ -1055,8 +1055,8 @@ MonoBehaviour:
     - Repair
   - key: ui.item.action.repair.garrison
     values:
-    - "\uC8FC\uB454\uC9C0\uC5D0\uC11C\uB9CC"
-    - Garrison only
+    - "\uAE30\uC9C0\uC5D0\uC11C\uB9CC"
+    - Base only
   - key: ui.item.action.repair.noBay
     values:
     - "\uC218\uB9AC \uC2DC\uC124 \uC5C6\uC74C"

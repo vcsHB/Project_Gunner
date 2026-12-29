@@ -125,7 +125,7 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
     private Color ColorOf(int owner, BaseState state, BaseBuilder builder, ResourceFieldGenerator nodes)
     {
         if (owner == BuildGrid.Empty) return _ground;
-        if (owner == BuildGrid.Reserved) return _reserved;
+        if (owner == BuildGrid.Reserved || owner == BuildGrid.Wall) return _reserved;
 
         if (owner < 0)
         {

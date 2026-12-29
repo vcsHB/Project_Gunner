@@ -62,17 +62,12 @@ public class GarrisonUILoader : MonoBehaviour
 
     private void Start()
     {
-        _controller = BuildPlacementController.Current;
-        if (_controller != null)
-        {
-            _controller.OnModeChangedEvent += HandleBuildMode;
-            _controller.OnMechaSelectedEvent += HandleMechaSelected;
-            _controller.OnRecordSelectedEvent += HandleRecordSelected;
-        }
+        BindController();
+        FieldSiteHost.OnEnabledEvent += HandleSiteEnabled;
 
+        if (SceneFlow.IsInBase) SpawnHud("HudBaseResources"); // 확보 지역도 — 그 터의 보관함
         if (SceneFlow.IsInGarrison)
         {
-            SpawnHud("HudBaseResources");
             SpawnHud("HudMinimap");
             SpawnHud("HudRaid");
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -97,6 +92,28 @@ public class GarrisonUILoader : MonoBehaviour
         }
     }
 
+    private void BindController()
+    {
+        if (_controller != null) return;
+
+        _controller = BuildPlacementController.Current;
+        if (_controller != null)
+        {
+            _controller.OnModeChangedEvent += HandleBuildMode;
+            _controller.OnMechaSelectedEvent += HandleMechaSelected;
+            _controller.OnRecordSelectedEvent += HandleRecordSelected;
+        }
+    }
+
+    // 판 도중 확보(FieldSiteHost.Enable) — 건설 배치가 막 생겼다.
+    private void HandleSiteEnabled()
+    {
+        if (_controller != null) return;
+
+        BindController();
+        SpawnHud("HudBaseResources");
+    }
+
     private const string PopupLayerName = "PopupGroup";
 
     /// <param name="aboveWindows">창 층 위(GameCanvas/PopupGroup, 토스트 아래)에 둔다. 없으면 HUD 층.</param>
@@ -118,6 +135,7 @@ public class GarrisonUILoader : MonoBehaviour
     private void OnDestroy()
     {
         if (Current == this) Current = null;
+        FieldSiteHost.OnEnabledEvent -= HandleSiteEnabled;
         Fabricator.OnOpenRequestedEvent -= HandleFabricatorOpen;
         Workshop.OnOpenRequestedEvent -= HandleWorkshopOpen;
         ResearchLab.OnOpenRequestedEvent -= HandleResearchOpen;

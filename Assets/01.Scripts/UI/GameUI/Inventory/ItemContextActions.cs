@@ -104,7 +104,7 @@ public static class ItemContextActions
         }
 
         // 수리 — 주둔지, 끼우지 않은 깎인 장비. 비용·조건은 ItemRepair가(시설 견적 × 2, 즉시).
-        if (SceneFlow.IsInGarrison && ItemRepair.IsCandidate(container, stack, out ItemInstance damaged))
+        if (SceneFlow.IsInBase && ItemRepair.IsCandidate(container, stack, out ItemInstance damaged))
         {
             List<ItemStack> cost = new();
             ItemRepair.Quote(damaged, cost);

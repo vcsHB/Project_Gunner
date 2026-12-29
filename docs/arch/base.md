@@ -41,6 +41,16 @@
 - `AddSite`·`RemoveSite`(주둔지·켜진 터 불가)·`FindSite`·`HasSite`·`SiteSeed(id)` = 주둔지 Seed, 지역 `Seed ^ (id * 0x9E3779B1)`
 - 저장 = [save](save.md#터-c-1)
 
+### 필드 확보 지역 기지 (C-2)
+
+- IngameScene `FieldSite`(`FieldSiteHost`, order -150) + 꺼진 자식 `Base`(BaseGrid `_fromFieldMap`·BaseBuilder(주둔지 카탈로그 복사, `_preplaced` 없음)·ConveyorNetwork·DroneDock·Buildings·BuildPlacementController). 습격(`Defense`)은 아직 없음(C-5)
+- Awake: 지역 Id ≠ 0 && `HasSite` && !IsMirror → `SetActiveSite(id)` → `Base` 켬. 판 도중 = `Enable()`(AddSite + 켬 + `ResourceFieldGenerator.Field.BindSite()`) → `OnEnabledEvent`(GarrisonUILoader가 배치 컨트롤러·HudBaseResources 붙임)
+- `SceneFlow.IsInCapturedRegion` = 필드 && Region.Id ≠ 0 && ActiveSiteId == Region.Id. `IsInBase` = 주둔지 || 확보 지역. 로드 직전 늘 `ActivateGarrisonSite()`(Go·ReloadGarrison·EnterGarrison)
+- 격자 = `MapGrid.Current` 크기·원점, 칸 1. 걷지 못함(벽·Empty·Chasm) = `BuildGrid.Wall`. `OnCellChangedEvent` 따라감, `MapGrid.OnCurrentChangedEvent`(판 다시 시작) = 같은 크기면 벽만 다시
+- 광석: `PlaceFromMap`이 확보 지역이면 양 = `SiteSeed` 난수, 남은 양 = `Nodes[i]`, 1칸 `NodeOccupant(i)`, `Base = this`(자동 채굴기), `OnNodeChangedEvent` 구독
+- 배치: 필드는 B = `SetActive(!IsActive)`(기체 탄 채), 기체 null → 끔, ESC(고른 것 없음) → 끔
+- 치트 `BaseCheats.CaptureRegion` "지역 확보(디버그)" = Enable + 기체 앞 센터타워(Id 5) `AddBuilt` — 드론 집
+
 ## 공사 = 계획 → 건설 드론 (2026-11-30)
 
 짓기·업그레이드·헐기 **모두 계획**으로 줄을 서고, 빈 드론이 계획 순서(`jobOrder`)대로 맡는다.
@@ -70,6 +80,7 @@
 | 0 | 빈 칸 |
 | 양수 | 건물 `BuildingRecord.id` |
 | `int.MinValue` (`Reserved`) | 비워 둘 자리(출격구·도착 지점·조립기 둘레) |
+| `int.MinValue + 1` (`Wall`) | 맵 벽(필드 확보 지역, `SetWall`). 흐름장 Blocked, `IsNode` 아님 |
 | 그 밖의 음수 | 자원 블록 `NodeOccupant(순번)` |
 
 - 건물은 **정사각형**(2×2, 3×3 …). 확인·채우기 비용 = size². 50×36 기지 전체가 int 1800개

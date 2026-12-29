@@ -8,6 +8,7 @@ using UnityEngine;
 /// | 0 | 비었다 |
 /// | 양수 | 건물(<see cref="BuildingRecord.id"/>) |
 /// | <see cref="Reserved"/> | 비워 둘 자리(출격구·도착 지점·조립기) |
+/// | <see cref="Wall"/> | 맵 벽(필드 확보 지역 — <see cref="SetWall"/>). 못 짓고 길 지도도 막힌다 |
 /// | 그 밖의 음수 | 자원 블록(<see cref="NodeOccupant"/>) |
 ///
 /// 건물은 <b>정사각형</b>(2×2, 3×3 …). 자리는 왼쪽 아래 칸. 놓기·확인은 차지할 칸 수(size²)만큼 — 50×36 기지 전체가 int 1800개.
@@ -18,6 +19,9 @@ public sealed class BuildGrid
 {
     public const int Empty = 0;
     public const int Reserved = int.MinValue;
+
+    /// <summary>맵 벽·빈 칸·낭떠러지(필드 격자). 자원 블록 순번과 겹치지 않게 <see cref="Reserved"/> 바로 위.</summary>
+    public const int Wall = int.MinValue + 1;
 
     private readonly int[] _cells;
 
@@ -42,6 +46,21 @@ public sealed class BuildGrid
 
     /// <summary>자원 블록의 주인 값. 순번 0 → -1.</summary>
     public static int NodeOccupant(int nodeIndex) => -(nodeIndex + 1);
+
+    /// <summary>자원 블록 칸인가(벽·예약 빼고 음수).</summary>
+    public static bool IsNode(int owner) => owner < 0 && owner != Reserved && owner != Wall;
+
+    /// <summary>
+    /// 맵 칸이 벽이 되거나 풀렸다 — 빈 칸 ↔ <see cref="Wall"/>만 바꾼다(건물·블록 칸은 그대로). 필드 블록 설치·드릴.
+    /// </summary>
+    public void SetWall(Vector2Int cell, bool wall)
+    {
+        if (!IsInside(cell)) return;
+
+        int i = cell.y * Width + cell.x;
+        if (wall && _cells[i] == Empty) _cells[i] = Wall;
+        else if (!wall && _cells[i] == Wall) _cells[i] = _reservedMask[i] ? Reserved : Empty;
+    }
 
     public bool IsInside(Vector2Int cell) => cell.x >= 0 && cell.y >= 0 && cell.x < Width && cell.y < Height;
 

@@ -357,7 +357,7 @@ public class PanelInventory : UIPanelBase
         OnShownChangedEvent?.Invoke(true);
 
         PlayerPilot pilot = PlayerPilot.Local;
-        if (_storage != null && pilot != null && SceneFlow.IsInGarrison)
+        if (_storage != null && pilot != null && SceneFlow.IsInBase)
             _storage.Open(BaseState.Current.Storage, pilot.Profile.Storage);
     }
 

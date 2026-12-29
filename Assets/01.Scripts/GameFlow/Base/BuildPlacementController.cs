@@ -140,10 +140,12 @@ public class BuildPlacementController : MonoBehaviour
 
     // 입력은 조종권의 것 — 씬보다 먼저 생겨 있을 수도, 나중일 수도 있다. 기체가 바뀔 때마다 다시 붙는다.
     // 지휘 모드 — 기체에 타 있지 않으면 켜지고, 타면(시험 운전) 꺼진다.
+    // 확보 지역(필드)은 기체를 타고 있는 채로 B로 켜고 끈다 — 기체가 없어지면(파괴) 끈다.
     private void HandleMechaChanged(Player mecha)
     {
         Bind(PlayerPilot.Local != null ? PlayerPilot.Local.Input : null);
-        SetActive(mecha == null);
+        if (SceneFlow.IsInGarrison) SetActive(mecha == null);
+        else if (mecha == null) SetActive(false);
     }
 
     // 조종권이 씬의 기체에 타는(또는 안 타는) 것은 씬이 열린 직후다 — Start에서 지금 상태를 본다.
@@ -200,9 +202,18 @@ public class BuildPlacementController : MonoBehaviour
         return selected != null && selected.GetComponent<TMPro.TMP_InputField>() != null;
     }
 
-    /// <summary>B — 지휘 모드에서는 할 일이 없다(늘 켜져 있다). 기체에 타 있으면(시험 운전) 내려서 지휘로 돌아간다.</summary>
+    /// <summary>
+    /// B — 주둔지: 지휘 모드에서는 할 일이 없다(늘 켜져 있다). 기체에 타 있으면(시험 운전) 내려서 지휘로 돌아간다.
+    /// 확보 지역(필드): 건설 시점을 켜고 끈다(기체는 그 자리에 선다).
+    /// </summary>
     public void Toggle()
     {
+        if (!SceneFlow.IsInGarrison)
+        {
+            if (PlayerPilot.LocalMecha != null) SetActive(!IsActive);
+            return;
+        }
+
         if (PlayerPilot.LocalMecha != null && PlayerPilot.Local != null) PlayerPilot.Local.Disembark();
     }
 
@@ -413,12 +424,13 @@ public class BuildPlacementController : MonoBehaviour
             _removeMarks[i].enabled = false;
     }
 
-    // ESC — 끄는 중이면 거두고, 아니면 고른 건물을 내려놓는다. 둘 다 없으면 쓰지 않는다(일시정지로). 건설 모드는 B로만 끈다.
+    // ESC — 끄는 중이면 거두고, 아니면 고른 건물을 내려놓는다. 둘 다 없으면 주둔지는 쓰지 않고(일시정지로) 확보 지역은 건설 시점을 끈다.
     private bool HandleEscape()
     {
         if (!IsActive) return false;
         if (CancelRemoveDrag()) return true;
         if (Selected != null) { Select(null); return true; }
+        if (!SceneFlow.IsInGarrison) { SetActive(false); return true; }
         return false;
     }
 

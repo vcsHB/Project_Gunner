@@ -87,7 +87,7 @@ public class AutoMiner : MonoBehaviour, IInteractable, IBeltSource, IBuildingAct
         int TryAdd(Vector2Int c)
         {
             int owner = grid[c];
-            if (owner >= 0 || owner == BuildGrid.Reserved) return 0;
+            if (!BuildGrid.IsNode(owner)) return 0;
 
             int index = -owner - 1;
             if (!field.TryGetNode(index, out ResourceNode node) || node == null || node.Ore == null) return 0;

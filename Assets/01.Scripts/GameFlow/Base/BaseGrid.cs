@@ -7,6 +7,9 @@ using UnityEngine;
 ///
 /// 처음 쓸 때(<see cref="Grid"/>) 만드는 이유 — 자원 블록 생성기·건물 배치가 Awake 순서와 무관하게 같은 격자를 받게.
 /// 순서: 비워 둘 자리 → 자원 블록(<see cref="ResourceFieldGenerator"/>, 시드로 늘 같은 칸) → 건물(<see cref="BaseBuilder"/>).
+///
+/// <b>필드 확보 지역</b>(<see cref="_fromFieldMap"/>) — 크기·원점은 <see cref="MapGrid.Current"/>(칸 1:1), 걷지 못하는 칸(벽·빈 칸·낭떠러지)은 <see cref="BuildGrid.Wall"/>.
+/// 맵 칸이 바뀌면(블록 설치·드릴) 따라 바꾼다. 맵이 다시 깔리면(판 다시 시작) 벽만 다시 맞춘다 — 건물·블록 칸은 그대로.
 /// </summary>
 public class BaseGrid : MonoBehaviour
 {
@@ -22,7 +25,11 @@ public class BaseGrid : MonoBehaviour
 
     [SerializeField, Min(0f)] private float _reservedRadius = 3f;
 
+    [Tooltip("필드 — 지금 맵(MapGrid) 크기로 만들고 벽을 막는다. 크기·칸 크기는 무시.")]
+    [SerializeField] private bool _fromFieldMap;
+
     private BuildGrid _grid;
+    private MapGrid _map;
 
     public BuildGrid Grid
     {
@@ -35,6 +42,17 @@ public class BaseGrid : MonoBehaviour
 
     private void Awake() => Current = this;
 
+    private void OnEnable()
+    {
+        if (_fromFieldMap) MapGrid.OnCurrentChangedEvent += HandleMapChanged;
+    }
+
+    private void OnDisable()
+    {
+        MapGrid.OnCurrentChangedEvent -= HandleMapChanged;
+        BindMap(null);
+    }
+
     private void OnDestroy()
     {
         if (Current == this) Current = null;
@@ -42,12 +60,56 @@ public class BaseGrid : MonoBehaviour
 
     private void Build()
     {
+        if (_fromFieldMap && MapGrid.Current != null)
+        {
+            MapGrid map = MapGrid.Current;
+            _grid = new BuildGrid(map.Origin, map.Width, map.Height, 1f);
+            BindMap(map);
+            return;
+        }
+
         Vector2 origin = (Vector2)transform.position - (Vector2)_size * (_cellSize * 0.5f);
         _grid = new BuildGrid(origin, _size.x, _size.y, _cellSize);
 
         for (int i = 0; i < _reserved.Count; i++)
             if (_reserved[i] != null) _grid.ReserveCircle(_reserved[i].position, _reservedRadius);
     }
+
+    #region 필드 맵
+
+    // 맵이 다시 깔렸다(같은 크기) — 새 맵에 붙고 벽을 다시 맞춘다. 크기가 다르면(맵 교체 치트) 격자 칸이 안 맞아 그대로 둔다.
+    private void HandleMapChanged()
+    {
+        MapGrid map = MapGrid.Current;
+        if (_grid == null || map == null || map == _map) return;
+        if (map.Width != _grid.Width || map.Height != _grid.Height || map.Origin != _grid.Origin)
+        {
+            Debug.LogWarning("[BaseGrid] 맵 크기가 바뀌어 기지 격자를 그대로 둡니다.", this);
+            BindMap(null);
+            return;
+        }
+
+        BindMap(map);
+    }
+
+    private void BindMap(MapGrid map)
+    {
+        if (_map != null) _map.OnCellChangedEvent -= HandleCellChanged;
+        _map = map;
+        if (_map == null) return;
+
+        _map.OnCellChangedEvent += HandleCellChanged;
+        for (int y = 0; y < _map.Height; y++)
+        for (int x = 0; x < _map.Width; x++)
+            _grid.SetWall(new Vector2Int(x, y), Blocks(_map.Get(x, y)));
+    }
+
+    private void HandleCellChanged(Vector2Int cell, TerrainType before, TerrainType after)
+        => _grid.SetWall(cell, Blocks(after));
+
+    private static bool Blocks(TerrainType t) => t.IsWall() || t == TerrainType.Chasm;
+
+    #endregion
 
 #if UNITY_EDITOR
     private void OnDrawGizmosSelected()
@@ -75,6 +137,7 @@ public class BaseGrid : MonoBehaviour
             int owner = _grid[new Vector2Int(x, y)];
             if (owner == BuildGrid.Empty) continue;
 
+            if (owner == BuildGrid.Wall) continue;
             Gizmos.color = owner == BuildGrid.Reserved ? new Color(1f, 0.3f, 0.3f, 0.25f)
                 : owner > 0 ? new Color(0.3f, 1f, 0.4f, 0.3f)
                 : new Color(1f, 0.8f, 0.3f, 0.3f);

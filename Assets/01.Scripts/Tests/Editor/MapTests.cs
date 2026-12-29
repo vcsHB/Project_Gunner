@@ -771,4 +771,24 @@ public class MapTests
         Assert.AreEqual(b.LayoutHash, record.mapHash);
         Assert.AreNotEqual(a.LayoutHash, b.LayoutHash);
     }
+
+    // 확보 지역 기지 격자 — 벽 칸은 못 짓고, 빈 칸 ↔ 벽만 바뀐다(건물·블록 칸은 그대로).
+    [Test]
+    public void BuildGrid_Wall_BlocksPlacement_AndOnlySwapsEmpty()
+    {
+        BuildGrid grid = new(Vector2.zero, 4, 4);
+        grid.SetWall(new Vector2Int(1, 1), true);
+        Assert.AreEqual(BuildGrid.Wall, grid[new Vector2Int(1, 1)]);
+        Assert.IsFalse(grid.CanPlace(new Vector2Int(0, 0), 2, BuildGrid.Empty, false));
+        Assert.IsFalse(BuildGrid.IsNode(BuildGrid.Wall));
+        Assert.IsTrue(BuildGrid.IsNode(BuildGrid.NodeOccupant(0)));
+
+        grid.Fill(new Vector2Int(3, 3), 1, 7);
+        grid.SetWall(new Vector2Int(3, 3), true);
+        Assert.AreEqual(7, grid[new Vector2Int(3, 3)]);
+
+        grid.SetWall(new Vector2Int(1, 1), false);
+        Assert.AreEqual(BuildGrid.Empty, grid[new Vector2Int(1, 1)]);
+        Assert.IsTrue(grid.CanPlace(new Vector2Int(0, 0), 2, BuildGrid.Empty, false));
+    }
 }

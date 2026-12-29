@@ -18,6 +18,8 @@ using UnityEngine.Serialization;
 /// 잔해도 칸을 계속 차지한다. 격자는 블록이 건물보다 먼저 차지해야 같은 시드에서 같은 칸이 나온다(<see cref="BaseBuilder"/>가 뒤에 돈다).
 ///
 /// <b>맵이 있는 필드</b>(<see cref="FieldMap"/>)에서는 흩지 않는다 — 맵에 찍은 자리(<see cref="MapDataSO.Ores"/>)에만, 양은 <see cref="_mapAmountScale"/>배. 새 판이면 다시 놓는다.
+/// <b>확보한 지역</b>(<see cref="SceneFlow.IsInCapturedRegion"/>)이면 주둔지처럼 — 양은 터 시드(<see cref="BaseState.SiteSeed"/>), 캔 양은 터(<see cref="SiteState.Nodes"/>)에 남고,
+/// 기지 격자에 1칸씩 차지하고(<see cref="BuildGrid.NodeOccupant"/>, 순번 = 맵 광석 순번), 자동 채굴기가 찾게 <see cref="Base"/>가 된다. 판 도중 확보는 <see cref="BindSite"/>.
 /// </summary>
 public class ResourceFieldGenerator : MonoBehaviour
 {
@@ -89,6 +91,7 @@ public class ResourceFieldGenerator : MonoBehaviour
     public static ResourceFieldGenerator Field { get; private set; }
 
     private FieldMap _map;
+    private bool _siteBound; // 확보 지역 — 기지 상태 이벤트를 받는 중
 
     /// <summary>생성 순번의 블록(<see cref="BuildGrid.NodeOccupant"/>의 순번).</summary>
     public bool TryGetNode(int index, out ResourceNode node) => _byIndex.TryGetValue(index, out node);
@@ -147,6 +150,11 @@ public class ResourceFieldGenerator : MonoBehaviour
         _byIndex.Clear();
         if (_prefab == null || _map.Grid == null) return;
 
+        // 확보 지역 — 양은 터 시드로 늘 같게, 남은 양은 터에서.
+        bool site = SceneFlow.IsInCapturedRegion;
+        BaseState state = site ? BaseState.Current : null;
+        SeededRandomSource siteRandom = site ? new SeededRandomSource(state.SiteSeed(state.ActiveSiteId)) : null;
+
         for (int i = 0; i < _map.Data.Ores.Count; i++)
         {
             MapDataSO.OreSpot spot = _map.Data.Ores[i];
@@ -157,14 +165,47 @@ public class ResourceFieldGenerator : MonoBehaviour
                 continue;
             }
 
-            int rolled = GameRandom.World.Range(Mathf.Min(entry.amount.x, entry.amount.y), Mathf.Max(entry.amount.x, entry.amount.y) + 1);
+            int min = Mathf.Min(entry.amount.x, entry.amount.y), max = Mathf.Max(entry.amount.x, entry.amount.y) + 1;
+            int rolled = siteRandom != null ? siteRandom.Range(min, max) : GameRandom.World.Range(min, max);
             int amount = Mathf.Max(1, Mathf.RoundToInt(rolled * _mapAmountScale));
+            int remaining = amount;
+            if (state != null && state.Nodes.TryGetValue(i, out int saved)) remaining = saved;
 
             ResourceNode node = Instantiate(_prefab, _map.Grid.CellCenter(spot.cell), Quaternion.identity, transform);
             node.name = $"Node_{entry.ore.EditorName}_{i}";
-            node.Setup(entry.ore, amount, amount, entry.hardness, entry.color);
+            node.Setup(entry.ore, Mathf.Max(amount, remaining), remaining, entry.hardness, entry.color);
             _nodes.Add(node);
             _byIndex[i] = node;
+        }
+
+        if (site) BindSite();
+    }
+
+    /// <summary>
+    /// 확보 지역 — 놓인 맵 광석을 기지 쪽으로: 격자 칸을 잡고, 남은 양을 터에 적고 따라 적고, 자동 채굴기가 찾게 <see cref="Base"/>가 된다.
+    /// 판 도중 확보(<see cref="FieldSiteHost.Enable"/>)면 그때 양(월드 시드)을 그대로 터에 적는다.
+    /// </summary>
+    public void BindSite()
+    {
+        if (_persistInBase || !SceneFlow.IsInCapturedRegion) return;
+
+        BaseState state = BaseState.Current;
+        BuildGrid grid = BaseGrid.Current != null ? BaseGrid.Current.Grid : null;
+        Base = this;
+        if (!_siteBound)
+        {
+            _siteBound = true;
+            BaseState.OnNodeChangedEvent += HandleNodeChanged;
+        }
+
+        foreach (KeyValuePair<int, ResourceNode> kv in _byIndex)
+        {
+            if (kv.Value == null) continue;
+
+            int key = kv.Key;
+            if (grid != null && key < _map.Data.Ores.Count) grid.Fill(_map.Data.Ores[key].cell, 1, BuildGrid.NodeOccupant(key));
+            state.Nodes[key] = kv.Value.Remaining;
+            kv.Value.OnRemainingChangedEvent += left => state.Nodes[key] = left;
         }
     }
 

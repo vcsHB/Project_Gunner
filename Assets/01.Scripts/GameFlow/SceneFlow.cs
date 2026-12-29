@@ -34,6 +34,24 @@ public static class SceneFlow
 
     public static bool IsInGarrison => SceneManager.GetActiveScene().name == GarrisonScene;
 
+    /// <summary>확보한 지역의 필드 — 그 지역 터(<see cref="SiteState"/>)가 켜져 있다(<see cref="FieldSiteHost"/>).</summary>
+    public static bool IsInCapturedRegion
+    {
+        get
+        {
+            if (IsInGarrison) return false;
+            FieldMap map = FieldMap.Current;
+            return map != null && map.Region != null && map.Region.Id != SiteState.GarrisonId
+                && BaseState.Current.ActiveSiteId == map.Region.Id;
+        }
+    }
+
+    /// <summary>
+    /// 기지 안 — 주둔지 또는 확보한 지역. 보관함·수리·기지 자원 표시처럼 "터가 있는 곳"이면 되는 것.
+    /// 탑뷰 지휘·세워 둔 기체·튜토리얼처럼 주둔지 씬 자체에 매인 것은 <see cref="IsInGarrison"/>.
+    /// </summary>
+    public static bool IsInBase => IsInGarrison || IsInCapturedRegion;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetOnPlay()
     {
@@ -263,6 +281,7 @@ public static class SceneFlow
         }
 
         LeaveAll(carryMecha: false, endsRun: false, startsRun: false);
+        ActivateGarrisonSite();
         beforeLoad?.Invoke();
 
         IsLoading = true;
@@ -309,6 +328,7 @@ public static class SceneFlow
             return;
         }
 
+        ActivateGarrisonSite();
         IsLoading = true;
         SceneManager.LoadScene(GarrisonScene);
     }
@@ -352,8 +372,16 @@ public static class SceneFlow
         // 출격 직전 저장 — 세워 둔 기체가 격납고에 적힌 뒤, 출격 기체는 빠진 채로(필드에서 끄면 잃는다).
         if (startsRun) SaveSystem.SaveBeforeSortie();
 
+        ActivateGarrisonSite();
         IsLoading = true;
         SceneManager.LoadScene(scene);
+    }
+
+    // 씬을 바꾸기 전에 주둔지 터로 — 다음 씬이 깰 때(Awake) 주둔지 것을 본다. 확보 지역이면 FieldSiteHost가 다시 그 터를 켠다.
+    private static void ActivateGarrisonSite()
+    {
+        if (BaseState.Current.ActiveSiteId != SiteState.GarrisonId)
+            BaseState.Current.SetActiveSite(SiteState.GarrisonId);
     }
 
     private static void LeaveAll(bool carryMecha, bool endsRun, bool startsRun)
