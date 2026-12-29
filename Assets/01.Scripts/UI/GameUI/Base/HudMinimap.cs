@@ -142,12 +142,30 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
     private static void Keyboard()
     {
         UnityEngine.InputSystem.Keyboard kb = UnityEngine.InputSystem.Keyboard.current;
-        if (kb == null || !kb.mKey.wasPressedThisFrame) return;
+        if (kb == null || !kb.mKey.wasPressedThisFrame || PopupMapPing.IsTyping) return;
 
         PanelBaseMap.Toggle();
     }
 
-    public void OnPointerClick(PointerEventData eventData) => PanelBaseMap.Toggle();
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (eventData.button != PointerEventData.InputButton.Middle) { PanelBaseMap.Toggle(); return; }
+
+        // 휠클릭 = 그 자리에 핑(U-4). 겹그림 뿌리 왼쪽 아래 기준 = 칸 × _ppc.
+        BuildGrid grid = BaseGrid.Current != null ? BaseGrid.Current.Grid : null;
+        RectTransform root = _overlayRoot != null ? _overlayRoot : (RectTransform)transform;
+        if (grid == null || !RectTransformUtility.ScreenPointToLocalPointInRectangle(root, eventData.position, eventData.pressEventCamera, out Vector2 p)) return;
+
+        Vector2 cell = (p - root.rect.min) / _ppc;
+        PopupMapPing.Open(grid.Origin + cell * grid.CellSize);
+    }
+
+    /// <summary>확인용 — 미니맵 UI 좌표(겹그림 뿌리 왼쪽 아래 기준) → 월드.</summary>
+    public Vector2 LocalToWorld(Vector2 local)
+    {
+        BuildGrid grid = BaseGrid.Current != null ? BaseGrid.Current.Grid : null;
+        return grid != null ? grid.Origin + local / _ppc * grid.CellSize : Vector2.zero;
+    }
 
     private void CreateTexture(BuildGrid grid)
     {
@@ -370,6 +388,11 @@ public sealed class MapOverlay
         }
 
         if (_label != null) _label.gameObject.SetActive(rebuilding);
+
+        // 지도 핑(U-4) — 색 마름모 자리.
+        IReadOnlyList<MapPing> pings = MapPings.Active;
+        for (int i = 0; i < pings.Count; i++)
+            _dots.Add(toLocal(WorldToCell(grid, pings[i].World)), Mathf.Max(6f, pixelsPerCell * 2f), MapPings.ColorOf(pings[i].Color));
 
         _dots.End();
 

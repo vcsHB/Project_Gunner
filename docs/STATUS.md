@@ -205,6 +205,7 @@
 | PlayerAimPoint | ✅ | 커서 추적. 조준점·조준거리를 **코어**가 정함(`CoreDataSO._aimPoint`, `Unset`=-1이면 `_defaultStateType`). 코어 계열 200~(`CoreStandard`) |
 | WeaponPartBase | ✅ | `_slot`으로 어느 팔을 볼지 지정. 다른 팔의 변화는 여기서 걸러짐 |
 | 목표 줄·안내 화살표 `HudObjective` | 🟡 (R-1, 2026-12-29) | 필드 "목표 · 의뢰 → 탈출" + 가장 가까운 탈출구·의뢰 자리 화면 끝 화살표·거리(`FieldGuide`), 주둔지 받은 의뢰·보상. 값 확인 ✅, **손 확인 전** ([ui](arch/ui.md)) |
+| 지도 핑 | 🟡 (U-4, 2026-12-30) | 미니맵·M 지도 휠클릭 → `PopupMapPing`(글·색) → `HudMapPings` 표식·가장자리 화살표·처음 보일 때 펄스. 20초, 8개. 협동 kind 38. 그림 임시(`UI_MapPing`) ([ui](arch/ui.md#지도-핑--mappingshudmappingspopupmapping-u-4-2026-12-30)) |
 | PartConditionDisplay ↔ 상태이상 | ✅ | 셀 재사용, 남은 시간 갱신 |
 | PartHudHotbar ↔ Equipment | ❌ | 핫바 폐기. 무장 HUD 좌/우 2칸으로 대체 |
 | MainCanvas / SubCanvas | 🟡 | Initialize/LateInitialize 뼈대만 |

@@ -206,6 +206,15 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 - `FieldGuide`(GameFlow/, 정적) — owner → {position, `GuideTargetType` Exit0·Objective1·Boss2}. 로컬 표시 전용, 동기화 아님. 주인이 Set/Clear. 탈출구는 넣지 않음(HUD가 직접)
 - 그림 슬롯 `UI_GuideArrow`
 
+## 지도 핑 — `MapPings`·`HudMapPings`·`PopupMapPing` (U-4, 2026-12-30)
+
+- 상태 `GameFlow/MapPings.cs` static: `Active`(≤8, 오래된 것부터 밀림)·`LifeMs` 20000·`MaxText` 24·색 번호 0~4 → `ColorOf` = UIPalette accent/info/good/warn/bad. `Place`(로컬 → Net.Send) / `Receive`(선) / `Tick`(만료) / `Clear`. 이벤트 `OnPlacedEvent`·`OnRemovedEvent`. 칸 = `CellOf` 내림, `World` = 칸 + 0.5
+- 입력: 휠클릭 — `HudMinimap`·`PanelBaseMap`·`HudFieldMinimap`·`PanelFieldMap` 각 `OnPointerClick`(Middle) → 월드 → `PopupMapPing.Open(world)`. 각자 `LocalToWorld(local)`(확인용, 뷰포트 왼쪽 아래 기준). 필드 미니맵은 지난 `DrawWindow`의 min·scale 저장
+- `PopupMapPing`(UI/Common, `Resources/UI/Base/`, `GarrisonUILoader.Get`) — 입력칸 + 색 칸(견본 복제, `Selected` 자식) + 찍기. Enter = Submit. `IsTyping` static → M 단축키 막음(두 미니맵)
+- `HudMapPings`(HUD, 두 씬 SpawnHud) — 핑마다 템플릿 복제(Pointer>Shape·Ring·Label·CanvasGroup), 월드 → 뷰포트 → 로컬. 화면 밖 + 아직 못 봄 = 가장자리 화살표(HudObjective와 같은 계산) + 거리. 처음 화면 안 = `seen` + 펄스 한 번(DOTween, 링 퍼짐). 본 뒤 화면 밖 = 숨김. 끝 1초 흐려짐. 확인용 `EdgeShown`·`Pulses`
+- 미니맵·지도 점: `MapOverlay.Draw`·`HudFieldMinimap.DrawMarks`에 핑 색 점
+- 그림 슬롯 `UI_MapPing`(임시 흰 사각 45°)
+
 ## 한글 폰트 — 정적 (2026-12-06)
 
 `11.Fonts/MonaS10 SDF`를 **Static**으로 바꿨다. 한글 완성형 11172자 전부 + 자모 + ASCII + 자주 쓰는 기호(11416자), 30pt(원본 10px 도트의 3배), 4096 아틀라스 한 장(Alpha8).

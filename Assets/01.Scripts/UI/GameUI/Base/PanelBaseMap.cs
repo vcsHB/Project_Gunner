@@ -10,6 +10,7 @@ using UnityEngine.UI;
 /// | 휠 | 확대·축소(한 칸 4~32픽셀), 커서 자리를 기준으로 |
 /// | 끌기 | 이동 |
 /// | 클릭 | 카메라를 그 지점으로(<see cref="CameraFollowEffector.CenterBuildView"/>) + 닫기 |
+/// | 휠클릭 | 그 지점에 핑(<see cref="PopupMapPing"/>) |
 ///
 /// 표현 — 한 칸이 <see cref="_worldThreshold"/>픽셀 미만이면 미니맵 텍스처(칸 그림), 이상이면 <b>지도 카메라</b>가 그 영역을 RenderTexture로 그린 실제 화면.
 /// 지도 카메라는 실제 화면일 때만 켠다. 겹치는 것(카메라 사각형·점)은 <see cref="MapOverlay"/>.
@@ -168,6 +169,13 @@ public class PanelBaseMap : UIPanelBase, IScrollHandler, IDragHandler, IBeginDra
 
     private Vector2 LocalToCell(Vector2 local) => (local - _viewport.rect.size * 0.5f) / _ppc + _center;
 
+    /// <summary>확인용 — 뷰포트 UI 좌표(왼쪽 아래 기준) → 월드.</summary>
+    public Vector2 LocalToWorld(Vector2 local)
+    {
+        BuildGrid grid = Grid;
+        return grid != null ? grid.Origin + LocalToCell(local) * grid.CellSize : Vector2.zero;
+    }
+
     public void OnScroll(PointerEventData e)
     {
         BuildGrid grid = Grid;
@@ -199,6 +207,8 @@ public class PanelBaseMap : UIPanelBase, IScrollHandler, IDragHandler, IBeginDra
         if (grid == null || !TryLocal(e, out Vector2 local)) return;
 
         Vector2 world = grid.Origin + LocalToCell(local) * grid.CellSize;
+        if (e.button == PointerEventData.InputButton.Middle) { PopupMapPing.Open(world); return; } // 핑(U-4) — 지도는 둔다
+
         CameraFollowEffector camera = FindAnyObjectByType<CameraFollowEffector>();
         if (camera != null) camera.CenterBuildView(world);
         Hide();

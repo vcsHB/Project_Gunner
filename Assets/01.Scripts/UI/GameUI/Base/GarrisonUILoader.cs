@@ -21,6 +21,7 @@ using UnityEngine;
 /// | 미니맵 누름·M | <see cref="PanelBaseMap"/> | 씬 동안 둔다 |
 /// | 필드에 들어옴(맵이 있음) | <see cref="HudFieldMinimap"/> | 씬 동안 |
 /// | 필드 미니맵 누름·M | <see cref="PanelFieldMap"/> | 씬 동안 둔다 |
+/// | 주둔지·필드 | HUD <see cref="HudMapPings"/> · 지도 휠클릭 → <see cref="PopupMapPing"/> | 씬 동안 |
 ///
 /// <b>메모리</b> —
 /// <list type="bullet">
@@ -83,7 +84,11 @@ public class GarrisonUILoader : MonoBehaviour
             SpawnHud("HudHiveAlert");
             SpawnHud("HudKillStreak"); // 연속 처치 (R-2)
         }
-        if (SceneFlow.IsInGarrison || FieldMap.Current != null) SpawnHud("HudObjective"); // 목표 줄·화살표 / 주둔지 받은 의뢰
+        if (SceneFlow.IsInGarrison || FieldMap.Current != null)
+        {
+            SpawnHud("HudObjective"); // 목표 줄·화살표 / 주둔지 받은 의뢰
+            SpawnHud("HudMapPings"); // 지도 핑 표식·가장자리 표시(U-4)
+        }
         SpawnHud("HudTutorialComms", true); // 두 씬 다 — 안 돌면 스스로 숨는다. 창 위(PopupGroup) — 연구·제작 창을 연 채 17~19단계 글이 보이게
 
         if (SceneFlow.IsInGarrison && PanelRunResult.HasPending)

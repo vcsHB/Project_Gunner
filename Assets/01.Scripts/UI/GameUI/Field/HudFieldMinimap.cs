@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -43,6 +44,7 @@ public class HudFieldMinimap : MonoBehaviour, IPointerClickHandler
     private bool _dirty;
     private Vector2Int _lastCell;
     private MapDots _dots;
+    private Vector2 _windowMin, _windowScale; // 지난번 그린 창 — 휠클릭 자리 계산
 
     private void Awake() => Current = this;
 
@@ -56,7 +58,7 @@ public class HudFieldMinimap : MonoBehaviour, IPointerClickHandler
     private void Update()
     {
         Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.mKey.wasPressedThisFrame) ToggleMap();
+        if (keyboard != null && keyboard.mKey.wasPressedThisFrame && !PopupMapPing.IsTyping) ToggleMap();
 
         MapGrid grid = MapGrid.Current;
         if (grid == null) return;
@@ -75,7 +77,25 @@ public class HudFieldMinimap : MonoBehaviour, IPointerClickHandler
         DrawWindow(mecha);
     }
 
-    public void OnPointerClick(PointerEventData eventData) => ToggleMap();
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (eventData.button != PointerEventData.InputButton.Middle) { ToggleMap(); return; }
+
+        // 휠클릭 = 그 자리에 핑(U-4).
+        if (_grid == null || _overlayRoot == null
+            || !RectTransformUtility.ScreenPointToLocalPointInRectangle(_overlayRoot, eventData.position, eventData.pressEventCamera, out Vector2 p)) return;
+        PopupMapPing.Open(LocalToWorld(p - _overlayRoot.rect.min));
+    }
+
+    /// <summary>미니맵 UI 좌표(겹그림 뿌리 왼쪽 아래 기준) → 월드. 지난 프레임에 그린 창 기준.</summary>
+    public Vector2 LocalToWorld(Vector2 local)
+    {
+        if (_grid == null || _windowScale.x <= 0f) return Vector2.zero;
+        return _grid.Origin + _windowMin + new Vector2(local.x / _windowScale.x, local.y / _windowScale.y);
+    }
+
+    /// <summary>전체 지도 쪽 — 칸 좌표 → 월드.</summary>
+    public Vector2 CellToWorld(Vector2 cell) => _grid != null ? _grid.Origin + cell : cell;
 
     private static void ToggleMap()
     {
@@ -194,6 +214,8 @@ public class HudFieldMinimap : MonoBehaviour, IPointerClickHandler
 
         Vector2 size = _overlayRoot.rect.size;
         Vector2 scale = new(size.x / window.x, size.y / window.y);
+        _windowMin = min;
+        _windowScale = scale;
 
         _dots ??= new MapDots(_overlayRoot);
         DrawMarks(_dots, cell => Vector2.Scale(cell - min, scale), scale.x);
@@ -234,6 +256,11 @@ public class HudFieldMinimap : MonoBehaviour, IPointerClickHandler
 
             dots.Add(toLocal(CellOf(at)), Mathf.Max(6f, pixelsPerCell * 1.8f), _mecha);
         }
+
+        // 지도 핑(U-4).
+        IReadOnlyList<MapPing> pings = MapPings.Active;
+        for (int i = 0; i < pings.Count; i++)
+            dots.Add(toLocal(CellOf(pings[i].World)), Mathf.Max(6f, pixelsPerCell * 2f), MapPings.ColorOf(pings[i].Color));
 
         dots.End();
     }
