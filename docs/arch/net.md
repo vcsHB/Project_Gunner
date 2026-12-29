@@ -100,7 +100,9 @@
 - `NetBaseTransport.s_last`·`OnMirrorAppliedEvent`·`ReapplyLast()`
 - `FieldSiteHost` 게스트: Awake에서 구독 + `TryOpenMirror`(IsJoined && HasSite → SetActiveSite → ReapplyLast → Open). ApplyBlocks·BindSite·CaptureBlocks 안 함(블럭 = D-7c). 스냅샷마다: 안 켰으면 켤지, 켰는데 `Regions.FindRuins(R)` 오면 base 끄고 주둔지 터로
 - 확보·재확보 퀘스트 = 호스트만(`ContractTracker.StartCapture`가 IsMirror·IsJoined면 false)
-- 명령 `BaseCommand.site`(Run이 ActiveSiteId로 채움) — `Execute`: `site ≠ 호스트 ActiveSiteId`면 ProjectBegin·OutputTake·씬 명령 거절(`ui.net.hostAwaySite`, 주둔지면 `hostAway`). Deposit·Pay는 `SiteWallet` → 그 터 창고(없으면 거절). 넘침 Refund는 지갑 경로 그대로(켜진 터 타워 출고함일 수 있음)
+- 명령 `BaseCommand.site`(Run이 ActiveSiteId로 채움) — `Execute`: `site ≠ 호스트 ActiveSiteId`면 ProjectBegin·OutputTake·씬 명령 거절(`ui.net.hostAwaySite`, 주둔지면 `hostAway`). Pay는 `SiteWallet` → 그 터 창고(없으면 거절). Deposit: 같은 터 = 지갑 Refund(넘침 = 타워 출고함, 그래도 남으면 넣은 것 빼고 `ui.storage.full` 거절) / 다른 터 = `DepositToSite`(그 터 창고 → 넘침은 그 터 drones>0 건물 출고함, 없으면 빼고 거절). 게스트 `MirrorStored`는 `Run(cmd, done)` — 거절·못 보냄이면 `ReturnDeposit`(비춘 창고에서 빼고 적재함으로, 자리 없으면 `ui.net.depositLost`)
+- 호스트 `ExecuteRemote`: `BaseCommands.IsSiteAllowed` = `site == ActiveSiteId || site == NetWorldTransport.GuestRegionOf(sender)`(s_guestPlaces: 주둔지 0, 필드 r, 모름 -1) 아니면 `hostAwaySite`
+- `SyncMirrorInstances(instances, keepLocal)`: 게스트 ActiveSite가 스냅샷에 없으면(호스트 부재) 그 터가 든 로컬 개체 번호는 안 놓음
 - EndMirror = `SetStorageReadOnly(false)` 모든 터
 - 테스트 `MirrorTests.Sites_HostActiveOnly_GuestAppliesWhenStanding`
 

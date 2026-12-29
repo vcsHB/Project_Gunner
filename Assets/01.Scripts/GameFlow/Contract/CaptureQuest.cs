@@ -119,11 +119,25 @@ public class CaptureQuest : MonoBehaviour, IInteractable, IEnemyDirector
         reason = Localization.Get("contract.capture.noSite", "여기에는 핵심을 세울 수 없습니다");
         FieldSiteHost host = FieldSiteHost.Current;
         if (core == null || host == null) return false;
+        if (!HasRoomFor(core.Size)) return false; // 켜기 전에 — 실패하면 터·벽이 그대로
+        bool wasEnabled = host.IsEnabled;
         if (FieldRuins.Current != null) FieldRuins.Current.ClearWalls(); // 폐허 벽 — 격자가 땅을 읽기 전에 걷는다
-        if (!host.Enable(pending: true)) return false;
+        if (!host.Enable(pending: true))
+        {
+            if (FieldRuins.Current != null) FieldRuins.Current.Apply();
+            return false;
+        }
 
         BaseBuilder builder = BaseBuilder.Current;
-        if (builder == null || !builder.AddBuilt(core, CoreSite, 1, out reason)) return false;
+        string why = null;
+        if (builder == null || !builder.AddBuilt(core, CoreSite, 1, out why))
+        {
+            // 땅은 됐는데 격자(건물·남은 블록)가 막았다 — 켠 것을 되돌린다
+            if (!wasEnabled) host.Abort();
+            if (FieldRuins.Current != null) FieldRuins.Current.Apply();
+            if (!string.IsNullOrEmpty(why)) reason = why;
+            return false;
+        }
         int restored = FieldRuins.RestoreBuildings(builder); // 핵심 다음에 — 핵심 자리를 막지 않게
 
         _coreId = 0;
@@ -137,6 +151,39 @@ public class CaptureQuest : MonoBehaviour, IInteractable, IEnemyDirector
         Toast.Show(Localization.Format("contract.capture.defend", "거점 핵심 설치 — {0}초 동안 지키십시오", (int)DefendSeconds));
         if (restored > 0) Toast.Show(Localization.Format("contract.capture.ruins", "폐허 {0}곳이 부서진 건물로 돌아왔습니다 — 확보하면 드론이 싸게 고칩니다", restored));
         return true;
+    }
+
+    private const int CoreSearchRings = 16; // BaseBuilder.AddBuilt와 같은 범위
+
+    // 맵 땅만으로 본 핵심 자리 — CoreSite 둘레 CoreSearchRings 안에 size×size가 다 바닥(폐허 벽은 걷을 것이라 바닥)인 곳이 있나.
+    private bool HasRoomFor(int size)
+    {
+        MapGrid grid = FieldMap.Current != null ? FieldMap.Current.Grid : null;
+        if (grid == null) return true; // 맵 없음(테스트) — 격자가 판정한다
+        size = Mathf.Max(1, size);
+        FieldRuins ruins = FieldRuins.Current;
+
+        Vector2 local = CoreSite - grid.Origin - Vector2.one * (size * 0.5f);
+        Vector2Int origin = new(Mathf.RoundToInt(local.x), Mathf.RoundToInt(local.y));
+        for (int ring = 0; ring < CoreSearchRings; ring++)
+        for (int dx = -ring; dx <= ring; dx++)
+        for (int dy = -ring; dy <= ring; dy++)
+        {
+            if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy)) != ring) continue;
+            Vector2Int cell = origin + new Vector2Int(dx, dy);
+            bool ok = true;
+            for (int y = 0; y < size && ok; y++)
+            for (int x = 0; x < size && ok; x++)
+            {
+                Vector2Int c = cell + new Vector2Int(x, y);
+                if (c.x < 0 || c.y < 0 || c.x >= grid.Width || c.y >= grid.Height) { ok = false; break; }
+                TerrainType t = grid.Get(c);
+                if (t.IsWall() && (ruins == null || !ruins.IsRuinWall(c))) ok = false;
+                else if (t == TerrainType.Chasm || t == TerrainType.Block) ok = false;
+            }
+            if (ok) return true;
+        }
+        return false;
     }
 
     private static BuildingDataSO CoreData
@@ -222,10 +269,13 @@ public class CaptureQuest : MonoBehaviour, IInteractable, IEnemyDirector
         Toast.Show(Localization.Format("contract.capture.done", "지역 확보 — {0}", name));
 
         // 폐허는 이제 이 터의 건물 — 상자에 남은 것은 창고로, 기록은 지운다.
-        if (!site.IsGarrison && BaseState.Current.Regions.FindRuins(site.RegionId) != null)
+        // 창고가 차 남으면 상자와 기록(건물 없이 남은 것만)을 둔다 — 터가 있으니 다시 폐허로 읽히지 않는다(HasSite).
+        RuinsRecord ruins = site.IsGarrison ? null : BaseState.Current.Regions.FindRuins(site.RegionId);
+        if (ruins != null)
         {
-            if (FieldRuins.Current != null) FieldRuins.Current.AbsorbCrate(site.Storage);
-            BaseState.Current.Regions.RemoveRuins(site.RegionId);
+            bool all = FieldRuins.Current == null || FieldRuins.Current.AbsorbCrate(site.Storage);
+            if (all) BaseState.Current.Regions.RemoveRuins(site.RegionId);
+            else ruins.pieces.Clear();
         }
         if (Recapture) SaveSystem.SaveGarrison(); // 의뢰 완료가 없어 따로 적는다
     }

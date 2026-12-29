@@ -138,6 +138,7 @@ public sealed class BaseSnapshot
     public void CollectBaseIds(ICollection<uint> into)
     {
         foreach (SiteSnapshot site in AllSites()) site.CollectIds(into);
+        regions?.CollectIds(into); // 폐허 상자
     }
 
     /// <summary>개인 프로필 부분을 떼어 본다(깊은 복사 — 고쳐도 이 스냅샷은 그대로). 개체는 개인 칸이 가리키는 것만.</summary>

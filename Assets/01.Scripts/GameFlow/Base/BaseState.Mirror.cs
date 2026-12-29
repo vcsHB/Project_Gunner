@@ -62,7 +62,14 @@ public sealed partial class BaseState
     {
         if (s == null) return;
 
-        SyncMirrorInstances(s.instances);
+        // 호스트가 게스트가 선 터에 없다 — 그 터는 마지막 모습 그대로 얼려 두니 그 개체 번호도 놓지 않는다.
+        HashSet<uint> frozen = null;
+        if (!ActiveSite.IsGarrison && FindSiteSnapshot(s, ActiveSiteId) == null)
+        {
+            frozen = new HashSet<uint>();
+            CaptureSite(ActiveSite).CollectIds(frozen);
+        }
+        SyncMirrorInstances(s.instances, frozen);
 
         _nextBuildingId = s.nextBuildingId;
         _nextOrder = s.nextOrder;
@@ -168,7 +175,7 @@ public sealed partial class BaseState
         return ItemStack.Empty; // 못 만든 개체(지워진 데이터) — 남의 번호를 그대로 두면 여기 개체를 가리킨다
     }
 
-    private static void SyncMirrorInstances(List<InstanceSnapshot> instances)
+    private static void SyncMirrorInstances(List<InstanceSnapshot> instances, HashSet<uint> keepLocal)
     {
         HashSet<uint> seen = new();
         foreach (InstanceSnapshot inst in instances)
@@ -194,7 +201,7 @@ public sealed partial class BaseState
 
         List<uint> gone = null;
         foreach (uint id in s_mirrorIds.Keys)
-            if (!seen.Contains(id)) (gone ??= new List<uint>()).Add(id);
+            if (!seen.Contains(id) && (keepLocal == null || !keepLocal.Contains(s_mirrorIds[id]))) (gone ??= new List<uint>()).Add(id);
         if (gone == null) return;
         foreach (uint id in gone)
         {

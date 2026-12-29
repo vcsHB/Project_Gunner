@@ -25,15 +25,46 @@ public sealed class RegionState
         return null;
     }
 
-    /// <summary>그 지역 폐허를 새로 적는다(있던 것은 바꾼다).</summary>
+    /// <summary>그 지역 폐허를 새로 적는다. 있던 것의 상자에 남은 것은 새 상자로 옮긴다(개체 번호 그대로).</summary>
     public void SetRuins(RuinsRecord record)
     {
         ruins ??= new List<RuinsRecord>();
+        RuinsRecord old = FindRuins(record.regionId);
+        if (old != null && old != record && old.crate != null)
+        {
+            record.crate.AddRange(old.crate);
+            old.crate.Clear();
+        }
         RemoveRuins(record.regionId);
         ruins.Add(record);
     }
 
-    public bool RemoveRuins(int regionId) => ruins != null && ruins.RemoveAll(r => r == null || r.regionId == regionId) > 0;
+    /// <summary>그 지역 폐허를 지운다. 상자에 남은 개체는 레지스트리에서 놓는다.</summary>
+    public bool RemoveRuins(int regionId)
+    {
+        if (ruins == null) return false;
+        for (int i = 0; i < ruins.Count; i++)
+        {
+            RuinsRecord r = ruins[i];
+            if (r == null || r.regionId != regionId || r.crate == null) continue;
+            for (int k = 0; k < r.crate.Count; k++)
+                if (r.crate[k].HasInstance) ItemInstanceRegistry.Release(r.crate[k].instanceId);
+            r.crate.Clear();
+        }
+        return ruins.RemoveAll(r => r == null || r.regionId == regionId) > 0;
+    }
+
+    /// <summary>폐허 상자들이 가리키는 개체 번호(저장·비춤에 함께 싣는다).</summary>
+    public void CollectIds(ICollection<uint> into)
+    {
+        if (ruins == null) return;
+        for (int i = 0; i < ruins.Count; i++)
+        {
+            if (ruins[i]?.crate == null) continue;
+            for (int k = 0; k < ruins[i].crate.Count; k++)
+                if (ruins[i].crate[k].HasInstance) into.Add(ruins[i].crate[k].instanceId);
+        }
+    }
 
     public RegionRecord Find(int regionId)
     {

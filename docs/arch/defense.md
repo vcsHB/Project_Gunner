@@ -56,7 +56,10 @@
 - `FindFieldSpawnCells` = 앵커(없으면 가운데 + Side×40, 격자 안으로) 둘레 정사각 3·6·12…, `IsFree && IsReachable`, 핵심 15칸 안 제외. 못 찾으면 주둔지 변 규칙
 - `ActiveSite.Pending` → Phase None·시계 정지(`TakeMs` 버림). `HudRaid`도 숨김. `GarrisonUILoader`: 확보 지역 시작·`FieldSiteHost.OnEnabledEvent`에 `HudRaid`
 - `PopupCenterTower.OpenPlanet`(확보 지역 = 출발) 습격 중 막음
-- `RaidFlowField` 힙 키 `distance << 24 | index`(칸 16M까지 — 160×120 = 19200). 다시 깔기 ≈ 19ms(외곽 폐허), 건물 변화 때만
+- `RaidFlowField` 힙 키 `distance << 24 | index`(칸 16M까지 — 160×120 = 19200). 다시 깔기 ≈ 19ms(외곽 폐허). `_flowDirty` = 부서짐·지움·`FootprintOf`(cell·size·IsBuilt·IsBroken) 바뀜만(계획·취소·드론 X), `FlowRebuildMs`=250 간격(`_raidMs`)
+- `SeedOf` = `SiteSeed(ActiveSiteId)` 기반(주둔지 = Seed 그대로). 정적 캐시 `ResetStatics`(SubsystemRegistration)
+- 떠남(탈출·파괴·끄기): `Begin`이 `Raid.unfinished = InField` 저장 → `Finish`가 false. `TickClock`: unfinished && InField → 바로 `Begin` + 토스트 `ui.raid.resume`. 건물 내구도 안 고침
+- `LoseStorage(‰, lost)`: 일반 = 아이템별 합계 내림 → `Storage.Remove`. 개체 칸 = 누적 ‰ 번갈아(첫 칸부터), 스택 그대로 `lost`에. 주둔지 짐은 lost 개체 `Release`
 - 짐 = `Finish(won:false)` + InField → `LoseSite()`: `RecordRuins(CoreDataId, SiteCratePermille=500, crateCell=TryArrival 칸)` → `Pending=true`(이 판부터 적 지역, 떠날 때 버림) → `FieldRuins.SpawnCrate` → 토스트 `ui.raid.siteLost` → `SaveSystem.SaveSiteLost()`(inSortie=true, `SaveGarrison`은 Pending이라 안 됨). 폐허는 [base](base.md#폐허--fieldruins-c-6)
 
 ### 정해진 첫 습격 (9-6)

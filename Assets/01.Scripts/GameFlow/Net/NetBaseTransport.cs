@@ -224,6 +224,7 @@ public static class NetBaseTransport
         bool ok;
         if (who == null) { ok = false; reason = Localization.Get("ui.net.noProfile", "호스트가 아직 내 프로필을 받지 못했습니다"); }
         else if (SceneFlow.IsLoading) { ok = false; reason = Localization.Get("ui.net.hostAway", "호스트가 주둔지에 없습니다"); }
+        else if (!BaseCommands.IsSiteAllowed(cmd, sender)) { ok = false; reason = Localization.Get("ui.net.hostAwaySite", "호스트가 그 기지에 없습니다"); } // 게스트가 선 곳이 아닌 터
         else ok = BaseCommands.Execute(cmd, who, out reason);
 
         if (ok)

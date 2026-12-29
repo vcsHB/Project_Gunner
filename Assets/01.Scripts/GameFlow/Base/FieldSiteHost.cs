@@ -76,25 +76,74 @@ public class FieldSiteHost : MonoBehaviour
 
         Player mecha = PlayerPilot.LocalMecha;
         if (mecha == null || PlayerPilot.Local == null) yield break;
-        int before = BaseState.Current.Storage.UsedSlots;
+        long before = TotalCount(BaseState.Current.Storage);
         StorageRoute.UnloadCargo(mecha, PlayerPilot.Local.Profile);
-        if (BaseState.Current.Storage.UsedSlots != before)
+        if (TotalCount(BaseState.Current.Storage) != before) // 칸 수로 보면 이미 있던 칸에 쌓인 것을 놓친다
             Toast.Show(Localization.Format("ui.site.unloaded", "적재함을 {0} 창고에 내렸습니다", FieldMap.Current.Region.DisplayName));
     }
 
-    /// <summary>이 터에 들어온 기체가 설 자리 — 타워(거점 핵심) 아래 한 칸 띄워서. 타워가 없으면 false.</summary>
+    private static long TotalCount(Inventory inv)
+    {
+        long sum = 0;
+        for (int i = 0; i < inv.Capacity; i++) sum += inv[i].IsEmpty ? 0 : inv[i].count;
+        return sum;
+    }
+
+    private const int ArrivalSearchRings = 12;
+
+    /// <summary>
+    /// 이 터에 들어온 기체가 설 자리 — 타워(거점 핵심) 둘레를 한 겹씩 넓히며 걸을 수 있고(맵 땅) 아무것도 안 선(건물·격자 벽) 칸. 아래쪽 가운데에 가까운 것부터.
+    /// 타워가 없거나 <see cref="ArrivalSearchRings"/>겹 안에 없으면 false.
+    /// </summary>
     public bool TryArrival(out Vector2 position)
     {
         position = Vector2.zero;
         BuildingRecord tower = BaseState.Current.FindTower();
         BuildingDataSO data = tower != null && Builder != null ? Builder.FindData(tower.dataId) : null;
         MapGrid grid = FieldMap.Current != null ? FieldMap.Current.Grid : null;
+        BuildGrid build = BaseGrid.Current != null ? BaseGrid.Current.Grid : null;
         if (data == null || grid == null) return false;
 
-        float half = data.Size * 0.5f;
-        Vector2 center = grid.CellCenter(tower.cell) + new Vector2(half - 0.5f, half - 0.5f);
-        position = center + Vector2.down * (half + 1.5f);
-        return true;
+        int size = Mathf.Max(1, data.Size);
+        Vector2Int min = tower.cell;
+        Vector2Int max = tower.cell + new Vector2Int(size - 1, size - 1);
+        Vector2Int prefer = new(tower.cell.x + size / 2, tower.cell.y - 2); // 전처럼 아래 한 칸 띄운 자리
+
+        for (int r = 1; r <= ArrivalSearchRings; r++)
+        {
+            bool found = false;
+            Vector2Int best = Vector2Int.zero;
+            int bestDist = int.MaxValue;
+            for (int y = min.y - r; y <= max.y + r; y++)
+            for (int x = min.x - r; x <= max.x + r; x++)
+            {
+                if (x != min.x - r && x != max.x + r && y != min.y - r && y != max.y + r) continue; // 이 겹의 테두리만
+                Vector2Int cell = new(x, y);
+                if (!IsStandable(grid, build, cell)) continue;
+                int d = (cell - prefer).sqrMagnitude;
+                if (d >= bestDist) continue;
+                bestDist = d;
+                best = cell;
+                found = true;
+            }
+
+            if (!found) continue;
+            position = grid.CellCenter(best);
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsStandable(MapGrid grid, BuildGrid build, Vector2Int cell)
+    {
+        if (cell.x < 0 || cell.y < 0 || cell.x >= grid.Width || cell.y >= grid.Height) return false;
+        TerrainType t = grid.Get(cell);
+        if (t.IsWall() || t == TerrainType.Chasm) return false;
+        if (build == null) return true;
+        if (!build.IsInside(cell) || build.IsWallCell(cell)) return false;
+        int owner = build[cell];
+        return owner == BuildGrid.Empty || owner == BuildGrid.Reserved;
     }
 
     private void OnDestroy()
@@ -170,13 +219,27 @@ public class FieldSiteHost : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// <see cref="Enable"/>을 되돌린다 — 확보 퀘스트 핵심을 못 세웠을 때. 끄고 주둔지로 돌리고, 퀘스트 중(Pending) 터면 버린다. 이미 기지인 터는 남긴다.
+    /// </summary>
+    public void Abort()
+    {
+        if (!IsEnabled) return;
+
+        int regionId = RegionId;
+        _base.SetActive(false);
+        BaseState.Current.SetActiveSite(SiteState.GarrisonId);
+        SiteState site = BaseState.Current.FindSite(regionId);
+        if (site != null && site.Pending) BaseState.Current.RemoveSite(regionId);
+    }
+
     // 게스트: 스냅샷이 왔다 — 아직 안 켰으면 켤지, 켰는데 그 지역을 잃었으면 끈다.
     private void HandleMirrorApplied()
     {
         if (!IsEnabled) { TryOpenMirror(); return; } // 도착 자리·적재함 내리기는 씬을 열 때만(Start)
 
         int regionId = RegionId;
-        if (BaseState.Current.Regions.FindRuins(regionId) == null) return; // 호스트가 자리를 비웠을 뿐이면 마지막 모습 그대로
+        if (BaseState.Current.Regions.FindRuins(regionId) == null || BaseState.Current.HasSite(regionId)) return; // 호스트가 자리를 비웠을 뿐이면 마지막 모습 그대로
         _base.SetActive(false);
         BaseState.Current.SetActiveSite(SiteState.GarrisonId);
         NetBaseTransport.ReapplyLast();

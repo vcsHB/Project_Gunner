@@ -79,6 +79,14 @@ public static partial class NetWorldTransport
     private static PlaceWire s_placeSent;
     private static float s_placeSentAt = -1f;
 
+    /// <summary>호스트: 그 게스트가 지금 선 터 번호 — 주둔지 0, 필드 그 지역 Id, 모르면 -1(<see cref="BaseCommands.IsSiteAllowed"/>).</summary>
+    public static int GuestRegionOf(ulong clientId)
+    {
+        if (!s_guestPlaces.TryGetValue(clientId, out PlaceWire place) || place == null) return -1;
+        if (place.p == PlaceGarrison) return SiteState.GarrisonId;
+        return place.p == PlaceField ? place.r : -1;
+    }
+
     /// <summary>게스트: 호스트가 지금 합류할 수 있는 필드에 있다.</summary>
     public static bool HostInField => IsGuest && s_hostPlace != null && s_hostPlace.p == PlaceField && s_hostPlace.r > 0;
 

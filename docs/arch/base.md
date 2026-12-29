@@ -67,10 +67,10 @@
 
 ### 폐허 — `FieldRuins` (C-6)
 
-- 기록 `RegionState.ruins[]` = `RuinsRecord{regionId, lostMs, pieces[RuinPiece{dataId,cell,size,dir,level}], crate[], crateCell}` — `BaseState.RecordRuins`(핵심 빼고 IsBuilt 전부 + `LoseStorage(‰, crate)`). `FindRuins/SetRuins/RemoveRuins`. 불러오기 `Remap`(지워진 아이템 버림)
+- 기록 `RegionState.ruins[]` = `RuinsRecord{regionId, lostMs, pieces[RuinPiece{dataId,cell,size,dir,level}], crate[], crateCell}` — `BaseState.RecordRuins`(핵심 빼고 IsBuilt 전부 + `LoseStorage(‰, crate)`). `FindRuins/SetRuins`(옛 상자 남은 것 새 기록으로)`/RemoveRuins`(상자 개체 Release)`/CollectIds`(→ `BaseSnapshot.CollectBaseIds` — 저장·비춤 instances). 불러오기 `Remap`(지워진 아이템 버림)
 - `FieldRuins`(FieldSiteHost가 AddComponent) — 터 없는 지역 Awake·`FieldMap.OnLoadedEvent`에 `Apply()`: 조각 칸 중 Floor만 `MapGrid.Set(WeakWall)`(`_walls`), 맵 Enemies·Spawns·Extractions·Crates·Interacts·상자 칸 ±`KeepClear`=3·광석 칸은 뺌. 비춤·`NetWorldTransport.IsJoined` 건너뜀. 상자 = 맵 첫 CrateSpot 프리팹(없으면 맨 LootContainer) + 칸 모자라면 `Resize`, 슬롯 변경 → 기록 `crate` 동기
 - 재확보: `ContractTracker.Setup` 끝 — 터 없음 + ruins 있음 + 확보 트랙 없음 → `CaptureContractOf(regionId)`로 `Track{recapture=true}` + `CaptureQuest.Create(..., recapture:true)`. Update는 Measure만(완료 없음, 끝나면 트랙 뺌). 안내 = 받은 의뢰 없을 때
-- `CaptureQuest.Place`: `ClearWalls()` → `Enable(pending)` → 핵심 → `FieldRuins.RestoreBuildings` = `BaseBuilder.RestoreRuin`(정확한 칸 CanPlace, 타워 거절 → AddBuilt + dir + `ruin=true` → Spawn → `SetBuildingHealth(0)`). `Succeed`: `AbsorbCrate(site.Storage)` + `RemoveRuins`, Recapture면 `SaveGarrison`
+- `CaptureQuest.Place`: `HasRoomFor(size)`(맵 땅, 둘레 16, 폐허 벽 = 바닥) → `ClearWalls()` → `Enable(pending)` → 핵심(AddBuilt 실패 = `FieldSiteHost.Abort()` + `FieldRuins.Apply()` 다시) → `FieldRuins.RestoreBuildings` = `BaseBuilder.RestoreRuin`(정확한 칸 CanPlace, 타워 거절 → AddBuilt + dir + `ruin=true` → Spawn → `SetBuildingHealth(0)`). `Succeed`: `AbsorbCrate(site.Storage)` 다 들어가면 `RemoveRuins`, 남으면 상자·기록(pieces 비움) 유지 — 터 있음 + ruins = 남은 상자뿐(`HasSite`로 구분, FieldSiteHost 비춤 끄기도), Recapture면 `SaveGarrison`
 - `BuildingRecord.ruin` → `RepairCostOf` ×`RuinRepairPermille`=250(올림), `CompleteBuildingRepair`에서 false
 
 ### 확보 지역 불러오기 (C-4)

@@ -22,6 +22,9 @@ public sealed class RaidState
     /// <summary>정해진 첫 습격을 치렀다(이기든 지든). 안내 19단계가 이걸 본다(<see cref="TutorialCondFirstRaidDone"/>). 한 번 서면 다시 안 부른다.</summary>
     public bool firstRaidDone;
 
+    /// <summary>확보 지역 습격 중에 떠났다(탈출·파괴·끄기) — 다음에 그 지역에 오면 예고 없이 바로 다시 시작한다. 건물 내구도는 떠날 때 그대로. 없던 저장 = false.</summary>
+    public bool unfinished;
+
     /// <summary>지금 시계가 정해진 첫 습격 것이다.</summary>
     public bool IsFirstRaid => held && scripted;
 }
@@ -170,20 +173,46 @@ public sealed partial class BaseState
         }
     }
 
-    /// <summary>기지 창고의 칸마다 <paramref name="permille"/>‰를 잃는다(내림). 잃은 것은 아이템별로 모아 <paramref name="lost"/>에.</summary>
+    /// <summary>
+    /// 기지 창고에서 <paramref name="permille"/>‰를 잃는다 → <paramref name="lost"/>.
+    /// 일반 아이템은 아이템별 합계에서 내림(칸마다 내리면 낱개 칸이 안 줄었다). 개체 칸(낱개)은 칸을 번갈아 — 첫 칸부터 누적 ‰가 1000을 넘을 때마다 하나(500‰ = 첫째·셋째…).
+    /// 개체는 번호 그대로 따로 한 줄씩 옮긴다 — 버릴 거면 부르는 쪽이 놓는다(<see cref="ItemInstanceRegistry.Release"/>).
+    /// </summary>
     public void LoseStorage(int permille, List<ItemStack> lost)
     {
+        if (permille <= 0) return;
+
+        Dictionary<uint, int> totals = new();
+        List<uint> order = new();
+        int acc = 1000 - Math.Min(permille, 1000); // 첫 개체 칸이 먼저 넘어가게
         for (int i = 0; i < Storage.Capacity; i++)
         {
             ItemStack stack = Storage[i];
-            int take = stack.IsEmpty ? 0 : (int)((long)stack.count * permille / 1000);
+            if (stack.IsEmpty) continue;
+            if (stack.HasInstance)
+            {
+                acc += permille;
+                if (acc < 1000) continue;
+                acc -= 1000;
+                Storage.RemoveAt(i, stack.count);
+                lost.Add(stack);
+                continue;
+            }
+            if (!totals.ContainsKey(stack.itemId)) { totals[stack.itemId] = 0; order.Add(stack.itemId); }
+            totals[stack.itemId] += stack.count;
+        }
+
+        for (int k = 0; k < order.Count; k++)
+        {
+            uint itemId = order[k];
+            int take = (int)((long)totals[itemId] * permille / 1000);
+            if (take <= 0) continue;
+            take -= Storage.Remove(itemId, take);
             if (take <= 0) continue;
 
-            Storage.RemoveAt(i, take);
-
-            int at = lost.FindIndex(s => s.itemId == stack.itemId);
-            if (at < 0) lost.Add(new ItemStack(stack.itemId, take));
-            else lost[at] = new ItemStack(stack.itemId, lost[at].count + take);
+            int at = lost.FindIndex(s => s.itemId == itemId && !s.HasInstance);
+            if (at < 0) lost.Add(new ItemStack(itemId, take));
+            else lost[at] = new ItemStack(itemId, lost[at].count + take);
         }
     }
 }

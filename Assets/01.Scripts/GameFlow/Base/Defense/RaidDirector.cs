@@ -35,6 +35,10 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
     private readonly List<Vector2Int> _spawnCells = new();
     private RaidFlowField _flow;
     private bool _flowDirty = true;
+    private long _nextFlowMs; // 길 다시 짜기 간격(습격 시계) — 부서짐이 몰려도 FlowRebuildMs에 한 번
+    private const long FlowRebuildMs = 250;
+    // 건물마다 길에 걸리는 모양(지어짐·부서짐·자리·크기) — 계획·취소·드론 배정 같은 바뀜은 길을 다시 짜지 않는다.
+    private readonly Dictionary<int, long> _footprints = new();
 
     private double _carryMs;
     private long _lastSkip;
@@ -97,7 +101,7 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
     private void Start()
     {
         BaseState.OnBuildingChangedEvent += HandleBuildingChanged;
-        BaseState.OnBuildingRemovedEvent += HandleBuildingChanged;
+        BaseState.OnBuildingRemovedEvent += HandleBuildingRemoved;
         BaseState.OnBuildingBrokenEvent += HandleBuildingBroken;
         if (_table == null) Debug.LogError("[RaidDirector] 습격 표가 없습니다.", this);
     }
@@ -105,15 +109,32 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
     private void OnDestroy()
     {
         BaseState.OnBuildingChangedEvent -= HandleBuildingChanged;
-        BaseState.OnBuildingRemovedEvent -= HandleBuildingChanged;
+        BaseState.OnBuildingRemovedEvent -= HandleBuildingRemoved;
         BaseState.OnBuildingBrokenEvent -= HandleBuildingBroken;
         if (Current == this) Current = null;
     }
 
-    private void HandleBuildingChanged(BuildingRecord record) => _flowDirty = true;
+    private static long FootprintOf(BuildingRecord r)
+        => unchecked(((long)r.cell.x << 40) ^ ((long)r.cell.y << 20) ^ ((long)r.size << 4) ^ (r.IsBuilt ? 1L : 0L) ^ (r.IsBroken ? 2L : 0L));
+
+    private void HandleBuildingChanged(BuildingRecord record)
+    {
+        if (record == null) return;
+        long now = FootprintOf(record);
+        if (_footprints.TryGetValue(record.id, out long was) && was == now) return;
+        _footprints[record.id] = now;
+        _flowDirty = true;
+    }
+
+    private void HandleBuildingRemoved(BuildingRecord record)
+    {
+        if (record != null) _footprints.Remove(record.id);
+        _flowDirty = true;
+    }
 
     private void HandleBuildingBroken(BuildingRecord record)
     {
+        _flowDirty = true;
         if (Phase != RaidPhase.Active) return;
 
         _broken++;
@@ -199,6 +220,14 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
             return;
         }
 
+        // 확보 지역 습격 중에 떠났다 — 도착하자마자 이어서(예고 없이). 건물 내구도는 떠날 때 그대로.
+        if (raid.unfinished && InField)
+        {
+            Begin();
+            if (Phase == RaidPhase.Active) Toast.Warn(Localization.Get("ui.raid.resume", "떠나 있던 사이에도 습격은 끝나지 않았습니다"));
+            return;
+        }
+
         long warnAt = _table.IntervalMs - _table.WarningMs;
         long before = raid.clockMs;
         raid.clockMs += ms;
@@ -266,7 +295,8 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         return s_side;
     }
 
-    private static int SeedOf(int count) => unchecked(State.Seed * 486187739 + count * 16777619);
+    // 터 시드 — 확보 지역마다 다른 방향·구성(주둔지 = 기지 시드 그대로라 전과 같다).
+    private static int SeedOf(int count) => unchecked(State.SiteSeed(State.ActiveSiteId) * 486187739 + count * 16777619);
 
     // 필드: 옛 거점 표식 중 핵심에서 먼 것 하나(시드) — 없으면 null(주둔지처럼 변 하나).
     private const int MinAnchorCells = 20;
@@ -278,6 +308,15 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
     private static MapDataSO s_anchorMap;
     private static Vector2Int? s_anchor;
     private static bool s_anchorCached;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        s_sideCached = false;
+        s_anchorCached = false;
+        s_anchor = null;
+        s_anchorMap = null;
+    }
 
     private static Vector2Int TowerCenter(BuildingRecord tower) => tower.cell + new Vector2Int(tower.size / 2, tower.size / 2);
 
@@ -331,8 +370,9 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         BuildingRecord tower = State.FindTower();
         if (Phase == RaidPhase.Active || _table == null || tower == null || tower.IsBroken || BaseGrid.Current == null) return;
 
-        // 끄면 여기로 돌아온다 — 고치던 것도 재료를 돌려받은 채로.
+        // 끄면 여기로 돌아온다 — 고치던 것도 재료를 돌려받은 채로. 확보 지역은 떠나도 안 끝난 습격으로 남는다(다음 도착에 바로).
         State.Raid.clockMs = _table.IntervalMs - _table.WarningMs;
+        State.Raid.unfinished = InField;
         for (int i = 0; i < State.Buildings.Count; i++) State.CancelBuildingRepair(State.Buildings[i]);
         SaveSystem.SaveGarrison();
 
@@ -370,7 +410,7 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
     {
         _raidMs += frameMs;
 
-        if (_flowDirty) RebuildFlow();
+        if (_flowDirty && _raidMs >= _nextFlowMs) RebuildFlow();
 
         for (int i = _alive.Count - 1; i >= 0; i--)
         {
@@ -455,6 +495,7 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         _alive.Clear();
         _toSpawn = 0;
         State.Raid.clockMs = 0;
+        State.Raid.unfinished = false;
         State.Raid.count++;
         Phase = RaidPhase.None;
         _warned = false;
@@ -481,6 +522,8 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         {
             List<ItemStack> lost = new();
             State.LoseStorage(_table.LossPermille, lost);
+            for (int i = 0; i < lost.Count; i++)
+                if (lost[i].HasInstance) ItemInstanceRegistry.Release(lost[i].instanceId); // 잃은 개체는 어디에도 없다
             Toast.Warn(Localization.Format("ui.raid.lost", "센터타워가 부서졌습니다 — 잃은 자원: {0}", Summary(lost)));
         }
 
@@ -596,6 +639,9 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         _flow ??= new RaidFlowField(BaseGrid.Current.Grid);
         _flow.Build(State, builder.FindData, State.FindTower(), OutpostSite.Current != null ? OutpostSite.Current.BlockedCells : default);
         _flowDirty = false;
+        _nextFlowMs = _raidMs + FlowRebuildMs;
+        _footprints.Clear();
+        for (int i = 0; i < State.Buildings.Count; i++) _footprints[State.Buildings[i].id] = FootprintOf(State.Buildings[i]);
     }
 
     public TargetBase PickTarget(EnemyAIController ai)

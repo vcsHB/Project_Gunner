@@ -2008,3 +2008,13 @@ MonoBehaviour:
     values:
     - "\uD638\uC2A4\uD2B8\uAC00 \uADF8 \uAE30\uC9C0\uC5D0 \uC5C6\uC2B5\uB2C8\uB2E4"
     - The host isn't at that base
+  - key: ui.net.depositLost
+    values:
+    - "\uD638\uC2A4\uD2B8 \uCC3D\uACE0\uC5D0 \uB123\uC9C0 \uBABB\uD558\uACE0 \uC801\uC7AC\uD568\uB3C4
+      \uAC00\uB4DD\uD574 {0} {1}\uAC1C\uB97C \uC783\uC5C8\uC2B5\uB2C8\uB2E4"
+    - "The host's storage refused it and your cargo is full \u2014 lost {0} x{1}"
+  - key: ui.raid.resume
+    values:
+    - "\uB5A0\uB098 \uC788\uB358 \uC0AC\uC774\uC5D0\uB3C4 \uC2B5\uACA9\uC740 \uB05D\uB098\uC9C0
+      \uC54A\uC558\uC2B5\uB2C8\uB2E4"
+    - The raid never ended while you were away

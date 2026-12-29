@@ -106,6 +106,9 @@ public class FieldRuins : MonoBehaviour
         return keep;
     }
 
+    /// <summary>이 폐허가 세운 벽 칸이다(걷으면 바닥).</summary>
+    public bool IsRuinWall(Vector2Int cell) => _walls.Contains(cell);
+
     /// <summary>세운 벽을 걷는다(재확보로 핵심을 놓기 직전 — 격자가 벽을 읽기 전에).</summary>
     public void ClearWalls()
     {
@@ -128,22 +131,34 @@ public class FieldRuins : MonoBehaviour
         return restored;
     }
 
-    /// <summary>재확보 끝 — 상자에 남은 것을 터 창고로 옮기고 상자를 치운다. 기록은 부르는 쪽이 지운다.</summary>
-    public void AbsorbCrate(Inventory storage)
+    /// <summary>
+    /// 재확보 끝 — 상자에 남은 것을 터 창고로 옮긴다. 다 옮기면 상자를 치우고 true(기록은 부르는 쪽이 지운다).
+    /// 창고가 차서 남으면 상자와 기록(남은 것만)을 그대로 두고 false.
+    /// </summary>
+    public bool AbsorbCrate(Inventory storage)
     {
-        if (_crate != null)
+        if (_crate == null) return _record == null || _record.crate.Count == 0;
+
+        Inventory inv = _crate.Inventory;
+        for (int i = 0; i < inv.Capacity; i++)
         {
-            Inventory inv = _crate.Inventory;
-            for (int i = 0; i < inv.Capacity; i++)
+            ItemStack stack = inv[i];
+            if (stack.IsEmpty) continue;
+            if (stack.HasInstance)
             {
-                ItemStack stack = inv[i];
-                if (stack.IsEmpty) continue;
-                if (stack.HasInstance ? storage.AddStack(stack) : storage.Add(stack.itemId, stack.count) == 0) inv.RemoveAt(i, stack.count);
+                if (storage.AddStack(stack)) inv.RemoveAt(i, stack.count);
+                continue;
             }
-            Destroy(_crate.gameObject);
+            int left = storage.Add(stack.itemId, stack.count);
+            if (left < stack.count) inv.RemoveAt(i, stack.count - left);
         }
+
+        if (inv.UsedSlots > 0) return false; // 남은 것 = 기록에도 남는다(HandleCrateChanged)
+
+        Destroy(_crate.gameObject);
         _crate = null;
         _record = null;
+        return true;
     }
 
     /// <summary>폐허 상자를 놓는다(핵심 자리). 빈 기록이면 없다. 꺼낸 만큼 기록도 준다.</summary>

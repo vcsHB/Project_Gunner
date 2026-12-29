@@ -79,7 +79,22 @@ public static class BaseCommands
     public static void MirrorStored(Inventory into, uint itemId, int count)
     {
         if (count <= 0 || !IsMirrorStorage(into)) return;
-        Run(new BaseCommand { type = BaseCommandType.Deposit, data = (int)itemId, arg = count, quiet = true }, out _);
+        BaseCommand cmd = new() { type = BaseCommandType.Deposit, data = (int)itemId, arg = count };
+        // 호스트가 거절하면(그 터에 없음·가득) 비춘 창고에 넣은 것을 빼서 적재함으로 돌려받는다 — 아니면 물건이 사라진다.
+        bool answered = false;
+        if (!Run(cmd, ok => { answered = true; if (!ok) ReturnDeposit(into, itemId, count); }, out _) && !answered) ReturnDeposit(into, itemId, count);
+    }
+
+    private static void ReturnDeposit(Inventory from, uint itemId, int count)
+    {
+        from.Remove(itemId, count); // 다음 스냅샷이 덮지만 그 사이 두 번 보이지 않게
+        Player mecha = PlayerPilot.LocalMecha;
+        InventoryController controller = mecha != null ? mecha.GetCompo<InventoryController>() : null;
+        int left = controller != null && controller.Inventory != null ? controller.Inventory.Add(itemId, count) : count;
+        if (left <= 0) return;
+        ItemDataSO data = ItemDatabaseSO.Instance != null ? ItemDatabaseSO.Instance.Get(itemId) : null;
+        Debug.LogWarning($"[BaseCommands] 거절된 입고 {left}개를 돌려받을 적재함 자리가 없다 — 잃음");
+        Toast.Warn(Localization.Format("ui.net.depositLost", "호스트 창고에 넣지 못하고 적재함도 가득해 {0} {1}개를 잃었습니다", data != null ? data.DisplayName : $"#{itemId}", left));
     }
 
     /// <summary>게스트가 자기 쪽에서 기지 창고(거울)에서 뺀 것 — 즉시 수리·모듈·지원 비용. 호스트 창고에서도 뺀다.</summary>
@@ -158,6 +173,43 @@ public static class BaseCommands
     private static string Unavailable => Localization.Get("ui.base.commandUnavailable", "지금은 할 수 없습니다");
     private static string NotInGarrison => Localization.Get("ui.net.hostAway", "호스트가 주둔지에 없습니다");
     private static string NotInSite => Localization.Get("ui.net.hostAwaySite", "호스트가 그 기지에 없습니다");
+    private static string StorageFull => Localization.Get("ui.storage.full", "창고가 가득 찼습니다");
+
+    /// <summary>호스트: 게스트가 보낸 터 번호를 믿어도 되나 — 호스트가 켠 터이거나 그 게스트가 실제로 선 곳(<see cref="NetWorldTransport.GuestRegionOf"/>).</summary>
+    public static bool IsSiteAllowed(BaseCommand cmd, ulong sender)
+    {
+        if (cmd.site == BaseState.Current.ActiveSiteId) return true;
+        return cmd.site == NetWorldTransport.GuestRegionOf(sender);
+    }
+
+    // 호스트가 켜지 않은 터 창고로 게스트 입고 — 넘치면 그 터 타워 출고함, 타워가 없으면 되돌리고 거절.
+    private static bool DepositToSite(int siteId, uint itemId, int count, out string reason)
+    {
+        reason = null;
+        SiteState site = BaseState.Current.FindSite(siteId);
+        if (site == null) { reason = NotInSite; return false; }
+
+        int left = site.Storage.Add(itemId, count);
+        if (left <= 0) return true;
+
+        BuildingRecord tower = null;
+        for (int i = 0; i < site.Buildings.Count && tower == null; i++)
+            if (site.Buildings[i].drones > 0) tower = site.Buildings[i];
+        if (tower == null)
+        {
+            site.Storage.Remove(itemId, count - left);
+            reason = StorageFull;
+            return false;
+        }
+
+        if (!site.Outputs.TryGetValue(tower.id, out OutputBin bin))
+        {
+            bin = new OutputBin(tower.id, () => { }); // 꺼진 터 — 보는 창이 없다. 켤 때 그대로 읽힌다
+            site.Outputs[tower.id] = bin;
+        }
+        bin.Add(new ItemStack(itemId, left));
+        return true;
+    }
 
     /// <summary>실행한다(혼자·호스트). <paramref name="who"/> = 비용을 내고 물건을 받는 사람.</summary>
     public static bool Execute(BaseCommand cmd, PlayerProfile who, out string reason)
@@ -204,13 +256,16 @@ public static class BaseCommands
             }
             case BaseCommandType.Deposit:
             {
-                // 게스트 쪽에서 이미 일어난 일을 옮기는 것 — 기지 물자만, 넘치면 센터타워 출고함(Refund).
+                // 게스트 쪽에서 이미 일어난 일을 옮기는 것 — 기지 물자만, 넘치면 그 터 센터타워 출고함.
+                // 둘 곳이 없으면 넣은 것을 되돌리고 거절 — 게스트가 적재함으로 돌려받는다(MirrorStored).
                 uint itemId = (uint)cmd.data;
                 if (cmd.arg <= 0 || !StorageRoute.IsBaseStock(itemId)) { reason = Unavailable; return false; }
-                if (!SiteWallet(cmd, who, ref wallet, out reason)) return false;
+                if (!sameSite) return DepositToSite(cmd.site, itemId, cmd.arg, out reason);
                 ItemStack lost = wallet.Refund(itemId, cmd.arg);
-                if (!lost.IsEmpty) Debug.LogWarning($"[BaseCommands] 게스트 입고 {lost.count}개를 둘 곳이 없다(센터타워 없음).");
-                return true;
+                if (lost.IsEmpty) return true;
+                wallet.Shared.Remove(itemId, cmd.arg - lost.count);
+                reason = StorageFull;
+                return false;
             }
             case BaseCommandType.Pay:
             {

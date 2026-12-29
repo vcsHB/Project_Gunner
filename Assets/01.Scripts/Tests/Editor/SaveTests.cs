@@ -197,6 +197,51 @@ public class SaveTests
     }
 
     [Test]
+    public void RuinsCrateInstance_RoundTripAndRelease()
+    {
+        ItemDatabaseSO db = ItemDatabaseSO.Instance;
+        if (db == null) Assert.Ignore("아이템 DB 없음");
+
+        ItemInstance inst = null;
+        ItemDataSO data = null;
+        for (int i = 0; i < db.All.Count && inst == null; i++)
+        {
+            data = db.All[i];
+            inst = data != null ? ItemInstanceRegistry.Create(data) : null;
+        }
+        if (inst == null) Assert.Ignore("개체 아이템 없음");
+
+        uint made = inst.InstanceId;
+        BaseState st = Track(BaseState.Rebuild(JsonUtility.FromJson<BaseSnapshot>("{\"seed\":11}"), shiftTime: false, out _));
+        uint rebuiltId = 0;
+        try
+        {
+            RuinsRecord ruins = new() { regionId = 3 };
+            ruins.crate.Add(new ItemStack(data.Id, 1, made));
+            st.Regions.SetRuins(ruins);
+
+            BaseSnapshot snap = st.Capture(null, null);
+            Assert.IsTrue(snap.instances.Exists(x => x.id == made), "폐허 상자 개체도 저장에 실린다");
+
+            BaseState st2 = Track(BaseState.Rebuild(JsonUtility.FromJson<BaseSnapshot>(JsonUtility.ToJson(snap)), shiftTime: false, out _));
+            RuinsRecord back = st2.Regions.FindRuins(3);
+            Assert.IsNotNull(back);
+            Assert.AreEqual(1, back.crate.Count);
+            rebuiltId = back.crate[0].instanceId;
+            Assert.AreNotEqual(0u, rebuiltId);
+            Assert.IsTrue(ItemInstanceRegistry.TryGet(rebuiltId, out _), "불러온 개체가 레지스트리에 있다");
+
+            Assert.IsTrue(st2.Regions.RemoveRuins(3));
+            Assert.IsFalse(ItemInstanceRegistry.TryGet(rebuiltId, out _), "폐허를 지우면 상자 개체를 놓는다");
+        }
+        finally
+        {
+            ItemInstanceRegistry.Release(made);
+            if (rebuiltId != 0) ItemInstanceRegistry.Release(rebuiltId);
+        }
+    }
+
+    [Test]
     public void PendingSite_NotSaved()
     {
         BaseState st = Track(BaseState.Rebuild(JsonUtility.FromJson<BaseSnapshot>("{\"seed\":11}"), shiftTime: false, out _));
