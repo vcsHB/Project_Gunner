@@ -17,6 +17,7 @@ public class PanelInventory : UIPanelBase
     public static event System.Action<bool> OnShownChangedEvent;
 
     [SerializeField] private SectionPlayerInventory _playerInventory;
+    [Tooltip("적재함 창의 틀. 스캔(R-2b)으로 여럿 열 때 이걸 복제해 겹치지 않게 늘어놓는다.")]
     [SerializeField] private SectionLootingInventory _lootingInventory;
     [SerializeField] private SectionStorageInventory _storage;
 
@@ -24,6 +25,15 @@ public class PanelInventory : UIPanelBase
     private Health _health;
     private Player _player;
     private Inventory _playerCargo;
+
+    // 적재함 창들(R-2b) — [0] = 틀. 열린 수가 바뀌면 다시 늘어놓는다.
+    private const float LootGap = 35f;
+    private const float LootScaleMany = 0.7f; // 3~4개는 2×2로 줄여서(높이 870 → 609, 둘이면 1253 ≈ 화면 안)
+    private readonly System.Collections.Generic.List<SectionLootingInventory> _lootWindows = new();
+    private RectTransform _lootArea;
+    private UnityEngine.UI.LayoutElement _lootAreaLayout;
+    private Vector2 _lootSize;
+    private int _lootLaidOut = -1;
 
     // Awake가 아니라 Start에서 붙는다. Agent의 컴포넌트 초기화가 Awake에서 끝나기 때문이다.
     private void Start()
@@ -39,6 +49,7 @@ public class PanelInventory : UIPanelBase
         InventoryOwner.OnChangedEvent += BindMecha; // 탄 기체, 또는 지휘 모드에서 들여다보는 기체
         BindMecha(InventoryOwner.Current);
 
+        BuildLootWindows();
         LootContainer.OnOpenRequestedEvent += HandleLootRequested;
         ItemQuickMove.Resolver = ResolveQuickMoveTarget;
         ItemQuickMove.OnFailedEvent += HandleQuickMoveFailed;
@@ -93,10 +104,125 @@ public class PanelInventory : UIPanelBase
         // 내 화면은 내가 연 것만 띄운다(멀티에서 남이 연 잔해가 내 화면에 뜨지 않게).
         if (who == null || who != _player) return;
         if (_health != null && _health.IsDead) return;
-        if (PanelGamePause.IsOpen || _lootingInventory == null) return;
+        if (PanelGamePause.IsOpen || _lootWindows.Count == 0 || container == null) return;
 
-        _lootingInventory.Open(container, who);
+        // 이미 열린 것은 그대로, 빈 창이 없으면 가장 먼 창을 바꾼다.
+        SectionLootingInventory window = null;
+        for (int i = 0; i < _lootWindows.Count; i++)
+            if (_lootWindows[i].IsOpen && _lootWindows[i].Container == container) window = _lootWindows[i];
+        if (window == null)
+        {
+            window = FreeLootWindow() ?? FarthestLootWindow(who.transform.position);
+            window.Open(container, who);
+        }
+
+        LayoutLootWindows();
         Show();
+    }
+
+    // 틀을 칸 하나(LootWindows)로 감싸고 복제를 붙인다. HorizontalLayoutGroup에는 이 칸 하나만 보인다.
+    private void BuildLootWindows()
+    {
+        if (_lootingInventory == null || _lootArea != null) return;
+
+        RectTransform template = (RectTransform)_lootingInventory.transform;
+        _lootSize = template.rect.size;
+
+        GameObject area = new("LootWindows", typeof(RectTransform), typeof(UnityEngine.UI.LayoutElement));
+        _lootArea = (RectTransform)area.transform;
+        _lootArea.SetParent(template.parent, false);
+        _lootArea.SetSiblingIndex(template.GetSiblingIndex());
+        _lootAreaLayout = area.GetComponent<UnityEngine.UI.LayoutElement>();
+        area.layer = template.gameObject.layer;
+
+        template.SetParent(_lootArea, false);
+        _lootWindows.Add(_lootingInventory);
+        for (int i = 1; i < LootContainer.ScanMax; i++)
+        {
+            SectionLootingInventory copy = Instantiate(_lootingInventory, _lootArea);
+            copy.name = _lootingInventory.name + "_" + i;
+            copy.gameObject.SetActive(false);
+            _lootWindows.Add(copy);
+        }
+
+        for (int i = 0; i < _lootWindows.Count; i++)
+        {
+            RectTransform rt = (RectTransform)_lootWindows[i].transform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = _lootSize;
+        }
+
+        LayoutLootWindows();
+    }
+
+    private SectionLootingInventory FreeLootWindow()
+    {
+        for (int i = 0; i < _lootWindows.Count; i++)
+            if (!_lootWindows[i].IsOpen) return _lootWindows[i];
+        return null;
+    }
+
+    private SectionLootingInventory FarthestLootWindow(Vector2 from)
+    {
+        SectionLootingInventory far = _lootWindows[0];
+        float best = -1f;
+        for (int i = 0; i < _lootWindows.Count; i++)
+        {
+            LootContainer c = _lootWindows[i].Container;
+            float d = c != null ? (c.InteractPosition - from).sqrMagnitude : float.MaxValue;
+            if (d > best) { best = d; far = _lootWindows[i]; }
+        }
+        return far;
+    }
+
+    private int OpenLootCount()
+    {
+        int n = 0;
+        for (int i = 0; i < _lootWindows.Count; i++)
+            if (_lootWindows[i].IsOpen) n++;
+        return n;
+    }
+
+    /// <summary>열린 창만 겹치지 않게 — 1개 원래 크기, 2개 나란히, 3~4개 2×2(×0.7). 순서 = 창 번호.</summary>
+    private void LayoutLootWindows()
+    {
+        if (_lootArea == null) return;
+
+        int count = OpenLootCount();
+        _lootLaidOut = count;
+        _lootArea.gameObject.SetActive(count > 0);
+        if (count == 0) return;
+
+        float scale = count <= 2 ? 1f : LootScaleMany;
+        int cols = count == 1 ? 1 : 2;
+        int rows = (count + cols - 1) / cols;
+        Vector2 cell = _lootSize * scale;
+        float width = cols * cell.x + (cols - 1) * LootGap;
+        float height = rows * cell.y + (rows - 1) * LootGap;
+
+        _lootAreaLayout.preferredWidth = width;
+        _lootAreaLayout.preferredHeight = height;
+        _lootArea.sizeDelta = new Vector2(width, height);
+
+        int k = 0;
+        for (int i = 0; i < _lootWindows.Count; i++)
+        {
+            if (!_lootWindows[i].IsOpen) continue;
+
+            int col = k % cols, row = k / cols;
+            RectTransform rt = (RectTransform)_lootWindows[i].transform;
+            rt.localScale = new Vector3(scale, scale, 1f);
+            rt.anchoredPosition = new Vector2(-width * 0.5f + cell.x * 0.5f + col * (cell.x + LootGap),
+                                              height * 0.5f - cell.y * 0.5f - row * (cell.y + LootGap));
+            k++;
+        }
+    }
+
+    private SectionLootingInventory LootWindowOf(IItemSlotContainer inventory)
+    {
+        for (int i = 0; i < _lootWindows.Count; i++)
+            if (_lootWindows[i].IsOpen && ReferenceEquals(inventory, _lootWindows[i].Inventory)) return _lootWindows[i];
+        return null;
     }
 
     /// <summary>
@@ -114,11 +240,14 @@ public class PanelInventory : UIPanelBase
                 return StorageRoute.For(stack.itemId, PlayerPilot.Local != null ? PlayerPilot.Local.Profile : null);
         }
 
-        if (_lootingInventory == null || !_lootingInventory.IsOpen) return null;
+        if (LootWindowOf(from) != null) return _playerCargo;
 
-        Inventory loot = _lootingInventory.Inventory;
-        if (ReferenceEquals(from, loot)) return _playerCargo;
-        if (ReferenceEquals(from, _playerCargo)) return loot;
+        // 내 적재함 → 적재함: 열린 창 중 번호가 가장 앞인 것(보통 고른 것 = 가장 가까운 것).
+        if (ReferenceEquals(from, _playerCargo))
+        {
+            for (int i = 0; i < _lootWindows.Count; i++)
+                if (_lootWindows[i].IsOpen) return _lootWindows[i].Inventory;
+        }
 
         return null;
     }
@@ -127,8 +256,9 @@ public class PanelInventory : UIPanelBase
     {
         SectionInventoryGrid grid = null;
 
-        if (_lootingInventory != null && ReferenceEquals(target, _lootingInventory.Inventory))
-            grid = _lootingInventory.Grid;
+        SectionLootingInventory window = LootWindowOf(target);
+        if (window != null)
+            grid = window.Grid;
         else if (_storage != null && _storage.Holds(target))
             grid = _storage.Grid;
         else if (_playerInventory != null)
@@ -157,6 +287,9 @@ public class PanelInventory : UIPanelBase
 
     private void Update()
     {
+        // 창이 스스로 닫혔다(멀어짐·차례 거둠·적재함 사라짐) — 남은 것을 다시 늘어놓는다.
+        if (_lootArea != null && OpenLootCount() != _lootLaidOut) LayoutLootWindows();
+
         if (InventoryOwner.IsInspecting && IsShown && !MechaDetailView.IsShowable(InventoryOwner.Current)) Hide();
     }
 
@@ -188,7 +321,8 @@ public class PanelInventory : UIPanelBase
         if (ItemSelectionController.HasInstance) ItemSelectionController.Instance.Clear();
         CellInventorySlot.ClearHovered();
 
-        if (_lootingInventory != null) _lootingInventory.Close();
+        for (int i = 0; i < _lootWindows.Count; i++) _lootWindows[i].Close();
+        LayoutLootWindows();
         if (_storage != null) _storage.Close();
 
         InventoryOwner.Inspect(null);

@@ -72,8 +72,14 @@ public class PlayerInteractor : MonoBehaviour, IAgentComponent
     {
         if (Current == null || !Current.CanInteract(_player)) return;
 
-        Current.Interact(_player);
+        // 적재함은 둘레의 것까지 한 번에(R-2b) — 창 여러 개, 탐색은 창마다 같이 돈다.
+        if (Current is LootContainer loot) LootContainer.InteractAround(loot, _player);
+        else Current.Interact(_player);
     }
+
+    /// <summary>스캔으로 연 적재함 창이 아직 열려 있어도 되는 거리(<see cref="LootContainer.ScanRadius"/> + 여유).</summary>
+    public bool IsInScanReach(IInteractable target)
+        => IsInReach(target, Mathf.Max(0.5f, LootContainer.ScanRadius + 0.5f - _radius));
 
     /// <summary>열어 둔 대상이 아직 손 닿는 거리인가. 루팅 창이 멀어지면 닫을 때 쓴다(조금 여유를 둔다).</summary>
     public bool IsInReach(IInteractable target, float margin = 0.5f)

@@ -67,6 +67,12 @@ public class PartInteractPrompt : MonoBehaviour
 
         // 글이 바뀌는 대상도 있다(수리 시설 — 비용·남은 시간).
         string label = target.InteractLabel;
+        // 둘레 적재함까지 같이 열린다(R-2b) — 몇 개인지.
+        if (target is LootContainer loot)
+        {
+            int around = LootContainer.CountAround(loot, PlayerPilot.LocalMecha);
+            if (around > 1) label = Localization.Format("ui.interact.searchAround", "{0} ×{1}", label, around);
+        }
         bool changed = !ReferenceEquals(target, _shown) || label != _shownLabel;
         if (changed && _text != null)
             _text.text = Localization.Format("ui.interact.prompt", "[{0}] {1}", _keyLabel, label);

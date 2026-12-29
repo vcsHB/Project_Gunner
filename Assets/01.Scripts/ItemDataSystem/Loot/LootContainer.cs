@@ -176,6 +176,72 @@ public class LootContainer : MonoBehaviour, IInteractable
         OnOpenRequestedEvent?.Invoke(this, who);
     }
 
+    #region 주변 스캔 (R-2b)
+
+    /// <summary>상호작용 한 번에 같이 여는 반경(월드). 창은 이 반경 + 여유 밖으로 멀어지면 닫힌다.</summary>
+    public const float ScanRadius = 4f;
+
+    /// <summary>한 번에 띄우는 창 수(가까운 것부터).</summary>
+    public const int ScanMax = 4;
+
+    private static readonly List<LootContainer> s_scan = new();
+
+    /// <summary>
+    /// <paramref name="first"/>(고른 것)를 먼저, 그 둘레 <see cref="ScanRadius"/> 안 열 수 있는 적재함을 가까운 순으로 <see cref="ScanMax"/>개까지 연다.
+    /// 거울은 하나씩 호스트 허락을 받는다(각자 <see cref="Interact"/>) — 창은 허락이 오는 대로 붙는다.
+    /// </summary>
+    public static void InteractAround(LootContainer first, Agent who)
+    {
+        if (first == null || who == null) return;
+
+        Collect(first, who, s_scan);
+        for (int i = 0; i < s_scan.Count; i++) s_scan[i].Interact(who);
+        s_scan.Clear();
+    }
+
+    /// <summary>한 번에 열릴 수(<paramref name="first"/> 포함). 안내 글 "×N".</summary>
+    public static int CountAround(LootContainer first, Agent who)
+    {
+        if (first == null || who == null) return 0;
+
+        Collect(first, who, s_scan);
+        int count = s_scan.Count;
+        s_scan.Clear();
+        return count;
+    }
+
+    private static void Collect(LootContainer first, Agent who, List<LootContainer> into)
+    {
+        into.Clear();
+        if (first.CanInteract(who)) into.Add(first);
+
+        Vector2 center = who.transform.position;
+        float r2 = ScanRadius * ScanRadius;
+        int start = into.Count;
+        for (int i = 0; i < s_all.Count; i++)
+        {
+            LootContainer c = s_all[i];
+            if (c == null || c == first || !c.CanInteract(who)) continue;
+            if ((c.InteractPosition - center).sqrMagnitude > r2) continue;
+            into.Add(c);
+        }
+
+        if (into.Count - start > 1)
+            into.Sort(start, into.Count - start, new DistanceOrder(center));
+
+        if (into.Count > ScanMax) into.RemoveRange(ScanMax, into.Count - ScanMax);
+    }
+
+    private readonly struct DistanceOrder : IComparer<LootContainer>
+    {
+        private readonly Vector2 _center;
+        public DistanceOrder(Vector2 center) => _center = center;
+        public int Compare(LootContainer a, LootContainer b)
+            => (a.InteractPosition - _center).sqrMagnitude.CompareTo((b.InteractPosition - _center).sqrMagnitude);
+    }
+
+    #endregion
+
     /// <summary>거울: 허락이 왔다 — 창을 연다.</summary>
     public void OpenGranted(Agent who) => OnOpenRequestedEvent?.Invoke(this, who);
 

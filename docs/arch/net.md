@@ -207,7 +207,7 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(컴퓨터마다 SceneFlow) → N
 전리품
 - 호스트 `CaptureLoot` = `LootContainer.All`(사라지는 중·거울 뺌) + `WorldItem.Active`(NetId 없으면 붙임). 부서짐 적재함 출처는 `WreckLoot/PartWreckLoot.OnSpawnedEvent`에서 바로(`NoteCrateSource` → 바로 보냄) → 게스트가 잔해 부서지는 같은 프레임에 `OfferSpawned`(파편 붙이기)
 - 게스트 `GuestApplyLoot`: 적재함 = "WreckMirror" + `LootContainer.BecomeMirror(cap)`(비어도 안 사라짐) → 칸 바뀌면 Edit(`ViewGranted`일 때만 — 아니면 `s_needReconcile` → 다음 명단에서 Reconcile).
-- 적재함 차례: 요청 → ViewReply 허락 → 열림 → 1초 알림 → 닫으면 View(false)(TickGuestLoot `IsViewed` 끔 감지) / ClearMirrors도 View(false). 호스트는 4초 알림 없음·`!HostActive`·나감이면 풂(`ReleaseView`). `SectionLootingInventory`는 거울인데 `ViewGranted` 아니면 닫음
+- 적재함 차례: 요청 → ViewReply 허락 → 열림 → 1초 알림 → 닫으면 View(false)(TickGuestLoot `IsViewed` 끔 감지) / ClearMirrors도 View(false). 호스트는 4초 알림 없음·`!HostActive`·나감이면 풂(`ReleaseView`). `SectionLootingInventory`는 거울인데 `ViewGranted` 아니면 닫음. R-2b 스캔 = 게스트가 적재함마다 따로 요청(`s_viewAsks`·`s_crateViewer`·알림이 다 적재함 Id별이라 한 사람이 여러 차례 동시 보유 가능, 알림 1초 × 창 수). 남이 보는 적재함은 `RemoteBusy` → `CanInteract` false라 스캔에서 빠짐(주인 = 먼저 연 한 사람). 탐색 진행은 각 컴퓨터 로컬(보는 사람마다, 동기 안 함 — 내용만 호스트 정본)
 - `Reconcile`: 거울 칸(local) vs 호스트 칸(want, MapIn) 차이 = 이 차례에 호스트가 안 받은 것 → 내 적재함(`PlayerPilot.LocalMecha` InventoryController)에서 꺼낸 건 다시 뺌(개체=번호로, 겹침=Remove), 넣은 건 돌려줌(못 넣으면 발밑 `SpillLocal` → 떨굼). 적재함 밖(창고·장착)으로 옮긴 건 못 뺌 → 경고 바닥 = `SpawnMirrorItem`(scatter 0, `s_spawningMirror`로 Drop 안 냄) `WorldItem.IsMirror` → TryPickup = `Net.RequestPick`. 개체 = host→local 맵(`s_instMap`), 사라지면 Release
 - 못 받음 3초·다른 판 → 거울 전부 지움(`ClearMirrors`). 같은 판에 남았으면 답 없던 떨굼 = DropCancel. 떠났으면 씬과 사라지고 호스트 것이 남음. 게스트 자기 떨굼은 꼬리표로 입양
 - 받은 사람 = 그 게스트 자기 인벤(→ 자기 프로필/적재함). 호스트는 남의 인벤 안 건드림
