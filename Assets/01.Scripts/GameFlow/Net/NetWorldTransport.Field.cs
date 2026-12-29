@@ -41,11 +41,14 @@ public static partial class NetWorldTransport
     {
         public int k = -1;          // 처치 비율 ‰
         public List<int> s = new(); // 다 잡은 적 자리 순번(MapDataSO.Enemies)
+        public long h = -1;         // 하이브 경계 판 시계(초) — R-3, -1 없음
+        public List<int> b = new(); // 보스 투하 예고 칸 (x, y) 짝
 
         public bool Equal(ProgressWire other)
         {
-            if (other == null || k != other.k || s.Count != other.s.Count) return false;
+            if (other == null || k != other.k || h != other.h || s.Count != other.s.Count || b.Count != other.b.Count) return false;
             for (int i = 0; i < s.Count; i++) if (s[i] != other.s[i]) return false;
+            for (int i = 0; i < b.Count; i++) if (b[i] != other.b[i]) return false;
             return true;
         }
     }
@@ -72,6 +75,12 @@ public static partial class NetWorldTransport
 
     /// <summary>합류 게스트: 호스트 판에서 그 적 자리를 다 잡았다.</summary>
     public static bool HostSiteCleared(int index) => IsJoined && s_hostProgress != null && s_hostProgress.s.Contains(index);
+
+    /// <summary>합류 게스트: 호스트 판의 하이브 경계 시계(초). 아직 못 받았으면 -1.</summary>
+    public static long HostHiveSeconds => IsJoined && s_hostProgress != null ? s_hostProgress.h : -1;
+
+    /// <summary>합류 게스트: 호스트가 예고한 보스 투하 칸 (x, y) 짝. 없으면 null.</summary>
+    public static IReadOnlyList<int> HostBossSpots => IsJoined && s_hostProgress != null ? s_hostProgress.b : null;
 
     private static void ClearField()
     {
@@ -334,6 +343,13 @@ public static partial class NetWorldTransport
     private static ProgressWire CaptureProgress()
     {
         ProgressWire wire = new();
+        HiveAlert alert = HiveAlert.Current;
+        if (alert != null)
+        {
+            wire.h = alert.ElapsedMs / 1000;
+            alert.CopyPendingBossCells(wire.b);
+        }
+
         ContractTracker tracker = ContractTracker.Current;
         if (tracker == null) return wire;
 
@@ -349,6 +365,7 @@ public static partial class NetWorldTransport
     {
         if (!fromHost || wire == null || !InHostRun) return;
         if (wire.s == null) wire.s = new List<int>();
+        if (wire.b == null) wire.b = new List<int>();
         s_hostProgress = wire;
     }
 

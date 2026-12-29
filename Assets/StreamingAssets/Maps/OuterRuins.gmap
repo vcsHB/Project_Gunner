@@ -142,14 +142,6 @@
             "boss": false
         },
         {
-            "x": 120,
-            "y": 48,
-            "unit": 9013,
-            "count": 1,
-            "squad": "",
-            "boss": true
-        },
-        {
             "x": 103,
             "y": 50,
             "unit": 9016,
@@ -308,22 +300,6 @@
             "count": 1,
             "squad": "",
             "boss": false
-        },
-        {
-            "x": 114,
-            "y": 110,
-            "unit": 9021,
-            "count": 1,
-            "squad": "",
-            "boss": true
-        },
-        {
-            "x": 20,
-            "y": 111,
-            "unit": 9020,
-            "count": 1,
-            "squad": "",
-            "boss": true
         }
     ],
     "ores": [

@@ -36,17 +36,73 @@ public class HiveAlertTests
     }
 
     [Test]
-    public void Waves_MonotonicAndWithinCap()
+    public void Waves_GrowWithinCapAndRange()
     {
-        for (int s = 1; s <= HiveAlert.MaxStep; s++)
+        for (int s = 0; s <= HiveAlert.MaxStep; s++)
         {
-            Assert.That(HiveAlert.WaveSize(s), Is.GreaterThan(0));
+            Assert.That(HiveAlert.WaveSize(s), Is.InRange(4, 20));
             Assert.That(HiveAlert.WaveSize(s), Is.LessThanOrEqualTo(HiveAlert.LiveCapAt(s)));
+            Assert.That(HiveAlert.LiveCapAt(s), Is.LessThanOrEqualTo(30));
+            if (s == 0) continue;
+            Assert.That(HiveAlert.WaveSize(s), Is.GreaterThan(HiveAlert.WaveSize(s - 1)));
             Assert.That(HiveAlert.LiveCapAt(s), Is.GreaterThanOrEqualTo(HiveAlert.LiveCapAt(s - 1)));
-            if (s > 1) Assert.That(HiveAlert.WaveIntervalMs(s), Is.LessThan(HiveAlert.WaveIntervalMs(s - 1)));
+            Assert.That(HiveAlert.WaveIntervalMs(s), Is.LessThan(HiveAlert.WaveIntervalMs(s - 1)));
         }
 
-        Assert.AreEqual(0, HiveAlert.WaveSize(0));
-        Assert.AreEqual(0, HiveAlert.LiveCapAt(0));
+        Assert.That(HiveAlert.FirstWaveMs, Is.LessThan(HiveAlert.StepMs));
+    }
+
+    [Test]
+    public void TimeLimit_IsMaxStep()
+    {
+        Assert.AreEqual(HiveAlert.MaxStep, HiveAlert.StepAt(HiveAlert.TimeLimitMs));
+        Assert.AreEqual(HiveAlert.MaxStep - 1, HiveAlert.StepAt(HiveAlert.TimeLimitMs - 1));
+        Assert.That(HiveAlert.BossDropMs, Is.LessThan(HiveAlert.TimeLimitMs));
+        Assert.That(HiveAlert.BossWarnMs, Is.LessThan(HiveAlert.BossDropMs));
+    }
+
+    [Test]
+    public void ClosedExits_OnePerStepShareLastAtLimit()
+    {
+        int[] two = { 0, 0, 1, 1, 2 };
+        for (int s = 0; s <= HiveAlert.MaxStep; s++) Assert.AreEqual(two[s], HiveAlert.ClosedExitsAt(s, 2), "step " + s);
+
+        for (int count = 1; count <= 6; count++)
+        {
+            Assert.AreEqual(0, HiveAlert.ClosedExitsAt(0, count));
+            Assert.AreEqual(count, HiveAlert.ClosedExitsAt(HiveAlert.MaxStep, count));
+            Assert.That(HiveAlert.ClosedExitsAt(HiveAlert.MaxStep - 1, count), Is.LessThan(count), "last exit stays open until the limit");
+            for (int s = 1; s <= HiveAlert.MaxStep; s++)
+                Assert.That(HiveAlert.ClosedExitsAt(s, count), Is.GreaterThanOrEqualTo(HiveAlert.ClosedExitsAt(s - 1, count)));
+        }
+
+        Assert.AreEqual(0, HiveAlert.ClosedExitsAt(HiveAlert.MaxStep, 0));
+    }
+
+    [Test]
+    public void ExitCloseOrder_DeterministicPermutation()
+    {
+        for (int seed = -3; seed < 40; seed++)
+        {
+            int[] a = HiveAlert.ExitCloseOrder(seed, 5);
+            int[] b = HiveAlert.ExitCloseOrder(seed, 5);
+            CollectionAssert.AreEqual(a, b);
+            CollectionAssert.AreEquivalent(new[] { 0, 1, 2, 3, 4 }, a);
+        }
+
+        bool differs = false;
+        int[] first = HiveAlert.ExitCloseOrder(1, 2);
+        for (int seed = 2; seed < 20 && !differs; seed++) differs = HiveAlert.ExitCloseOrder(seed, 2)[0] != first[0];
+        Assert.IsTrue(differs, "seed should change which exit closes first");
+        Assert.AreEqual(0, HiveAlert.ExitCloseOrder(7, 0).Length);
+    }
+
+    [Test]
+    public void BossCount_ScalesWithMapArea()
+    {
+        Assert.AreEqual(1, HiveAlert.BossCountFor(160, 120));
+        Assert.AreEqual(1, HiveAlert.BossCountFor(0, 0));
+        Assert.AreEqual(2, HiveAlert.BossCountFor(200, 160));
+        Assert.AreEqual(HiveAlert.MaxBosses, HiveAlert.BossCountFor(1000, 1000));
     }
 }

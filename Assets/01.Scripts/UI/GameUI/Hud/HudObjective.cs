@@ -171,19 +171,22 @@ public class HudObjective : MonoBehaviour
         for (int i = 0; i < exits.Count; i++)
         {
             ExtractionZone z = exits[i];
-            if (z == null || !z.isActiveAndEnabled) continue;
+            if (z == null || !z.isActiveAndEnabled || !z.IsOpen) continue; // 닫힌 탈출구는 안 가리킨다(R-3)
             float d = ((Vector2)z.transform.position - from).sqrMagnitude;
             if (d < bestSqr) { bestSqr = d; bestExit = z.transform.position; }
         }
         if (bestSqr < float.MaxValue) _picked.Add(new FieldGuide.Target { position = bestExit, type = GuideTargetType.Exit });
 
+        // 보스 먼저, 그다음 의뢰 — 상한에 걸려도 보스는 빠지지 않게.
         int extra = 0;
-        foreach (FieldGuide.Target t in FieldGuide.Targets.Values)
-        {
-            if (extra >= _maxTargets) break;
-            _picked.Add(t);
-            extra++;
-        }
+        for (int pass = 0; pass < 2; pass++)
+            foreach (FieldGuide.Target t in FieldGuide.Targets.Values)
+            {
+                if (extra >= _maxTargets) break;
+                if ((t.type == GuideTargetType.Boss) != (pass == 0)) continue;
+                _picked.Add(t);
+                extra++;
+            }
 
         UIPaletteSO palette = UIPaletteSO.Current;
         Vector2 size = _rect.rect.size;

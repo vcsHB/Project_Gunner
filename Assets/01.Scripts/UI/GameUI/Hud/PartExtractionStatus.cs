@@ -16,8 +16,12 @@ public class PartExtractionStatus : MonoBehaviour
     [SerializeField] private string _pausedKey = "ui.extract.paused";
     [SerializeField] private string _pausedFallback = "탈출 중단 {0}% — 탈출 지점으로 돌아가세요";
 
+    [SerializeField] private string _closedKey = "ui.extract.closed";
+    [SerializeField] private string _closedFallback = "탈출구 닫힘 — 보스를 잡아 비상 신호기를 들고 오면 다시 열린다";
+
     private int _lastPercent = -1;
     private bool _lastInside;
+    private bool _lastOpen = true;
     private int _lastSeconds = -1;
 
     private void Awake()
@@ -36,13 +40,15 @@ public class PartExtractionStatus : MonoBehaviour
 
         int percent = Mathf.FloorToInt(zone.Progress * 100f);
         int seconds = Mathf.CeilToInt(zone.Remaining);
-        if (percent == _lastPercent && seconds == _lastSeconds && zone.IsInside == _lastInside) return;
+        if (percent == _lastPercent && seconds == _lastSeconds && zone.IsInside == _lastInside && zone.IsOpen == _lastOpen) return;
 
         _lastPercent = percent;
         _lastSeconds = seconds;
         _lastInside = zone.IsInside;
+        _lastOpen = zone.IsOpen;
 
-        _text.text = zone.IsInside
+        _text.text = !zone.IsOpen ? Localization.Get(_closedKey, _closedFallback)
+            : zone.IsInside
             ? Localization.Format(_insideKey, _insideFallback, percent, seconds)
             : Localization.Format(_pausedKey, _pausedFallback, percent);
     }

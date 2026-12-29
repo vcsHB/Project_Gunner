@@ -217,7 +217,8 @@ public class HudFieldMinimap : MonoBehaviour, IPointerClickHandler
         }
 
         for (int i = 0; i < ExtractionZone.All.Count; i++)
-            dots.Add(toLocal(CellOf(ExtractionZone.All[i].transform.position)), Mathf.Max(8f, pixelsPerCell * 3f), _exit);
+            dots.Add(toLocal(CellOf(ExtractionZone.All[i].transform.position)), Mathf.Max(8f, pixelsPerCell * 3f),
+                ExtractionZone.All[i].IsOpen ? _exit : new Color(0.45f, 0.45f, 0.48f, 0.6f)); // 닫힌 탈출구 = 회색
 
         Player mecha = PlayerPilot.LocalMecha;
         if (mecha != null)

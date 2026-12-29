@@ -241,7 +241,7 @@ MechaPartController.ApplyEntries
 - 기록(J): `MarkBossKill` → `PendingBossKills`(안 저장). 처음 = BossKills·Pending 둘 다 없음(한 판 두 번 = 두 번째는 처음 아님). `EndRunBossKills(extracted)` — `PlayerPilot.LeaveScene`(recordResult, 로컬만, `carried`) · 출격 시작(`startsRun`) · `RunController.StartNewRun`에서 false. 탈출 = BossKills로, 파괴 = 버림 → 다음 판 다시 처음. 출격 중 종료 = 버림
 - 다리 보상: `HandlePartBroken` → `DropPartReward` — `GameRandom.World.Value`(늘 한 번) < `_partDropChance`(0.35) → `_partDrop`(자이로 7011) `WorldItemSpawner.Spawn` 다리 자리. 6개 기대 ≈ 2.1
 
-거미 `Enemy_Boss_Spider`(`Item_Unit_Boss_Spider` 9013, 표시 이름 "직조자", 체력 1500, 속도 2.2) = `Enemy_Escort` 복제. 몸 `Base` HitBox ×0.35(반경 1.6), 다리 `Legs/Leg_0~5`(BoxCollider2D + HitBox + BossPart 160, 그림 없음 — 판정만), 약점 `WeakPoint` HitBox ×2(꺼져 있음). 주무기 기관총(`GunSocket`), 포(`CannonSocket`, 앞다리 Leg_0 달림), 미사일(`MissileSocket`, 페이즈 1부터). 소환 = 사격 드론. 배치 `OuterRuins.gmap` 지역 셀 (120,48) 보스.
+거미 `Enemy_Boss_Spider`(`Item_Unit_Boss_Spider` 9013, 표시 이름 "직조자", 체력 1500, 속도 2.2) = `Enemy_Escort` 복제. 몸 `Base` HitBox ×0.35(반경 1.6), 다리 `Legs/Leg_0~5`(BoxCollider2D + HitBox + BossPart 160, 그림 없음 — 판정만), 약점 `WeakPoint` HitBox ×2(꺼져 있음). 주무기 기관총(`GunSocket`), 포(`CannonSocket`, 앞다리 Leg_0 달림), 미사일(`MissileSocket`, 페이즈 1부터). 소환 = 사격 드론. 배치 = 하이브 경계 투하(R-3, 외곽 폐허 고정 자리 (120,48) 지움).
 - 그림(다듬기 2-4) = 사용자 배치(GarrisonScene `Boss_Spider_Visual`, 기준)를 그대로 옮김. 스프라이트 `Unit_SpiderType_*`, 재질 `Unit_Common`
   - `VisualGroup/LegRoot`(`SpiderLegRig`) → `Leg_Right/Left_Front/Middle/Back`(엉덩이, s0.8, 회전 = 다리 방향) → `Leg_0_1`(윗마디 `Leg_1_0`, o2) → `Leg_0_1 (1)`(아랫마디 `Leg_1_2`, o1, (0,3.1)) → `Foot`(`Leg_1_1`, o1, (0,0.91), s2, rz45). 다리 길이 ≈3.21(월드)
   - Base 그림 = `Base/Visual`(s1.7, o4, 안 돎 — 판정 `Base` 밑). 몸 = `Head/Visual`(Body, s1.3, rz34.7, o5, Head와 같이 돎). 약점 o7. 몸·다리 ArtSlotSprite 없음(슬롯은 카탈로그에 남음)
@@ -261,7 +261,7 @@ MechaPartController.ApplyEntries
 - `HasCollapseWeakPoints`(=`_weakPoints` 있나) → `HudBoss` 주저앉음 문구 `ui.boss.collapsedPlain`
 - 포격 `BossBarrage`(IAgentComponent, `BossController.TickBarrage` → `Tick(target, phase, canFire)`): `_interval` 5초마다 `_shellsByPhase` {3,5,7}발 — 대상 주변 `_spread` 4.5 안(셸당 `GameRandom.World` 2회), 발마다 `_stagger` 0.12. 표시(바깥·안 원 마커, 풀) → `_telegraph` 1.5초 → `_blastPrefab`(`Boss_Barrage_Blast` CircleCaster r 1.8 + DamageCastEffector, 보스 **밖**에 생성 — 안에 두면 `EnemyAIController`가 근접 캐스터로 집는다) 피해 70 Explosive. 발 수 = 포신 남은 비율 올림, 다 부서지면 0. 마지막 페이즈 `RestScale` 0.75. 이벤트 `OnShellMarkedEvent`·`OnShellImpactEvent`. 죽음 `Clear`
 - 증원 `PhaseCall[] _phaseCalls`(phase, unit, count) — 페이즈 오를 때 `_calledUpTo+1..phase` 한 번씩 `SpawnCalled`(보스 위협), 자리 = `ScatterAround(보스, 4×0.6, 4)`(벽·낭떠러지·막힘 검사, 실패 = 보스 자리). 공성자 = 1: 버즈 6, 2: 버클러 2 + 버즈 4. `PhaseCalledCount`
-- 보상 `_exclusiveReward` = 공성자 탄도계 7013(거미와 같은 규칙). 배치 셀 (20,111) 북서 안뜰 — .gmap 표시 층 보스 마커(유닛 = 공성자)
+- 보상 `_exclusiveReward` = 공성자 탄도계 7013(거미와 같은 규칙). 배치 = 하이브 경계 투하(R-3, 고정 자리 (20,111) 지움)
 
 선회자 `Enemy_Boss_Circler`(다듬기 2-5, `Item_Unit_Boss_Circler` 9021 "선회자", 체력 1500, 속도 2.4) = 공성자 프리팹 복제 후 수정. 공중 보스.
 - 그림 = 주둔지 `Boss_Sky_Visual`(사용자 배치) 그대로 `Head/Visual` 아래로 복사(`EditorUtility.CopySerialized`, `FX_GroundSmoke` 4개는 프리팹 인스턴스, `WepaonGroup` → `WeaponGroup`). 몸 `Body`, 날개 4(+연기), `WeaponGroup/Left·Right`(포대), `Booster/FX_Booster_1`(Spark 파티클). 정렬 Unit, 재질 Unit_Common
@@ -276,7 +276,7 @@ MechaPartController.ApplyEntries
 - 몸통 체력 0 길 그대로(`_crashOnDeath` 1.2초). 값 확인: 같은 쪽 FL+BL → spin 120, 2.6초 나선(반지름 ≈1칸), alt 1.2→0, 무적, 닿을 때 파괴 / 대각 FL+BR → 300°/초 제자리, KILLED·DEAD·WRECK 같은 프레임 / FL 하나 → 속도 2.4→1.68, alt 0.9, 기울기·찌그러짐, 그 날개 불꽃 꺼짐
 - 포격 `BossBarrage._alternateMounts` — `_mounts[i]` ↔ `_muzzles[i]` 같은 번호 짝(`OnValidate` 길이 경고). 시차 발은 원을 그릴 때 포신 자리에서 탄 그림이 난다(`Shell.mount`). 볼리마다 포신 하나(`_nextMount` 차례, 부서진 쪽 차례는 쉼, 발 수 = 페이즈 값 그대로). 2.6초, {2,3,4}발, 퍼짐 3.5, r 1.5, 피해 45, 예고 1.2. `_missileSprite`(탄 그림) — 마커마다 루트 밖 `BarrageMissile` 하나, 원이 차는 동안 포신 → 착탄 포물선(`_missileArc` 0.25 × 거리, 화면 위로). 연출만
 - 대체 공격 `_primaryAfterAllParts` — 주무기(GunSocket 기관총)는 날개 아닌 부위(포대 둘)가 다 부서진 뒤에만(`CanFirePrimary`)
-- 증원 1: 버즈 4 · 2: 다트 2 + 버즈 4. 싸움터 반경 13. 보상 = 선회자 유도칩 7014 → 연구 36 → 제작 39 다연장 랙 2009(냉각 칸, 유탄·로켓, 탄 수 +1·열 +40%·퍼짐 +6° — 지속 ≈1.43×). 배치 셀 (114,110) 북동 방 — .gmap 표시 층 보스 마커(유닛 = 선회자)
+- 증원 1: 버즈 4 · 2: 다트 2 + 버즈 4. 싸움터 반경 13. 보상 = 선회자 유도칩 7014 → 연구 36 → 제작 39 다연장 랙 2009(냉각 칸, 유탄·로켓, 탄 수 +1·열 +40%·퍼짐 +6° — 지속 ≈1.43×). 배치 = 하이브 경계 투하(R-3, 고정 자리 (114,110) 지움)
 
 ### 미사일 — 맞는 탄 (2026-11-26)
 

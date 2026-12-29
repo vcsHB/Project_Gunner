@@ -709,6 +709,16 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 463aedf75b4464c4bafb34c051258d13, type: 2}
   _spawnDistance: {x: 38, y: 52}
   _spawnSpread: 2
+  _swarmUnits:
+  - {fileID: 11400000, guid: a16d73c37f576bf41a8cfd09d72042aa, type: 2}
+  - {fileID: 11400000, guid: 6c280c30f4eda484a82ccc099534a2ac, type: 2}
+  - {fileID: 11400000, guid: 17142b6eca16fcf469a7db8c2743aff1, type: 2}
+  _swarmShare: 0.75
+  _bossUnits:
+  - {fileID: 11400000, guid: c7d2b583953f3ea45b7a66fe06246fb5, type: 2}
+  - {fileID: 11400000, guid: ec16a7e448f950f469cd594151001452, type: 2}
+  - {fileID: 11400000, guid: 26ebd5514cd139b4d85a5eeb5bfdecaa, type: 2}
+  _exitKey: {fileID: 11400000, guid: 386efd66acb8df1409be0f1f1440be27, type: 2}
 --- !u!1 &418679103
 GameObject:
   m_ObjectHideFlags: 0

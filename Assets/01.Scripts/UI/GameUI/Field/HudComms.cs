@@ -41,12 +41,14 @@ public class HudComms : MonoBehaviour
     {
         SupportCaller.OnChangedEvent += Refresh;
         HiveAlert.OnStepRaisedEvent += ShowAlert;
+        HiveAlert.OnNoticeEvent += ShowNotice;
     }
 
     private void OnDisable()
     {
         SupportCaller.OnChangedEvent -= Refresh;
         HiveAlert.OnStepRaisedEvent -= ShowAlert;
+        HiveAlert.OnNoticeEvent -= ShowNotice;
         if (_open) UIInputBlocker.Pop();
         _open = false;
     }
@@ -86,6 +88,15 @@ public class HudComms : MonoBehaviour
         _notice = threatRose
             ? Localization.Format("ui.hive.commsThreat", "[기지] 하이브 경계 {0}단계 — 증원 접근, 위협 {1}", step, alert.Threat)
             : Localization.Format("ui.hive.comms", "[기지] 하이브 경계 {0}단계 — 증원 접근", step);
+        _noticeUntil = Time.unscaledTime + _noticeSeconds;
+        Refresh();
+    }
+
+    // 탈출구 닫힘·보스 투하·제한 시간 — 하이브 경계가 직접 만든 한 줄.
+    private void ShowNotice(string line)
+    {
+        if (string.IsNullOrEmpty(line)) return;
+        _notice = line;
         _noticeUntil = Time.unscaledTime + _noticeSeconds;
         Refresh();
     }

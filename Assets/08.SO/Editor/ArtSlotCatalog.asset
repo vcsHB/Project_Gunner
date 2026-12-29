@@ -78,6 +78,20 @@ MonoBehaviour:
     placeholder: {fileID: 0}
     placeholderNote: 
     notes: "\uCD94\uC9C4 \uD2B9\uC218 \uBD80\uD488 T3 \uC544\uC774\uCF58"
+  - slot: Icon_Material_ExitBeacon
+    category: 3
+    usedBy: "\uBE44\uC0C1 \uC2E0\uD638\uAE30 \uC544\uC774\uCF58(\uC7AC\uB8CC 7015)
+      \u2014 \uBCF4\uC2A4 \uCC98\uCE58 \uB4DC\uB86D, \uB2EB\uD78C \uD0C8\uCD9C\uAD6C
+      \uB2E4\uC2DC \uC5F4\uAE30"
+    sizePx: {x: 16, y: 16}
+    frames: 0
+    directions: 0
+    linked: 0
+    placeholder: {fileID: 0}
+    placeholderNote: "\uC9C1\uC870\uC790 \uC790\uC774\uB85C \uC544\uC774\uCF58\uC744
+      \uC784\uC2DC\uB85C \uC500"
+    notes: "\uC791\uC740 \uBE44\uCF58 \u2014 \uC548\uD14C\uB098+\uBE68\uAC04 \uC810\uBA78
+      \uB7A8\uD504. \uD558\uC774\uBE0C \uBD89\uC740 \uAC15\uC870"
   - slot: Icon_Material_WeaverNeuralCore
     category: 3
     usedBy: "\uC9C1\uC870\uC790 \uC2E0\uACBD\uD575 \uC544\uC774\uCF58(\uC7AC\uB8CC

@@ -205,6 +205,7 @@ public class FieldMap : MonoBehaviour
         {
             ExtractionZone zone = Instantiate(_extractionPrefab, Grid.CellCenter(_map.Extractions[i]), Quaternion.identity, _zones);
             zone.name = $"Extraction_{i}";
+            zone.Index = i;
         }
     }
 

@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e8e26f700876104087594550daee3b2, type: 3}
+  m_Name: Item_Material_ExitBeacon
+  m_EditorClassIdentifier: Assembly-CSharp::MaterialDataSO
+  _id: 7015
+  <ItemGrade>k__BackingField: 2
+  <ItemCategory>k__BackingField: 1
+  <IconSprite>k__BackingField: {fileID: 21300000, guid: 91deba5e322488a43a77e35f272675f1, type: 3}
+  _worldSprite: {fileID: 0}
+  _maxStackCount: 5
+  _editorName: Material_ExitBeacon
+  _displayName: "\uBE44\uC0C1 \uC2E0\uD638\uAE30"
+  _description: "\uBCF4\uC2A4\uAC00 \uD488\uACE0 \uC788\uB358 \uD558\uC774\uBE0C
+    \uC2E0\uD638\uAE30. \uB4E4\uACE0 \uB2EB\uD78C \uD0C8\uCD9C\uAD6C\uC5D0 \uC11C\uBA74
+    \uADF8 \uD0C8\uCD9C\uAD6C\uAC00 \uB2E4\uC2DC \uC5F4\uB9B0\uB2E4. \uAE30\uC9C0\uB85C
+    \uAC00\uC838\uC624\uBA74 \uC7AC\uB8CC\uB85C \uC4F4\uB2E4."
+  _localizationKey: item.material.exitbeacon
+  _composition: []
+  _disassemblable: 0

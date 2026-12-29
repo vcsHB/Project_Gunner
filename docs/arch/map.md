@@ -199,17 +199,25 @@ OnCellsChangedEvent(rect, 문서 교체·크기 = 전체) → MapEditorMarkers(�
 
 ## 하이브 경계 — HiveAlert
 
-- 필드 씬 Managers 아래 하나. `IEnemyDirector`. 정적 `Current`·`OnStepRaisedEvent(int)`(SubsystemRegistration·OnDestroy에서 비움). 저장 없음
-- 판 시계 `ElapsedMs` = `Time.deltaTime` 누적(float 나머지 `_carryMs`). 멈춤 `Suppressed`: 맵/그리드 없음·`RunController.IsWaitingRespawn`·로컬 기체 없음/죽음·`TutorialFieldSession.IsTraining`(안내 ≤15)
-- `Advance(ms)` — 단계 오르면 즉시 증원 + 다음 = +간격, 이벤트. 그 뒤 간격마다 증원. 검증·치트도 이걸
-- 정적 표(테스트 `HiveAlertTests`): `StepMs` 165000, `MaxStep` 4, `ThreatBump` 0/0/1/1/2, `WaveSize` 0/2/3/4/5, `WaveIntervalMs` 0/60k/45k/35k/25k, `LiveCapAt` 0/4/6/9/12. `EffectiveThreat(base,step,cap)` = clamp(base+bump, 1, clamp(max(base,cap),1,5)). `ThreatCap(map)` = Region.MaxThreat + `ProjectService.ThreatCapBonus`(지역 없으면 RegionMax)
-- 증원: 로컬 기체 둘레 `_spawnDistance` 38~52 고리에서 Floor·`OverlapsWall(1)` 아니고 기체에서 걸어서 닿는 칸(`MapGrid.FloodWalkable` 4방향, 벽·구렁 막힘 — `FieldPathMap`은 45칸까지라 못 씀. 기체 칸·`Grid.Version` 바뀔 때만 다시, 큐는 `MapGrid._floodQueue` 재사용)·`NoLandingZone` 아님·탈출 원(반경 + `ExtractionMargin` 4) 아님인 칸 24번 굴림(`GameRandom.World`) → 실패면 그 회차 건너뜀. `_spawnSpread` 2로 흩음(흩은 칸도 착지 불가·탈출 원 거름, 실패면 원점). `EnemyManager.SpawnAt(unit, pos, Threat)` + `ai.SetDirector(this)`. `_units` 목록에서 무작위(중복 = 가중치). IngameScene 8개 — 11-5에 버클러·롱샷·트랩도어 더함
-- 디렉터: `PickTarget` = 가장 가까운 살아 있는 `PlayerPilot.All[i].Mecha`의 `TargetBase`, `MarchDirection` = `ai.PathDirection`(FieldPaths, 걷기·비행)
-- 증원은 `GrantsExclusiveReward`·`DropsPartSalvage` false → 기본 드롭표만
-- 길 잃음: 1초마다 `DespawnStuck` — 가장 가까운 기체에서 `StuckDistance` 60 넘게 `StuckMs` 60초면 Destroy(`DespawnedStuck` 셈). `Prune`이 죽은 키도 `_farSince`에서 뺌
-- 리셋 `ResetRun`: Start·`FieldMap.OnLoadedEvent`·`RunController.OnRunStartedEvent`. 살아 있는 증원 Destroy + 목록·길 잃음·닿는 칸 캐시 비움. `ThreatBeforeStep` = 마지막 단계 직전 위협(`HudComms`가 실제로 올랐을 때만 "위협 N"). `IsReinforcement(e)` → `ContractTracker`가 처치율에서 뺌
-- HUD `HudHiveAlert`(`Resources/UI/Base`, `GarrisonUILoader` 필드 분기) — 미니맵 아래 (−12,−172) 208×40, 글 1초마다·진행 칸 = 오른쪽 앵커, 3단계부터 bad색, 단계 오르면 3초 깜빡. 훈련 중(멈춤 + 0ms) 숨김. `HudComms`는 머리 줄 위에 8초 통신 줄(`Notice`)
-- TODO(협동): 월드 하나에 하나. 호스트가 시계·증원, 단계·시계만 동기화. 증원 고리 기준을 기체마다 돌림
+판 시계(R-3). 필드 씬 Managers 아래 하나. `IEnemyDirector`. 저장 없음
+- 정적: `Current`·`OnStepRaisedEvent(int)`·`OnNoticeEvent(string)`(통신 줄, `HudComms` 구독)·`OnBossDroppedEvent(Enemy)`(드롭·기지 연결 고리)·`OnTimeUpEvent`. SubsystemRegistration·OnDestroy에서 비움
+- 시계 `ElapsedMs` = `Time.deltaTime` 누적(`_carryMs`). 멈춤 `Suppressed`: 맵/그리드 없음·`RunController.IsWaitingRespawn`·로컬 기체 없음/죽음·`TutorialFieldSession.IsTraining`(안내 ≤15)
+- 협동 게스트(`NetWorldTransport.IsJoined`): 제 시계 안 셈 → `TickFromHost` = `HostHiveSeconds`×1000까지 `Advance`. `Mirrors`(=MirrorsWorld)면 물결·보스·추적 안 함(호스트 것이 비춰 옴). 탈출구 닫힘은 시드라 같음, 통신 줄은 각자
+- `Advance(ms)` — 첫 물결 `FirstWaveMs` 40s, 단계 오르면 즉시 물결 + 이벤트 + `ApplyExits`, 최고 단계 = `BeginTimeUp`. 그 뒤 간격마다 물결. 검증·치트도 이걸
+- 정적 표(테스트 `HiveAlertTests` 8): `StepMs` 165000, `MaxStep` 4, `TimeLimitMs` = StepMs×MaxStep(11:00), `ThreatBump` 0/0/1/1/2, `WaveSize` 4/6/9/14/20, `WaveIntervalMs` 45k/40k/35k/30k/25k, `LiveCapAt` 8/14/20/26/30. `EffectiveThreat(base,step,cap)` = clamp(base+bump, 1, clamp(max(base,cap),1,5)). `ThreatCap(map)` = Region.MaxThreat + `ProjectService.ThreatCapBonus`
+- 물결: 로컬 기체 둘레 38~52 고리에서 Floor·`OverlapsWall(1)` 아님·걸어서 닿음(`MapGrid.FloodWalkable`, 기체 칸·`Grid.Version` 바뀔 때만)·`NoLandingZone` 아님·탈출 원(+4) 아님 24번 굴림(`GameRandom.World`). `_spawnSpread` 2. 한 마리마다 `_swarmShare` 0.75 확률로 `_swarmUnits`(버즈·드론 사수·자폭 드론), 아니면 `_units`(IngameScene 8). `SpawnAt(unit,pos,Threat)` + `SetDirector(this)`
+- 디렉터: `PickTarget` = 가장 가까운 살아 있는 기체, `MarchDirection` = `ai.PathDirection`
+- 물결 적은 `GrantsExclusiveReward`·`DropsPartSalvage` false. `IsReinforcement(e)` → 처치율에서 뺌
+- 길 잃음: 1초마다 `DespawnStuck`(60 넘게 60초 → Destroy)
+- 탈출구: `ClosedExitsAt(step,n)` = step×n/MaxStep(2개면 0/0/1/1/2 — 마지막은 제한 시간). 순서 `ExitCloseOrder(RunSession.CurrentSeed,n)`(xorshift 섞기, `ExtractionZone.Index` = FieldMap 배치 순번). `ApplyExits` 매 프레임(바뀔 때만 `SetOpen`). 닫히기 `ExitWarnMs` 30s 전 통신 줄(`_warnedClosed`). 다시 열기: 로컬 기체가 닫힌 탈출구 안(`IsInside`) + 인벤/안전칸에 `_exitKey`(비상 신호기 7015) → 하나 빼고 `_reopened`에 순번(ResetRun 비움). 로컬만(탈출은 각자)
+- 제한 시간: `_timeUp` → 1초마다 `HuntAll` — 원격 뷰·보스 빼고 디렉터 없는 적 전부 `SetDirector(this)`
+- 보스 투하: `BossDropMs` 240s, `BossWarnMs` 20s 전 `PlanBossDrops` — `BossCountFor(w,h)` = min(3, 1+w×h/30000)(외곽 폐허 1), 120번 굴림: Floor·닿음·기체에서 35+·`OverlapsWall(3)` 아님·착지 불가·탈출 원 아님·서로 40+. 투하 = `_bossUnits`(직조자·공성자·선회자) 무작위 `SpawnAt` at `Threat`, `CountsForContracts` false. BossController `_closeEntrance`라 투하 자리에 싸움터 생김
+- 보스 처치(`Enemy.OnAnyDeadEvent`, BossController 있으면 고정·투하 다): `WorldItemSpawner.Spawn(_exitKey)` + 통신 줄. 비춤은 이벤트 안 내니 호스트만, 바닥 물건이라 게스트에 비춰 감
+- 빨간 화살표: 0.5초마다 `RefreshGuide` — 예고 자리(호스트 `_drops`, 게스트 `HostBossSpots` 칸 → `s_guestSpotKeys`) + 살아 있는 BossController 적 전부 `FieldGuide.Set(…, Boss)`, 사라진 주인 Clear
+- 리셋 `ResetRun`: Start·`FieldMap.OnLoadedEvent`·`RunController.OnRunStartedEvent`. 증원·투하 보스 Destroy, 투하·제한 시간·다시 연 것·닫는 순서·화살표 비움, 탈출구 전부 열기
+- HUD `HudHiveAlert` — 미니맵 아래 (−12,−172) 208×40(글 192×30, 16pt). "경계 2/4 · 5:30 · 탈출 1/2"(시간 = 제한까지), 끝나면 "시간 끝 · 탈출 0/2". 3단계부터 bad색, 단계 오르면 3초 깜빡. 훈련 중 숨김. 닫힌 탈출구: 미니맵 회색·`PartExtractionStatus` "탈출구 닫힘…"·HudObjective 초록 화살표 안 가리킴·ExtractionZone 회색(자식 SpriteRenderer)
+- 외곽 폐허 고정 보스 3곳 지움(R-3) — 보스는 투하로만. 이벤트 판 배치는 나중
+- 성능(R-3): 4단계 살아 있는 적 ~40(맵 + 물결 30)에서 적 스크립트 Update/FixedUpdate 리플렉션 호출 ~0.8ms/프레임. 물리·그리기는 손 확인
 
 ## 탄·폭발
 

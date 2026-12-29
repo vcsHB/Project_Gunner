@@ -25,6 +25,8 @@ MonoBehaviour:
     art: {fileID: 0}
   - slot: Icon_Material_WeaverGyro
     art: {fileID: 0}
+  - slot: Icon_Material_ExitBeacon
+    art: {fileID: 0}
   - slot: Icon_Material_WeaverNeuralCore
     art: {fileID: 0}
   - slot: Weapon_WeaverClaw

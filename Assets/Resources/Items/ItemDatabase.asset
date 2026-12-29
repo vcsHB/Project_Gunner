@@ -52,7 +52,7 @@ MonoBehaviour:
     label: "\uC7AC\uB8CC"
     start: 7000
     end: 7999
-    nextId: 7015
+    nextId: 7016
   - typeName: 
     label: "\uBE14\uB7ED"
     start: 8000
@@ -136,6 +136,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3588c2c818335bc42aec3e44ae8913a3, type: 2}
   - {fileID: 11400000, guid: 2f156838eaeee174fba0d1efc910672f, type: 2}
   - {fileID: 11400000, guid: 036aa0a21aeb8624593747479a2d56a3, type: 2}
+  - {fileID: 11400000, guid: 386efd66acb8df1409be0f1f1440be27, type: 2}
   - {fileID: 11400000, guid: f3268ea4ac4d9ac43a456b3763141702, type: 2}
   - {fileID: 11400000, guid: e01e0ee6d8bbc164e80707843766550e, type: 2}
   - {fileID: 11400000, guid: d48b0359aa2fdff4ea6f81263b9557db, type: 2}

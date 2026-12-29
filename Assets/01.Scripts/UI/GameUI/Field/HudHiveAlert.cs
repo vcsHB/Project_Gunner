@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 하이브 경계 줄 — 필드 오른쪽 위, 미니맵 아래. "하이브 경계 2/4 · 다음 1:23" + 다음 단계까지 진행 칸.
+/// 하이브 경계 줄 = 판 시계 — 필드 오른쪽 위, 미니맵 아래. "경계 2/4 · 5:30 · 탈출 1/2"(5:30 = 제한 시간까지) + 다음 단계까지 진행 칸.
 /// 단계가 오르면 붉게 깜빡인다(<see cref="HiveAlert.OnStepRaisedEvent"/>). 훈련 중(시계 멈춤)·경계 없음이면 숨는다.
 /// <see cref="GarrisonUILoader"/>가 필드에서 만든다.
 /// </summary>
@@ -21,6 +21,7 @@ public class HudHiveAlert : MonoBehaviour
     private float _flashUntil;
     private int _shownStep = -1;
     private long _shownSecond = -1;
+    private int _shownOpen = -1;
 
     /// <summary>마지막으로 그린 글(확인용).</summary>
     public string Shown => _text != null ? _text.text : null;
@@ -48,13 +49,15 @@ public class HudHiveAlert : MonoBehaviour
         UIPaletteSO palette = UIPaletteSO.Current;
         int step = alert.Step;
         long second = alert.ElapsedMs / 1000;
-        if (step != _shownStep || second != _shownSecond) // 글은 1초에 한 번만 다시 만든다
+        int open = alert.OpenExits;
+        if (step != _shownStep || second != _shownSecond || open != _shownOpen) // 글은 1초에 한 번만 다시 만든다
         {
             _shownStep = step;
             _shownSecond = second;
-            _text.text = step >= HiveAlert.MaxStep
-                ? Localization.Format("ui.hive.meterMax", "하이브 경계 {0}/{1} · 최고", step, HiveAlert.MaxStep)
-                : Localization.Format("ui.hive.meter", "하이브 경계 {0}/{1} · 다음 {2}", step, HiveAlert.MaxStep, HudRaid.Clock(alert.NextStepInMs));
+            _shownOpen = open;
+            _text.text = alert.IsTimeUp
+                ? Localization.Format("ui.hive.clockUp", "시간 끝 · 탈출 {0}/{1}", open, alert.TotalExits)
+                : Localization.Format("ui.hive.clock", "경계 {0}/{1} · {2} · 탈출 {3}/{4}", step, HiveAlert.MaxStep, HudRaid.Clock(alert.RemainingMs), open, alert.TotalExits);
         }
         _text.color = step == 0 ? palette.textDim : step >= 3 ? palette.bad : palette.text;
 
