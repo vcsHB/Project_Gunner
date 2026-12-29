@@ -118,6 +118,7 @@ public sealed partial class BaseState
         bool wasBroken = record.IsBroken;
         record.health = record.maxHealth;
         record.repairPaid.Clear();
+        record.ruin = false;
 
         if (wasBroken) ResumeWork(record, atMs);
 

@@ -191,6 +191,20 @@ public sealed partial class BaseState
         if (s.bossKills != null)
             for (int i = 0; i < s.bossKills.Count; i++) st.RecordBossKill(s.bossKills[i]);
 
+        // 폐허 상자 — 지워진 아이템은 버린다.
+        st.Regions.ruins ??= new List<RuinsRecord>();
+        foreach (RuinsRecord ruins in st.Regions.ruins)
+        {
+            if (ruins == null) continue;
+            ruins.pieces ??= new List<RuinPiece>();
+            ruins.crate ??= new List<ItemStack>();
+            for (int i = ruins.crate.Count - 1; i >= 0; i--)
+            {
+                ruins.crate[i] = Remap(ruins.crate[i]);
+                if (ruins.crate[i].IsEmpty) ruins.crate.RemoveAt(i);
+            }
+        }
+
         // 터마다 — 그 터를 켜 둔 채 푼다(GetOutput 같은 것이 켜진 터를 본다). 타이머는 아직 없다.
         HashSet<int> seenSites = new();
         foreach (SiteSnapshot site in s.AllSites())

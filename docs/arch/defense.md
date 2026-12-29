@@ -57,7 +57,7 @@
 - `ActiveSite.Pending` → Phase None·시계 정지(`TakeMs` 버림). `HudRaid`도 숨김. `GarrisonUILoader`: 확보 지역 시작·`FieldSiteHost.OnEnabledEvent`에 `HudRaid`
 - `PopupCenterTower.OpenPlanet`(확보 지역 = 출발) 습격 중 막음
 - `RaidFlowField` 힙 키 `distance << 24 | index`(칸 16M까지 — 160×120 = 19200). 다시 깔기 ≈ 19ms(외곽 폐허), 건물 변화 때만
-- 짐 = 아직 주둔지 규칙(`LoseStorage`) — C-6에서 터 상실
+- 짐 = `Finish(won:false)` + InField → `LoseSite()`: `RecordRuins(CoreDataId, SiteCratePermille=500, crateCell=TryArrival 칸)` → `Pending=true`(이 판부터 적 지역, 떠날 때 버림) → `FieldRuins.SpawnCrate` → 토스트 `ui.raid.siteLost` → `SaveSystem.SaveSiteLost()`(inSortie=true, `SaveGarrison`은 Pending이라 안 됨). 폐허는 [base](base.md#폐허--fieldruins-c-6)
 
 ### 정해진 첫 습격 (9-6)
 

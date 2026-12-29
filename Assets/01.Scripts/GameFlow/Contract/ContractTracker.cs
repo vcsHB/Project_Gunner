@@ -23,6 +23,7 @@ public class ContractTracker : MonoBehaviour
         public readonly List<Vector2Int> points = new();
         public readonly List<ContractUplink> uplinks = new();
         public CaptureQuest capture; // 확보 의뢰만
+        public bool recapture;       // 잃은 지역 되찾기 — 받은 의뢰가 아니다(완료 없음)
     }
 
     private readonly List<Track> _tracks = new();
@@ -161,21 +162,57 @@ public class ContractTracker : MonoBehaviour
                 for (int k = 0; k < track.points.Count; k++)
                     track.uplinks.Add(Instantiate(_uplinkPrefab, _map.Grid.CellCenter(track.points[k]), Quaternion.identity, transform));
 
-            // 확보 — 이미 확보한 지역이면 할 일이 없다(완료는 확보한 판에 났다). 핵심 자리 = 표식 → 맵 거점 → 의뢰 첫 칸.
+            // 확보 — 이미 확보한 지역이면 할 일이 없다(완료는 확보한 판에 났다).
             if (c.Objective == ContractObjectiveType.Capture)
             {
-                if (BaseState.Current.HasSite(region.Id)) continue;
-                Vector2Int core;
-                if (!_map.Data.TryGetCoreSite(out core))
-                {
-                    if (track.points.Count == 0) continue;
-                    core = track.points[0];
-                }
-                track.capture = CaptureQuest.Create(transform, c, _map.Grid.CellCenter(core));
+                if (BaseState.Current.HasSite(region.Id) || !StartCapture(track, recapture: false)) continue;
             }
 
             _tracks.Add(track);
         }
+
+        // 잃은 지역(폐허, C-6) — 확보 의뢰는 이미 끝났다. 그 지역 확보 의뢰의 자리로 같은 퀘스트를 의뢰 없이.
+        bool hasCapture = false;
+        for (int i = 0; i < _tracks.Count; i++) hasCapture |= _tracks[i].capture != null;
+        if (!hasCapture && !BaseState.Current.HasSite(region.Id) && BaseState.Current.Regions.FindRuins(region.Id) != null)
+        {
+            ContractDataSO c = CaptureContractOf(region.Id);
+            Track track = c != null ? new Track { contract = c, recapture = true } : null;
+            if (track != null)
+            {
+                track.points.AddRange(c.Points.Count > 0 ? c.Points : _map.Data.Strongholds);
+                if (StartCapture(track, recapture: true))
+                {
+                    _tracks.Add(track);
+                    Toast.Show(Localization.Get("contract.capture.recapture", "폐허 — 거점을 다시 정리하고 핵심을 세우면 되찾습니다"));
+                }
+            }
+        }
+    }
+
+    // 핵심 자리 = 표식 → 맵 거점 → 의뢰 첫 칸.
+    private bool StartCapture(Track track, bool recapture)
+    {
+        Vector2Int core;
+        if (!_map.Data.TryGetCoreSite(out core))
+        {
+            if (track.points.Count == 0) return false;
+            core = track.points[0];
+        }
+        track.capture = CaptureQuest.Create(transform, track.contract, _map.Grid.CellCenter(core), recapture);
+        return true;
+    }
+
+    private static ContractDataSO CaptureContractOf(int regionId)
+    {
+        ContractDatabaseSO db = ContractDatabaseSO.Instance;
+        if (db == null) return null;
+        for (int i = 0; i < db.Contracts.Count; i++)
+        {
+            ContractDataSO c = db.Contracts[i];
+            if (c != null && c.Objective == ContractObjectiveType.Capture && c.RegionId == regionId) return c;
+        }
+        return null;
     }
 
     private void Update()
@@ -193,6 +230,13 @@ public class ContractTracker : MonoBehaviour
         for (int i = _tracks.Count - 1; i >= 0; i--)
         {
             Track track = _tracks[i];
+            if (track.recapture)
+            {
+                Measure(track, out bool retaken);
+                if (retaken) _tracks.RemoveAt(i);
+                continue;
+            }
+
             ActiveContract a = state.Find(track.contract.Id);
             if (a == null) { _tracks.RemoveAt(i); continue; } // 끝났거나 분기로 닫혔다
             if (a.met) continue;
@@ -220,7 +264,10 @@ public class ContractTracker : MonoBehaviour
         ContractDataSO open = FirstOpen;
         Track track = null;
         for (int i = 0; i < _tracks.Count; i++)
-            if (_tracks[i].contract == open) track = _tracks[i];
+            if (_tracks[i].contract == open && !_tracks[i].recapture) track = _tracks[i];
+        if (track == null) // 받은 의뢰가 다 끝났으면 되찾기
+            for (int i = 0; i < _tracks.Count && track == null; i++)
+                if (_tracks[i].recapture) { track = _tracks[i]; open = track.contract; }
 
         if (track == null || mecha == null || _map.Grid == null) { FieldGuide.Clear(this); return; }
 

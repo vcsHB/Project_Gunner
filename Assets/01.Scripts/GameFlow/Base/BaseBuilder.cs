@@ -165,7 +165,10 @@ public class BaseBuilder : MonoBehaviour
         }
     }
 
-    /// <summary>고치는 값 = 그 레벨까지 든 건설비 × 잃은 비율(올림). 기지 물자만 — 특수 부품은 다시 내지 않는다.</summary>
+    /// <summary>폐허에서 되살린 건물의 고치는 값 = 보통 값의 이 천분율(올림).</summary>
+    public const int RuinRepairPermille = 250;
+
+    /// <summary>고치는 값 = 그 레벨까지 든 건설비 × 잃은 비율(올림), 폐허면 × <see cref="RuinRepairPermille"/>‰. 기지 물자만 — 특수 부품은 다시 내지 않는다.</summary>
     public static void RepairCostOf(BuildingDataSO data, BuildingRecord record, List<ItemStack> into)
     {
         into.Clear();
@@ -188,8 +191,29 @@ public class BaseBuilder : MonoBehaviour
             }
         }
 
+        long denom = (long)record.maxHealth * (record.ruin ? 1000 : 1);
+        long mul = record.ruin ? RuinRepairPermille : 1;
         for (int i = 0; i < into.Count; i++)
-            into[i] = new ItemStack(into[i].itemId, (int)(((long)into[i].count * lost + record.maxHealth - 1) / record.maxHealth));
+            into[i] = new ItemStack(into[i].itemId, (int)(((long)into[i].count * lost * mul + denom - 1) / denom));
+    }
+
+    /// <summary>
+    /// 폐허 하나를 부서진 건물로 되살린다(재확보) — 그 칸 그대로, 막혀 있으면 버린다. 드론이 고치기를 건다(<see cref="RuinRepairPermille"/>).
+    /// </summary>
+    public bool RestoreRuin(RuinPiece piece)
+    {
+        BuildingDataSO data = piece != null ? FindData(piece.dataId) : null;
+        if (data == null || Grid == null || IsTower(data)) return false;
+        if (!Grid.CanPlace(piece.cell, data.Size, BuildGrid.Empty, data.OverReserved)) return false;
+
+        int level = Mathf.Clamp(piece.level, 1, Mathf.Max(1, data.MaxLevel));
+        BuildingRecord record = State.AddBuilt(data.Id, piece.cell, level, MaxHealthOf(data, level), data.PerPlayer ? LocalOwnerId : 0, DronesOf(data, level), data.Size);
+        record.dir = piece.dir;
+        record.ruin = true;
+        PrepareState(data, record);
+        Spawn(record);
+        State.SetBuildingHealth(record, 0);
+        return true;
     }
 
     #endregion

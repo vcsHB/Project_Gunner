@@ -14,6 +14,27 @@ public sealed class RegionState
 
     public List<RegionRecord> records = new();
 
+    /// <summary>잃은 확보 지역의 폐허(<see cref="RuinsRecord"/>). 지역마다 하나. 없던 저장 = 빈 목록(덧붙인 필드, Version 유지).</summary>
+    public List<RuinsRecord> ruins = new();
+
+    public RuinsRecord FindRuins(int regionId)
+    {
+        if (ruins == null) return null;
+        for (int i = 0; i < ruins.Count; i++)
+            if (ruins[i] != null && ruins[i].regionId == regionId) return ruins[i];
+        return null;
+    }
+
+    /// <summary>그 지역 폐허를 새로 적는다(있던 것은 바꾼다).</summary>
+    public void SetRuins(RuinsRecord record)
+    {
+        ruins ??= new List<RuinsRecord>();
+        RemoveRuins(record.regionId);
+        ruins.Add(record);
+    }
+
+    public bool RemoveRuins(int regionId) => ruins != null && ruins.RemoveAll(r => r == null || r.regionId == regionId) > 0;
+
     public RegionRecord Find(int regionId)
     {
         for (int i = 0; i < records.Count; i++)

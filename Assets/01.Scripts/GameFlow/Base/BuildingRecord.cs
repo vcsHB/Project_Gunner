@@ -60,6 +60,9 @@ public sealed class BuildingRecord
     /// <summary>포탑의 처치 수(표시용).</summary>
     public int kills;
 
+    /// <summary>폐허에서 되살린 건물(재확보, <see cref="RuinsRecord"/>) — 처음 고치기는 건설비의 1/4(<see cref="BaseBuilder.RepairCostOf"/>). 다 고치면 false.</summary>
+    public bool ruin;
+
     /// <summary>이 건물이 주는 건설 드론 수(<see cref="BuildingDataSO.Level.drones"/>, 지금 레벨). 기지 드론 수 = 합.</summary>
     public int drones;
 

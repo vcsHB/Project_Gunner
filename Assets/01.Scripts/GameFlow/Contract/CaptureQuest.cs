@@ -34,6 +34,9 @@ public class CaptureQuest : MonoBehaviour, IInteractable, IEnemyDirector
     public ContractDataSO Contract { get; private set; }
     public Vector2 CoreSite { get; private set; }
 
+    /// <summary>잃은 지역 되찾기(C-6) — 의뢰는 이미 끝났다(끝내도 완료가 없다). 핵심을 놓으면 폐허가 부서진 건물로 돌아온다.</summary>
+    public bool Recapture { get; private set; }
+
     /// <summary>버틴 시간(초, 내림). 의뢰 진행 표시.</summary>
     public int HeldSeconds => Mathf.FloorToInt(_held);
 
@@ -45,7 +48,7 @@ public class CaptureQuest : MonoBehaviour, IInteractable, IEnemyDirector
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetOnPlay() => Current = null;
 
-    public static CaptureQuest Create(Transform parent, ContractDataSO contract, Vector2 coreSite)
+    public static CaptureQuest Create(Transform parent, ContractDataSO contract, Vector2 coreSite, bool recapture = false)
     {
         GameObject go = new("CaptureQuest");
         go.transform.SetParent(parent, false);
@@ -53,6 +56,7 @@ public class CaptureQuest : MonoBehaviour, IInteractable, IEnemyDirector
         CaptureQuest quest = go.AddComponent<CaptureQuest>();
         quest.Contract = contract;
         quest.CoreSite = coreSite;
+        quest.Recapture = recapture;
         return quest;
     }
 
@@ -114,10 +118,13 @@ public class CaptureQuest : MonoBehaviour, IInteractable, IEnemyDirector
     {
         reason = Localization.Get("contract.capture.noSite", "여기에는 핵심을 세울 수 없습니다");
         FieldSiteHost host = FieldSiteHost.Current;
-        if (core == null || host == null || !host.Enable(pending: true)) return false;
+        if (core == null || host == null) return false;
+        if (FieldRuins.Current != null) FieldRuins.Current.ClearWalls(); // 폐허 벽 — 격자가 땅을 읽기 전에 걷는다
+        if (!host.Enable(pending: true)) return false;
 
         BaseBuilder builder = BaseBuilder.Current;
         if (builder == null || !builder.AddBuilt(core, CoreSite, 1, out reason)) return false;
+        int restored = FieldRuins.RestoreBuildings(builder); // 핵심 다음에 — 핵심 자리를 막지 않게
 
         _coreId = 0;
         List<BuildingRecord> built = BaseState.Current.Buildings;
@@ -128,6 +135,7 @@ public class CaptureQuest : MonoBehaviour, IInteractable, IEnemyDirector
         _wavesSent = 0;
         InteractableRegistry.Unregister(this);
         Toast.Show(Localization.Format("contract.capture.defend", "거점 핵심 설치 — {0}초 동안 지키십시오", (int)DefendSeconds));
+        if (restored > 0) Toast.Show(Localization.Format("contract.capture.ruins", "폐허 {0}곳이 부서진 건물로 돌아왔습니다 — 확보하면 드론이 싸게 고칩니다", restored));
         return true;
     }
 
@@ -212,6 +220,14 @@ public class CaptureQuest : MonoBehaviour, IInteractable, IEnemyDirector
 
         string name = FieldMap.Current != null && FieldMap.Current.Region != null ? FieldMap.Current.Region.DisplayName : string.Empty;
         Toast.Show(Localization.Format("contract.capture.done", "지역 확보 — {0}", name));
+
+        // 폐허는 이제 이 터의 건물 — 상자에 남은 것은 창고로, 기록은 지운다.
+        if (!site.IsGarrison && BaseState.Current.Regions.FindRuins(site.RegionId) != null)
+        {
+            if (FieldRuins.Current != null) FieldRuins.Current.AbsorbCrate(site.Storage);
+            BaseState.Current.Regions.RemoveRuins(site.RegionId);
+        }
+        if (Recapture) SaveSystem.SaveGarrison(); // 의뢰 완료가 없어 따로 적는다
     }
 
     private void Fail()

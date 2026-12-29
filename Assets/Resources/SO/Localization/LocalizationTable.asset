@@ -1986,3 +1986,21 @@ MonoBehaviour:
     - "\uC2B5\uACA9\uAE4C\uC9C0 {0}\uBD84 \u2014 \uADF8 \uC9C0\uC5ED\uC5D0 \uC788\uC744
       \uB54C\uB9CC \uD750\uB984"
     - "Raid in {0} min \u2014 runs only while you're there"
+  - key: ui.raid.siteLost
+    values:
+    - "\uAC70\uC810 \uD575\uC2EC\uC774 \uBD80\uC11C\uC84C\uC2B5\uB2C8\uB2E4 \u2014
+      {0} \uC0C1\uC2E4. \uCC3D\uACE0 \uC808\uBC18\uC740 \uD575\uC2EC \uC544\uB798
+      \uC0C1\uC790\uC5D0: {1}"
+    - "Stronghold core destroyed \u2014 {0} lost. Half the storage is in a crate
+      below the core: {1}"
+  - key: contract.capture.ruins
+    values:
+    - "\uD3D0\uD5C8 {0}\uACF3\uC774 \uBD80\uC11C\uC9C4 \uAC74\uBB3C\uB85C \uB3CC\uC544\uC654\uC2B5\uB2C8\uB2E4
+      \u2014 \uD655\uBCF4\uD558\uBA74 \uB4DC\uB860\uC774 \uC2F8\uAC8C \uACE0\uCE69\uB2C8\uB2E4"
+    - "{0} ruins returned as broken buildings \u2014 drones repair them cheaply once
+      captured"
+  - key: contract.capture.recapture
+    values:
+    - "\uD3D0\uD5C8 \u2014 \uAC70\uC810\uC744 \uB2E4\uC2DC \uC815\uB9AC\uD558\uACE0
+      \uD575\uC2EC\uC744 \uC138\uC6B0\uBA74 \uB418\uCC3E\uC2B5\uB2C8\uB2E4"
+    - "Ruins \u2014 clear the strongholds again and place a core to retake the region"

@@ -472,6 +472,11 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         {
             Toast.Show(Localization.Format("ui.raid.won", "방어 성공 — 처치 {0} · 부서진 건물 {1}", _killed, _broken));
         }
+        else if (InField)
+        {
+            LoseSite();
+            return;
+        }
         else
         {
             List<ItemStack> lost = new();
@@ -480,6 +485,27 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         }
 
         SaveSystem.SaveGarrison();
+    }
+
+    /// <summary>확보 지역 상실에서 상자로 남는 창고 몫(‰). 나머지는 터와 함께 없어진다.</summary>
+    public const int SiteCratePermille = 500;
+
+    // 확보 지역 핵심이 부서졌다(C-6) — 즉시 상실. 건물은 폐허 기록, 창고 절반은 핵심 아래 상자. 터는 이 판이 끝나면 버린다(Pending) — 지금부터 적 지역 규칙.
+    private void LoseSite()
+    {
+        BuildingRecord core = State.FindTower();
+        Vector2Int crateCell = Vector2Int.zero;
+        if (core != null && FieldSiteHost.Current != null && FieldSiteHost.Current.TryArrival(out Vector2 below) && MapGrid.Current != null)
+            crateCell = MapGrid.Current.WorldToCell(below);
+        else if (core != null) crateCell = core.cell;
+
+        RuinsRecord ruins = State.RecordRuins(CaptureQuest.CoreDataId, SiteCratePermille, crateCell);
+        State.ActiveSite.Pending = true;
+        if (FieldRuins.Current != null) FieldRuins.Current.SpawnCrate(ruins);
+
+        string region = FieldMap.Current != null && FieldMap.Current.Region != null ? FieldMap.Current.Region.DisplayName : string.Empty;
+        Toast.Warn(Localization.Format("ui.raid.siteLost", "거점 핵심이 부서졌습니다 — {0} 상실. 창고 절반은 핵심 아래 상자에: {1}", region, Summary(new List<ItemStack>(ruins.crate))));
+        SaveSystem.SaveSiteLost();
     }
 
     private static string Summary(List<ItemStack> lost)

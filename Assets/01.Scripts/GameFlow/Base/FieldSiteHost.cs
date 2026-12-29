@@ -36,10 +36,15 @@ public class FieldSiteHost : MonoBehaviour
     {
         Current = this;
         if (_base != null && _base.activeSelf) _base.SetActive(false);
+        FieldRuins ruins = gameObject.AddComponent<FieldRuins>();
 
         int regionId = RegionId;
         if (regionId == SiteState.GarrisonId || BaseAuthority.IsMirror) return; // 비춤은 C-8 전까지 주둔지만
-        if (!BaseState.Current.HasSite(regionId)) return;
+        if (!BaseState.Current.HasSite(regionId))
+        {
+            ruins.Apply(); // 잃은 지역 — 폐허 벽·상자(C-6)
+            return;
+        }
 
         BaseState.Current.SetActiveSite(regionId);
         ApplyBlocks(); // 격자가 벽을 읽기 전에(BaseGrid는 켜질 때 맵을 묶는다)

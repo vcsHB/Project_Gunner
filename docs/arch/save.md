@@ -79,6 +79,10 @@ Version 1 유지, 덧붙이기만. 평평한 터 필드(`buildings`·`storage`·
 - 타이틀로: 확보 지역 && 창 안 → `PanelGamePause`가 `ui.pause.inCombat` 토스트, `GoToTitle`도 거름
 - 확인: 지금 save.json → Rebuild → Capture = 원본과 같은 JSON(개체 번호만 새로) · `SaveTests.OldSaveWithoutSites_IsGarrisonOnly`·`SitesRoundTrip_SameJsonAndSeparated`
 
+## 확보 지역 상실 (C-6)
+
+- `SaveSiteLost()` = 습격에 핵심 파괴 순간(`RaidDirector.LoseSite`). 터는 Pending이라 sites[]에서 빠짐, `regions.ruins[]` 적힘. inSortie=true·탄 기체 이름(교전 창 저장과 같은 손실). 덧붙임 필드 `RegionState.ruins`·`BuildingRecord.ruin` — Version 1 유지
+
 ## 습격 중 저장 금지
 
 `RaidDirector.IsUnderAttack`이면 저장 안 함(시작 때 예고 직전 상태로 한 번). `raid`·`outpost`·`researchPausedMs`·`bossKills`(List<uint>, `BaseState.BossKills` — `BaseState.Bosses.cs`, 풀 때 `RecordBossKill`로 중복 거름)는 덧붙인 필드라 `Version` 1 유지 — 옛 저장은 기본값으로 읽힌다. `tutorial`(`TutorialSnapshot`, 로컬 플레이어 것, `finished` 기본 **true** → 옛 저장 = 안내 끝남)도 같음. [tutorial](tutorial.md) [defense](defense.md)

@@ -308,6 +308,21 @@ public static class SaveSystem
     }
 
     /// <summary>
+    /// 확보 지역을 잃은 순간(습격에 핵심 파괴, C-6) — 터는 빠지고(<see cref="SiteState.Pending"/>) 폐허가 지역 기록에 적힌다.
+    /// 이제 필드 판이라 탄 기체는 출격 중으로 적는다(교전 중 확보 지역 저장과 같다) — 끄고 켜서 상실을 되돌리지 못하게.
+    /// </summary>
+    public static void SaveSiteLost()
+    {
+        if (!Enabled || !SessionOpen || SceneFlow.IsLoading || ProfileService.IsGuest || WritesBlocked) return;
+
+        PlayerPilot pilot = PlayerPilot.Local;
+        if (pilot == null) return;
+
+        Player mecha = PlayerPilot.LocalMecha;
+        Write(BaseState.Current.Capture(pilot.Profile, null), inSortie: true, sortieName: MechaName(mecha != null ? MechaRecord.Capture(mecha) : null));
+    }
+
+    /// <summary>
     /// 세션을 끝내며 저장한다(타이틀로·끄기). 확보 지역이면 먼저 탈출과 같은 판 끝 정리(<see cref="PlayerPilot.EndRunWithoutResult"/>) — 정기 저장은 판을 닫지 않는다.
     /// </summary>
     public static void SaveLeavingSession()
