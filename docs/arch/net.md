@@ -178,7 +178,7 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(컴퓨터마다 SceneFlow) → N
 - 사격: 호스트가 게스트 위력 값 믿음(범위만 자름). 지연 보정 없음(t는 싣기만). 탄 출발 = 주인 진짜 총구 → 보간 중인 비춤보다 살짝 앞. 게스트 맞음 불꽃·숫자 = 호스트 Hits(D-6). 블럭 깨짐은 기지 스냅샷(이벤트면 0.25초). 비춤 유도탄은 보이기만이면 직진
 - 게스트 자기 발이 호스트 쪽 자기 다른 비춤(세워 둔 기체)은 맞힘 — 오프라인 자기 기체끼리와 같음(SamePerson)
 
-## 적·월드 — `NetWorldTransport`(partial 5파일) · `NetEnemyView` (`GameFlow/Net/`)
+## 적·월드 — `NetWorldTransport`(partial 7파일) · `NetEnemyView` (`GameFlow/Net/`)
 
 메시지 `gunner.world` 하나(NetChannel JSON, 순서 보장). 호스트 권한 — 적 AI·피해·전리품 굴림 호스트만. 게스트 = 적 비춤 + 거울 적재함·바닥 아이템. 혼자 = 안 붙음(`UnitWeapon.Net`·`WorldItem.Net` null), 게스트 없는 호스트 = 안 보냄(`HostActive`). 범위 = 같은 판(아래 판 자리): 호스트 `HostActive` = 게스트 ≥1 + 자기 판(주둔지·필드), `SendToGuests` = `HostSharesWith(id)`인 게스트만(시드·판 자리는 `SendToEveryGuest`). 게스트 받기·보내기 = `SharesWithHost`.
 
@@ -200,6 +200,7 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(컴퓨터마다 SceneFlow) → N
 | Dig | 35 | 게스트→호스트 | `DigWire` x·y·t(게스트 칸 지형). 호스트 칸이 같은 블록이면 Dig → 재료 Granted(i 0), 아니면 그 칸 Blocks를 보낸 게스트에 |
 | Nodes | 36 | 호스트→게스트 | `NodesWire` c = (순번·남은 개수) 짝, f = 전체. `NetWorldTransport.Ore.cs` |
 | Mine | 37 | 게스트→호스트 | `MineWire` i 순번·n 개수(≤10) → 호스트 SetRemaining·광석 Granted(i 0) |
+| Ping | 38 | 양쪽 | `PingWire` x·y 칸, t 글, c 색 번호, l 남은 ms. 호스트→같은 판 게스트 / 게스트→호스트→`SendToGuestsExcept`. `NetWorldTransport.Ping.cs` |
 | DropCancel | 31 | 게스트→호스트 | `PickWire` i = 떨굼 번호. 게스트가 5초 답 없음·명단 끊김으로 되돌림 → 호스트가 만들었으면 치움, 아직이면 `s_cancelledDrops`(늦게 와도 안 만듦). 게스트 `s_revokedDrops` = 명단에 와도 거울 안 만듦 |
 
 적
@@ -267,6 +268,7 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(컴퓨터마다 SceneFlow) → N
 - 호스트 `TickHostField`: `s_fieldFresh`(같은 판 된 게스트 — `FieldGuestMoved`) → f=전체(`CaptureFull` vs `Data.Terrain`) + 진행. 못 보낸 게스트는 남겨 다음 틱. 그 뒤 dirty → SendToGuests. 게스트 Blocks(f 아님) = `HostReceiveGuestBlocks`: `GuestCellOk`(IsValidEntry + 바닥→블록 / 블록·약한 벽→바닥만) 통과분을 가드 중 Apply → `SendToGuestsExcept`(보낸 게스트 빼고), 거절 칸은 호스트 상태를 보낸 게스트에
 - 게스트 드릴: `MapBlocks.Net`(`Digs : INetDig`) — 합류 중 필드 블럭이면 Dig 보내고 가드 중 칸 비움, 재료 없이(호스트가 Granted). 못 보내면 혼자처럼. 호스트 `HostReceiveDig` → `host.Dig` → dirty로 모두에게. `GrantToGuest` = Granted PickWire i 0(게스트 `GrantWithoutMirror` — 적재함, 넘치면 바닥)
 - 광석(D-7c3, `.Ore.cs`): `ResourceNode.Net`(`Mines : INetMine`) — IsRemote = 게스트·InHostRun·miner == LocalMecha·Field 블록. `Mine`이 다 찬 개수만 RequestMine(로컬 Remaining 안 줄임). 호스트 `TickHostOre`: `s_nodesFresh`(GuestMoved) 전체, `s_nodesSent` 차이 → SendToGuests. 게스트 SetRemaining(늘지 않음)
+- 지도 핑(U-4, `.Ping.cs`): `MapPings.Net`(`Pings : MapPings.INet`, Attach에서 붙임·Detach/ResetStatics null). 호스트 HostActive → SendToGuests, 게스트 SharesWithHost → 호스트. 받는 쪽 `MapPings.Receive(lifeMs)` — 끝 시각 안 보냄(컴퓨터별 WorldClock 차이). 정본·저장 없음
 - 게스트 `TickGuestField`: InHostRun이면 자기 dirty(설치기) → 호스트, 못 보내면 다시 dirty. InHostRun 아니면 쥐고 있음(필드 떠나 blocks 바뀔 때 HookBlocks가 비움). 받기 = fromHost + InHostRun, 가드 중 `MapBlockDiff.Apply`(전체면 처음 지형 넘김). `IsValidEntry`(칸 밖·지형 0..255 밖·정의 없음·재료 Id 없음/개수 0·99 넘음) 건너뜀
 - 진행: 호스트 `CaptureProgress` = `ContractTracker.Current.KillPermille` + `FieldEnemySpawner.IsSiteCleared` 번호 + `HiveAlert.ElapsedMs`(ms, `ProgressWire.h`)·`CopyPendingBossCells` → 0.5초, 바뀐 때만(시계라 매번 바뀜 — 0.5초마다 보냄). 게스트 `s_hostProgress` → `HostKillPermille`(-1 모름)·`HostSiteCleared(i)`·`HostHiveMs`·`HostBossSpots`. ClearJoin이 비움
 - 게스트 ContractTracker KillRatio = IsJoined면 HostKillPermille(모르면 0), `FieldEnemySpawner.IsCleared` = IsJoined면 HostSiteCleared. 탐사·통신은 로컬

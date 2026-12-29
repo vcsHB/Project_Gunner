@@ -364,7 +364,7 @@ public static partial class NetWorldTransport
             return;
         }
 
-        if (ReceiveField(nm, sender, fromHost, kind, json) || ReceiveOre(nm, sender, fromHost, kind, json)) return;
+        if (ReceiveField(nm, sender, fromHost, kind, json) || ReceiveOre(nm, sender, fromHost, kind, json) || ReceivePing(nm, sender, fromHost, kind, json)) return;
 
         ReceiveLoot(nm, sender, fromHost, kind, json);
     }

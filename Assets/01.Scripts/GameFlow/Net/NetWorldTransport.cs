@@ -19,7 +19,7 @@ using UnityEngine;
 /// | UnitFire / HandFire | 호스트 → 게스트 | <see cref="UnitFireWire"/>(각도째) / <see cref="HandFireWire"/>(<see cref="ShotWire"/>) — 보이기만 |
 /// | Phase / Part | 호스트 → 게스트 | 무기 예고 박자 / 부위 파괴 |
 ///
-/// 시드는 <c>NetWorldTransport.World.cs</c>, 전리품(적재함·바닥 아이템)은 <c>NetWorldTransport.Loot.cs</c>.
+/// 시드는 <c>NetWorldTransport.World.cs</c>, 전리품(적재함·바닥 아이템)은 <c>NetWorldTransport.Loot.cs</c>, 지도 핑은 <c>NetWorldTransport.Ping.cs</c>.
 ///
 /// 순서 보장 선(ReliableFragmentedSequenced) 하나라 Spawn은 그 적의 다른 소식보다 늘 먼저 간다(<see cref="EnsureSpawned"/>).
 /// 혼자 하기·게스트 없는 호스트는 안 지난다(<see cref="HostActive"/>). <see cref="NetSession"/>만 붙이고 뗀다.
@@ -46,6 +46,7 @@ public static partial class NetWorldTransport
         LootContainer.Net = null;
         MapBlocks.Net = null;
         ResourceNode.Net = null;
+        MapPings.Net = null;
         Health.OnAnyDamagedEvent -= HandleAnyDamaged;
         ClearJoin(); // 먼저 — 지난 플레이의 합류 표시를 ClearSession이 끊김으로 읽지 않게(문구 조회 없이)
         JoinLostNote = null;
@@ -68,6 +69,7 @@ public static partial class NetWorldTransport
         LootContainer.Net = s_crates;
         MapBlocks.Net = s_digs;
         ResourceNode.Net = s_mines;
+        MapPings.Net = s_pings;
         Health.OnAnyDamagedEvent -= HandleAnyDamaged;
         Health.OnAnyDamagedEvent += HandleAnyDamaged;
         nm.OnServerStarted += HandleStarted;
@@ -92,6 +94,7 @@ public static partial class NetWorldTransport
             LootContainer.Net = null;
             MapBlocks.Net = null;
             ResourceNode.Net = null;
+            MapPings.Net = null;
             Health.OnAnyDamagedEvent -= HandleAnyDamaged;
         }
 
