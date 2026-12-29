@@ -30,6 +30,7 @@ CBUFFER_START(UnityPerMaterial)
     half   _GlowIntensity;
     half   _GlowSatMin;
     half   _GlowValMin;
+    half   _GlowOutline;
 CBUFFER_END
 
 // 진영 강조색 발광 마스크(E-4). 스프라이트 보조 텍스처 _Emission(흰 = 빛남)이 있으면 그것, 없으면 채도 높은 픽셀을 고른다.
@@ -101,10 +102,23 @@ half AccentMask(half3 rgb, float2 uv)
 
 // 조명 뒤에 강조색 자리를 진영색으로 덮는다 — 어두운 곳에서도 보인다. raw = 번쩍임·틴트 전 그림 색.
 // 번쩍이는 동안(_HitBlinkLevel)은 빠져 번쩍임이 이긴다. 틴트(vcol — 부서진 부위 어둡게 등)는 발광에도 곱한다. 옆면은 반만.
+// 실루엣 가장자리(R-5) — 불투명 픽셀인데 상하좌우 한 텍셀 중 하나라도 비었으면 1. 강조색 픽셀이 없는 어두운 그림도 진영색 테두리로 읽힌다.
+half SilhouetteEdge(float2 uv)
+{
+    if (_GlowOutline <= 0.0) return 0.0;
+    float w, h;
+    _MainTex.GetDimensions(w, h);
+    float2 t = float2(1.0 / w, 1.0 / h);
+    half a = min(min(SampleSpriteMasked(uv + float2(t.x, 0)).a, SampleSpriteMasked(uv - float2(t.x, 0)).a),
+                 min(SampleSpriteMasked(uv + float2(0, t.y)).a, SampleSpriteMasked(uv - float2(0, t.y)).a));
+    return a < 0.5 ? _GlowOutline : 0.0;
+}
+
 half3 ApplyAccentGlow(half3 lit, half3 raw, half4 vcol, float2 uv, half isSide)
 {
     if (_GlowStrength <= 0.0) return lit;
-    half m = AccentMask(raw, uv) * _GlowStrength * (1.0 - _HitBlinkLevel) * (1.0 - 0.5 * isSide);
+    half edge = SilhouetteEdge(uv) * (1.0 - isSide);
+    half m = max(AccentMask(raw, uv), edge) * _GlowStrength * (1.0 - _HitBlinkLevel) * (1.0 - 0.5 * isSide);
     half mx = max(raw.r, max(raw.g, raw.b));
     half3 glow = _GlowColor.rgb * _GlowIntensity * (0.55 + 0.45 * mx) * vcol.rgb;
     return lerp(lit, glow, saturate(m));

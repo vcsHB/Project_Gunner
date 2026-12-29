@@ -27,6 +27,7 @@ Shader "Gunner/CommonUnit"
         _GlowIntensity("Glow Intensity", Range(0, 4)) = 1.3
         _GlowSatMin("Glow Saturation Min", Range(0, 1)) = 0.45
         _GlowValMin("Glow Value Min", Range(0, 1)) = 0.3
+        _GlowOutline("Glow Outline (silhouette edge)", Range(0, 1)) = 0
         [NoScaleOffset] _Emission("Emission Mask (sprite secondary)", 2D) = "red" {}
 
         [MaterialToggle] _ZWrite("ZWrite", Float) = 0

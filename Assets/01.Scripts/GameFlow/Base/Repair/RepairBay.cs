@@ -138,7 +138,7 @@ public class RepairBay : MonoBehaviour, IInteractable, IInteractCost, IBuildingA
             CostWallet payer = StorageRoute.LocalWallet;
 
             return quote.CanPay(payer)
-                ? Localization.Format("ui.repair.start", "수리 ({0}초)", SecondsOf(quote))
+                ? Localization.Format("ui.repair.startWear", "파츠 내구도 {0}% — 수리 ({1}초)", quote.LowestPercent, SecondsOf(quote))
                 : Localization.Get("ui.repair.cost", "재료가 모자랍니다");
         }
     }

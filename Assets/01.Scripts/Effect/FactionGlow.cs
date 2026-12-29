@@ -5,6 +5,7 @@ using UnityEngine;
 /// 진영 강조색 발광(E-4) — 유닛 루트에 둔다. 밑의 SpriteRenderer를 진영 재질로 바꾼다.
 /// <c>Gunner/CommonUnit</c> 재질 → 그 재질의 진영 복사본, <c>Sprite-Lit-Default</c> → <see cref="_flatMaterial"/>(두께 0 CommonUnit)의 진영 복사본.
 /// 셰이더가 그림 안의 채도 높은 픽셀(또는 스프라이트 보조 텍스처 <c>_Emission</c>)을 골라 조명 뒤에 진영색으로 덮는다 — 어두운 곳에서도 보인다.
+/// <see cref="_outline"/> > 0이면 실루엣 가장자리 한 픽셀도 덮는다(R-5 — 강조색 픽셀이 없는 적 그림이 검은 덩어리로 보였다).
 ///
 /// 복사본은 (원본, 색, 세기)마다 하나 — 같은 진영끼리 묶어 그리기(SRP Batcher)가 유지된다. 런타임에만 만든다(에셋 아님).
 /// 그림자·실드(유닛 실드·파츠 실드 껍질)는 뺀다. Start와 조립(<see cref="MechaAssembler.OnAssembledEvent"/>) 때 다시 건다 — 새 파츠가 기본 재질로 들어온다.
@@ -17,8 +18,9 @@ public class FactionGlow : MonoBehaviour
 
     private static readonly int GlowColorId = Shader.PropertyToID("_GlowColor");
     private static readonly int GlowStrengthId = Shader.PropertyToID("_GlowStrength");
+    private static readonly int GlowOutlineId = Shader.PropertyToID("_GlowOutline");
 
-    private static readonly Dictionary<(Material, Color32, int), Material> s_variants = new();
+    private static readonly Dictionary<(Material, Color32, int, int), Material> s_variants = new();
     private static readonly Dictionary<Material, Material> s_sourceOf = new();
     private static readonly List<SpriteRenderer> s_buffer = new();
 
@@ -27,6 +29,9 @@ public class FactionGlow : MonoBehaviour
 
     [Tooltip("덮는 세기(0 = 안 빛남, 1 = 강조색 픽셀을 진영색으로 다 덮음).")]
     [SerializeField, Range(0f, 1f)] private float _strength = 1f;
+
+    [Tooltip("실루엣 가장자리 한 픽셀을 강조색으로(R-5) — 강조색 픽셀이 없는 어두운 그림도 읽히게. 적 = 1, 플레이어 = 0.")]
+    [SerializeField, Range(0f, 1f)] private float _outline = 1f;
 
     [Tooltip("Sprite-Lit-Default 렌더러를 바꿀 두께 0 CommonUnit 재질(Unit_Flat). 비우면 그 렌더러는 그대로.")]
     [SerializeField] private Material _flatMaterial;
@@ -70,12 +75,13 @@ public class FactionGlow : MonoBehaviour
 
     private Material Variant(Material source)
     {
-        var key = (source, (Color32)_color, Mathf.RoundToInt(_strength * 100f));
+        var key = (source, (Color32)_color, Mathf.RoundToInt(_strength * 100f), Mathf.RoundToInt(_outline * 100f));
         if (s_variants.TryGetValue(key, out Material v) && v != null) return v;
 
         v = new Material(source) { name = source.name + "_Glow", hideFlags = HideFlags.DontSave };
         v.SetColor(GlowColorId, _color);
         v.SetFloat(GlowStrengthId, _strength);
+        v.SetFloat(GlowOutlineId, _outline);
         s_variants[key] = v;
         s_sourceOf[v] = source;
         return v;

@@ -259,8 +259,10 @@ public class MechaDetailView : MonoBehaviour
             return;
         }
 
-        _sb.Append(Localization.Format("ui.repair.start", "수리 ({0}초)", bay.SecondsFor(_mecha)));
+        _sb.Append(Localization.Format("ui.repair.startWear", "파츠 내구도 {0}% — 수리 ({1}초)", quote.LowestPercent, bay.SecondsFor(_mecha)));
     }
+
+    private static readonly RepairQuote s_stateQuote = new();
 
     /// <summary>목록 줄의 짧은 상태 — 대기 / 수리 중 남은 시간 / 손상 %.</summary>
     public static string ShortState(Player mecha)
@@ -277,6 +279,11 @@ public class MechaDetailView : MonoBehaviour
         Health health = mecha.GetCompo<Health>();
         if (health != null && health.CurrentHealth < health.MaxHealth - 0.5f)
             return $"<color=#{UIPaletteSO.Hex(UIPaletteSO.Current.warn)}>{Localization.Get("ui.hangar.damaged", "손상")} {Mathf.CeilToInt(health.CurrentHealth / health.MaxHealth * 100f)}%</color>";
+
+        // 체력은 가득해도 파츠 내구도가 닳았으면 "대기" 대신 내구도 — 상세의 수리 줄과 말이 맞게.
+        s_stateQuote.Build(mecha.GetCompo<EquipmentController>());
+        if (s_stateQuote.IsNeeded)
+            return $"<color=#{UIPaletteSO.Hex(UIPaletteSO.Current.warn)}>{Localization.Get("ui.hangar.worn", "내구도")} {s_stateQuote.LowestPercent}%</color>";
 
         return $"<color=#{UIPaletteSO.Hex(UIPaletteSO.Current.good)}>{Localization.Get("ui.hangar.ready", "대기")}</color>";
     }

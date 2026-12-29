@@ -238,7 +238,7 @@ public class PopupCenterTower : UIPanelBase
                 : string.Empty;
 
             _rows[i].Payload = mecha;
-            _rows[i].Set(core != null ? core.IconSprite : null, core != null ? core.DisplayName : mecha.name, sub, MechaDetailView.ShortState(mecha), mecha == picked);
+            _rows[i].Set(core != null ? core.IconSprite : null, core != null ? core.DisplayName : Localization.Get("ui.hangar.noCore", "빈 기체 (코어 없음)"), sub, MechaDetailView.ShortState(mecha), mecha == picked);
         }
 
         bool supply = SupplyMecha.IsAvailable();

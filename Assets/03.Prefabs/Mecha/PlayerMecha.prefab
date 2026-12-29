@@ -714,6 +714,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactionGlow
   _color: {r: 0.25, g: 0.9, b: 1, a: 1}
   _strength: 1
+  _outline: 0
   _flatMaterial: {fileID: 2100000, guid: 40a45ae70a7053e4a8b211c4d0dbe01f, type: 2}
 --- !u!1001 &957217901641185565
 PrefabInstance:

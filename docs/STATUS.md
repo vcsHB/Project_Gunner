@@ -164,7 +164,7 @@
 | 장전 탄종 | ✅ | `WeaponItemInstance`가 들고 간다. 잔탄은 적재함 재고 |
 | 자동 급탄 | ✅ | 다 떨어지면 그 무기는 끝. 보급 전까지 못 쏜다 |
 | 탄종별 투사체 | ✅ | `AmmoDataSO.ProjectilePool`. 비우면 무기 기본 투사체 |
-| 탄약 HUD | ✅ | `ArmStatus_Left` / `_Right` 두 인스턴스. 잔탄 + 열 게이지 |
+| 탄약 HUD | ✅ | `ArmStatus_Left` / `_Right` 두 인스턴스. 잔탄 + 열 게이지. R-5: 잔탄 20pt·탄종 14pt를 열 게이지 바깥 위끝 옆(게이지 가장자리 +6px), 탄 없는 막대 60×8. 연료 원(`GaugeFuel`) 아래 "연료" 라벨(`LabelFuel`, `ui.hud.fuelLabel`) |
 | 탄종 전환 UI | 🔄 | 안전지대 로드아웃에서 지정 (`CollectAvailableAmmo` 재사용) |
 
 **에셋** — 탄약 SO 4종.

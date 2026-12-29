@@ -28,6 +28,27 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
     [Tooltip("첫 습격 단계(StartsFirstRaid)에서 다음 글로 저절로 넘어가기 전 지금 글을 최소 보여 주는 시간(초, unscaled).")]
     [SerializeField, Min(0f)] private float _autoAdvanceHold = 4f;
 
+    [Tooltip("중개인 한 줄(Remark)을 다 찍은 뒤 띄워 두는 시간(초, unscaled). 누르면 바로 닫힌다.")]
+    [SerializeField, Min(0f)] private float _remarkHold = 10f;
+
+    // 중개인 한 줄 — 튜토리얼 단계와 따로, 잠깐 상자를 빌려 쓴다(귀환 요약 등). 화면 상태라 로컬.
+    private static string s_remark;
+    private static event System.Action OnRemarkEvent;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() { s_remark = null; OnRemarkEvent = null; }
+
+    /// <summary>중개인 한 줄을 띄운다 — 단계 글보다 앞, 다 읽고 <see cref="_remarkHold"/>초 또는 누르면 단계 글로 돌아간다.</summary>
+    public static void Remark(string line)
+    {
+        if (string.IsNullOrEmpty(line)) return;
+        s_remark = line;
+        OnRemarkEvent?.Invoke();
+    }
+
+    /// <summary>지금 띄운 중개인 한 줄(없으면 null, 확인용).</summary>
+    public static string CurrentRemark => s_remark;
+
+    private bool _showingRemark;
     private TutorialStepSO _step;
     private int _lineIndex;
     private float _typed;     // 보인 글자 수(소수)
@@ -65,19 +86,62 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
             _portrait.color = Color.white;
             _portrait.preserveAspect = true;
         }
+        // 그림이 아직 없으면 빈 네모를 보이지 않는다 — 초상 자리를 끄고 글을 왼쪽으로 당긴다.
+        else if (_portrait != null) HidePortrait();
+    }
+
+    private void HidePortrait()
+    {
+        var pr = _portrait.rectTransform;
+        float shift = pr.rect.width + 8f;
+        _portrait.gameObject.SetActive(false);
+        foreach (var t in new Component[] { _speaker, _line, _objective })
+        {
+            if (t == null) continue;
+            var r = (RectTransform)t.transform;
+            if (r.parent != pr.parent) continue;
+            r.offsetMin = new Vector2(r.offsetMin.x - shift, r.offsetMin.y);
+            if (r.anchorMin.x == r.anchorMax.x) r.offsetMax = new Vector2(r.offsetMax.x - shift, r.offsetMax.y);
+        }
     }
 
     private void OnEnable()
     {
         TutorialDirector.OnStepChangedEvent += OnStepChanged;
         Localization.OnChangedEvent += Redraw;
-        OnStepChanged();
+        OnRemarkEvent += BeginRemark;
+        if (s_remark != null) BeginRemark();
+        else OnStepChanged();
     }
 
     private void OnDisable()
     {
         TutorialDirector.OnStepChangedEvent -= OnStepChanged;
         Localization.OnChangedEvent -= Redraw;
+        OnRemarkEvent -= BeginRemark;
+    }
+
+    private void BeginRemark()
+    {
+        _showingRemark = true;
+        ResetTyping();
+        if (_body != null) _body.SetActive(true);
+        Redraw();
+    }
+
+    private void EndRemark()
+    {
+        s_remark = null;
+        _showingRemark = false;
+        _step = null; // 단계 글을 처음부터 다시
+        OnStepChanged();
+    }
+
+    private void ResetTyping()
+    {
+        _lineIndex = 0;
+        _typed = 0f;
+        _lineStartedAt = Time.unscaledTime;
     }
 
     private void OnStepChanged()
@@ -87,21 +151,21 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
         if (step == _step && step != null) return;
 
         _step = step;
-        _lineIndex = 0;
-        _typed = 0f;
-        _lineStartedAt = Time.unscaledTime;
+        if (_showingRemark) return; // 한 줄이 끝나면 새 단계로
+        ResetTyping();
         if (_body != null) _body.SetActive(step != null);
         Redraw();
     }
 
     private void Redraw()
     {
-        if (_step == null) return;
+        if (_step == null && !_showingRemark) return;
 
         if (_speaker != null) _speaker.text = Localization.Get("tut.speaker", "중개인");
 
-        string[] keys = _step.LineKeys;
-        string line = keys != null && _lineIndex < keys.Length ? Localization.Get(keys[_lineIndex], keys[_lineIndex]) : "";
+        string[] keys = _showingRemark ? null : _step.LineKeys;
+        string line = _showingRemark ? s_remark ?? ""
+            : keys != null && _lineIndex < keys.Length ? Localization.Get(keys[_lineIndex], keys[_lineIndex]) : "";
         if (_line != null)
         {
             _line.text = line;
@@ -112,7 +176,7 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
 
         if (_objective != null)
         {
-            bool has = !string.IsNullOrEmpty(_step.ObjectiveKey);
+            bool has = !_showingRemark && !string.IsNullOrEmpty(_step.ObjectiveKey);
             _objective.gameObject.SetActive(has);
             if (has) _objective.text = "> " + Localization.Get(_step.ObjectiveKey, _step.ObjectiveKey);
         }
@@ -120,7 +184,7 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
         if (_skip != null)
         {
             TutorialDirector director = TutorialDirector.Current;
-            _skip.gameObject.SetActive(director != null && director.IsFirstStep);
+            _skip.gameObject.SetActive(!_showingRemark && director != null && director.IsFirstStep);
         }
         if (_skipLabel != null) _skipLabel.text = Localization.Get("tut.skip", "건너뛰기");
     }
@@ -129,12 +193,24 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
     {
         UpdatePosition();
         UpdateCovered();
-        if (_step == null || _line == null) return;
+        if ((_step == null && !_showingRemark) || _line == null) return;
+
+        // 덮인 동안(결과 화면 등)은 타자도 시간도 멈춘다 — 닫히고 나서 읽히게.
+        if (_covered) { _lineStartedAt += Time.unscaledDeltaTime; return; }
 
         if (_typed < _lineLength)
         {
             _typed = Mathf.Min(_lineLength, _typed + CharsPerSecond * Time.unscaledDeltaTime);
             _line.maxVisibleCharacters = Mathf.FloorToInt(_typed);
+            if (_showingRemark) _lineStartedAt = Time.unscaledTime;
+        }
+
+        if (_showingRemark)
+        {
+            SetClickable(true);
+            if (_typed >= _lineLength && Time.unscaledTime - _lineStartedAt >= _remarkHold) EndRemark();
+            else if (EnterPressed()) AdvanceText();
+            return;
         }
 
         AutoAdvanceForRaid();
@@ -143,10 +219,14 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
         SetClickable(HasMoreText || (director != null && director.AwaitingAcknowledge));
 
         // Enter — UI 골라진 것(버튼·입력 칸 등 Selectable)이 있으면 그쪽 Submit 것. 클릭한 버튼은 골라진 채 남아 Enter가 그 버튼을 다시 누르므로 겹치지 않게 비켜 준다.
+        if (EnterPressed()) AdvanceText();
+    }
+
+    private bool EnterPressed()
+    {
         Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)
-            && !PanelGamePause.IsOpen && !_covered && !UiOwnsSubmit())
-            AdvanceText();
+        return keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)
+            && !PanelGamePause.IsOpen && !_covered && !UiOwnsSubmit();
     }
 
     /// <summary>주둔지 건설 모드(왼쪽 아래 건설 창)일 때만 오른쪽으로 비킨다.</summary>
@@ -225,7 +305,7 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
     /// <summary>글만 넘긴다 — 타자 중이면 끝까지 보이고, 다 보였으면 다음 글(마지막 글이면 그대로).</summary>
     public void AdvanceText()
     {
-        if (_step == null) return;
+        if (_step == null && !_showingRemark) return;
 
         if (_typed < _lineLength)
         {
@@ -233,6 +313,7 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
             if (_line != null) _line.maxVisibleCharacters = _lineLength;
             return;
         }
+        if (_showingRemark) { EndRemark(); return; }
 
         string[] keys = _step.LineKeys;
         if (keys == null || _lineIndex + 1 >= keys.Length)

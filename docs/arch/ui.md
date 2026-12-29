@@ -61,6 +61,7 @@
 
 - `Inventory.IsReadOnly` — `IItemSlotContainer` 경로(드래그·놓기·꺼내기·메뉴의 사용/분할/분해/버리기)만 막는다. 코드에서 채우는 `AddStack`/`SetAt`은 통한다
 - 왼쪽 글은 **칸에 없는 것만**(TopLeft 정렬) — 칸이 보여 주는 들고 나온 것·잃은 것을 글로 다시 적으면 "잃은 것" 제목이 두 번(2-7)
+- 닫을 때(`OnHide`, 결과 비우기 전) `BrokerLine(result)` → `HudTutorialComms.Remark` — 중개인 한 줄: 건진 것(탈출 `Gained` / 파괴 `Kept` 개수) · 잃은 것(`LostParts` / `Items`) · 다음 할 일(파괴·잃은 파츠 → 조립기, 의뢰 → 행성 지도, 건짐 → 제작소, 그 밖 → 상자·탈출)
 - 배경 불투명(alpha 1) — 0.94면 밑의 건설 창이 비쳤다. 떠 있는 동안 `PanelRunResult.IsOpen`(띄운 인스턴스 `s_open` — 그 인스턴스의 OnHide/OnDestroy만 지움) → `HudTutorialComms`(PopupGroup, 창보다 위)가 숨는다(닫기 안내를 가렸다)
 - 빈 곳 클릭·ESC로 닫으면 결과를 비운다
 - 잃은 개체는 주둔지에 오면서 레지스트리에서 지워진다 — 칸은 Id로 그리므로 보이지만, 개체 정보(개량)는 툴팁에 안 나온다

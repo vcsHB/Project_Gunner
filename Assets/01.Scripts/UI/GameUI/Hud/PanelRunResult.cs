@@ -91,7 +91,35 @@ public class PanelRunResult : UIPanelBase
 
         // 한 번 봤으면 끝. 다음에 주둔지에 올 때 다시 뜨지 않는다.
         PlayerProfile profile = Profile;
+        if (profile != null && profile.LastResult != null) HudTutorialComms.Remark(BrokerLine(profile.LastResult));
         if (profile != null) profile.LastResult = null;
+    }
+
+    /// <summary>닫은 뒤 중개인 한 줄 — 건진 것 · 잃은 것 · 다음 할 일.</summary>
+    public static string BrokerLine(RunResult result)
+    {
+        int gained = 0, lost = 0;
+        foreach (ItemStack s in result.Extracted ? result.Gained : result.Kept) gained += Mathf.Max(1, s.count);
+        foreach (ItemStack s in result.Extracted ? result.LostParts : result.Items) lost += Mathf.Max(1, s.count);
+
+        string head = result.Extracted
+            ? lost > 0
+                ? Localization.Format("ui.result.brokerOut", "잘 빠져나왔어. 건진 것 {0}개, 도중에 잃은 파츠 {1}개.", gained, lost)
+                : Localization.Format("ui.result.brokerOutClean", "잘 빠져나왔어. 건진 것 {0}개, 잃은 건 없어.", gained)
+            : gained > 0
+                ? Localization.Format("ui.result.brokerLost", "기체를 잃었어 — 잃은 것 {0}개, 안전 슬롯으로 건진 것 {1}개.", lost, gained)
+                : Localization.Format("ui.result.brokerLostAll", "기체를 잃었어 — 잃은 것 {0}개, 건진 건 없어.", lost);
+
+        string next;
+        if (!result.Extracted || result.LostParts.Count > 0)
+            next = Localization.Get("ui.result.nextRebuild", "조립기에서 기체부터 다시 갖추고 나가.");
+        else if (result.Contracts.Count > 0)
+            next = Localization.Get("ui.result.nextContract", "의뢰는 끝냈어 — 새 의뢰는 행성 지도에서 받아.");
+        else if (gained > 0)
+            next = Localization.Get("ui.result.nextCraft", "건진 재료는 창고에 — 제작소나 작업장에서 써 봐.");
+        else
+            next = Localization.Get("ui.result.nextSortie", "다음엔 상자부터 뒤지고 초록 탈출구로.");
+        return head + " " + next;
     }
 
     /// <summary>배경 버튼이 부른다.</summary>

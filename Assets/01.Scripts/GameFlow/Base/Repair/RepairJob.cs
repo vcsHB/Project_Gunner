@@ -62,8 +62,12 @@ public sealed class RepairQuote
 
     public bool IsNeeded => InstanceIds.Count > 0;
 
+    /// <summary>가장 닳은 파츠의 내구도(%, 0~100). 고칠 곳이 없으면 100. 체력이 가득해도 내구도는 닳아 있을 수 있다 — 수리 글에 같이 적는다.</summary>
+    public int LowestPercent { get; private set; } = 100;
+
     public void Clear()
     {
+        LowestPercent = 100;
         CoreInstanceId = 0;
         InstanceIds.Clear();
         Durability.Clear();
@@ -92,6 +96,7 @@ public sealed class RepairQuote
             InstanceIds.Add(stack.instanceId);
             Durability.Add(instance.Durability);
             LostTotal += lost;
+            LowestPercent = Math.Min(LowestPercent, instance.MaxDurability > 0 ? instance.Durability * 100 / instance.MaxDurability : 0);
 
             AddCostOf(instance.Data, lost, 1, Cost);
         }

@@ -253,14 +253,7 @@ public class PanelPlanetMap : UIPanelBase
           .Append(Localization.Format("ui.planet.nextChange", "{0}분 뒤 변동", minutes)).Append('\n');
         sb.Append(ThreatEffectText(RegionThreat.Of(_viewed, now))).Append("\n\n");
 
-        sb.Append(Localization.Get("ui.planet.salvage", "특수 부품")).Append("  ");
-        IReadOnlyList<SalvageFamilyType> families = _viewed.SalvageFamilies;
-        for (int i = 0; i < families.Count; i++)
-        {
-            if (i > 0) sb.Append(" · ");
-            sb.Append(FamilyName(families[i]));
-        }
-        if (families.Count == 0) sb.Append('-');
+        sb.Append(Localization.Get("ui.planet.salvageMain", "주로 나오는 특수 부품")).Append("  ").Append(FamiliesText(_viewed));
 
         sb.Append('\n').Append(Localization.Get("ui.planet.explored", "탐사")).Append("  ").Append(ExploreText(_viewed));
         _textBody.text = sb.ToString();
@@ -270,7 +263,9 @@ public class PanelPlanetMap : UIPanelBase
     {
         RegionDataSO destination = BaseState.Current.SelectedRegion;
         if (_textDestination != null)
-            _textDestination.text = Localization.Format("ui.planet.destinationLine", "목적지: {0}", destination != null ? destination.DisplayName : "-");
+            _textDestination.text = destination != null && destination.SalvageFamilies.Count > 0
+                ? Localization.Format("ui.planet.destinationLineLoot", "목적지: {0} · 주로 {1} 부품", destination.DisplayName, FamiliesText(destination))
+                : Localization.Format("ui.planet.destinationLine", "목적지: {0}", destination != null ? destination.DisplayName : "-");
 
         if (_buttonSetDestination != null)
             _buttonSetDestination.interactable = _viewed != null && _viewed.IsOpen && _viewed != destination;
@@ -494,6 +489,19 @@ public class PanelPlanetMap : UIPanelBase
     {
         int permille = BaseState.Current.Regions.ExplorePermille(region.Id);
         return $"{permille / 10}.{permille % 10}%";
+    }
+
+    private static string FamiliesText(RegionDataSO region)
+    {
+        IReadOnlyList<SalvageFamilyType> families = region.SalvageFamilies;
+        if (families.Count == 0) return "-";
+        StringBuilder sb = new();
+        for (int i = 0; i < families.Count; i++)
+        {
+            if (i > 0) sb.Append('·');
+            sb.Append(FamilyName(families[i]));
+        }
+        return sb.ToString();
     }
 
     private static string FamilyName(SalvageFamilyType family) => family switch
