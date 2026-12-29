@@ -181,14 +181,14 @@
 - 건설 창(`PanelBuild`)에서 건물을 고르면 마우스 칸에 미리보기(건물 그림, U-2) → **좌클릭 = 계획**(같은 건물을 계속 놓을 수 있다), 우클릭 = 고른 것 해제 → 한 번 더 = 건설 모드 끄기. ESC로 창이 닫혀도 꺼진다
 - 모자라도 고를 수는 있다 — 놓을 때 까닭을 알린다(자리를 먼저 보고 재료를 모으러 갈 수 있게)
 - 아무것도 안 고르고 선 건물을 클릭 → 건물 창(`PopupBuildingInfo`): 레벨·공사 진행률·다음 레벨 비용, 업그레이드·철거·계획 취소
-- 미리보기(U-2) — `BuildingDataSO.PreviewSprite(out color)` = 프리팹 `Building.PreviewSprite`(`_builtVisual` 밑 그림 있는 첫 `ArtSlotSprite` → 없으면 첫 SpriteRenderer, NonSerialized 캐시). 비율 유지 맞춤(`PlaceGhost`). 색 = 그림색 × `_ghostTint`(흰 .55) / 못 놓음 `_ghostBlockedTint`(붉게 .65). 옛 `_validColor/_invalidColor` 이름 바꿔 씬 값 무시. 포탑은 받침 그림만
-- **건설 창(U-2)** — 왼쪽 아래 좁은 창 368×620: 제목 → `TextInfo`(호버 > 고른 것: 이름 22·크기·시간) → `CostStrip`(창 하나, 줄마다 ✗) → `TextReason`(붉게 — 요구 까닭 > "재료가 모자랍니다") → 분류 탭(그림만 52칸, 호버 `TabTooltip`) → `GridLayoutGroup` 4열 76칸(`RowTemplate` = Icon + Blocked 덮개) → `TextStatus`(대기 N·공사 멈춤)
+- 미리보기(U-2) — `BuildingDataSO.PreviewSprite(out color)` = 프리팹 `Building.PreviewSprite`(`_builtVisual` 밑 그림 있는 첫 `ArtSlotSprite` → 없으면 첫 SpriteRenderer). 캐시 = `BuildingPreviewCache`(static Dictionary, SubsystemRegistration 비움 — SO 런타임 상태 금지). 칸 그림 `BuildingPreviewCache.Icon` = `_icon` → 미리보기. 비율 유지 맞춤(`PlaceGhost`). 색 = 그림색 × `_ghostTint`(흰 .55) / 못 놓음 `_ghostBlockedTint`(붉게 .65). 옛 `_validColor/_invalidColor` 이름 바꿔 씬 값 무시. 포탑은 받침 그림만
+- **건설 창(U-2)** — 왼쪽 아래 좁은 창 368×620: 제목 → `TextInfo`(호버 > 고른 것: 이름 22·크기·시간) → `CostStrip`(창 하나, 줄마다 ✗) → `TextReason`(붉게 — 요구 까닭 > "재료가 모자랍니다") → 분류 탭(그림만 52칸, 호버 `TabTooltip`) → `GridLayoutGroup` 4열 76칸(`RowTemplate` = Icon + Blocked 덮개) → `TextStatus`(대기 N·공사 멈춤). 호버 = `UIHover`(EventTrigger ✗ — 휠·끌기 삼킴). `_hovered`가 보이는 목록에 없으면 Render가 비움
   - 순서 = `BuildingDataSO.Order` 안정 정렬(같으면 카탈로그 순). 기술 미해금(`TechEffects.IsLocked(data,1)`) = 숨김. 재료 부족 = 아이콘 α×`_dimAlpha` .35, 고를 수 있음. 다른 조건 막힘 = 덮개 + 클릭 토스트(안 고름)
   - 탭 그림 = 슬롯 `UI_BuildCat_{분류}` → 없으면 그 분류 첫 건물 `IconSprite`(`_icon` ?? 미리보기)
   - 조작 안내 `Hint`(바탕 + `TextHint`) — Awake에 창 부모(WindowLayer)로 옮겨 화면 아래 가운데. 창 숨김·인벤토리 숨김 따라감, OnDestroy에 지움. 키: 고른 것 없음 "클릭 정보 / 우클릭(끌기) 철거", 고름 "좌클릭(끌기) 깔기 / R 돌리기 / 우클릭 취소" + "P 공사 멈춤/잇기"
 - **공사 멈춤(U-2)** — `BaseState.WorkPause.cs`. P(`BuildPlacementController.Update`, 입력 중 ✗) → `ToggleWorkPause` → `BaseCommand WorkPause`(21, arg 1/0) → `SetWorkPaused`. 터마다 `SiteState.WorkPausedMs`(멈춘 시각, 0 = 진행)
   - 멈춤: 타이머 다 끊음. `Arm`·`Dispatch`가 멈춘 동안 아무것도 안 함(`EnsureDrones`만). `FinishAll`도 일하던 것 없으면 끝
-  - 표시 시계 `BaseState.WorkNowMs`(멈춤 = 멈춘 시각) — `BuildingRecord.Progress`·`IsDroneFlying`·`JobRemainingSeconds`·`ConstructionDrone`. 남은 시간 표시는 `WorldClock.RemainingSeconds` 대신 `BuildingRecord.JobRemainingSeconds`
+  - 표시 시계 `BaseState.WorkNowMs`(멈춤 = 멈춘 시각) — `BuildingRecord.Progress`·`IsDroneFlying`·`JobRemainingSeconds`·`ConstructionDrone`. 남은 시간 표시는 `WorldClock.RemainingSeconds` 대신 `BuildingRecord.JobRemainingSeconds`(작업 목록 건물 줄 `PanelBaseTasks.BuildProgress`도). 드론: 멈춤 중 `_orbitTime` 안 흐름(궤도 정지)·빔 끔. 다른 터 기록엔 WorkNowMs가 안 맞음(그 경로 없음). 손님 토스트 = `Run(cmd, done, out)` 답 성공 때만
   - 잇기: shift = 지금 − 멈춘 시각 → 일하던 기록의 jobDepart/Start/End + 나는 드론 depart/arrive에 더함, 쉬던 드론 freeMs ≥ 지금 → Arm + Dispatch. 모든 일 기록에 OnBuildingChangedEvent
   - 드론 일 전부(짓기·업그레이드·철거·`BuildJobType.Repair`). 재료 수리 `Repairs`·제작기·작업장은 별개
 - 입력: `Controls.inputactions`에 `Build`(B) 추가 → `PlayerInput.OnBuildToggleEvent`. **`Controls.cs`는 유니티가 다시 만든다**

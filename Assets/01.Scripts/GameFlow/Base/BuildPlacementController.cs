@@ -224,11 +224,15 @@ public class BuildPlacementController : MonoBehaviour
     {
         bool pause = !BaseState.Current.IsWorkPaused;
         BaseCommand cmd = new() { type = BaseCommandType.WorkPause, arg = pause ? 1 : 0 };
-        if (!BaseCommands.Run(cmd, out string reason)) { Notify(reason); return; }
-
-        Toast.Show(pause
-            ? Localization.Get("ui.build.workPaused", "공사를 멈췄습니다 — 드론이 기다립니다")
-            : Localization.Get("ui.build.workResumed", "공사를 잇습니다"));
+        // 게스트는 보내기만으론 모른다 — 호스트 답(성공)에 알린다. 거절 까닭은 HandleReply가 띄운다.
+        if (!BaseCommands.Run(cmd, ok =>
+            {
+                if (!ok) return;
+                Toast.Show(pause
+                    ? Localization.Get("ui.build.workPaused", "공사를 멈췄습니다 — 드론이 기다립니다")
+                    : Localization.Get("ui.build.workResumed", "공사를 잇습니다"));
+            }, out string reason))
+            Notify(reason);
     }
 
     public void SetActive(bool active)
@@ -691,7 +695,7 @@ public class BuildPlacementController : MonoBehaviour
         _ghostArrow.enabled = _ghost.enabled && Selected.Rotatable;
         if (_ghost.enabled)
         {
-            Sprite art = Selected.PreviewSprite(out _ghostColor);
+            Sprite art = BuildingPreviewCache.Preview(Selected, out _ghostColor);
             _ghost.sprite = art != null ? art : _ghostSprite != null ? _ghostSprite : WhiteSprite();
             if (art == null) _ghostColor = Color.white;
         }

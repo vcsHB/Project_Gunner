@@ -91,31 +91,18 @@ public class BuildingDataSO : ScriptableObject
     public int Id => _id;
     public int Order => _order;
 
-    // 대표 그림 캐시 — 슬롯 그림은 플레이 중 안 바뀐다(창 Tools/Art Slots에서 바꾸면 다음 플레이).
-    [NonSerialized] private bool _previewCached;
-    [NonSerialized] private Sprite _previewSprite;
-    [NonSerialized] private Color _previewColor;
-
-    /// <summary>놓기 미리보기 그림 — 다 지은 몸의 그림. 없으면 null.</summary>
+    /// <summary>놓기 미리보기 그림 — 다 지은 몸의 그림. 없으면 null. 매번 프리팹을 훑는다 — 자주 부르면 <see cref="BuildingPreviewCache"/>.</summary>
     public Sprite PreviewSprite(out Color color)
     {
-        if (!_previewCached)
-        {
-            _previewSprite = _prefab != null ? _prefab.PreviewSprite(out _previewColor) : null;
-            if (_previewSprite == null) _previewColor = Color.white;
-            _previewCached = true;
-        }
-
-        color = _previewColor;
-        return _previewSprite;
+        color = Color.white;
+        Sprite art = _prefab != null ? _prefab.PreviewSprite(out color) : null;
+        if (art == null) color = Color.white;
+        return art;
     }
 
-    /// <summary>건설 창 칸 그림 — <see cref="_icon"/>, 없으면 미리보기 그림.</summary>
-    public Sprite IconSprite(out Color color)
-    {
-        if (_icon != null) { color = Color.white; return _icon; }
-        return PreviewSprite(out color);
-    }
+    /// <summary>건설 창 칸 그림. 있으면 붙인 아이콘.</summary>
+    public Sprite Icon => _icon;
+
     public int Size => _size;
     public BuildingCategoryType Category => _category;
     public Building Prefab => _prefab;

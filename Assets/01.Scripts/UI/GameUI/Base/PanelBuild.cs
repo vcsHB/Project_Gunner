@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
@@ -211,7 +210,7 @@ public class PanelBuild : UIPanelBase
             Image icon = IconOf(_rows[i]);
             if (icon != null)
             {
-                icon.sprite = data.IconSprite(out Color tint);
+                icon.sprite = BuildingPreviewCache.Icon(data, out Color tint);
                 icon.preserveAspect = true;
                 tint.a *= afford || blocked ? 1f : _dimAlpha;
                 icon.color = tint;
@@ -228,6 +227,9 @@ public class PanelBuild : UIPanelBase
             _rows[i].onClick.AddListener(() => ClickRow(data));
             _rows[i].interactable = first != null;
         }
+
+        // 탭이 바뀌어 칸이 다른 건물을 보이면 떠남이 안 온다 — 보이는 목록에 없으면 내려놓는다.
+        if (_hovered != null && !_visible.Contains(_hovered)) _hovered = null;
 
         RenderInfo(builder, storage);
         RenderStatus();
@@ -458,7 +460,7 @@ public class PanelBuild : UIPanelBase
         if (art != null) return art;
 
         for (int i = 0; i < _sorted.Count; i++)
-            if (_sorted[i].Category == category) return _sorted[i].IconSprite(out tint);
+            if (_sorted[i].Category == category) return BuildingPreviewCache.Icon(_sorted[i], out tint);
         return null;
     }
 
@@ -477,17 +479,12 @@ public class PanelBuild : UIPanelBase
         if (_tabTooltip != null) _tabTooltip.gameObject.SetActive(false);
     }
 
+    // 올라옴/떠남만 받는다 — EventTrigger는 스크롤·끌기까지 삼켜 ScrollRect 휠이 막힌다. 꺼질 때도 떠남(UIHover.OnDisable).
     private static void AddHover(GameObject go, System.Action enter, System.Action exit)
     {
-        EventTrigger trigger = go.GetComponent<EventTrigger>();
-        if (trigger == null) trigger = go.AddComponent<EventTrigger>();
-
-        EventTrigger.Entry e = new() { eventID = EventTriggerType.PointerEnter };
-        e.callback.AddListener(_ => enter());
-        EventTrigger.Entry x = new() { eventID = EventTriggerType.PointerExit };
-        x.callback.AddListener(_ => exit());
-        trigger.triggers.Add(e);
-        trigger.triggers.Add(x);
+        UIHover hover = go.GetComponent<UIHover>();
+        if (hover == null) hover = go.AddComponent<UIHover>();
+        hover.OnHoverEvent += (_, over) => { if (over) enter(); else exit(); };
     }
 
     private void SelectCategory(BuildingCategoryType category)
@@ -533,15 +530,17 @@ public class PanelBuild : UIPanelBase
             UnityEngine.UI.Button row = Instantiate(_rowTemplate, _rowRoot);
             row.gameObject.SetActive(true);
             int index = _rows.Count;
-            AddHover(row.gameObject, () => HoverRow(index), () => HoverRow(-1));
+            AddHover(row.gameObject, () => HoverRow(index, true), () => HoverRow(index, false));
             _rows.Add(row);
         }
     }
 
-    // 칸에 커서 — 정보 칸이 그 건물을 보인다. 벗어나면 고른 건물로.
-    private void HoverRow(int index)
+    // 칸에 커서 — 정보 칸이 그 건물을 보인다. 벗어나면 고른 건물로(다른 칸에 이미 올라갔으면 그대로).
+    private void HoverRow(int index, bool over)
     {
-        _hovered = index >= 0 && index < _rowData.Count ? _rowData[index] : null;
+        BuildingDataSO data = index >= 0 && index < _rowData.Count ? _rowData[index] : null;
+        if (over) _hovered = data;
+        else if (data == null || data == _hovered) _hovered = null;
         BaseBuilder builder = BaseBuilder.Current;
         if (builder != null) RenderInfo(builder, StorageRoute.LocalWallet);
     }

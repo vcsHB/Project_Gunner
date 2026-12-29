@@ -95,6 +95,7 @@ public sealed class BuildingRecord
     public bool IsWaiting => HasJob && jobEndMs <= 0;
 
     /// <summary>드론이 맡았지만 아직 날아오는 중.</summary>
+    // Progress·IsDroneFlying·JobRemainingSeconds는 정적 BaseState.WorkNowMs(켜진 터 기준) — 다른 터 기록엔 맞지 않는다(지금 그 경로 없음).
     public bool IsDroneFlying => IsWorking && BaseState.WorkNowMs < jobStartMs;
 
     /// <summary>가운데(반 칸 단위 정수). 칸 (x, y)·크기 s → (2x + s, 2y + s).</summary>

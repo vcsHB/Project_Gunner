@@ -155,7 +155,7 @@ public class PanelBaseTasks : UIPanelBase
             string state;
             if (r.IsWaiting) state = string.Format(Localization.Get("ui.tasks.droneWait", "드론 대기 {0}번째"), ++waiting);
             else if (r.IsDroneFlying) state = Localization.Get("ui.tasks.droneFlying", "드론 이동 중");
-            else state = Progress(r.Progress, r.jobEndMs);
+            else state = BuildProgress(r); // 공사 멈춤(P) 중엔 남은 시간도 멈춘다
 
             Add(r.id, null, BuildingName(r), job, state);
         }
@@ -382,6 +382,10 @@ public class PanelBaseTasks : UIPanelBase
 
     private static string Progress(float progress, long endMs)
         => $"{(progress * 100f):0}%  {PanelBuild.FormatSeconds(WorldClock.RemainingSeconds(endMs))}";
+
+    // 건물 공사 — 드론 일 시각(BaseState.WorkNowMs) 기준.
+    private static string BuildProgress(BuildingRecord r)
+        => $"{(r.Progress * 100f):0}%  {PanelBuild.FormatSeconds(BuildingRecord.JobRemainingSeconds(r.jobEndMs))}";
 
     private static string Bad(string text)
         => $"<color=#{ColorUtility.ToHtmlStringRGB(UIPaletteSO.Current.bad)}>{text}</color>";

@@ -25,6 +25,7 @@ public class ConstructionDrone : MonoBehaviour
     private BaseBuilder _builder;
     private int _index;
     private float _phase;
+    private float _orbitTime; // 공사 멈춤(P) 중엔 안 흐른다 — 궤도가 그 자리에 선다
 
     private void Awake()
     {
@@ -53,6 +54,8 @@ public class ConstructionDrone : MonoBehaviour
 
     private void Update()
     {
+        if (BaseState.Current != null && !BaseState.Current.IsWorkPaused) _orbitTime += Time.deltaTime;
+
         if (!TryDestination(out Vector3 destination, out Building working, out Vector3 face))
         {
             _beam.enabled = false;
@@ -103,7 +106,7 @@ public class ConstructionDrone : MonoBehaviour
             working = _builder.FindSpawned(drone.jobId);
             if (working != null) at = working.WorkPoint.position;
 
-            float a = Time.time * _orbitSpeed + _phase;
+            float a = _orbitTime * _orbitSpeed + _phase;
             destination = at + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * _orbitRadius + bob;
             return true;
         }
@@ -114,7 +117,7 @@ public class ConstructionDrone : MonoBehaviour
 
     private void UpdateBeam(Building working)
     {
-        bool on = working != null && working.IsWorking;
+        bool on = working != null && working.IsWorking && !BaseState.Current.IsWorkPaused;
 
         _beam.enabled = on;
         if (!on) return;
