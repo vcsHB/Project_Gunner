@@ -6,6 +6,7 @@ using UnityEngine;
 /// 순서: <see cref="FieldMap"/>(-200, 맵 깔기) → 여기(-150, 터 켜기 + 기지 켜기) → 블록 생성기 Start(맵 광석 + 칸) → <see cref="BaseBuilder"/> Start(건물).
 /// 판 도중 확보(치트, 뒤에 C-3 점령)는 <see cref="Enable"/>.
 /// 씬을 떠날 때 주둔지 터로 돌리는 건 <see cref="SceneFlow"/>(로드 직전).
+/// 블럭 차이(<see cref="SiteState.Blocks"/>) — 켤 때 <c>.gmap</c> 위에 입히고(<see cref="ApplyBlocks"/>), 떠날 때·저장 때 다시 적는다(<see cref="CaptureBlocks"/>).
 /// </summary>
 [DefaultExecutionOrder(-150)]
 public class FieldSiteHost : MonoBehaviour
@@ -37,13 +38,47 @@ public class FieldSiteHost : MonoBehaviour
         if (!BaseState.Current.HasSite(regionId)) return;
 
         BaseState.Current.SetActiveSite(regionId);
+        ApplyBlocks(); // 격자가 벽을 읽기 전에(BaseGrid는 켜질 때 맵을 묶는다)
         Open();
+    }
+
+    private void Start()
+    {
+        if (FieldMap.Current != null) FieldMap.Current.OnLoadedEvent += HandleMapLoaded;
     }
 
     private void OnDestroy()
     {
+        if (FieldMap.Current != null) FieldMap.Current.OnLoadedEvent -= HandleMapLoaded;
         if (Current == this) Current = null;
     }
+
+    // 맵을 다시 깔았다(새 판·맵 교체 치트) — 마지막으로 적은 블럭 차이를 다시 입힌다.
+    private void HandleMapLoaded()
+    {
+        if (IsEnabled && RegionId == BaseState.Current.ActiveSiteId) ApplyBlocks();
+    }
+
+    /// <summary>터의 블럭 차이를 지금 맵에 입힌다. 쓴 칸 수.</summary>
+    public int ApplyBlocks()
+    {
+        FieldMap map = FieldMap.Current;
+        SiteState site = BaseState.Current.ActiveSite;
+        if (map == null || map.Blocks == null || site == null || site.RegionId == SiteState.GarrisonId || site.Blocks.Count == 0) return 0;
+        return MapBlockDiff.Apply(map.Blocks, null, site.Blocks, full: false, IsKnownItem);
+    }
+
+    /// <summary>지금 맵의 블럭 차이(처음 <c>.gmap</c>과 다른 칸 + 설치 블록)를 터에 적는다 — 씬을 떠나기 직전·저장 직전.</summary>
+    public void CaptureBlocks()
+    {
+        if (!IsEnabled) return;
+        FieldMap map = FieldMap.Current;
+        SiteState site = BaseState.Current.ActiveSite;
+        if (map == null || map.Blocks == null || map.Data == null || site == null || site.RegionId != RegionId) return;
+        MapBlockDiff.CaptureFull(map.Blocks, map.Data.Terrain, site.Blocks);
+    }
+
+    private static bool IsKnownItem(uint id) => ItemDatabaseSO.Instance != null && ItemDatabaseSO.Instance.TryGet(id, out ItemDataSO _);
 
     /// <summary>지금 맵의 지역 Id. 지역이 없으면(대체 맵·시험 출격) 주둔지 Id.</summary>
     public static int RegionId

@@ -6,6 +6,7 @@ using UnityEngine;
 /// 찍어내는 일은 <see cref="EnemyManager.SpawnGroup"/>.
 ///
 /// 거리는 <b>가장 가까운 기체</b> 기준(멀티). 멈춤 거리가 깨는 거리보다 넓다 — 경계에서 켜졌다 꺼졌다 하지 않게.
+/// 확보 지역(<see cref="SceneFlow.IsInCapturedRegion"/>)이면 거점 둘레·보스 자리를 빼고 떠도는 자리를 반만(<see cref="Rebuild"/>, 맵을 깔 때·Start에 정해진다).
 /// </summary>
 public class FieldEnemySpawner : MonoBehaviour
 {
@@ -97,8 +98,34 @@ public class FieldEnemySpawner : MonoBehaviour
         _sites.Clear();
         if (_map.Grid == null) return;
 
+        // 확보 지역 — 거점 둘레·보스 자리는 빼고, 남은 떠도는 자리는 둘에 하나(맵 순서 짝수 번째 — 시드 없이 같은 결과).
+        bool captured = SceneFlow.IsInCapturedRegion;
+        int roaming = 0;
+        CapturedSkipped = 0;
         for (int i = 0; i < _map.Data.Enemies.Count; i++)
-            _sites.Add(new Site { spot = _map.Data.Enemies[i] });
+        {
+            MapDataSO.EnemySpot spot = _map.Data.Enemies[i];
+            if (captured && (spot.boss || NearStronghold(spot.cell) || roaming++ % 2 == 1))
+            {
+                CapturedSkipped++;
+                continue;
+            }
+            _sites.Add(new Site { spot = spot });
+        }
+    }
+
+    /// <summary>확보 지역이라 뺀 자리 수(확인용).</summary>
+    public int CapturedSkipped { get; private set; }
+
+    /// <summary>적 거점 반경(칸) — <see cref="ContractTracker"/> 기본값과 같다. 확보 지역에서 이 안의 자리는 안 나온다(거점 파괴 상태 유지).</summary>
+    public const int StrongholdRadius = 8;
+
+    private bool NearStronghold(Vector2Int cell)
+    {
+        IReadOnlyList<Vector2Int> strongholds = _map.Data.Strongholds;
+        for (int i = 0; i < strongholds.Count; i++)
+            if ((strongholds[i] - cell).sqrMagnitude <= StrongholdRadius * StrongholdRadius) return true;
+        return false;
     }
 
     private void Update()

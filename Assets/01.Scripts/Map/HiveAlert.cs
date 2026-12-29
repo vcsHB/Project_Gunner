@@ -157,7 +157,7 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
     /// <summary>마지막으로 단계가 오르기 직전의 <see cref="Threat"/> — 통신 줄이 실제로 위협이 올랐는지 본다(상한에 걸리면 안 오른다).</summary>
     public int ThreatBeforeStep { get; private set; }
 
-    /// <summary>지금 시계가 멈췄는가 — 훈련(안내 9~15)·기체 없음·죽는 중.</summary>
+    /// <summary>지금 시계가 멈췄는가 — 훈련(안내 9~15)·기체 없음·죽는 중·확보 지역(<see cref="SceneFlow.IsInCapturedRegion"/>).</summary>
     public bool Suppressed { get; private set; }
 
     /// <summary>이 판에 찍은 증원 합계(확인용).</summary>
@@ -506,12 +506,14 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
         }
 
         // 한 번에 여럿 닫혀도(시계 점프) 통신 줄은 한 번, 남은 수는 다 닫은 뒤로.
+        // 확보 지역 = 다 연다(판 도중 확보로 이미 닫힌 것도).
+        bool captured = SceneFlow.IsInCapturedRegion;
         int newlyClosed = 0;
         for (int i = 0; i < count; i++)
         {
             ExtractionZone zone = zones[i];
             if (zone == null) continue;
-            bool open = IsExitOpen(Step, zone.Index, _exitOrder, _reopened);
+            bool open = captured || IsExitOpen(Step, zone.Index, _exitOrder, _reopened);
             if (zone.IsOpen && !open) newlyClosed++;
             zone.SetOpen(open);
         }
@@ -822,6 +824,7 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
     {
         if (_map == null || _map.Grid == null) return true;
         if (_run != null && _run.IsWaitingRespawn) return true;
+        if (SceneFlow.IsInCapturedRegion) return true; // 확보 지역 — 제한 시간·탈출구 닫힘·보스 투하 없음
 
         Player mecha = PlayerPilot.LocalMecha;
         if (mecha == null || mecha.IsDead) return true;

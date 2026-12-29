@@ -30,7 +30,8 @@ public sealed class SaveFile
 /// | 켤 때(첫 씬 전) · 타이틀의 이어 하기 | 읽어서 기지를 세운다. 개인 것은 조종권이 생길 때(<see cref="BaseState.ApplyPendingPersonal"/>). 시작 구성은 건너뛴다 |
 /// | 출격 직전 | 세워 둔 기체를 격납고에 적은 뒤, 출격 기체는 뺀 채 + <see cref="SaveFile.inSortie"/> → 필드에서 끄면 그 기체를 잃는다 |
 /// | 주둔지에 들어와 1초 뒤 · 그 뒤 1분마다 | 채굴기·벨트 정산 + 씬에 선 기체 |
-/// | 끌 때 | 주둔지면 저장. 필드면 쓰지 않는다(출격 직전 저장이 남아 있다) |
+/// | 확보 지역에 들어와 1초 뒤 · 그 뒤 1분마다 | 위와 같음 + 탄 기체를 격납고에, 출격 표시 없이(켜면 주둔지) |
+/// | 끌 때 | 주둔지·확보 지역이면 저장. 적 지역 필드면 쓰지 않는다(출격 직전 저장이 남아 있다) |
 ///
 /// 쓰기 = 임시 파일 → 바꿔치기, 직전 것은 <c>save.prev.json</c>. 읽기 실패면 직전 것. 버전이 다르면 <c>save.v{n}.bak.json</c>으로 옮기고 새 게임.
 /// <b>타이틀·주둔지에서 켠 실행만</b> 저장한다(<see cref="Enabled"/>) — 에디터에서 필드 씬으로 바로 시험한 상태가 저장을 덮지 않게.
@@ -263,10 +264,13 @@ public static class SaveSystem
 
     #region 쓸 때
 
-    /// <summary>주둔지에서 지금 상태를 저장한다 — 채굴기·벨트를 정산하고 씬에 선 기체(탄 것 포함)를 격납고 기록으로 같이.</summary>
+    /// <summary>
+    /// 기지(주둔지·확보 지역)에서 지금 상태를 저장한다 — 채굴기·벨트를 정산하고 씬에 선 기체(탄 것 포함)를 격납고 기록으로 같이.
+    /// 확보 지역 = 탄 기체를 격납고에 적고 출격 표시 없이(거기서 꺼도 안 잃는다, 켜면 주둔지) + 블럭 차이를 터에.
+    /// </summary>
     public static void SaveGarrison()
     {
-        if (!Enabled || !SessionOpen || !SceneFlow.IsInGarrison || SceneFlow.IsLoading) return;
+        if (!Enabled || !SessionOpen || !SceneFlow.IsInBase || SceneFlow.IsLoading) return;
         if (RaidDirector.IsUnderAttack) return; // 습격 중에 끄면 그 습격은 없던 일 — 시작할 때 적은 저장이 남는다
 
         PlayerPilot pilot = PlayerPilot.Local;
@@ -280,6 +284,7 @@ public static class SaveSystem
         }
         if (WritesBlocked) return;
 
+        if (SceneFlow.IsInCapturedRegion && FieldSiteHost.Current != null) FieldSiteHost.Current.CaptureBlocks();
         BaseState.Current.SettleAllMiners();
         BaseState.Current.SettleBelts();
 
@@ -287,9 +292,16 @@ public static class SaveSystem
     }
 
     // 주둔지에 있는 동안 격납고 기록은 비어 있다(기체가 씬에 서 있다, GarrisonZone) — 씬에서 적는다.
+    // 확보 지역 = 탄 기체만(세워 둔 것은 출격 때 격납고에 적혔다). 켜면 주둔지에 선다.
     private static List<MechaRecord> CaptureParked()
     {
         List<MechaRecord> parked = new();
+        if (SceneFlow.IsInCapturedRegion)
+        {
+            Player local = PlayerPilot.LocalMecha;
+            if (local != null && !local.IsDead && !local.IsRemoteView) parked.Add(MechaRecord.Capture(local));
+            return parked;
+        }
         if (!SceneFlow.IsInGarrison) return parked;
 
         foreach (Player mecha in UnityEngine.Object.FindObjectsByType<Player>(FindObjectsSortMode.None))
@@ -395,8 +407,8 @@ public static class SaveSystem
     {
         s_quitting = true;
 
-        // 필드에서 끄면 쓰지 않는다 — 출격 직전 저장이 남아 있다.
-        if (!Enabled || !SceneFlow.IsInGarrison || SceneFlow.IsLoading) return;
+        // 적 지역 필드에서 끄면 쓰지 않는다 — 출격 직전 저장이 남아 있다. 확보 지역은 저장한다(기체 안 잃음).
+        if (!Enabled || !SceneFlow.IsInBase || SceneFlow.IsLoading) return;
 
         if (ProfileService.IsGuest)
         {

@@ -51,6 +51,16 @@
 - 배치: 필드는 B = `SetActive(!IsActive)`(기체 탄 채), 기체 null → 끔, ESC(고른 것 없음) → 끔
 - 치트 `BaseCheats.CaptureRegion` "지역 확보(디버그)" = Enable + 기체 앞 센터타워(Id 5) `AddBuilt` — 드론 집
 
+### 확보 지역 불러오기 (C-4)
+
+- 블럭 차이 `SiteState.Blocks` — `FieldSiteHost.CaptureBlocks()`(`MapBlockDiff.CaptureFull`, 처음 `.gmap` 기준) = `SceneFlow.Go` 직전·`SaveGarrison` 직전. `ApplyBlocks()`(full=false) = Awake에서 `Base` 켜기 전(BaseGrid가 벽 읽기 전) + `FieldMap.OnLoadedEvent`
+- 건물 = BaseBuilder Start가 기록 그대로 스폰, 광맥 = `PlaceFromMap`이 `Nodes[i]` — C-2 그대로
+- `HiveAlert.IsSuppressed` += `IsInCapturedRegion` → 시계·물결·투하 멈춤. `ApplyExits` 확보 지역 = 전부 염(판 도중 확보 포함)
+- `FieldEnemySpawner.Rebuild` 확보 지역 = 보스 자리·거점(`Strongholds`) 반경 `StrongholdRadius`=8 안 자리 빼고, 남은 자리 짝수 번째만. `CapturedSkipped`(확인용). Start 때 정해짐 — 판 도중 확보는 안 줄어듦. 자리 순번이 바뀜(협동 `HostSiteCleared(i)` 순번은 C-8에서)
+- 저장: `SaveGarrison`·`HandleQuitting` 조건 `IsInBase`. `CaptureParked` 확보 지역 = 탄 기체 하나(격납고엔 출격 때 세워 둔 것이 이미). inSortie=false. `SaveDriver`는 필드 씬에도 1초 뒤·1분마다 부르고 `SaveGarrison`이 거름. 게스트는 확보 지역 아님(터 안 켬)
+- 타이틀로: `PanelGamePause.CanGoToTitle`·`SceneFlow.GoToTitle` = `IsInBase`
+- 출발: `PopupCenterTower` `_buttonPlanet` — 확보 지역이면 글 "출발" + `ReturnToGarrison(true)`(탈출과 같은 결과), 목적지 줄 "주둔지로 출발"
+
 ## 공사 = 계획 → 건설 드론 (2026-11-30)
 
 짓기·업그레이드·헐기 **모두 계획**으로 줄을 서고, 빈 드론이 계획 순서(`jobOrder`)대로 맡는다.

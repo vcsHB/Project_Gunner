@@ -294,7 +294,7 @@ public static class SceneFlow
     /// </summary>
     public static void GoToTitle()
     {
-        if (IsLoading || !IsInGarrison) return;
+        if (IsLoading || !IsInBase) return; // 확보 지역도 — 저장이 기체를 격납고에 적는다
 
         if (!Application.CanStreamedLevelBeLoaded(TitleScene))
         {
@@ -363,6 +363,9 @@ public static class SceneFlow
             Debug.LogError($"[SceneFlow] {scene}이 Build Settings에 없습니다.");
             return;
         }
+
+        // 확보 지역을 떠난다 — 블럭 차이를 터에 적는다(건물·광맥은 바뀔 때마다 이미 적혀 있다).
+        if (IsInCapturedRegion && FieldSiteHost.Current != null) FieldSiteHost.Current.CaptureBlocks();
 
         // 필드 → 주둔지는 판이 끝나는 이동이다. 결과를 적는다.
         bool endsRun = scene == GarrisonScene && !IsInGarrison;

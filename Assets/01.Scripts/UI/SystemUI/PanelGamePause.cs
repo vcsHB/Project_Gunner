@@ -203,7 +203,7 @@ public class PanelGamePause : UIPanelBase
             : Localization.Get("ui.pause.toTitle", "타이틀로");
     }
 
-    private static bool CanGoToTitle => SceneFlow.IsInGarrison && !RaidDirector.IsUnderAttack;
+    private static bool CanGoToTitle => SceneFlow.IsInBase && !RaidDirector.IsUnderAttack; // 확보 지역도 — 저장이 탄 기체를 격납고에 적는다
 
     /// <summary>버튼: 타이틀로 — 저장하고 나간다(<see cref="SceneFlow.GoToTitle"/>). 습격 중엔 감춰져 있다.</summary>
     public void OnClickTitle()

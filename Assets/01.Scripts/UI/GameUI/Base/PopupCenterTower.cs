@@ -10,7 +10,7 @@ using UnityEngine;
 /// | 왼쪽 목록 | 격납고 기체(세워 둔 것 전부) — 코어 이름 · 코어 체력 · 상태(대기 / 수리 중 남은 시간 / 손상). <see cref="UIListRow"/> |
 /// | 목록 아래 | "보급 기체 받기" — 출격할 기체가 하나도 없을 때만(<see cref="SupplyMecha"/>). 도착 지점 근처에 선다 |
 /// | 오른쪽 상세 | 고른 기체 — <see cref="MechaDetailView"/>(맵에서 기체를 눌렀을 때와 같은 부품: 출격·탑승·수리) |
-/// | 목적지 | "목적지: 지역 이름"(<see cref="BaseState.SelectedRegion"/>) + 행성 지도 버튼(<see cref="PanelPlanetMap"/>) |
+/// | 목적지 | "목적지: 지역 이름"(<see cref="BaseState.SelectedRegion"/>) + 행성 지도 버튼(<see cref="PanelPlanetMap"/>). 확보 지역이면 "출발" — 주둔지로(탈출과 같음, C-3 전 임시) |
 /// | 타워 줄 | 레벨 · 건설 드론 수 · 기본 채굴(광석 n/상한) |
 /// | 업그레이드 | 다음 레벨 시간·드론 + 비용 칸 + 버튼(센터타워 레벨 = 드론 수) |
 /// | 아래 | 센터타워 출고함 받기 |
@@ -55,6 +55,8 @@ public class PopupCenterTower : UIPanelBase
     private CameraFollowEffector _camera;
     private BuildingRecord _record;
     private float _nextList;
+    private TextMeshProUGUI _planetLabel;
+    private string _planetText;
 
     protected override void Awake()
     {
@@ -66,7 +68,12 @@ public class PopupCenterTower : UIPanelBase
         if (_buttonCollect != null) _buttonCollect.onClick.AddListener(Collect);
         if (_buttonUpgrade != null) _buttonUpgrade.onClick.AddListener(Upgrade);
         if (_buttonTasks != null) _buttonTasks.onClick.AddListener(OpenTasks);
-        if (_buttonPlanet != null) _buttonPlanet.onClick.AddListener(OpenPlanet);
+        if (_buttonPlanet != null)
+        {
+            _buttonPlanet.onClick.AddListener(OpenPlanet);
+            _planetLabel = _buttonPlanet.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (_planetLabel != null) _planetText = _planetLabel.text;
+        }
         if (_buttonSupply != null) _buttonSupply.onClick.AddListener(ReceiveSupply);
     }
 
@@ -81,6 +88,13 @@ public class PopupCenterTower : UIPanelBase
 
     private static void OpenPlanet()
     {
+        // 확보 지역 — 같은 자리가 "출발"(주둔지로, 탄 기체와 적재물을 들고). 탈출과 같은 결과 창
+        if (SceneFlow.IsInCapturedRegion)
+        {
+            if (!SceneFlow.IsLoading) SceneFlow.ReturnToGarrison(withMecha: true);
+            return;
+        }
+
         PanelPlanetMap panel = GarrisonUILoader.Current != null ? GarrisonUILoader.Current.Get<PanelPlanetMap>() : null;
         if (panel != null) panel.Show();
     }
@@ -156,7 +170,15 @@ public class PopupCenterTower : UIPanelBase
 
     private void RenderDestination()
     {
+        bool captured = SceneFlow.IsInCapturedRegion;
+        if (_planetLabel != null) _planetLabel.text = captured ? Localization.Get("ui.hangar.depart", "출발") : _planetText;
         if (_textDestination == null) return;
+
+        if (captured)
+        {
+            _textDestination.text = Localization.Get("ui.hangar.departGarrison", "주둔지로 출발 — 탄 기체와 적재물을 들고");
+            return;
+        }
 
         RegionDataSO region = BaseState.Current.SelectedRegion;
         _textDestination.text = Localization.Format("ui.hangar.destination", "목적지: {0}", region != null ? region.DisplayName : Localization.Get("ui.hangar.destinationNone", "없음"));

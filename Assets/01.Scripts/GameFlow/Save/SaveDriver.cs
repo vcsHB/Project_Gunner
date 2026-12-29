@@ -41,8 +41,8 @@ internal sealed class SaveDriver : MonoBehaviour
     {
         if (mode != LoadSceneMode.Single) return;
 
-        // 주둔지 = 1초 뒤 첫 저장(시작 구성·귀환 결과가 다 들어간 뒤). 필드 = 저장 안 함.
-        _nextSave = scene.name == SceneFlow.GarrisonScene ? Time.unscaledTime + FirstDelay : -1f;
+        // 주둔지 = 1초 뒤 첫 저장(시작 구성·귀환 결과가 다 들어간 뒤). 필드 = 시계만 돌고 확보 지역일 때만 쓴다(SaveGarrison이 IsInBase를 본다 — 판 도중 확보 포함).
+        _nextSave = scene.name == SceneFlow.GarrisonScene || scene.name == SceneFlow.FieldScene ? Time.unscaledTime + FirstDelay : -1f;
     }
 
     private void Update()
@@ -50,9 +50,13 @@ internal sealed class SaveDriver : MonoBehaviour
         if (_nextSave > 0f && Time.unscaledTime >= _nextSave)
         {
             _nextSave = Time.unscaledTime + SaveSystem.AutosaveSeconds;
-            SaveSystem.FlushNotices();
-            if (SaveSystem.ReloadPending) SaveSystem.ResumeAfterGuest(); // 필드에서 협동을 나온 게스트 — 들고 온 것을 끼우고 자기 주둔지를 읽는다
-            else SaveSystem.SaveGarrison();
+            if (!SceneFlow.IsInGarrison) SaveSystem.SaveGarrison(); // 필드 — 확보 지역만 쓴다
+            else
+            {
+                SaveSystem.FlushNotices();
+                if (SaveSystem.ReloadPending) SaveSystem.ResumeAfterGuest(); // 필드에서 협동을 나온 게스트 — 들고 온 것을 끼우고 자기 주둔지를 읽는다
+                else SaveSystem.SaveGarrison();
+            }
         }
 
         SaveSystem.FlushGuest(); // 게스트 끼우기는 모아서 몇 초에 한 번
