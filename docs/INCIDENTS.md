@@ -441,3 +441,9 @@ assets.Sort((a, b) => {
 
 - 증상: `FactionGlow` 복사본(`HideFlags.DontSave`, 에셋 아님)이 플레이 끝난 뒤에도 남음 — `Resources.FindObjectsOfTypeAll<Material>()`에 `*_Glow` 15개. 도메인 리로드는 static 사전만 비우고 네이티브 객체는 안 지운다. `SubsystemRegistration` Destroy는 사전이 이미 비어 헛돎
 - 결론: 런타임에 만드는 DontSave 객체는 `#if UNITY_EDITOR` `[InitializeOnLoadMethod]` + `playModeStateChanged` ExitingPlayMode에서 `DestroyImmediate`. 확인 = 플레이→stop 뒤 `FindObjectsOfTypeAll` 수
+
+## 꺼진 부모 아래 복제는 Awake 전에 Bind된다
+
+- 증상: 적재함 여럿 동시 열기 → `SectionInventoryGrid.RefreshAll` NRE(`_builder` null)
+- 원인: `PanelInventory.BuildLootWindows`가 패널 꺼진 채 복제 → `SetActive(true)`해도 부모가 꺼져 Awake 안 돎 → `SectionLootingInventory.Open` → `Bind`
+- 결론: Awake에서 만드는 필드를 공개 메서드가 쓰면 늦은 초기화(`EnsureBuilder`). 이벤트 구독은 Awake에 둠(OnDestroy 짝)

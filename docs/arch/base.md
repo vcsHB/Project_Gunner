@@ -91,7 +91,7 @@
 - **드론이 빈 그 시각에 다음 공사를 시작한다**(지금이 아니라, `Dispatch(끝난 공사의 끝 시각)`). 꺼져 있던 동안 여러 공사가 줄줄이 끝나도 시각만으로 정확히 따라잡는다. 다만 계획한 시각보다 먼저 시작하지는 않는다(`jobPlannedMs`)
 - **드론 비행 = 상태(2026-12-16)** — `BaseState.Drones`(`DroneState`: x·y 반 칸 정수, freeMs, jobId, from·depart·arrive). 맡기기 = 계획 순서대로 **가장 먼저 빈 드론**. depart = max(freeMs, plannedMs), arrive = depart + 거리 ÷ 16반칸/s(`DroneTravelMs`), **record.jobStartMs = arrive**(공사는 도착부터), end = arrive + jobMs. `record.jobDepartMs`, `IsDroneFlying`
 - 위치 = `record.CenterHalf`(2·cell + size, `record.size`는 계획·AddBuilt·Spawn에서 적음). 새 드론 = 코어(drones>0 건물) 가운데, 코어 적히기 전엔 안 만듦. 끝나면 그 자리. 취소·RemoveRecord 중 비행이면 from으로 되돌림(`FreeDrone`)
-- `ConstructionDrone` = 상태 그림 — Setup(builder, index). 비행 중 from→to 선형, 도착 후 `WorkPoint` 궤도+빔, 쉬면 제자리. 튐은 지수 추종(`_follow`). `BaseBuilder.SyncDrones` = 개수만 맞춤, `HalfCellToWorld`, `FindSpawned`
+- `ConstructionDrone` = 상태 그림 — Setup(builder, index). 비행 중 from→to 선형, 도착 후 `WorkPoint` 궤도+빔, 쉬면 제자리. 튐은 지수 추종(`_follow`). 방향(U-1): 짓는 중이면 건물 중심, 아니면 비행 방향을 본다(그림 앞 = +Y, `_turn` 10 지수 회전, Snap은 즉시). `BaseBuilder.SyncDrones` = 개수만 맞춤, `HalfCellToWorld`, `FindSpawned`
 - 건물 창: 비행 중 "드론 이동 중 n초"
 - 헐기는 끝나면 기록째 사라지고 칸이 빈다
 
@@ -201,7 +201,7 @@
 - **가장자리 스크롤**(2026-12-16) — 기체를 안 탔을 때 커서가 화면 가장자리 `_edgeScrollPixels`(12px) 안이면 그쪽으로(WASD와 같은 속도, 합쳐서 정규화). 창 포커스가 없거나 끌기·영역 헐기 중이거나 커서가 화면 밖이면 끈다. 에디터: `EditorWindow.mouseOverWindow`가 GameView일 때만(다른 창 위에서도 포커스가 남고 커서 자리가 가장자리에 남아 끝없이 흐르던 것 — 다듬기 1)
 - **시점 범위** — `CameraFollowEffector.SetBuildBounds`(격자 + `_panMarginCells` 6칸). `PanBuildView`·`CenterBuildView` 둘 다 자른다. 지휘 시점 켤 때 `BuildPlacementController.SetActive`가 넣는다
 - **센터타워로** — 입력 `CenterView`(Home·Space) → `HandleCenterView`. 탔으면(Space=활공) 무시, TMP 입력 칸 선택 중이면 무시
-- **이름표** — `Building.EnsureLabel`: 크기 2 이상 건물 아래 `Resources/World/BuildingLabel`(TextMeshPro, MonaS10, 8). 광맥 블록과 구분용. 그림은 ART `Building_*` 슬롯
+- 이름표 없음(U-1에서 뺌). `Resources/World/BuildingLabel` 프리팹은 안 씀(지우기 보류). 센터타워·조립기 `BuiltVisual`·`Work` = `World_Block`(돌출), `ConstructionVisual`은 Sprite-Lit-Default. 거점 핵심(`Building_StrongholdCore`)은 그림 슬롯 비어 그대로
 
 - 탑승하면 지휘 모드가 꺼지고(입력 막기·건설 시점 해제) **B = 내려서 지휘로**(`Toggle`)
 - 아무것도 저절로 타지 않는다 — 귀환 기체·시작 구성·조립기의 새 기체 모두 세우기만(`PlayerPilot.EnterScene`의 주둔지 분기, `GarrisonBootstrap.ApplyMecha`, `AssemblyStation.Execute`)

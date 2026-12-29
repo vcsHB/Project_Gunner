@@ -210,7 +210,7 @@ L1 S10 C4 60s · L2 S20 C10 WpnT1×2 120s · L3 S30 C20 P10 WpnT2×2 240s. FireP
 
 ### 적 출현 — 시간에 따라
 
-- `FieldEnemySpawner`: 맵에 찍은 자리(`MapDataSO.Enemies`)만. **가장 가까운 기체**가 32u 안에 오면 깨어남(찍어냄), 44u 밖이면 꺼 둠. 0.25초마다 검사. 처치한 적은 그 판에 다시 안 나옴
+- `FieldEnemySpawner`: 맵에 찍은 자리(`MapDataSO.Enemies`)만. **가장 가까운 기체**가 32u 안 **또는** 로컬 화면 상자(`CameraViewBounds` = 돌아간 화면 AABB) + 4u 안이면 깨어남, 기체 44u 밖 **그리고** 화면 상자 + 10u 밖이어야 꺼 둠(U-1 — 줌·앞보기·회전 때 화면 안에서 꺼지던 것). 0.25초마다 검사. 처치한 적은 그 판에 다시 안 나옴. 지형 청크(`MapChunkView`)는 화면 대각선 원 + `_margin`이라 회전에 이미 안전
 - 위협은 출격 때 고정(`RegionThreat`, 실제 시각 60분 주기 굴림 45/40/15) — 그 위에 **하이브 경계**(`HiveAlert`, 10-4)가 판 시간으로 더한다
 - 예외: 보스가 DroneGun을 부름. 튜토리얼 잠재움 원(`_hold`)
 

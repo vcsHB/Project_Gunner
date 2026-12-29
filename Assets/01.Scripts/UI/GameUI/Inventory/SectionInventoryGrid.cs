@@ -49,11 +49,19 @@ public class SectionInventoryGrid : MonoBehaviour
 
     private void Awake()
     {
+        EnsureBuilder();
+        Localization.OnChangedEvent += RefreshUsage;
+    }
+
+    // 꺼진 부모 아래에서 Bind가 먼저 올 수 있다(루팅 창 복제는 LootWindows가 켜지기 전에 열린다). 그래서 Awake를 기다리지 않는다.
+    private void EnsureBuilder()
+    {
+        if (_builder != null) return;
+
         if (_cellRoot == null)
             _cellRoot = transform as RectTransform;
 
         _builder = new CellSlotBuilder(_cellPrefab, _cellRoot, _presetSlots);
-        Localization.OnChangedEvent += RefreshUsage;
     }
 
     // Awake가 아니라 Start에서 붙인다. Agent의 컴포넌트 초기화가 Awake에서 끝나기 때문이다.
@@ -105,6 +113,7 @@ public class SectionInventoryGrid : MonoBehaviour
 
     public void RefreshAll()
     {
+        EnsureBuilder();
         int needed = GetVisibleCount();
 
         if (!_builder.Ensure(needed))
@@ -162,6 +171,7 @@ public class SectionInventoryGrid : MonoBehaviour
     /// </summary>
     public void ApplyConcealment(System.Func<int, bool> isConcealed, int searchingSlot, float progress01)
     {
+        if (_builder == null) return;
         for (int i = 0; i < _builder.Count; i++)
         {
             CellInventorySlot cell = _builder[i];
@@ -206,6 +216,7 @@ public class SectionInventoryGrid : MonoBehaviour
         int cellIndex = slotIndex - _startSlotIndex;
 
         RefreshUsage();
+        if (_builder == null) return;
 
         CellInventorySlot cell = _builder[cellIndex];
         if (cell == null) return;

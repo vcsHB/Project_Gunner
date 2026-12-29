@@ -5,7 +5,8 @@ using UnityEngine;
 /// 맵에 찍은 자리의 적(<see cref="MapDataSO.Enemies"/>). 다가가면 나오고, 멀어지면 멈춘다(끈다). 처치한 적은 그 판에 다시 안 나온다.
 /// 찍어내는 일은 <see cref="EnemyManager.SpawnGroup"/>.
 ///
-/// 거리는 <b>가장 가까운 기체</b> 기준(멀티). 멈춤 거리가 깨는 거리보다 넓다 — 경계에서 켜졌다 꺼졌다 하지 않게.
+/// 거리는 <b>가장 가까운 기체</b> 기준(멀티) + <b>로컬 화면 상자</b>(<see cref="CameraViewBounds"/>, 돌아간 화면을 감싸는 상자 + 여유) — 어느 쪽에든 들면 나온다/깬다, 둘 다 벗어나야 멈춘다.
+/// 멈춤 거리·여유가 깨는 쪽보다 넓다 — 경계에서 켜졌다 꺼졌다 하지 않게.
 /// 확보 지역(<see cref="SceneFlow.IsInCapturedRegion"/>)이면 거점 둘레·보스 자리를 빼고 떠도는 자리를 반만(<see cref="Rebuild"/>, 맵을 깔 때·Start에 정해진다).
 /// </summary>
 public class FieldEnemySpawner : MonoBehaviour
@@ -18,6 +19,12 @@ public class FieldEnemySpawner : MonoBehaviour
 
     [Tooltip("적이 이보다 멀어지면 멈춘다.")]
     [SerializeField, Min(1f)] private float _sleepDistance = 44f;
+
+    [Tooltip("화면(돌아간 화면을 감싸는 상자)에서 이만큼 밖이면 나온다. 화면 안에서 생기지 않게 깨는 거리와 함께 본다.")]
+    [SerializeField, Min(0f)] private float _wakeViewMargin = 4f;
+
+    [Tooltip("화면 상자에서 이만큼 밖이어야 멈춘다. 화면 안·근처의 적은 기체 거리와 상관없이 끄지 않는다(줌·앞보기·회전).")]
+    [SerializeField, Min(0f)] private float _sleepViewMargin = 10f;
 
     [SerializeField, Min(0.05f)] private float _checkInterval = 0.25f;
 
@@ -151,6 +158,10 @@ public class FieldEnemySpawner : MonoBehaviour
         // 합류 게스트 — 적은 호스트 것(거울)이라 자리를 깨우지도 세지도 않는다. 깨우면 빈 무리가 '다 잡음'으로 읽힌다.
         if (NetWorldTransport.IsJoined) return;
 
+        // 로컬 화면 — 기체 거리 원만으로 끄면 넓게 보는 중(줌·앞보기)이나 돌아간 화면 모서리에서 보이는 채로 꺼진다.
+        bool hasView = CameraViewBounds.TryGet(Camera.main, _wakeViewMargin, out Rect wakeView);
+        CameraViewBounds.TryGet(Camera.main, _sleepViewMargin, out Rect sleepView);
+
         int held = 0;
         for (int i = 0; i < _sites.Count; i++)
         {
@@ -160,7 +171,8 @@ public class FieldEnemySpawner : MonoBehaviour
 
             if (!site.spawned)
             {
-                if (!isHeld && NearestMecha(_map.Grid.CellCenter(site.spot.cell)) <= _wakeDistance) Spawn(site);
+                Vector2 at = _map.Grid.CellCenter(site.spot.cell);
+                if (!isHeld && (NearestMecha(at) <= _wakeDistance || (hasView && wakeView.Contains(at)))) Spawn(site);
                 continue;
             }
 
@@ -177,9 +189,10 @@ public class FieldEnemySpawner : MonoBehaviour
                     continue;
                 }
 
-                float distance = NearestMecha(enemy.transform.position);
-                if (active && distance > _sleepDistance) enemy.gameObject.SetActive(false);
-                else if (!active && distance <= _wakeDistance) enemy.gameObject.SetActive(true);
+                Vector2 pos = enemy.transform.position;
+                float distance = NearestMecha(pos);
+                if (active && distance > _sleepDistance && !(hasView && sleepView.Contains(pos))) enemy.gameObject.SetActive(false);
+                else if (!active && (distance <= _wakeDistance || (hasView && wakeView.Contains(pos)))) enemy.gameObject.SetActive(true);
             }
         }
         HeldSiteCount = held;

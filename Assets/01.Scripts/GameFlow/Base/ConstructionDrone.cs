@@ -18,6 +18,9 @@ public class ConstructionDrone : MonoBehaviour
 
     [SerializeField] private float _bobAmplitude = 0.08f;
 
+    [Tooltip("몸을 돌리는 빠르기(클수록 바로). 그림 앞 = +Y. 일할 때 = 건물 가운데, 날 때 = 가는 쪽.")]
+    [SerializeField, Min(1f)] private float _turn = 10f;
+
     private LineRenderer _beam;
     private BaseBuilder _builder;
     private int _index;
@@ -43,25 +46,40 @@ public class ConstructionDrone : MonoBehaviour
     /// <summary>따라가지 않고 지금 자리로(씬을 다시 열었을 때).</summary>
     public void Snap()
     {
-        if (TryDestination(out Vector3 destination, out _)) transform.position = destination;
+        if (!TryDestination(out Vector3 destination, out Building working, out Vector3 face)) return;
+        transform.position = destination;
+        if (TryFacing(face, working, out Quaternion look)) transform.rotation = look;
     }
 
     private void Update()
     {
-        if (!TryDestination(out Vector3 destination, out Building working))
+        if (!TryDestination(out Vector3 destination, out Building working, out Vector3 face))
         {
             _beam.enabled = false;
             return;
         }
 
         transform.position = Vector3.Lerp(transform.position, destination, 1f - Mathf.Exp(-_follow * Time.deltaTime));
+        if (TryFacing(face, working, out Quaternion look))
+            transform.rotation = Quaternion.Slerp(transform.rotation, look, 1f - Mathf.Exp(-_turn * Time.deltaTime));
         UpdateBeam(working);
     }
 
-    private bool TryDestination(out Vector3 destination, out Building working)
+    // 볼 방향 — 일하는 건물이 있으면 그 가운데(루트 = 칸 가운데), 아니면 face(나는 방향, 0이면 안 돌림).
+    private bool TryFacing(Vector3 face, Building working, out Quaternion look)
+    {
+        look = transform.rotation;
+        Vector2 dir = working != null ? (Vector2)(working.transform.position - transform.position) : (Vector2)face;
+        if (dir.sqrMagnitude < 0.0001f) return false;
+        look = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f);
+        return true;
+    }
+
+    private bool TryDestination(out Vector3 destination, out Building working, out Vector3 face)
     {
         destination = transform.position;
         working = null;
+        face = Vector3.zero;
 
         BaseState state = BaseState.Current;
         if (_builder == null || state == null || _index >= state.Drones.Count) return false;
@@ -76,6 +94,7 @@ public class ConstructionDrone : MonoBehaviour
             Vector3 from = _builder.HalfCellToWorld(drone.fromX, drone.fromY);
             float t = drone.arriveMs > drone.departMs ? Mathf.Clamp01((float)(now - drone.departMs) / (drone.arriveMs - drone.departMs)) : 1f;
             destination = Vector3.Lerp(from, at, t) + bob;
+            face = at - from;
             return true;
         }
 
