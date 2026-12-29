@@ -61,6 +61,15 @@
 - `ResumeAfterGuest` — 필드에서 나왔다 주둔지로: `SaveDriver` 저장 틱에서 손에 든 것(출격 결과) 끼우고 `ReloadOwnGarrison`(새 게임처럼 비우고 `TryLoad` + `ApplyPendingPersonal`, 실패 = 새 게임 구성)
 - `ResetGuest`(ReloadPending·큐·플래그) = `ResetOnPlay`·`Continue`·`CloseSession`·새 게임·다시 읽기. `ClearProfile`은 지원 선택·장전·튜토리얼까지
 
+## 터 (C-1)
+
+Version 1 유지, 덧붙이기만. 평평한 터 필드(`buildings`·`storage`·`raid`·`droneOverride`…) = 주둔지(터 0) — 옛 저장 = 주둔지 하나. 확보 지역 = `sites[]`(`SiteSnapshot`, regionId 순 — 비춤이 글자 비교), `activeSite`(없던 저장 0).
+- `BaseSnapshot.Flat()`(평평한 필드를 같은 목록 가리키는 `SiteSnapshot`으로)·`SetFlat`·`AllSites()`(주둔지 + sites, regionId 0 중복은 거름)
+- `CollectBaseIds`·`CollectRepairCores` = 모든 터
+- `BaseState.Rebuild(s, shiftTime, out remap)` = 싱글턴·타이머 없이 세움(테스트 왕복). `Restore` = Rebuild → s_current → ResumeTimers. 터마다 `RestoreSite`가 그 터를 켜 둔 채 품(GetOutput 등이 켜진 터를 봄), 끝에 `activeSite`
+- 비춤(`CaptureSyncJson`)은 `sites` 비움 — 주둔지만(C-8까지)
+- 확인: 지금 save.json → Rebuild → Capture = 원본과 같은 JSON(개체 번호만 새로) · `SaveTests.OldSaveWithoutSites_IsGarrisonOnly`·`SitesRoundTrip_SameJsonAndSeparated`
+
 ## 습격 중 저장 금지
 
 `RaidDirector.IsUnderAttack`이면 저장 안 함(시작 때 예고 직전 상태로 한 번). `raid`·`outpost`·`researchPausedMs`·`bossKills`(List<uint>, `BaseState.BossKills` — `BaseState.Bosses.cs`, 풀 때 `RecordBossKill`로 중복 거름)는 덧붙인 필드라 `Version` 1 유지 — 옛 저장은 기본값으로 읽힌다. `tutorial`(`TutorialSnapshot`, 로컬 플레이어 것, `finished` 기본 **true** → 옛 저장 = 안내 끝남)도 같음. [tutorial](tutorial.md) [defense](defense.md)

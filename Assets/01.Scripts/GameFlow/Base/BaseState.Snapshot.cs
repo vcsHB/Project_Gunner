@@ -13,22 +13,54 @@ public sealed partial class BaseState
             seed = Seed,
             nextBuildingId = _nextBuildingId,
             nextOrder = _nextOrder,
-            droneOverride = _droneOverride,
             lastSeenMs = LastSeenMs,
             researchPausedMs = Research.PausedMs,
-            raid = Raid,
-            outpost = Outpost,
             regions = Regions,
             contracts = Contracts,
             projects = Projects,
+            activeSite = ActiveSiteId,
         };
 
-        s.buildings.AddRange(Buildings);
-        s.bossKills.AddRange(BossKills);
-        foreach (KeyValuePair<int, int> kv in Nodes) { s.nodeKeys.Add(kv.Key); s.nodeValues.Add(kv.Value); }
-        AddSlots(Storage, s.storage);
+        // 주둔지 = 평평한 필드(옛 저장과 같은 자리), 확보 지역 = sites[](regionId 순 — 비춤이 글자로 비교한다).
+        s.SetFlat(CaptureSite(Garrison));
+        List<int> keys = new(_sites.Keys);
+        keys.Sort();
+        foreach (int key in keys)
+            if (key != SiteState.GarrisonId) s.sites.Add(CaptureSite(_sites[key]));
 
-        foreach (FabricatorState fab in Fabricators.Values)
+        s.bossKills.AddRange(BossKills);
+
+        foreach (KeyValuePair<int, int> kv in Research.Levels) { s.researchKeys.Add(kv.Key); s.researchValues.Add(kv.Value); }
+        s.research.AddRange(Research.Jobs);
+
+        // 든 개체 — 내구도 + 무기의 모듈·개량. 기지 칸 것 먼저, 개인 것은 프로필 한 벌로(같은 레지스트리라 번호가 안 겹친다).
+        HashSet<uint> ids = new();
+        s.CollectBaseIds(ids);
+        foreach (uint id in ids)
+            if (ItemInstanceRegistry.TryGet(id, out ItemInstance inst))
+                s.instances.Add(InstanceSnapshot.Of(id, inst));
+
+        if (profile != null || parked != null)
+            AppendProfile(s, ProfileSnapshot.Capture(profile, parked));
+
+        return s;
+    }
+
+    private static SiteSnapshot CaptureSite(SiteState site)
+    {
+        SiteSnapshot s = new()
+        {
+            regionId = site.RegionId,
+            droneOverride = site.DroneOverride,
+            raid = site.Raid,
+            outpost = site.Outpost,
+        };
+
+        s.buildings.AddRange(site.Buildings);
+        foreach (KeyValuePair<int, int> kv in site.Nodes) { s.nodeKeys.Add(kv.Key); s.nodeValues.Add(kv.Value); }
+        AddSlots(site.Storage, s.storage);
+
+        foreach (FabricatorState fab in site.Fabricators.Values)
         {
             FabricatorSnapshot f = new()
             {
@@ -42,39 +74,26 @@ public sealed partial class BaseState
             s.fabricators.Add(f);
         }
 
-        foreach (WorkshopState shop in Workshops.Values)
+        foreach (WorkshopState shop in site.Workshops.Values)
         {
             WorkshopSnapshot w = new() { buildingId = shop.BuildingId };
             w.jobs.AddRange(shop.Jobs);
             s.workshops.Add(w);
         }
 
-        foreach (OutputBin bin in Outputs.Values)
+        foreach (OutputBin bin in site.Outputs.Values)
         {
             OutputSnapshot o = new() { buildingId = bin.BuildingId };
             o.items.AddRange(bin.Items);
             s.outputs.Add(o);
         }
 
-        foreach (KeyValuePair<int, int> kv in Research.Levels) { s.researchKeys.Add(kv.Key); s.researchValues.Add(kv.Value); }
-        s.research.AddRange(Research.Jobs);
-
-        s.miners.AddRange(Miners.Values);
-        s.repairs.AddRange(Repairs.Values);
-        s.belts.AddRange(BeltLines);
-        s.extracts.AddRange(TowerExtracts);
-        s.drones.AddRange(Drones);
-
-        // 든 개체 — 내구도 + 무기의 모듈·개량. 기지 칸 것 먼저, 개인 것은 프로필 한 벌로(같은 레지스트리라 번호가 안 겹친다).
-        HashSet<uint> ids = new();
-        s.CollectBaseIds(ids);
-        foreach (uint id in ids)
-            if (ItemInstanceRegistry.TryGet(id, out ItemInstance inst))
-                s.instances.Add(InstanceSnapshot.Of(id, inst));
-
-        if (profile != null || parked != null)
-            AppendProfile(s, ProfileSnapshot.Capture(profile, parked));
-
+        s.miners.AddRange(site.Miners.Values);
+        s.repairs.AddRange(site.Repairs.Values);
+        s.belts.AddRange(site.BeltLines);
+        s.extracts.AddRange(site.TowerExtracts);
+        s.drones.AddRange(site.Drones);
+        s.blocks.AddRange(site.Blocks);
         return s;
     }
 
@@ -111,6 +130,26 @@ public sealed partial class BaseState
         s_current?.CancelAllTimers();
         s_pendingPersonal = null;
 
+        BaseState st = Rebuild(s, shiftTime, out Func<ItemStack, ItemStack> remap);
+
+        s_current = st;
+        st.ResumeTimers();
+        st.Research.NotifyLevels();
+
+        // 개인 것 — 기지와 같은 번호표로. 개체는 Rebuild에서 이미 다 만들었다.
+        ProfileSnapshot personal = s.TakeProfile();
+        void Personal(PlayerProfile p) => personal.ApplyTo(p, remap);
+
+        if (profile != null) Personal(profile);
+        else s_pendingPersonal = Personal;
+    }
+
+    /// <summary>
+    /// 스냅샷으로 새 기지를 세운다 — 싱글턴·타이머는 건드리지 않는다(<see cref="Restore"/>가 건다, 테스트가 왕복에 쓴다).
+    /// <paramref name="remap"/> = 개체 번호를 새 번호로(개인 것을 풀 때 같은 표).
+    /// </summary>
+    public static BaseState Rebuild(BaseSnapshot s, bool shiftTime, out Func<ItemStack, ItemStack> remap)
+    {
         long delta = shiftTime ? WorldClock.NowMs - s.savedMs : 0L;
         long Shift(long t) => t > 0 ? t + delta : t;
 
@@ -134,10 +173,7 @@ public sealed partial class BaseState
         {
             _nextBuildingId = s.nextBuildingId,
             _nextOrder = s.nextOrder,
-            _droneOverride = s.droneOverride,
             LastSeenMs = Shift(s.lastSeenMs),
-            Raid = s.raid ?? new RaidState(),
-            Outpost = s.outpost ?? new OutpostState(),
             Regions = s.regions ?? new RegionState(),
             Contracts = s.contracts ?? new ContractState(),
             Projects = s.projects ?? new ProjectState(),
@@ -152,24 +188,51 @@ public sealed partial class BaseState
         if (s.bossKills != null)
             for (int i = 0; i < s.bossKills.Count; i++) st.RecordBossKill(s.bossKills[i]);
 
-        foreach (BuildingRecord r in s.buildings)
+        // 터마다 — 그 터를 켜 둔 채 푼다(GetOutput 같은 것이 켜진 터를 본다). 타이머는 아직 없다.
+        foreach (SiteSnapshot site in s.AllSites())
+            RestoreSite(st, site, Shift, Remap, RemapId);
+
+        for (int i = 0; i < s.researchKeys.Count && i < s.researchValues.Count; i++) st.Research.SetLevel(s.researchKeys[i], s.researchValues[i], notify: false);
+        foreach (ResearchJob j in s.research)
         {
-            r.jobDepartMs = Shift(r.jobDepartMs);
-            r.jobStartMs = Shift(r.jobStartMs);
-            r.jobEndMs = Shift(r.jobEndMs);
-            r.jobPlannedMs = Shift(r.jobPlannedMs);
-            r.brokenMs = Shift(r.brokenMs);
-            r.repairPaid ??= new List<ItemStack>();
-            st.Buildings.Add(r);
+            j.startMs = Shift(j.startMs);
+            j.endMs = Shift(j.endMs);
+            for (int k = 0; k < j.paid.Count; k++) j.paid[k] = Remap(j.paid[k]);
+            st.Research.Jobs.Add(j);
         }
 
-        for (int i = 0; i < s.nodeKeys.Count && i < s.nodeValues.Count; i++) st.Nodes[s.nodeKeys[i]] = s.nodeValues[i];
-        foreach (SlotSnapshot slot in s.storage) st.Storage.SetAt(slot.index, Remap(slot.stack));
+        st.ActiveSite = st.FindSite(s.activeSite) ?? st.Garrison;
+        remap = Remap;
+        return st;
+    }
+
+    private static void RestoreSite(BaseState st, SiteSnapshot s, Func<long, long> shift, Func<ItemStack, ItemStack> remap, Func<uint, uint> remapId)
+    {
+        SiteState site = st.AddSite(s.regionId);
+        st.ActiveSite = site;
+
+        site.DroneOverride = s.droneOverride;
+        site.Raid = s.raid ?? new RaidState();
+        site.Outpost = s.outpost ?? new OutpostState();
+
+        foreach (BuildingRecord r in s.buildings)
+        {
+            r.jobDepartMs = shift(r.jobDepartMs);
+            r.jobStartMs = shift(r.jobStartMs);
+            r.jobEndMs = shift(r.jobEndMs);
+            r.jobPlannedMs = shift(r.jobPlannedMs);
+            r.brokenMs = shift(r.brokenMs);
+            r.repairPaid ??= new List<ItemStack>();
+            site.Buildings.Add(r);
+        }
+
+        for (int i = 0; i < s.nodeKeys.Count && i < s.nodeValues.Count; i++) site.Nodes[s.nodeKeys[i]] = s.nodeValues[i];
+        foreach (SlotSnapshot slot in s.storage) site.Storage.SetAt(slot.index, remap(slot.stack));
 
         foreach (OutputSnapshot o in s.outputs)
         {
             OutputBin bin = st.GetOutput(o.buildingId);
-            foreach (ItemStack item in o.items) bin.Items.Add(Remap(item));
+            foreach (ItemStack item in o.items) bin.Items.Add(remap(item));
         }
 
         foreach (FabricatorSnapshot f in s.fabricators)
@@ -177,10 +240,10 @@ public sealed partial class BaseState
             FabricatorState fab = st.GetFabricator(f.buildingId);
             foreach (FabricationJob j in f.queue)
             {
-                j.plannedMs = Shift(j.plannedMs);
-                j.startMs = Shift(j.startMs);
-                j.endMs = Shift(j.endMs);
-                for (int k = 0; k < j.paid.Count; k++) j.paid[k] = Remap(j.paid[k]);
+                j.plannedMs = shift(j.plannedMs);
+                j.startMs = shift(j.startMs);
+                j.endMs = shift(j.endMs);
+                for (int k = 0; k < j.paid.Count; k++) j.paid[k] = remap(j.paid[k]);
                 fab.Queue.Add(j);
             }
 
@@ -193,67 +256,49 @@ public sealed partial class BaseState
             WorkshopState shop = st.GetWorkshop(w.buildingId);
             foreach (UpgradeJob j in w.jobs)
             {
-                j.startMs = Shift(j.startMs);
-                j.endMs = Shift(j.endMs);
-                j.weapon = Remap(j.weapon);
-                for (int k = 0; k < j.paid.Count; k++) j.paid[k] = Remap(j.paid[k]);
+                j.startMs = shift(j.startMs);
+                j.endMs = shift(j.endMs);
+                j.weapon = remap(j.weapon);
+                for (int k = 0; k < j.paid.Count; k++) j.paid[k] = remap(j.paid[k]);
                 shop.Jobs.Add(j);
             }
         }
 
-        for (int i = 0; i < s.researchKeys.Count && i < s.researchValues.Count; i++) st.Research.SetLevel(s.researchKeys[i], s.researchValues[i], notify: false);
-        foreach (ResearchJob j in s.research)
-        {
-            j.startMs = Shift(j.startMs);
-            j.endMs = Shift(j.endMs);
-            for (int k = 0; k < j.paid.Count; k++) j.paid[k] = Remap(j.paid[k]);
-            st.Research.Jobs.Add(j);
-        }
-
-        foreach (MinerState m in s.miners) { m.lastMs = Shift(m.lastMs); st.Miners[m.buildingId] = m; }
+        foreach (MinerState m in s.miners) { m.lastMs = shift(m.lastMs); site.Miners[m.buildingId] = m; }
 
         foreach (RepairJob r in s.repairs)
         {
-            r.startMs = Shift(r.startMs);
-            r.endMs = Shift(r.endMs);
-            r.coreInstanceId = RemapId(r.coreInstanceId);
-            for (int k = 0; k < r.instanceIds.Count; k++) r.instanceIds[k] = RemapId(r.instanceIds[k]);
-            for (int k = 0; k < r.paid.Count; k++) r.paid[k] = Remap(r.paid[k]);
-            st.Repairs[r.buildingId] = r;
+            r.startMs = shift(r.startMs);
+            r.endMs = shift(r.endMs);
+            r.coreInstanceId = remapId(r.coreInstanceId);
+            for (int k = 0; k < r.instanceIds.Count; k++) r.instanceIds[k] = remapId(r.instanceIds[k]);
+            for (int k = 0; k < r.paid.Count; k++) r.paid[k] = remap(r.paid[k]);
+            site.Repairs[r.buildingId] = r;
         }
 
         foreach (BeltLine line in s.belts)
         {
-            line.nextPullMs = Shift(line.nextPullMs);
+            line.nextPullMs = shift(line.nextPullMs);
             foreach (BeltCargo c in line.cargo)
             {
-                c.departMs = Shift(c.departMs);
-                c.arriveMs = Shift(c.arriveMs);
-                c.stack = Remap(c.stack);
+                c.departMs = shift(c.departMs);
+                c.arriveMs = shift(c.arriveMs);
+                c.stack = remap(c.stack);
             }
-            st.BeltLines.Add(line);
+            site.BeltLines.Add(line);
         }
 
-        foreach (TowerExtractState e in s.extracts) { e.lastMs = Shift(e.lastMs); st.TowerExtracts.Add(e); }
+        foreach (TowerExtractState e in s.extracts) { e.lastMs = shift(e.lastMs); site.TowerExtracts.Add(e); }
 
         foreach (DroneState d in s.drones)
         {
-            d.freeMs = Shift(d.freeMs);
-            d.departMs = Shift(d.departMs);
-            d.arriveMs = Shift(d.arriveMs);
-            st.Drones.Add(d);
+            d.freeMs = shift(d.freeMs);
+            d.departMs = shift(d.departMs);
+            d.arriveMs = shift(d.arriveMs);
+            site.Drones.Add(d);
         }
 
-        s_current = st;
-        st.ResumeTimers();
-        st.Research.NotifyLevels();
-
-        // 개인 것 — 기지와 같은 번호표(map)로. 개체는 위에서 이미 다 만들었다.
-        ProfileSnapshot personal = s.TakeProfile();
-        void Personal(PlayerProfile p) => personal.ApplyTo(p, Remap);
-
-        if (profile != null) Personal(profile);
-        else s_pendingPersonal = Personal;
+        if (s.blocks != null) site.Blocks.AddRange(s.blocks);
     }
 
     // 켤 때 읽은 개인 것(창고·격납고) — 조종권이 생길 때 넣는다. 멀티에서는 플레이어 번호별로 나뉜다.
@@ -282,12 +327,7 @@ public sealed partial class BaseState
     /// <summary>걸어 둔 타이머(공사·수리·제작)를 전부 거둔다 — 갈아 끼우기 전에.</summary>
     private void CancelAllTimers()
     {
-        foreach (TimerHandle h in _timers.Values) WorldClock.Cancel(h);
-        _timers.Clear();
-        foreach (TimerHandle h in _repairTimers.Values) WorldClock.Cancel(h);
-        _repairTimers.Clear();
-        foreach (FabricatorState fab in Fabricators.Values) fab.CancelAllTimers();
-        foreach (WorkshopState shop in Workshops.Values) shop.CancelAllTimers();
+        CancelSiteTimers();
         Research.CancelAllTimers();
     }
 }

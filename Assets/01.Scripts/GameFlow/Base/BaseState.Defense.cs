@@ -57,8 +57,8 @@ public sealed partial class BaseState
     /// <summary>연구소의 데이터 번호 — 상태는 데이터를 모른다. 기지 씬이 알려 준다(<see cref="BaseBuilder"/>).</summary>
     public static int LabDataId { get; set; }
 
-    public RaidState Raid { get; private set; } = new();
-    public OutpostState Outpost { get; private set; } = new();
+    public RaidState Raid { get => ActiveSite.Raid; private set => ActiveSite.Raid = value; }
+    public OutpostState Outpost { get => ActiveSite.Outpost; private set => ActiveSite.Outpost = value; }
 
     /// <summary>센터타워 = 드론을 주는 건물. 없으면 null.</summary>
     public BuildingRecord FindTower()

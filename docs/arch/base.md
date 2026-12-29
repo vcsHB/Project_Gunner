@@ -32,6 +32,15 @@
 - 협동 게스트 = 호스트 기지 비춤(`BaseAuthority.IsMirror` — 타이머·정산·자동 계획·습격 안 돎, `BaseState.Mirror.cs` `ApplyMirror`로 덮음). 기지 조작은 전부 `BaseCommands.Run`(혼자·호스트 = 바로 실행, 게스트 = 호스트로). 새 조작 UI도 명령으로 — [net](net.md#기지-명령--basecommands-gameflowbasecommand)
 - 불러온 뒤(M7)에는 `ResumeTimers()` 한 번
 
+### 터 — `SiteState` (C-1, 2026-12-29)
+
+- `BaseState.Sites`(키 = `RegionDataSO.Id`, 주둔지 `SiteState.GarrisonId`=0, 늘 있음) + `ActiveSite`. 터별 = Storage(120칸)·Nodes·Buildings·Fabricators·Workshops·Outputs·Repairs·TowerExtracts·Miners·BeltLines·Drones·Raid·Outpost·DroneOverride·`Blocks`(`MapBlockDiff` 정수 줄)·타이머(`timers`·`repairTimers`)
+- 기존 멤버(`Buildings`·`Storage`·`Raid`·`_timers`·`_droneOverride`…)는 `ActiveSite` 것을 넘기는 속성 → 부르는 곳 그대로
+- 전역(BaseState) = Seed·_nextBuildingId(건물 번호 터 사이에도 안 겹침)·_nextOrder·LastSeenMs·MinedDelivered·Research·Regions·Contracts·Projects·BossKills
+- `SetActiveSite(id)` = 지금 터 타이머 거둠(`CancelSiteTimers`, 연구 빼고) → 바꿈 → `ResumeSiteTimers`(지난 끝 시각은 다음 프레임 — 불러오기와 같은 길). 꺼진 터 = 타이머 없음, 켤 때 시각으로 따라잡음. 씬 바꾸기 전에 부른다
+- `AddSite`·`RemoveSite`(주둔지·켜진 터 불가)·`FindSite`·`HasSite`·`SiteSeed(id)` = 주둔지 Seed, 지역 `Seed ^ (id * 0x9E3779B1)`
+- 저장 = [save](save.md#터-c-1)
+
 ## 공사 = 계획 → 건설 드론 (2026-11-30)
 
 짓기·업그레이드·헐기 **모두 계획**으로 줄을 서고, 빈 드론이 계획 순서(`jobOrder`)대로 맡는다.

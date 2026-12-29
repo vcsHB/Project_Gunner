@@ -32,6 +32,8 @@ public sealed partial class BaseState
         BaseSnapshot s = Capture(null, null);
         s.savedMs = 0;
         s.lastSeenMs = 0;
+        s.sites.Clear(); // 확보 지역 터는 아직 안 비춘다 — 주둔지(평평한 필드)만
+        s.activeSite = 0;
         return JsonUtility.ToJson(s);
     }
 

@@ -225,6 +225,7 @@ TextMeshPro와 UI 스프라이트 시트가 들어와 있습니다.
 |---|---|
 | 절대 시각 (`WorldClock`) | 🟡 (2026-11-30) UTC **밀리초 정수**(2026-12-06), 끝 시각을 데이터에, 힙 타이머, 꺼진 시간(`LastSeenMs`). 저장에 감은 양까지 담음(2026-12-18, [save](arch/save.md)) ([base](arch/base.md)) |
 | 기지 — 상태·격자·건물 | 🟡 (2026-11-30) `BaseState`(공유, 블록·건물) · `BuildGrid`(칸당 int, 정사각형 건물) · 공사 = 계획 → 건설 드론(짓기·업그레이드·헐기, 끝난 시각부터 다음 공사) · 주둔지 씬 연결. 건물 표 = [base](arch/base.md#건물-표-2026-12-16)(시험 건물 지움, 2026-12-16). 플레이 확인(꺼진 동안 이어 짓기·취소 환불·필드 다녀오기). ([base](arch/base.md)) |
+| 터(지역 확보) | 🟡 (2026-12-29) C-1 `SiteState` — `BaseState.Sites`·`ActiveSite`, 기존 멤버는 켜진 터로 넘김. 저장 `sites[]`·`activeSite` 덧붙임(Version 1). 옛 저장 같은 JSON 확인 ✅ ([base](arch/base.md#터--sitestate-c-1-2026-12-29), [save](arch/save.md#터-c-1)) |
 | 건설 계획 UI | 🟡 (2026-12-01) B → `PanelBuild` 고르기 → 미리보기·좌클릭 계획, 선 건물 클릭 → `PopupBuildingInfo`. 주둔지 연결 ✅(2026-12-06). **마우스 클릭 흐름은 손으로 확인 전** ([base](arch/base.md#건설-계획-ui-2026-12-01)) |
 | 주둔지 창 지연 생성 | ✅ (2026-12-06) `GarrisonUILoader` — 조립·결과·건설·건물·제작·기체·센터타워 창을 `Resources/UI/Base/`에서 처음 쓸 때 만든다. 결과·조립 창은 닫히면 없앤다(`ReleaseWhenHidden`). 캔버스 프리팹에서 뺐다 ([ui](arch/ui.md#주둔지-창은-처음-쓸-때-만든다--garrisonuiloader-2026-12-06)) |
 | 비용 칸 | 🟡 (2026-12-06) `CostStrip` — 요구 자원은 [아이콘 ×개수] 가로 칸. 건설 줄·제작법 줄·건물 창·수리 안내. 재료 11종 임시 아이콘(2026-12-08), 아이콘 누르면 도감 ([ui](arch/ui.md#비용-칸--coststrip-2026-12-06)) |

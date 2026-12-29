@@ -56,6 +56,65 @@ public sealed class BaseSnapshot
     public TutorialSnapshot tutorial = new();
     public List<InstanceSnapshot> instances = new();
 
+    /// <summary>
+    /// 확보한 지역의 터(주둔지 빼고). 평평한 터 필드(<c>buildings</c>·<c>storage</c>…) = 주둔지(터 0).
+    /// 없던 저장 = 빈 목록(덧붙인 필드, Version 유지).
+    /// </summary>
+    public List<SiteSnapshot> sites = new();
+
+    /// <summary>저장할 때 켜져 있던 터(<see cref="BaseState.ActiveSiteId"/>). 없던 저장 = 0(주둔지).</summary>
+    public int activeSite;
+
+    /// <summary>평평한 터 필드를 터 하나로 본다(같은 목록을 가리킨다 — 복사 아님). regionId 0.</summary>
+    public SiteSnapshot Flat() => new()
+    {
+        regionId = SiteState.GarrisonId,
+        droneOverride = droneOverride,
+        raid = raid,
+        outpost = outpost,
+        buildings = buildings,
+        nodeKeys = nodeKeys,
+        nodeValues = nodeValues,
+        storage = storage,
+        fabricators = fabricators,
+        workshops = workshops,
+        outputs = outputs,
+        miners = miners,
+        repairs = repairs,
+        belts = belts,
+        extracts = extracts,
+        drones = drones,
+    };
+
+    /// <summary>터 하나를 평평한 필드에 넣는다(주둔지). 블럭 차이는 주둔지에 없어 버린다.</summary>
+    public void SetFlat(SiteSnapshot site)
+    {
+        droneOverride = site.droneOverride;
+        raid = site.raid;
+        outpost = site.outpost;
+        buildings = site.buildings;
+        nodeKeys = site.nodeKeys;
+        nodeValues = site.nodeValues;
+        storage = site.storage;
+        fabricators = site.fabricators;
+        workshops = site.workshops;
+        outputs = site.outputs;
+        miners = site.miners;
+        repairs = site.repairs;
+        belts = site.belts;
+        extracts = site.extracts;
+        drones = site.drones;
+    }
+
+    /// <summary>주둔지 + 확보 지역 터 전부.</summary>
+    public IEnumerable<SiteSnapshot> AllSites()
+    {
+        yield return Flat();
+        if (sites == null) yield break;
+        foreach (SiteSnapshot site in sites)
+            if (site != null && site.regionId != SiteState.GarrisonId) yield return site;
+    }
+
     public static string PathOf(int slot) => Path.Combine(Application.persistentDataPath, "DevSaves", $"slot{slot}.json");
 
     public static bool Exists(int slot) => File.Exists(PathOf(slot));
@@ -78,18 +137,7 @@ public sealed class BaseSnapshot
     /// <summary>기지 칸들(개인 것 빼고)이 가리키는 개체 번호.</summary>
     public void CollectBaseIds(ICollection<uint> into)
     {
-        void Add(ItemStack stack) { if (stack.instanceId != 0) into.Add(stack.instanceId); }
-
-        foreach (SlotSnapshot slot in storage) Add(slot.stack);
-        foreach (OutputSnapshot o in outputs) foreach (ItemStack st in o.items) Add(st);
-        foreach (FabricatorSnapshot f in fabricators) foreach (FabricationJob j in f.queue) foreach (ItemStack st in j.paid) Add(st);
-        foreach (BeltLine line in belts) foreach (BeltCargo c in line.cargo) Add(c.stack);
-        foreach (WorkshopSnapshot w in workshops) foreach (UpgradeJob j in w.jobs) Add(j.weapon);
-        foreach (RepairJob r in repairs)
-        {
-            if (r.coreInstanceId != 0) into.Add(r.coreInstanceId);
-            foreach (uint id in r.instanceIds) into.Add(id);
-        }
+        foreach (SiteSnapshot site in AllSites()) site.CollectIds(into);
     }
 
     /// <summary>개인 프로필 부분을 떼어 본다(깊은 복사 — 고쳐도 이 스냅샷은 그대로). 개체는 개인 칸이 가리키는 것만.</summary>
@@ -114,8 +162,9 @@ public sealed class BaseSnapshot
     /// <summary>수리 시설에 걸린 기체들의 코어 개체 번호.</summary>
     public void CollectRepairCores(ICollection<uint> into)
     {
-        foreach (RepairJob r in repairs)
-            if (r.coreInstanceId != 0) into.Add(r.coreInstanceId);
+        foreach (SiteSnapshot site in AllSites())
+            foreach (RepairJob r in site.repairs)
+                if (r.coreInstanceId != 0) into.Add(r.coreInstanceId);
     }
 
     /// <summary>
@@ -172,6 +221,49 @@ public sealed class BaseSnapshot
     }
 
     #endregion
+}
+
+/// <summary>터 하나(<see cref="SiteState"/>)의 저장 모양. 주둔지는 <see cref="BaseSnapshot"/>의 평평한 필드, 확보 지역은 <see cref="BaseSnapshot.sites"/>.</summary>
+[Serializable]
+public sealed class SiteSnapshot
+{
+    public int regionId;
+    public int droneOverride = -1;
+    public RaidState raid = new();
+    public OutpostState outpost = new();
+
+    public List<BuildingRecord> buildings = new();
+    public List<int> nodeKeys = new();
+    public List<int> nodeValues = new();
+    public List<SlotSnapshot> storage = new();
+    public List<FabricatorSnapshot> fabricators = new();
+    public List<WorkshopSnapshot> workshops = new();
+    public List<OutputSnapshot> outputs = new();
+    public List<MinerState> miners = new();
+    public List<RepairJob> repairs = new();
+    public List<BeltLine> belts = new();
+    public List<TowerExtractState> extracts = new();
+    public List<DroneState> drones = new();
+
+    /// <summary>지형 변경(<see cref="MapBlockDiff"/> 정수 줄).</summary>
+    public List<int> blocks = new();
+
+    /// <summary>이 터의 칸들이 가리키는 개체 번호.</summary>
+    public void CollectIds(ICollection<uint> into)
+    {
+        void Add(ItemStack stack) { if (stack.instanceId != 0) into.Add(stack.instanceId); }
+
+        foreach (SlotSnapshot slot in storage) Add(slot.stack);
+        foreach (OutputSnapshot o in outputs) foreach (ItemStack st in o.items) Add(st);
+        foreach (FabricatorSnapshot f in fabricators) foreach (FabricationJob j in f.queue) foreach (ItemStack st in j.paid) Add(st);
+        foreach (BeltLine line in belts) foreach (BeltCargo c in line.cargo) Add(c.stack);
+        foreach (WorkshopSnapshot w in workshops) foreach (UpgradeJob j in w.jobs) Add(j.weapon);
+        foreach (RepairJob r in repairs)
+        {
+            if (r.coreInstanceId != 0) into.Add(r.coreInstanceId);
+            foreach (uint id in r.instanceIds) into.Add(id);
+        }
+    }
 }
 
 [Serializable]

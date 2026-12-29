@@ -113,6 +113,72 @@ public class SaveTests
         Assert.IsEmpty(nulls, string.Join("\n", nulls));
     }
 
+    /// <summary>터(C-1) 전 저장 — sites 키 없음 = 주둔지 하나, 평평한 필드가 그대로 주둔지.</summary>
+    [Test]
+    public void OldSaveWithoutSites_IsGarrisonOnly()
+    {
+        var file = JsonUtility.FromJson<SaveFile>(
+            "{\"version\":1,\"data\":{\"seed\":7,\"nextBuildingId\":3,\"droneOverride\":-1,\"buildings\":[{\"id\":1,\"dataId\":5,\"level\":2,\"cell\":{\"x\":4,\"y\":6}}],"
+            + "\"nodeKeys\":[9],\"nodeValues\":[2],\"raid\":{\"clockMs\":5000,\"count\":2}}}");
+        Assert.IsNotNull(file.data.sites);
+        Assert.AreEqual(0, file.data.sites.Count);
+        Assert.AreEqual(0, file.data.activeSite);
+
+        BaseState st = BaseState.Rebuild(file.data, shiftTime: false, out _);
+        Assert.AreEqual(1, st.Sites.Count);
+        Assert.AreEqual(SiteState.GarrisonId, st.ActiveSiteId);
+        Assert.AreEqual(1, st.Buildings.Count);
+        Assert.AreEqual(2, st.Buildings[0].level);
+        Assert.AreEqual(2, st.Nodes[9]);
+        Assert.AreEqual(5000L, st.Raid.clockMs);
+
+        // 다시 담으면 옛 모양 그대로(평평한 필드) + 빈 sites
+        BaseSnapshot again = st.Capture(null, null);
+        Assert.AreEqual(1, again.buildings.Count);
+        Assert.AreEqual(0, again.sites.Count);
+        Assert.AreEqual(-1, again.droneOverride);
+    }
+
+    /// <summary>확보 지역 터 — 담기 → JSON → 세우기 → 담기가 같은 글자. 주둔지 것과 섞이지 않는다.</summary>
+    [Test]
+    public void SitesRoundTrip_SameJsonAndSeparated()
+    {
+        var src = JsonUtility.FromJson<BaseSnapshot>("{\"seed\":11,\"nextBuildingId\":10,\"droneOverride\":-1}");
+        src.buildings.Add(new BuildingRecord { id = 1, dataId = 5, level = 1, cell = new Vector2Int(2, 3), maxHealth = 100, health = 100 });
+        src.nodeKeys.Add(1); src.nodeValues.Add(4);
+
+        var site = new SiteSnapshot { regionId = 3, droneOverride = 2 };
+        site.buildings.Add(new BuildingRecord { id = 7, dataId = 6, level = 2, cell = new Vector2Int(40, 50), maxHealth = 300, health = 120 });
+        site.nodeKeys.Add(12); site.nodeValues.Add(0);
+        site.storage.Add(new SlotSnapshot { index = 4, stack = new ItemStack(7005, 30) });
+        site.raid.clockMs = 777;
+        site.outpost.destroyed = true;
+        site.blocks.AddRange(new[] { 5, 6, 1, 0, 0, 0 });
+        src.sites.Add(site);
+        src.activeSite = 3;
+
+        BaseState st = BaseState.Rebuild(JsonUtility.FromJson<BaseSnapshot>(JsonUtility.ToJson(src)), shiftTime: false, out _);
+        Assert.AreEqual(2, st.Sites.Count);
+        Assert.AreEqual(3, st.ActiveSiteId);
+        Assert.AreEqual(7, st.Buildings[0].id, "켜진 터 = 지역 3");
+        Assert.AreEqual(30, st.Storage[4].count);
+        Assert.AreEqual(2, st.DroneCount);
+        Assert.AreEqual(1, st.Garrison.Buildings.Count);
+        Assert.AreEqual(1, st.Garrison.Buildings[0].id);
+        Assert.IsTrue(st.Garrison.Storage[4].IsEmpty, "창고는 터마다");
+        Assert.AreEqual(6, st.FindSite(3).Blocks.Count);
+
+        BaseSnapshot a = st.Capture(null, null);
+        BaseState st2 = BaseState.Rebuild(JsonUtility.FromJson<BaseSnapshot>(JsonUtility.ToJson(a)), shiftTime: false, out _);
+        BaseSnapshot b = st2.Capture(null, null);
+        a.savedMs = b.savedMs = 0;
+        a.lastSeenMs = b.lastSeenMs = 0;
+        Assert.AreEqual(JsonUtility.ToJson(a), JsonUtility.ToJson(b));
+        Assert.AreEqual(1, a.buildings.Count, "평평한 필드 = 주둔지");
+        Assert.AreEqual(1, a.sites.Count);
+        Assert.AreEqual(3, a.sites[0].regionId);
+    }
+
     [Test]
     public void VersionIsStable()
     {

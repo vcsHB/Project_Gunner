@@ -25,8 +25,8 @@ using UnityEngine;
 /// 드론이 끝낸 <b>그 시각</b>에 다음 것을 시작한다(지금이 아니라) — 꺼져 있던 동안 여러 공사가 줄줄이 끝났어도 시각만으로 정확히 따라잡는다.
 /// 드론의 비행·빔은 표현(<see cref="ConstructionDrone"/>)이다. 시간은 여기가 잰다 — 기지 씬이 없어도(필드에 있어도) 공사는 끝난다.
 ///
-/// 지금은 프로세스에 하나(<see cref="Current"/>). 멀티에서는 호스트가 들고 손님은 받아 본다 — 플레이어별 상태가 아니라 정적이어도 된다(RULES).
-/// 저장은 아직 없다 — 모양은 그대로 저장할 수 있게 둔다(값과 시각만).
+/// <b>터</b> — 기지는 주둔지 + 확보한 지역마다 하나(<see cref="SiteState"/>, BaseState.Sites.cs). 위 표의 터별 멤버는 켜진 터(<see cref="ActiveSite"/>)의 것을 넘긴다.
+/// 프로세스에 하나(<see cref="Current"/>). 멀티에서는 호스트가 들고 손님은 받아 본다 — 플레이어별 상태가 아니라 정적이어도 된다(RULES).
 /// </summary>
 public sealed partial class BaseState
 {
@@ -78,14 +78,16 @@ public sealed partial class BaseState
         OnBuildingBrokenEvent = null;
     }
 
-    private readonly Dictionary<int, TimerHandle> _timers = new();
-    private readonly Dictionary<int, TimerHandle> _repairTimers = new();
+    // 켜진 터의 것 — 꺼진 터는 타이머가 없다(SiteState).
+    private Dictionary<int, TimerHandle> _timers => ActiveSite.timers;
+    private Dictionary<int, TimerHandle> _repairTimers => ActiveSite.repairTimers;
     private int _nextBuildingId = 1;
     private long _nextOrder = 1;
 
     public BaseState(int seed)
     {
         Seed = seed;
+        ActiveSite = _sites[SiteState.GarrisonId];
         LastSeenMs = WorldClock.NowMs;
         WorldClock.OnSuspendingEvent += () => LastSeenMs = WorldClock.NowMs;
     }
@@ -99,15 +101,15 @@ public sealed partial class BaseState
     /// <b>기지 창고</b> — 공용. 재료·탄약 같은 기지 물자(<see cref="ItemDataSO.IsBaseStock"/>)만. 장비는 개인 창고(<see cref="PlayerProfile.Storage"/>).
     /// 어디로 갈지는 <see cref="StorageRoute"/>가 정한다.
     /// </summary>
-    public Inventory Storage { get; } = new(StorageCapacity) { Filter = StorageRoute.BaseOnly, StackScale = StorageStackScale };
+    public Inventory Storage => ActiveSite.Storage;
 
     /// <summary>기지 창고 한 칸 배율 — 재료 50 → 1000. 채굴 10배·꺼진 동안 쌓기 때문.</summary>
     public const int StorageStackScale = 20;
 
     /// <summary>캔 자원 블록(생성 순번 → 남은 개수). 캔 것만 적힌다. 다 캔 것은 0 — 잔해로 다시 선다.</summary>
-    public Dictionary<int, int> Nodes { get; } = new();
+    public Dictionary<int, int> Nodes => ActiveSite.Nodes;
 
-    public List<BuildingRecord> Buildings { get; } = new();
+    public List<BuildingRecord> Buildings => ActiveSite.Buildings;
 
     /// <summary>건설 드론 수 = 다 지은 건물의 <see cref="BuildingRecord.drones"/> 합(센터타워 레벨). 없으면 <see cref="StartDroneCount"/>. 치트가 덮어쓸 수 있다.</summary>
     public int DroneCount
@@ -122,12 +124,12 @@ public sealed partial class BaseState
         }
     }
 
-    private int _droneOverride = -1;
+    private int _droneOverride { get => ActiveSite.DroneOverride; set => ActiveSite.DroneOverride = value; }
 
     public long LastSeenMs { get; set; }
 
     /// <summary>제작소 상태(건물 번호 → 대기열). 제작소가 처음 쓰일 때 생긴다. 출고함은 <see cref="Outputs"/>에.</summary>
-    public Dictionary<int, FabricatorState> Fabricators { get; } = new();
+    public Dictionary<int, FabricatorState> Fabricators => ActiveSite.Fabricators;
 
     /// <summary>그 건물의 제작소 상태. 없으면 만든다 — 동시 제작 수는 건물 레벨.</summary>
     public FabricatorState GetFabricator(int buildingId)
@@ -152,7 +154,7 @@ public sealed partial class BaseState
     #region 작업장
 
     /// <summary>작업장 상태(건물 번호 → 개량들). 처음 쓰일 때 생긴다.</summary>
-    public Dictionary<int, WorkshopState> Workshops { get; } = new();
+    public Dictionary<int, WorkshopState> Workshops => ActiveSite.Workshops;
 
     public WorkshopState GetWorkshop(int buildingId)
     {
@@ -183,7 +185,7 @@ public sealed partial class BaseState
     #region 출고함
 
     /// <summary>출고함(건물 번호 →). 처음 쓰일 때 생기고, 건물이 기록에서 사라질 때 같이 사라진다.</summary>
-    public Dictionary<int, OutputBin> Outputs { get; } = new();
+    public Dictionary<int, OutputBin> Outputs => ActiveSite.Outputs;
 
     /// <summary>그 건물의 출고함. 없으면 만든다.</summary>
     public OutputBin GetOutput(int buildingId)
@@ -231,7 +233,7 @@ public sealed partial class BaseState
     #region 수리
 
     /// <summary>수리 시설에 걸린 수리(건물 번호 →). 시설 하나에 한 대.</summary>
-    public Dictionary<int, RepairJob> Repairs { get; } = new();
+    public Dictionary<int, RepairJob> Repairs => ActiveSite.Repairs;
 
     public RepairJob FindRepair(int buildingId) => Repairs.TryGetValue(buildingId, out RepairJob job) ? job : null;
 
@@ -350,7 +352,7 @@ public sealed partial class BaseState
     /// 센터타워의 바닥 보장. 광석마다 한 개 시간·상한. 창고에 상한 이상 있으면 쌓지 않는다.
     /// 타이머 없음 — 채굴기와 같이 마지막 시각만. 수치는 씬의 타워(<see cref="CenterTower"/>)가 들어올 때 맞춘다.
     /// </summary>
-    public List<TowerExtractState> TowerExtracts { get; } = new();
+    public List<TowerExtractState> TowerExtracts => ActiveSite.TowerExtracts;
 
     public void ConfigureTowerExtract(uint itemId, long periodMs, int cap)
     {
@@ -399,7 +401,7 @@ public sealed partial class BaseState
     #region 채굴기
 
     /// <summary>자동 채굴기(건물 번호 →). 계획할 때 씬이 캘 블록을 적어 만든다(<see cref="AutoMiner.Prepare"/>).</summary>
-    public Dictionary<int, MinerState> Miners { get; } = new();
+    public Dictionary<int, MinerState> Miners => ActiveSite.Miners;
 
     public MinerState FindMiner(int buildingId) => Miners.TryGetValue(buildingId, out MinerState miner) ? miner : null;
 
@@ -500,7 +502,7 @@ public sealed partial class BaseState
     #region 벨트
 
     /// <summary>벨트 줄. 모양은 씬이 격자로 찾아 넘긴다(<see cref="ConveyorNetwork"/>, <see cref="SetBeltLines"/>).</summary>
-    public List<BeltLine> BeltLines { get; } = new();
+    public List<BeltLine> BeltLines => ActiveSite.BeltLines;
 
     /// <summary>그 건물(벨트 칸·출발·도착)이 들어 있는 첫 줄. 없으면 null.</summary>
     public BeltLine FindBeltLineOf(int buildingId)
@@ -790,7 +792,7 @@ public sealed partial class BaseState
     public const int DroneHalfCellsPerSecond = 16;
 
     /// <summary>건설 드론 — 드론마다 위치·비는 시각. 공사 시간은 <b>도착부터</b> 흐른다.</summary>
-    public List<DroneState> Drones { get; } = new();
+    public List<DroneState> Drones => ActiveSite.Drones;
 
     /// <summary>새 드론이 나오는 자리 = 드론을 주는 건물(센터타워)의 가운데. 없으면 첫 건물, 그것도 없으면 false.</summary>
     private bool TryDroneHome(out Vector2Int home)
@@ -902,6 +904,14 @@ public sealed partial class BaseState
     public void ResumeTimers()
     {
         if (BaseAuthority.IsMirror) return; // 호스트가 정한다
+        ResumeSiteTimers();
+        if (!Research.IsPaused) Research.ResumeTimers();
+    }
+
+    // 켜진 터의 공사·제작·개량·수리 타이머(연구 빼고). 터를 바꿀 때도(SetActiveSite).
+    private void ResumeSiteTimers()
+    {
+        if (BaseAuthority.IsMirror) return;
         for (int i = 0; i < Buildings.Count; i++)
             if (Buildings[i].IsWorking) Arm(Buildings[i]);
 
@@ -913,8 +923,6 @@ public sealed partial class BaseState
 
         foreach (WorkshopState shop in Workshops.Values)
             if (!IsBroken(shop.BuildingId)) shop.ResumeTimers();
-
-        if (!Research.IsPaused) Research.ResumeTimers();
 
         foreach (RepairJob job in Repairs.Values)
             if (!IsBroken(job.buildingId)) ArmRepair(job);
