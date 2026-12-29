@@ -33,6 +33,9 @@ public class ArtSlotTableSO : ScriptableObject
 
     private static ArtSlotTableSO s_instance;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() => s_instance = null;
+
     public static ArtSlotTableSO Instance => s_instance != null ? s_instance : s_instance = Resources.Load<ArtSlotTableSO>(ResourcePath);
 
     public Entry FindEntry(string slot)

@@ -61,6 +61,16 @@ public static class Localization
     /// <summary>언어 설정은 저장 파일(<see cref="SaveSystem"/>)이 아니라 PlayerPrefs — 판과 별개라 새 게임이 지우지 않는다.</summary>
     private const string LanguagePrefKey = "language";
 
+    /// <summary>도메인 리로드 꺼짐 — 리로드가 있을 때와 같은 출발점. 언어는 기본값으로 되돌리고 바로 뒤 <see cref="LoadLanguage"/>(BeforeSceneLoad)가 저장값을 읽는다.</summary>
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay()
+    {
+        s_table = null;
+        s_loadAttempted = false;
+        OnChangedEvent = null;
+        Language = LanguageType.Korean;
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void LoadLanguage()
     {

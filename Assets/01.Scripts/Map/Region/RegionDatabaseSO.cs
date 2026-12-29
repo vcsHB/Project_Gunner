@@ -19,6 +19,9 @@ public class RegionDatabaseSO : ScriptableObject
 
     private static RegionDatabaseSO s_instance;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() => s_instance = null;
+
     public static RegionDatabaseSO Instance => s_instance != null ? s_instance : s_instance = Resources.Load<RegionDatabaseSO>(ResourcePath);
 
     public static RegionDataSO Find(int id)

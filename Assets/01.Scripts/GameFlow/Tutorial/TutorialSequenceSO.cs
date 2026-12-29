@@ -13,6 +13,9 @@ public class TutorialSequenceSO : ScriptableObject
 
     private static TutorialSequenceSO s_instance;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() => s_instance = null;
+
     public static TutorialSequenceSO Instance => s_instance != null ? s_instance : s_instance = Resources.Load<TutorialSequenceSO>(ResourcePath);
 
     /// <summary>Id의 자리. 0·없는 Id = 첫 단계(<see cref="NextIndex"/>(-1)). 빈 칸(null)은 늘 건너뛴다. 단계가 하나도 없으면 -1.</summary>

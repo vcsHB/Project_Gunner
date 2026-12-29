@@ -25,6 +25,16 @@ public class ConditionVisualTableSO : ScriptableObject
 
     private void OnEnable() => _map = null;
 
+    private void OnValidate() => _map = null;
+
+    /// <summary>도메인 리로드 꺼짐 — 정적 접근점이 없어 올라온 에셋을 찾아 조회표를 비운다.</summary>
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay()
+    {
+        ConditionVisualTableSO[] loaded = Resources.FindObjectsOfTypeAll<ConditionVisualTableSO>();
+        for (int i = 0; i < loaded.Length; i++) loaded[i]._map = null;
+    }
+
     private Dictionary<ConditionType, Entry> Map
     {
         get

@@ -30,7 +30,9 @@
 
 **modifier를 걸었으면 `Dispose`에서 걷어냅니다.** origin 기반이라 `RemoveModifier(this)` 한 줄입니다.
 
-**`ItemInstanceRegistry`는 새 판에서만 비웁니다** — `RunSession.ResetWorld` 한 곳(씬 진입 `PlayerPilot.EnterScene`, 새 판 `RunController`). 기체는 월드를 되돌리지 않습니다. 안전 슬롯 아이템은 `ClearExcept`로 남깁니다. 정적이라 플레이 모드를 나가도 이전 판의 인스턴스가 남습니다.
+**`ItemInstanceRegistry`는 새 판에서만 비웁니다** — `RunSession.ResetWorld` 한 곳(씬 진입 `PlayerPilot.EnterScene`, 새 판 `RunController`). 기체는 월드를 되돌리지 않습니다. 안전 슬롯 아이템은 `ClearExcept`로 남깁니다. 플레이 시작에도 비웁니다(아래).
+
+**도메인 리로드가 꺼져 있습니다**(`EditorSettings` Enter Play Mode Options, 씬 리로드는 켜짐). 바뀌는 정적 상태는 전부 — 이벤트, SO 런타임 조회표, `s_instance`·`s_loadFailed` 포함 — `[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]`에서 되돌립니다. 새 정적 필드를 만들면 같은 자리에 리셋을 더합니다.
 
 ## 멀티플레이 대비
 

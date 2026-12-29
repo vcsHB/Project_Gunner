@@ -52,6 +52,9 @@ public sealed class MapBlocks
 
     public static void SetCurrent(MapBlocks blocks) => Current = blocks;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() => Current = null;
+
     public int Count => _blocks.Count;
 
     public int HealthOf(Vector2Int cell) => _blocks.TryGetValue(cell, out Block b) ? b.health : 0;

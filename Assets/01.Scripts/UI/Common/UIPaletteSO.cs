@@ -55,6 +55,9 @@ public class UIPaletteSO : ScriptableObject
 
     private static UIPaletteSO s_current;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() => s_current = null;
+
     /// <summary>쓰는 팔레트. 에셋이 없으면 기본값으로 하나 만든다.</summary>
     public static UIPaletteSO Current
     {

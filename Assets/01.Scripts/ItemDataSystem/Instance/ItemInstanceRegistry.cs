@@ -15,7 +15,8 @@ public static class ItemInstanceRegistry
 
     public static int Count => Instances.Count;
 
-    /// <summary>월드 전환 시 호출. 안 부르면 이전 판의 인스턴스가 남는다.</summary>
+    /// <summary>월드 전환 시 호출. 안 부르면 이전 판의 인스턴스가 남는다. 플레이 시작에도 비운다(도메인 리로드 꺼짐).</summary>
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     public static void Clear()
     {
         Instances.Clear();

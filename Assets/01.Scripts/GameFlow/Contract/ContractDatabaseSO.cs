@@ -13,6 +13,9 @@ public class ContractDatabaseSO : ScriptableObject
 
     private static ContractDatabaseSO s_instance;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() => s_instance = null;
+
     public static ContractDatabaseSO Instance => s_instance != null ? s_instance : s_instance = Resources.Load<ContractDatabaseSO>(ResourcePath);
 
     public ContractDataSO Get(int id)

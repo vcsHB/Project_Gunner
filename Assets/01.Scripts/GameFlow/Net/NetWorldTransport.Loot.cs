@@ -208,6 +208,8 @@ public static partial class NetWorldTransport
         s_lastLootJson = null;
         s_nextLoot = 0f;
         s_nextLootKeepAlive = 0f;
+        s_nextViewBeat = 0f;
+        s_itemSeq = 0;
         s_lootDirty = false;
 
         ClearMirrors();

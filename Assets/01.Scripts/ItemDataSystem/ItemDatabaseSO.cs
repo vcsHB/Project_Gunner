@@ -86,7 +86,18 @@ public class ItemDatabaseSO : ScriptableObject
 
     #endregion
 
+    /// <summary>도메인 리로드 꺼짐 — 지난 플레이의 조회표·실패 표시를 비운다.</summary>
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay()
+    {
+        if (s_instance != null) s_instance._byId = null;
+        s_instance = null;
+        s_loadFailed = false;
+    }
+
     private void OnEnable() => _byId = null;
+
+    private void OnValidate() => _byId = null;
 
     private Dictionary<uint, ItemDataSO> Map
     {

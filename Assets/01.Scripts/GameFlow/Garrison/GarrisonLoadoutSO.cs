@@ -21,6 +21,9 @@ public class GarrisonLoadoutSO : ScriptableObject
 
     private static GarrisonLoadoutSO s_newGame;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() => s_newGame = null;
+
     /// <summary>새 게임 구성 — 타이틀의 새 게임과 에디터에서 주둔지를 바로 켠 첫 실행이 같이 쓴다.</summary>
     public static GarrisonLoadoutSO NewGame => s_newGame != null ? s_newGame : s_newGame = Resources.Load<GarrisonLoadoutSO>(NewGamePath);
 

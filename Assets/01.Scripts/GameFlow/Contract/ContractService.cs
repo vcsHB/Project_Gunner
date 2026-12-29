@@ -21,6 +21,9 @@ public static class ContractService
     /// <summary>이번 판에 끝낸 의뢰. 판 시작에 비우고(<see cref="BeginRun"/>), 결과가 가져간다(<see cref="TakeRunLog"/>).</summary>
     public static IReadOnlyList<ContractOutcome> RunLog => s_runLog;
 
+    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() => s_runLog.Clear();
+
     public static ContractState State => BaseState.Current?.Contracts;
     public static IReadOnlyList<ContractDataSO> All => ContractDatabaseSO.Instance != null ? ContractDatabaseSO.Instance.Contracts : System.Array.Empty<ContractDataSO>();
     public static long Period => RegionThreat.PeriodOf(WorldClock.NowMs);

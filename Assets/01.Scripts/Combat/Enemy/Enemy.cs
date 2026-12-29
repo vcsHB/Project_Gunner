@@ -69,7 +69,11 @@ public class Enemy : Agent
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetOnPlay() => s_all.Clear();
+    private static void ResetOnPlay()
+    {
+        s_all.Clear();
+        OnAnyDeadEvent = null;
+    }
 
     /// <summary>
     /// 협동 손님 쪽 비춤을 세운다 — 호스트가 굴린 구성(<paramref name="entries"/>)을 그대로 달고 위협 등급 개량·적재·굴림은 하지 않는다(월드 난수를 안 쓴다).
