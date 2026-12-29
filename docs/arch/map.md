@@ -186,7 +186,7 @@ OnCellsChangedEvent(rect, 문서 교체·크기 = 전체) → MapEditorMarkers(�
 
 ## 주둔지 맵 — `GarrisonMap` (U-7)
 
-`GameFlow/Base/GarrisonMap.cs`, order -200. BaseCamp_0을 직접 읽어 `MapGrid.Current`·`MapChunkView`. 첫 스폰 칸을 오브젝트 자리로(`MapDataSO.SetOrigin` — 원점만, `_layoutHash` 0). 판·지역·탈출구·상자·적·MapBlocks 없음. 자세히 [base](base.md#씬-구성-주둔지)
+`GameFlow/Base/GarrisonMap.cs`, order -200. BaseCamp_0을 직접 읽어 `MapGrid.Current`·`MapChunkView`. 첫 스폰 칸 왼쪽 아래 모서리를 오브젝트 자리(내림 정수)로(`MapDataSO.SetOrigin` — 원점만, `_layoutHash` 0). 판·지역·탈출구·상자·적·MapBlocks 없음. 자세히 [base](base.md#씬-구성-주둔지)
 
 ## 그림 — MapChunkView
 
@@ -248,7 +248,7 @@ OnCellsChangedEvent(rect, 문서 교체·크기 = 전체) → MapEditorMarkers(�
 ## 미니맵·광석
 
 - `HudFieldMinimap`(필드, `GarrisonUILoader`), `PanelFieldMap`(M), 안개 반경 20칸, `RevealAll()`. 점 = `MapDots`
-- 광석: `ResourceFieldGenerator.Field.PlaceFromMap` — OreSpot에만, 양 ×1/3(`_mapAmountScale`)
+- 광석: `ResourceFieldGenerator.Field.PlaceFromMap` — OreSpot에만, 양 ×1/3(`_mapAmount` 정수 분자/분모, 반올림 — 주둔지 1배)
 
 ## 치트 "맵" (`Core/Cheat/MapCheats.cs`)
 

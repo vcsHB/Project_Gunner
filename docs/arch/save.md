@@ -13,7 +13,7 @@
 
 - `persistentDataPath/Save/save.json`, 직전 `save.prev.json`, 쓰기 `save.tmp` → main을 prev로 move → tmp를 main으로 move
 - 읽기: main 실패(깨짐) → prev + 알림. main 없이 prev만(바꿔치기 중 꺼짐) → prev + 알림 `ui.save.prevOnly`. 둘 다 실패 → 새 게임 + 알림
-- `Version` 상수(**2**, U-7 주둔지 고정 맵 — 옛 50×36 칸 좌표 무효) ≠ → main을 `save.v{n}.bak.json`으로 복사, main·prev 삭제, 새 게임 + 알림. 형식 바꾸면 올린다(변환 코드 안 둠, 개발 중 결정)
+- `Version` 상수(**2**, U-7 주둔지 고정 맵 — 옛 50×36 칸 좌표 무효) ≠ → **실제로 읽은 파일**(본, 본이 깨졌거나 없으면 prev)을 `save.v{n}.bak.json`으로 복사(`BackupOldVersion`), 복사 성공해야 main·prev 삭제. 복사 실패 = 아무것도 안 지움 + `s_versionBackupFailed`(WritesBlocked·Enabled false·StartNew 파일 정리 건너뜀) + 경고 알림. 새 게임 + 알림. 형식 바꾸면 올린다(변환 코드 안 둠, 개발 중 결정)
 - JSON `JsonUtility`. 개발 스냅샷은 `DevSaves/slot{n}.json` 따로(시각 밂)
 
 ## 켤 때

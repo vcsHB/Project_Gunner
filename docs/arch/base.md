@@ -133,7 +133,7 @@
 
 ### 씬 구성 (주둔지)
 
-`GarrisonMap`(0,0, U-7, order -200) + `MapChunkView`(`TileSet_Temp`) — `StreamingAssets/Maps/BaseCamp_0.gmap`(512×512)을 `SortieMap.LoadChecked`로 직접 읽어 소유(내장 캐시 X — 주둔지 로딩 `PreloadRegions`가 캐시를 버린다), **첫 스폰 칸 = 오브젝트 자리**로 `MapDataSO.SetOrigin`(원점 (-76,-145)) → `MapGrid.SetCurrent`·뷰 Bind. OnDestroy 해제·Discard. `FieldMap`은 안 둔다(`FieldMap.Current` = 필드 판정에 쓰임). MapBlocks 없음(블록 설치·드릴 X). 씬 `Environment/Background` 꺼짐.
+`GarrisonMap`(0,0, U-7, order -200) + `MapChunkView`(`TileSet_Temp`) — `StreamingAssets/Maps/BaseCamp_0.gmap`(512×512)을 `SortieMap.LoadChecked`로 직접 읽어 소유(내장 캐시 X — 주둔지 로딩 `PreloadRegions`가 캐시를 버린다), **첫 스폰 칸 왼쪽 아래 모서리 = 오브젝트 자리(내림 정수)**로 `MapDataSO.SetOrigin`(원점 (-76,-145)) → `MapGrid.SetCurrent`·뷰 Bind. OnDestroy 해제·Discard. `FieldMap`은 안 둔다(`FieldMap.Current` = 필드 판정에 쓰임). MapBlocks 없음(블록 설치·드릴 X). 씬 `Environment/Background` 꺼짐.
 `Base` 오브젝트(0,0) — `BaseGrid`(`_fromFieldMap` 켬, 예약: SortieGate·AssemblyStation·BuildPoint·ArrivalPoint 반지름 3) + `BaseBuilder`. 자식 `DroneDock`(-9,4)·`Buildings`. 센터타워 칸 (73,142) = 월드 (-3,-3)~(3,3) — 자리는 7b. `ResourceField._grid` = 이 격자.
 드론 프리팹 `03.Prefabs/World/ConstructionDrone`(드론 그림 `Unit_Drone_2_0` 0.9유닛 — 2026-12-08). 수리 드론은 `Unit_Drone_2_1`. 시험 건물(Id 1)은 지웠다(2026-12-16) — Id 1은 다시 쓰지 않는다.
 

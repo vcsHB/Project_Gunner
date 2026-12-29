@@ -17,7 +17,7 @@ using UnityEngine.Serialization;
 /// 격자(<see cref="_grid"/>)가 있으면 칸에 맞춰 놓고 칸을 차지한다(<see cref="BuildGrid.NodeOccupant"/>) — 건물이 블록 위에 못 선다.
 /// 잔해도 칸을 계속 차지한다. 격자는 블록이 건물보다 먼저 차지해야 같은 시드에서 같은 칸이 나온다(<see cref="BaseBuilder"/>가 뒤에 돈다).
 ///
-/// <b>맵이 있는 필드</b>(<see cref="FieldMap"/>)에서는 흩지 않는다 — 맵에 찍은 자리(<see cref="MapDataSO.Ores"/>)에만, 양은 <see cref="_mapAmountScale"/>배. 새 판이면 다시 놓는다.
+/// <b>맵이 있는 필드</b>(<see cref="FieldMap"/>)에서는 흩지 않는다 — 맵에 찍은 자리(<see cref="MapDataSO.Ores"/>)에만, 양은 <see cref="_mapAmount"/>(분자/분모)배 — 주둔지는 1배. 새 판이면 다시 놓는다.
 /// <b>확보한 지역</b>(<see cref="SceneFlow.IsInCapturedRegion"/>)이면 주둔지처럼 — 양은 터 시드(<see cref="BaseState.SiteSeed"/>), 캔 양은 터(<see cref="SiteState.Nodes"/>)에 남고,
 /// 기지 격자에 1칸씩 차지하고(<see cref="BuildGrid.NodeOccupant"/>, 순번 = 맵 광석 순번), 자동 채굴기가 찾게 <see cref="Base"/>가 된다. 판 도중 확보는 <see cref="BindSite"/>.
 /// <b>주둔지 고정 맵</b>(<see cref="GarrisonMap"/>, U-7)이 있으면 주둔지도 흩지 않고 맵 광석 자리 — 확보 지역과 같은 규칙(양 = 기지 시드, 남은 양 = 주둔지 터).
@@ -78,8 +78,8 @@ public class ResourceFieldGenerator : MonoBehaviour
     [SerializeField] private bool _persistInBase;
 
     [Header("맵 (필드)")]
-    [Tooltip("맵에 찍은 자리의 블록에 드는 양의 배율. 필드의 주인공은 특수 부품이라 적게.")]
-    [SerializeField, Range(0.05f, 1f)] private float _mapAmountScale = 1f / 3f;
+    [Tooltip("맵에 찍은 자리의 블록에 드는 양의 배율 = x/y(정수, 반올림·최소 1). 필드의 주인공은 특수 부품이라 적게. 필드·확보 지역만 — 주둔지(_persistInBase)는 1배.")]
+    [SerializeField] private Vector2Int _mapAmount = new(1, 3);
 
     private readonly List<ResourceNode> _nodes = new();
     private readonly Dictionary<int, ResourceNode> _byIndex = new();
@@ -185,7 +185,7 @@ public class ResourceFieldGenerator : MonoBehaviour
 
             int min = Mathf.Min(entry.amount.x, entry.amount.y), max = Mathf.Max(entry.amount.x, entry.amount.y) + 1;
             int rolled = siteRandom != null ? siteRandom.Range(min, max) : GameRandom.World.Range(min, max);
-            int amount = Mathf.Max(1, Mathf.RoundToInt(rolled * _mapAmountScale));
+            int amount = _persistInBase || _mapAmount.y <= 0 ? rolled : Mathf.Max(1, (rolled * _mapAmount.x + _mapAmount.y / 2) / _mapAmount.y); // 반올림 정수 나눗셈
             int remaining = amount;
             if (state != null && state.Nodes.TryGetValue(i, out int saved)) remaining = saved;
 

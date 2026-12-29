@@ -53,7 +53,7 @@
 
 - IngameScene `FieldSite/Base/Defense`(RaidDirector만, 표 같음) — `Base`가 켜질 때만 `Current`. 상태 = `ActiveSite.Raid`(터별), 시계는 그 씬에 있을 때만
 - `InField`(= !IsInGarrison): `Side` = `FieldSide` — `FieldAnchor(count)` = 맵 `Strongholds` 중 핵심 가운데서 ≥20칸, 시드(`SeedOf ^ 0x2c1b3c6d`)로 하나(캐시 키 seed·tower.id·map). 없으면 `SideOf`
-- `FindFieldSpawnCells` = 앵커(없으면 가운데 + Side×40, 격자 안으로) 둘레 정사각 3·6·12…, `IsFree && IsReachable`, 핵심 15칸 안 제외. 못 찾으면 주둔지 변 규칙. 주둔지 고정 맵(`BaseGrid.FromFieldMap`, U-7)은 반대 — 변 규칙(가장자리 = 벽이라 빔) 뒤 필드 규칙. 512칸 `RebuildFlow` ≈ 0.3초(에디터)
+- `FindFieldSpawnCells` = 앵커(없으면 가운데 + Side×40, 격자 안으로) 둘레 정사각 3·6·12…, `IsFree && IsReachable`, 핵심 15칸 안 제외. 못 찾으면 주둔지 변 규칙. 주둔지 고정 맵(`BaseGrid.FromFieldMap`, U-7)도 필드 규칙 먼저(변 규칙이면 열린 가장자리 ~250칸 밖에서 옴). 512칸 `RebuildFlow` ≈ 0.3초(에디터)
 - `ActiveSite.Pending` → Phase None·시계 정지(`TakeMs` 버림). `HudRaid`도 숨김. `GarrisonUILoader`: 확보 지역 시작·`FieldSiteHost.OnEnabledEvent`에 `HudRaid`
 - `PopupCenterTower.OpenPlanet`(확보 지역 = 출발) 습격 중 막음
 - `RaidFlowField` 힙 키 `distance << 24 | index`(칸 16M까지 — 160×120 = 19200). 다시 깔기 ≈ 19ms(외곽 폐허). `_flowDirty` = 부서짐·지움·`FootprintOf`(cell·size·IsBuilt·IsBroken) 바뀜만(계획·취소·드론 X), `FlowRebuildMs`=250 간격(`_raidMs`)

@@ -64,7 +64,10 @@ public static class SaveSystem
     public static bool ReloadPending { get; private set; }
 
     // 게스트 중이거나 다시 읽기 전 — 이 실행의 상태로 파일을 쓰지 않는다(ProfileService).
-    private static bool WritesBlocked => ProfileService.IsGuest || ReloadPending;
+    private static bool WritesBlocked => ProfileService.IsGuest || ReloadPending || s_versionBackupFailed;
+
+    // 옛 버전 저장을 백업하지 못했다 — 이 실행은 저장 파일을 쓰지도 치우지도 않는다(옛 판을 지우지 않게).
+    private static bool s_versionBackupFailed;
 
     /// <summary>저장했다(화면 표시용).</summary>
     public static event Action OnSavedEvent;
@@ -87,6 +90,7 @@ public static class SaveSystem
         Continued = false;
         SessionOpen = false;
         ResetGuest();
+        s_versionBackupFailed = false;
         s_quitting = false;
         OnSavedEvent = null;
         s_notices.Clear();
@@ -186,9 +190,11 @@ public static class SaveSystem
         if (!File.Exists(PathMain) && !File.Exists(PathPrev)) return null;
 
         SaveFile file = TryRead(PathMain);
+        string readPath = PathMain;
         if (file == null && File.Exists(PathMain))
         {
             file = TryRead(PathPrev);
+            readPath = PathPrev;
             Notice(file != null
                 ? Localization.Get("ui.save.corruptPrev", "저장 파일이 깨져 직전 저장으로 이어 합니다")
                 : Localization.Get("ui.save.corruptNew", "저장을 읽지 못해 새로 시작합니다"), true);
@@ -197,6 +203,7 @@ public static class SaveSystem
         {
             // 본 파일 없이 직전 파일만 — 저장 바꿔치기 중에 꺼졌다(새 게임은 둘 다 치운다)
             file = TryRead(PathPrev);
+            readPath = PathPrev;
             if (file != null) Notice(Localization.Get("ui.save.prevOnly", "마지막 저장이 끝나지 않아 직전 저장으로 이어 합니다"), true);
         }
 
@@ -205,20 +212,48 @@ public static class SaveSystem
         if (file.version != Version)
         {
             string backup = Path.Combine(Folder, $"save.v{file.version}.bak.json");
-            try
+            if (BackupOldVersion(readPath, backup, PathMain, PathPrev))
             {
-                if (File.Exists(PathMain)) File.Copy(PathMain, backup, true);
-                File.Delete(PathMain);
-                if (File.Exists(PathPrev)) File.Delete(PathPrev);
+                Notice(Localization.Get("ui.save.version", "저장 형식이 바뀌어 새로 시작합니다"), true);
+                Debug.LogWarning($"[SaveSystem] 버전 {file.version} ≠ {Version} — {readPath}를 {backup}로 옮기고 새 게임.");
             }
-            catch (Exception e) { Debug.LogException(e); }
-
-            Notice(Localization.Get("ui.save.version", "저장 형식이 바뀌어 새로 시작합니다"), true);
-            Debug.LogWarning($"[SaveSystem] 버전 {file.version} ≠ {Version} — {backup}로 옮기고 새 게임.");
+            else
+            {
+                // 못 옮겼으면 지우지 않는다 — 이 실행은 저장을 끈다(새 판 첫 자동 저장이 옛 판을 덮지 않게).
+                s_versionBackupFailed = true;
+                Enabled = false;
+                Notice(Localization.Get("ui.save.versionBackupFailed", "옛 저장을 백업하지 못해 이번 실행은 저장하지 않습니다"), true);
+                Debug.LogWarning($"[SaveSystem] 버전 {file.version} ≠ {Version} — 백업 실패, 파일은 그대로 두고 저장을 끈다.");
+            }
             return null;
         }
 
         return file;
+    }
+
+    /// <summary>
+    /// 옛 버전 저장 치우기 — <paramref name="readPath"/>(실제로 읽은 파일: 본 또는 직전)를 <paramref name="backup"/>으로 복사한 뒤에만 본·직전을 지운다.
+    /// 복사가 실패하면 아무것도 지우지 않고 false. 경로를 받는 건 테스트(임시 폴더)용.
+    /// </summary>
+    public static bool BackupOldVersion(string readPath, string backup, string main, string prev)
+    {
+        try
+        {
+            File.Copy(readPath, backup, true);
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning($"[SaveSystem] 옛 저장 백업 실패 {readPath} → {backup}: {e.Message}");
+            return false;
+        }
+
+        try
+        {
+            if (File.Exists(main)) File.Delete(main);
+            if (File.Exists(prev)) File.Delete(prev);
+        }
+        catch (Exception e) { Debug.LogException(e); }
+        return true;
     }
 
     private static SaveFile TryRead(string path)
@@ -667,6 +702,8 @@ public static class SaveSystem
         // 지난 판은 켤 때 읽지 않는 이름으로 치운다 — 직전 파일로 옮기면 첫 저장 전에 꺼졌을 때 지난 판이 이어 하기로 돌아온다.
         // 치운 판 = 읽히는 것 중 최신(본 → 직전). 둘 다 깨졌으면 있던 치운 판을 덮지 않는다.
         // 순서: 본 파일은 맨 끝에 옮기거나 지운다 — 사이에 꺼져도 본 파일이 남아 지난 판을 이어 한다.
+        // 옛 버전 백업에 실패한 실행은 파일을 건드리지 않는다(s_versionBackupFailed).
+        if (!s_versionBackupFailed)
         try
         {
             if (TryRead(PathMain) != null)
@@ -706,7 +743,7 @@ public static class SaveSystem
             ItemInstanceRegistry.Clear();
             GarrisonBootstrap.AllowAgain();
 
-            Enabled = true;
+            Enabled = !s_versionBackupFailed;
             Continued = false;
             SessionOpen = true;
             ResetGuest();

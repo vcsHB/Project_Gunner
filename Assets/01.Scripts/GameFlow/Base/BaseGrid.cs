@@ -31,9 +31,10 @@ public class BaseGrid : MonoBehaviour
 
     private BuildGrid _grid;
     private MapGrid _map;
+    private bool _builtFromMap;
 
-    /// <summary>격자가 맵(<see cref="MapGrid"/>) 크기로 만들어졌다 — 필드 확보 지역·주둔지 고정 맵. 맵을 못 깔아 옛 크기로 돌면 false.</summary>
-    public bool FromFieldMap => _fromFieldMap && Grid != null && _map != null;
+    /// <summary>격자가 맵(<see cref="MapGrid"/>) 크기로 만들어졌다 — 필드 확보 지역·주둔지 고정 맵. 맵을 못 깔아 옛 크기로 돌면 false. 지금 맵에 붙어 있는지(<c>_map</c>)와 따로.</summary>
+    public bool FromFieldMap => Grid != null && _builtFromMap;
 
     public BuildGrid Grid
     {
@@ -68,6 +69,7 @@ public class BaseGrid : MonoBehaviour
         {
             MapGrid map = MapGrid.Current;
             _grid = new BuildGrid(map.Origin, map.Width, map.Height, 1f);
+            _builtFromMap = true;
             BindMap(map);
         }
         else
