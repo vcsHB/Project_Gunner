@@ -298,8 +298,44 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
             _rig.position = Vector3.SmoothDamp(_rig.position, desired, ref _velocity, _smoothTime);
         }
 
+        _rig.position = ClampToMap(_rig.position);
+
         UpdateZoom(Time.deltaTime);
     }
+
+    [Header("맵 경계")]
+    [Tooltip("필드 맵(MapGrid) 밖이 화면에 들어오지 않게 리그를 자른다. 기체는 화면 이 비율 안에 늘 남는다(반너비·반높이).")]
+    [SerializeField, Range(0.5f, 1f)] private float _mapClampKeepVisible = 0.85f;
+
+    // 필드 맵 밖을 덜 보이게 — 돌아 있는 화면의 월드 AABB 반폭으로 중심을 맵 안쪽에 묶는다.
+    // 돌린 화면은 AABB가 커서 모서리에서 기체가 화면 밖으로 밀릴 수 있다 → 기체가 화면 안 비율을 넘으면 그만큼 되돌린다.
+    private Vector3 ClampToMap(Vector3 center)
+    {
+        MapGrid grid = MapGrid.Current;
+        if (grid == null || _focusing || _target == null) return center;
+
+        Vector2 half = GetHalfExtents();
+        float rad = _rig.eulerAngles.z * Mathf.Deg2Rad;
+        float c = Mathf.Abs(Mathf.Cos(rad)), s = Mathf.Abs(Mathf.Sin(rad));
+        Vector2 aabb = new(c * half.x + s * half.y, s * half.x + c * half.y);
+
+        Vector2 min = grid.Origin, max = grid.Origin + new Vector2(grid.Width, grid.Height);
+        Vector2 p = center;
+        p.x = max.x - min.x <= aabb.x * 2f ? (min.x + max.x) * 0.5f : Mathf.Clamp(p.x, min.x + aabb.x, max.x - aabb.x);
+        p.y = max.y - min.y <= aabb.y * 2f ? (min.y + max.y) * 0.5f : Mathf.Clamp(p.y, min.y + aabb.y, max.y - aabb.y);
+
+        // 기체가 화면 안에 남게 — 화면 축에서 넘친 만큼 기체 쪽으로.
+        Quaternion toScreen = Quaternion.Inverse(_rig.rotation);
+        Vector2 local = toScreen * ((Vector2)_target.position - p);
+        Vector2 keep = half * _mapClampKeepVisible;
+        Vector2 push = new(Overflow(local.x, keep.x), Overflow(local.y, keep.y));
+        if (push != Vector2.zero) p += (Vector2)(_rig.rotation * push);
+
+        return new Vector3(p.x, p.y, center.z);
+    }
+
+    private static float Overflow(float v, float limit)
+        => v > limit ? v - limit : v < -limit ? v + limit : 0f;
 
     private Vector3 GetDesiredPosition()
     {
@@ -398,6 +434,6 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
 
         _followPosition = _target.position;
         _wasLookFollow = IsLookFollow;
-        _rig.position = IsLookFollow ? LookFollowPosition(_followPosition) : GetDesiredPosition();
+        _rig.position = ClampToMap(IsLookFollow ? LookFollowPosition(_followPosition) : GetDesiredPosition());
     }
 }

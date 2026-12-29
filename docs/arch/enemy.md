@@ -181,7 +181,7 @@ MechaPartController.ApplyEntries
 - 싸울 때 호위 `Screens` → `ScreenSpot` = 대장 + (대상 방향 × min(`_screenDistance`, 거리/2)) + 옆 × 슬롯 × `_screenSpread`. Attack `ScreenTick`(대장→자리 `ClipLine`, 자리 닿으면 `StandAndFace`), Chase는 곧장 갈 수 있으면 자리로, 막히면 길 지도
 - 대장 `AgentHealth.OnDeadEvent` → `Disband`: 호위 `LeaveSquad`(혼자 싸움). `SquadLeaderLostType` Scatter/Berserk/Mixed(홀수 번째만) — 광폭 = `UnitWeapon.RestScale` = `_berserkRestScale`(0.5). 버스트 `BeginRest`·정밀 `Rest`가 곱함
 
-기체: `Item_Unit_Elite`(9011, `Enemy_Test` 프리팹 재사용, 체력 120) · `Item_Unit_Escort`(9012, `Enemy_Escort` = `Enemy_Drone_Gun` 복제 → Walk·고도 0·Ground·추락 끔·호버 끔, 체력 80). 엘리트 드롭 = `UnitDataSO._guaranteedSalvageTier`(1) — `RollLoot(results, threat)`가 계열 굴림 + `RegionThreat.SalvageTier`로 특수 부품 하나 확정. `WreckLoot`·`Enemy`가 `Threat`을 넘긴다.
+기체: `Item_Unit_Elite`(9011, `Enemy_Elite` = `Enemy_Test` 변형 프리팹(R-4, 그림 슬롯 `Unit_Elite` 따로), 체력 120) · `Item_Unit_Escort`(9012, `Enemy_Escort` = `Enemy_Drone_Gun` 복제 → Walk·고도 0·Ground·추락 끔·호버 끔, 체력 80). 엘리트 드롭 = `UnitDataSO._guaranteedSalvageTier`(1) — `RollLoot(results, threat)`가 계열 굴림 + `RegionThreat.SalvageTier`로 특수 부품 하나 확정. `WreckLoot`·`Enemy`가 `Threat`을 넘긴다.
 
 배치: `OuterRuins.gmap` (-28,-12) 셀 소대 Scout(옛 TestEnemy_x1 자리).
 

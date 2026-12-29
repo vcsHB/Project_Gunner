@@ -699,8 +699,8 @@ MonoBehaviour:
   _enemies: {fileID: 629077300}
   _run: {fileID: 253598720}
   _units:
-  - {fileID: 11400000, guid: f3268ea4ac4d9ac43a456b3763141702, type: 2}
-  - {fileID: 11400000, guid: f3268ea4ac4d9ac43a456b3763141702, type: 2}
+  - {fileID: 11400000, guid: a16d73c37f576bf41a8cfd09d72042aa, type: 2}
+  - {fileID: 11400000, guid: a16d73c37f576bf41a8cfd09d72042aa, type: 2}
   - {fileID: 11400000, guid: 6c280c30f4eda484a82ccc099534a2ac, type: 2}
   - {fileID: 11400000, guid: 17142b6eca16fcf469a7db8c2743aff1, type: 2}
   - {fileID: 11400000, guid: 7099667eb10ef5a4ebe9a1d153ec88d1, type: 2}
@@ -839,6 +839,7 @@ MonoBehaviour:
   _glideViewScale: 1.35
   _deathZoomScale: 1.5
   _deathZoomSpeed: 1.5
+  _mapClampKeepVisible: 0.85
 --- !u!114 &465010673
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1251,7 +1252,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyManager
   _units:
-  - {fileID: 11400000, guid: f3268ea4ac4d9ac43a456b3763141702, type: 2}
+  - {fileID: 11400000, guid: a16d73c37f576bf41a8cfd09d72042aa, type: 2}
   - {fileID: 11400000, guid: 6c280c30f4eda484a82ccc099534a2ac, type: 2}
   - {fileID: 11400000, guid: 17142b6eca16fcf469a7db8c2743aff1, type: 2}
   _maxAlive: 6

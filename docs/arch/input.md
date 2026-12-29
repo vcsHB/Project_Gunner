@@ -74,6 +74,7 @@ HUD 묶음(`PartHud/CenterGroup`)은 비틀린 만큼의 일부(×0.12, 최대 7
 - 남은 것: 켜짐 표시(HUD), 대상 전환 키
 
 - **카메라는 조준점이 아니라 기체를 따라간다**(마우스 시점) — 기체 자리만 SmoothDamp, 그 위에 화면 위(정면)로 앞보기 `_lookAheadRatio`(반높이의 0.2)를 바로 붙인다. 예전처럼 "기체와 조준점 사이"를 따라가면 조준 거리(코어, 15)가 길어 치우침이 상한에 붙고, 돌 때마다 그 오프셋이 기체 둘레를 휘돌며 늦게 따라와 기체를 놓친 것처럼 보였다. 조립기를 보는 동안(`Focus`)은 예전 방식
+- 맵 경계(R-4): `ClampToMap` — `MapGrid.Current` 있으면(필드) 리그 중심을 맵 안쪽으로(돌린 화면 AABB 반폭). 기체가 화면 `_mapClampKeepVisible`(0.85) 밖이면 넘친 만큼 되돌림. LateUpdate·SnapToTarget 끝. 건설 시점·Focus 제외
 - 화면 크기: 씬 카메라 크기 × `_viewSizeScale`(1.35). 활공하면 × `_glideViewScale`(1.35, 예전 `_glideZoomScale` 1.15에서 이름째 바꿔 새 기본값이 들어가게 함)
 - 시점은 **기체의 것**(판정)이다. 카메라(`CameraFollowEffector._rotateWithView`)는 읽어서 리그를 돌리기만 한다. 회전은 `Update`, 카메라는 `LateUpdate`라 같은 프레임
 - **커서 잠금**은 `CursorMode`가 매 프레임 조건으로 정한다(이벤트를 따라가면 경계에서 잠긴 채 남는다). 풀림: 게임플레이 입력 막힘(인벤토리·건설 모드) / ESC 창 / 일시정지 / 기체 없음·죽음 / 창 포커스 잃음. 풀린 동안은 회전·거리 입력을 안 받는다

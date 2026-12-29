@@ -1,6 +1,6 @@
 {
     "format": "gunner-map",
-    "version": 1,
+    "version": 2,
     "name": "외곽 폐허",
     "width": 160,
     "height": 120,
@@ -13,13 +13,15 @@
     "layers": {
         "encoding": "deflate-base64",
         "terrain": "7drZcsMgDAXQadz//+ZuUwJoB4EB6z51MIiTuAaS9vWKHJ4PPmIHUz7/opsjfCDh60v48CLaVYL3VZ6H+BQjlD7QvIiPLG3wUX1h43XN9BWd9/BVv8Rr+MpxYOrrJx6+dx0fX1b2qjB3+aiytC+l8iFvdZZlfD3rnz1zffYXcJCPHzF2f0OL9/mwki4+p/OBj4/r5H9/0d0gG2XzmS7f7ENu/7K+8pSNnbwNPnnqpXwvrBzRbIrT+reMb8BeLUw93ddwfhbvTfhYX/ecloSvL9v6MMsJPucXUPsSYIBPuTwVBdx9PN3PR0/Q4bN3280njLT4ruwrjHt8PHd1H4h0sm70vREqHy0+2IdH8snlCR8okzeM8V3yuzPIV1Yx+vLWnBA+XXAfm2f4Ovdiz6B//wifPTv5Vgzj0z5i4Wv3tax/GKB8BOrz1IG+9JE1LwQmBj44FzL5IT7Ki5fa2sccdGf52Nh85QEpfA/x/a+U5VL51o9an9NsK/nS9ziIj3h+ibk291UR2jX0J/n6s5Sv/npzA5+Q2++vENmXcrdPeud9fcpiqA9fEFb3+SZ8fbH7pPXFN7N8YKclt+DypoRPdZnsWvuq1/D9w+9m2L2/PcdHjAmfm49Igw9tvcWHR/YpL4J1iU63r2VEq08YtaYv3zz+28C/fCh8YBey+4g52n1VncE+q4gr2efDB0/zZRe7fZ3nF+Kz/JE++/7R6IMV0/oy38dnrM9/fc4LKBM+5flAXS2DoN3Cx1fLIGi38PHVMgjazfT4RXbMFw==",
-        "floor": ""
+        "floor": "",
+        "wall": ""
     },
     "floors": [],
+    "walls": [],
     "spawns": [
         {
-            "x": 12,
-            "y": 12
+            "x": 24,
+            "y": 24
         }
     ],
     "extractions": [
@@ -36,7 +38,7 @@
     "interacts": [],
     "enemies": [
         {
-            "x": 73,
+            "x": 95,
             "y": 14,
             "unit": 9007,
             "count": 1,
@@ -46,7 +48,7 @@
         {
             "x": 125,
             "y": 19,
-            "unit": 9000,
+            "unit": 9016,
             "count": 2,
             "squad": "",
             "boss": false
@@ -68,8 +70,8 @@
             "boss": false
         },
         {
-            "x": 30,
-            "y": 22,
+            "x": 87,
+            "y": 29,
             "unit": 9019,
             "count": 1,
             "squad": "",
@@ -84,8 +86,8 @@
             "boss": false
         },
         {
-            "x": 40,
-            "y": 30,
+            "x": 83,
+            "y": 45,
             "unit": 9014,
             "count": 1,
             "squad": "",
@@ -108,8 +110,8 @@
             "boss": false
         },
         {
-            "x": 60,
-            "y": 38,
+            "x": 82,
+            "y": 52,
             "unit": 9018,
             "count": 1,
             "squad": "",
@@ -132,8 +134,8 @@
             "boss": false
         },
         {
-            "x": 52,
-            "y": 48,
+            "x": 70,
+            "y": 86,
             "unit": 0,
             "count": 1,
             "squad": "Scout",
@@ -174,7 +176,7 @@
         {
             "x": 92,
             "y": 60,
-            "unit": 9000,
+            "unit": 9014,
             "count": 2,
             "squad": "",
             "boss": false
@@ -188,8 +190,8 @@
             "boss": false
         },
         {
-            "x": 50,
-            "y": 70,
+            "x": 60,
+            "y": 84,
             "unit": 9016,
             "count": 1,
             "squad": "",
@@ -206,7 +208,7 @@
         {
             "x": 112,
             "y": 72,
-            "unit": 9000,
+            "unit": 9017,
             "count": 1,
             "squad": "",
             "boss": false
@@ -220,8 +222,8 @@
             "boss": false
         },
         {
-            "x": 14,
-            "y": 80,
+            "x": 19,
+            "y": 95,
             "unit": 9002,
             "count": 2,
             "squad": "",
@@ -262,7 +264,7 @@
         {
             "x": 25,
             "y": 92,
-            "unit": 9000,
+            "unit": 9019,
             "count": 1,
             "squad": "",
             "boss": false
@@ -423,8 +425,8 @@
     ],
     "crates": [
         {
-            "x": 48,
-            "y": 36,
+            "x": 38,
+            "y": 30,
             "crate": "FieldCrate"
         },
         {

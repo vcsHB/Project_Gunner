@@ -24,7 +24,7 @@ MonoBehaviour:
   _localizationKey: item.unit.elite
   _composition: []
   _disassemblable: 0
-  _prefab: {fileID: 4273030754514147594, guid: 152fb4a8314d64243a9b12c0a8ff38c3, type: 3}
+  _prefab: {fileID: 3428750827867687502, guid: 5c535ca09c4e5714790efb657999e7cb, type: 3}
   _maxHealth: 120
   _moveSpeed: 2.4
   _damage: 9

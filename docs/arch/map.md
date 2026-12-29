@@ -15,7 +15,7 @@ FieldMap.Load(map) → Lay(): MapGrid 새로 + MapBlocks 새로 + MapChunkView.B
 - 옛 타일맵 저작(MapAuthoring·MapBaker·*Tile·팔레트·맵 프리팹·`Map_OuterRuins.asset`) M-5b에서 지움. `MapDataSO`는 에셋 메뉴 없음 — 런타임 그릇만
 - 그림: `MapTileSetSO`(`TileSet_Temp`) — 지형별 스프라이트 묶음·mapColor(미니맵)
 - 바닥 종류: `MapDataSO._floor` byte[](칸 Id, 행 우선, 길이 ≠ 칸 수면 `HasFloor` false → 전부 0). `Write(..., floor:)` 선택 인자 — null이면 같은 크기일 때 기존 바닥 유지, 크기 바뀌면 비움
-- 시험 맵 `OuterRuins.gmap`(외곽 폐허, 160×120, 지역 `Region_OuterRuins`·IngameScene 대체 맵). 실제 맵은 사용자가 그림
+- 시험 맵 `OuterRuins.gmap`(외곽 폐허, 160×120, 지역 `Region_OuterRuins`·IngameScene 대체 맵). 실제 맵은 사용자가 그림. 출발점 (24,24), 반경 60 안 약한 무리 3(R-4), 첫 상자 (38,30). 시험 적(9000) 자리 없음
 
 ### 출격 맵 — SortieMap (`Map/File/SortieMap.cs`, static)
 

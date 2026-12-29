@@ -121,9 +121,10 @@ MonoBehaviour:
     directions: 0
     linked: 0
     placeholder: {fileID: 2529093334089074773, guid: ba8b0427153c0714ebfbf8077f0d3763, type: 3}
-    placeholderNote: "\uC2DC\uD5D8 \uC801 \uD504\uB9AC\uD339(Enemy_Test) \uACF5\uC6A9"
-    notes: "\uACF5\uC6A9 \uD504\uB9AC\uD339\uC774\uB77C \uB300\uC7A5 \uC804\uC6A9
-      \uD504\uB9AC\uD339\uACFC \uD568\uAED8 \uC787\uB294\uB2E4"
+    placeholderNote: "Enemy_Test \uADF8\uB9BC \uADF8\uB300\uB85C(\uBCC0\uD615 \uD504\uB9AC\uD339)"
+    notes: "\uC804\uC6A9 \uD504\uB9AC\uD339 Enemy_Elite(Enemy_Test \uBCC0\uD615)
+      \u2014 \uD29C\uD1A0\uB9AC\uC5BC \uD3EC\uBA3C\xB7\uC18C\uB300 \uB300\uC7A5.
+      \uADF8\uB9AC\uBA74 \uC5EC\uAE30\uC5D0 \uC787\uB294\uB2E4"
   - slot: Unit_Escort
     category: 0
     usedBy: "\uC815\uCC30 \uC18C\uB300 \uD638\uC704 2"
