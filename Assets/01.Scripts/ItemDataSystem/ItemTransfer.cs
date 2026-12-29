@@ -21,6 +21,13 @@ public static class ItemTransfer
 
         if (ReferenceEquals(from, to) && fromKey == toKey) return false;
 
+        // 필드 적재함 ↔ 적재함 금지 — 협동 거울·병렬 창 사이에서 복제가 났다. 내 적재함을 거친다.
+        if (!ReferenceEquals(from, to) && from is Inventory fromInv && to is Inventory toInv && fromInv.IsLootBox && toInv.IsLootBox)
+        {
+            reason = Localization.Get("ui.inventory.lootToLoot", "적재함끼리는 바로 못 옮깁니다 — 내 적재함을 거치세요");
+            return false;
+        }
+
         ItemStack source = from.Peek(fromKey);
         if (source.IsEmpty)
         {

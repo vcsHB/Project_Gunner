@@ -46,6 +46,9 @@ public sealed class TutorialContext
     /// <summary>단계 시작 때의 <see cref="PanelWorkshop.OpenCount"/>.</summary>
     public int WorkshopOpensAtStepStart;
 
+    /// <summary>이 단계가 진행 단계가 된 뒤(숨은 채여도) 필드에 있었던 적 — <see cref="TutorialCondBackFromField"/>. 보일 때(Publish)는 안 비운다, 진행 단계가 바뀔 때만.</summary>
+    public bool WasInFieldThisStep;
+
     /// <summary>단계가 바뀔 때 — 단계마다 새로 재는 것들을 비운다.</summary>
     public void BeginStep()
     {
@@ -409,7 +412,8 @@ public sealed class TutorialCondBossSeen : TutorialCondition
     public override string Describe() => "보스 예고";
 }
 
-/// <summary>보스를 잡았다 — 이번 판 대기(<see cref="BaseState.PendingBossKills"/>)나 확정 기록(<see cref="BaseState.BossKills"/>).</summary>
+/// <summary>보스를 잡았다 — 이번 판 대기(<see cref="BaseState.PendingBossKills"/>)나 확정 기록(<see cref="BaseState.BossKills"/>).
+/// TODO(협동): BaseState는 호스트 기지 하나 — 손님이 잡아도, 호스트가 잡아도 같이 맞는다(누가 잡았는지 안 본다).</summary>
 [Serializable]
 public sealed class TutorialCondBossKilled : TutorialCondition
 {
@@ -419,6 +423,15 @@ public sealed class TutorialCondBossKilled : TutorialCondition
     public override string Describe() => "보스 처치";
 }
 
+/// <summary>이 단계 동안 필드에 다녀왔다 — 탈출이든 파괴(죽음)든 지금 주둔지. 필드에서만 보이는 단계를 죽은 뒤에도 조용히 넘긴다.</summary>
+[Serializable]
+public sealed class TutorialCondBackFromField : TutorialCondition
+{
+    public override bool IsMet(TutorialContext ctx) => ctx.InGarrison && ctx.WasInFieldThisStep;
+
+    public override string Describe() => "필드 다녀옴";
+}
+
 /// <summary>작업장을 썼다 — 단계 시작 뒤 작업장 창을 열었거나(<see cref="PanelWorkshop.OpenCount"/>, 모듈 교체는 즉시라 남는 게 없다) 개량 작업·출고함이 있다.</summary>
 [Serializable]
 public sealed class TutorialCondWorkshopUsed : TutorialCondition
@@ -426,7 +439,7 @@ public sealed class TutorialCondWorkshopUsed : TutorialCondition
     public override bool IsMet(TutorialContext ctx)
     {
         if (!ctx.InGarrison || BaseState.Current == null) return false;
-        if (PanelWorkshop.OpenCount > ctx.WorkshopOpensAtStepStart) return true;
+        if (PanelWorkshop.IsOpenNow || PanelWorkshop.OpenCount > ctx.WorkshopOpensAtStepStart) return true;
         foreach (WorkshopState shop in BaseState.Current.Workshops.Values)
             if (!shop.IsEmpty) return true;
         return false;

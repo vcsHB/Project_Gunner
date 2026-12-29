@@ -120,13 +120,19 @@ public class PanelWorkshop : UIPanelBase
     public static int OpenCount { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetOpenCount() => OpenCount = 0;
+    private static void ResetOpenCount() { OpenCount = 0; IsOpenNow = false; }
+
+    /// <summary>지금 작업장 창이 떠 있다 — 안내 단계가 창을 연 채로 보이면 이미 쓴 것으로 친다.</summary>
+    public static bool IsOpenNow { get; private set; }
 
     protected override void OnShow()
     {
         OpenCount++;
+        IsOpenNow = true;
         Render();
     }
+
+    protected override void OnHide() => IsOpenNow = false;
 
     private void HandleChanged(int buildingId)
     {

@@ -113,6 +113,7 @@ public sealed class TutorialDirector : MonoBehaviour
         TryRemark(TutorialRemarkType.HiveRaised, Localization.Get("tut.remark.hiveRaised", "경계가 한 단계 올랐어. 오래 있을수록 거세지고, 탈출구도 하나씩 닫혀. 챙길 만큼 챙겼으면 나와."));
     }
 
+    // TODO(협동): 보스 처치 이벤트는 호스트·혼자만 낸다(손님 화면은 비춤) — 손님은 이 한 줄을 못 듣는다.
     private void HandleBossKilled(string bossName, bool first)
         => TryRemark(TutorialRemarkType.BossKilled, Localization.Get("tut.remark.bossKilled", "보스를 잡았군. 떨군 특수 부품은 들고 나가야 네 거야. 주둔지 조립기에서 끼워 봐."));
 
@@ -121,8 +122,9 @@ public sealed class TutorialDirector : MonoBehaviour
     {
         TutorialProgress progress = LocalProgress;
         if (progress == null || !progress.IsActive || SortieMap.IsTest) return;
-        if (!progress.MarkRemark(remark)) return;
-        HudTutorialComms.Remark(line);
+        if (progress.HasRemark(remark)) return;
+        // 비트는 상자가 실제로 띄울 때 — 상자가 없던(로딩·다른 창) 사이에 날아가면 다음 기회에 다시.
+        HudTutorialComms.Remark(line, () => progress.MarkRemark(remark));
     }
 
     #endregion
@@ -163,6 +165,7 @@ public sealed class TutorialDirector : MonoBehaviour
 
         _ctx.Profile = pilot.Profile;
         _ctx.CollectMechas();
+        if (_ctx.InField) _ctx.WasInFieldThisStep = true;
 
         TutorialStepSO step = steps[index];
         progress.SetStep(step.Id);
@@ -188,7 +191,7 @@ public sealed class TutorialDirector : MonoBehaviour
 
         Debug.Log($"[Tutorial] 단계 {step.Id}({step.name}) 끝{(silent ? "(안 보이고)" : "")} — {step.Condition?.Describe()}");
         GrantRewards(step);
-        if (silent && step.AcceptContractId > 0) ContractService.AcceptById(step.AcceptContractId); // 안 보이고 지나가도 의뢰는 받는다
+        if (silent) AcceptStepContract(step); // 안 보이고 지나가도 의뢰는 받는다
 
         int next = sequence.NextIndex(index);
         if (next < 0)
@@ -211,6 +214,7 @@ public sealed class TutorialDirector : MonoBehaviour
         _activeIndex = index;
         // 새 단계 기준으로 비우고 판정한다(앞 단계의 넘김·시간이 새 단계를 끝내지 않게). 이미 끝난 단계는 숨긴 채 — 다음 Tick이 조용히 넘긴다.
         _ctx.BeginStep();
+        _ctx.WasInFieldThisStep = _ctx.InField;
         _revealed = step != null && step.IsShown(_ctx) && !step.IsMet(_ctx);
         Publish();
     }
@@ -227,9 +231,19 @@ public sealed class TutorialDirector : MonoBehaviour
 
         Highlight.ClearAll(HighlightType.Tutorial);
         if (step != null) Highlight.Mark(HighlightType.Tutorial, TutorialMarker.KeyOf(step.Highlight));
-        if (step != null && step.AcceptContractId > 0) ContractService.AcceptById(step.AcceptContractId);
+        if (step != null) AcceptStepContract(step);
 
         OnStepChangedEvent?.Invoke();
+    }
+
+    // 단계가 주는 의뢰. 이미 받았거나 끝낸 것은 조용히, 그 밖에 못 받으면(의뢰 없음·상태 없음·받기 거절) 경고.
+    private static void AcceptStepContract(TutorialStepSO step)
+    {
+        int id = step.AcceptContractId;
+        if (id <= 0 || ContractService.AcceptById(id)) return;
+        ContractState state = ContractService.State;
+        if (state != null && (state.IsActive(id) || state.IsCompleted(id))) return;
+        Debug.LogWarning($"[Tutorial] 단계 {step.Id}({step.name}) 의뢰 {id} 받기 실패 — 의뢰 DB·상태 확인", step);
     }
 
     /// <summary>단계 보상 — 기지 창고로(<see cref="StorageRoute"/>). 넘친 것은 버린다(재료 보상이라 작다).</summary>

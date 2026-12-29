@@ -255,7 +255,7 @@ NGO NetworkObject 안 씀 — 씬 관리 꺼짐(컴퓨터마다 SceneFlow) → N
 - 게스트 드릴: `MapBlocks.Net`(`Digs : INetDig`) — 합류 중 필드 블럭이면 Dig 보내고 가드 중 칸 비움, 재료 없이(호스트가 Granted). 못 보내면 혼자처럼. 호스트 `HostReceiveDig` → `host.Dig` → dirty로 모두에게. `GrantToGuest` = Granted PickWire i 0(게스트 `GrantWithoutMirror` — 적재함, 넘치면 바닥)
 - 광석(D-7c3, `.Ore.cs`): `ResourceNode.Net`(`Mines : INetMine`) — IsRemote = 게스트·InHostRun·miner == LocalMecha·Field 블록. `Mine`이 다 찬 개수만 RequestMine(로컬 Remaining 안 줄임). 호스트 `TickHostOre`: `s_nodesFresh`(GuestMoved) 전체, `s_nodesSent` 차이 → SendToGuests. 게스트 SetRemaining(늘지 않음)
 - 게스트 `TickGuestField`: InHostRun이면 자기 dirty(설치기) → 호스트, 못 보내면 다시 dirty. InHostRun 아니면 쥐고 있음(필드 떠나 blocks 바뀔 때 HookBlocks가 비움). 받기 = fromHost + InHostRun, 가드 중 `MapBlockDiff.Apply`(전체면 처음 지형 넘김). `IsValidEntry`(칸 밖·지형 0..255 밖·정의 없음·재료 Id 없음/개수 0·99 넘음) 건너뜀
-- 진행: 호스트 `CaptureProgress` = `ContractTracker.Current.KillPermille` + `FieldEnemySpawner.IsSiteCleared` 번호 + `HiveAlert.ElapsedMs/1000`·`CopyPendingBossCells` → 0.5초, 바뀐 때만(시계 초라 1초마다 바뀜). 게스트 `s_hostProgress` → `HostKillPermille`(-1 모름)·`HostSiteCleared(i)`·`HostHiveSeconds`·`HostBossSpots`. ClearJoin이 비움
+- 진행: 호스트 `CaptureProgress` = `ContractTracker.Current.KillPermille` + `FieldEnemySpawner.IsSiteCleared` 번호 + `HiveAlert.ElapsedMs`(ms, `ProgressWire.h`)·`CopyPendingBossCells` → 0.5초, 바뀐 때만(시계라 매번 바뀜 — 0.5초마다 보냄). 게스트 `s_hostProgress` → `HostKillPermille`(-1 모름)·`HostSiteCleared(i)`·`HostHiveMs`·`HostBossSpots`. ClearJoin이 비움
 - 게스트 ContractTracker KillRatio = IsJoined면 HostKillPermille(모르면 0), `FieldEnemySpawner.IsCleared` = IsJoined면 HostSiteCleared. 탐사·통신은 로컬
 
 주의

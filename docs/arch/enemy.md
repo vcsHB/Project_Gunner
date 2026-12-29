@@ -139,7 +139,7 @@ MechaPartController.ApplyEntries
 
 **몰이 적(R-2)** — 체력 사격 드론 60 → 35 · 자폭 30 → 20 · 버즈 14(무리 5~7 → 5~8) · 호위 80 → 55. 정예(엘리트) 120 그대로(헌터 한 팔 ≈3~5초). 헌터 = 9×3점사, 열 11/100/냉각 30 → 첫 1초 ≈80, 지속 ≈34 dps
 
-**진입 직후 고요(R-2)** — `EnemyIdleState.ShouldEngage`: `FieldMap.Current` 있고 `Time.timeSinceLevelLoad` < `EntryCalmSeconds` 15면 먼저 안 덤빔. 예외 = 체력 깎임(맞음)·몸 거리 `EntryCalmCloseRange` 4 안·편대 경보. Director(습격·전초기지) 경로는 Idle 앞에서 갈려 상관없음. 훈련조(10단계)는 15초 뒤라 상관없음
+**진입 직후 고요(R-2)** — `EnemyIdleState.ShouldEngage`: `FieldMap.Current` 있고 판 시계 `HiveAlert.ElapsedMs` < `EntryCalmSeconds` 15s(경계 `Suppressed`면 고요 없음 — 훈련 중 시계 멈춤이 고요를 늘리지 않게. HiveAlert 없는 씬만 `Time.timeSinceLevelLoad`)면 먼저 안 덤빔. 예외 = 체력 깎임(맞음)·몸 거리 `EntryCalmCloseRange` 4 안·편대 경보. Director(습격·전초기지) 경로는 Idle 앞에서 갈려 상관없음. 훈련조(10단계)는 15초 뒤라 상관없음
 
 **간격 유지** — `_separationRadius` 안의 같은 다리 동료를 서로 민다. 길찾기가 아니다.
 

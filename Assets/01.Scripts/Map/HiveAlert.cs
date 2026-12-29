@@ -44,9 +44,12 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
     private static readonly int[] s_waveIntervalMs = { 45_000, 40_000, 35_000, 30_000, 25_000 };
     private static readonly int[] s_liveCap = { 8, 14, 20, 26, 30 };
 
-    private const float BossMinDistance = 35f;   // 기체에서
-    private const float BossSpacing = 40f;       // 보스 사이
-    private const float BossClearRadius = 3f;    // 둘레 벽 없음
+    // 투하 자리 조건 — 못 찾으면 1초마다 한 단계씩 느슨하게(0 = 기본). 기체 거리는 모든 기체에서.
+    private static readonly float[] s_bossMinDistance = { 35f, 22f, 12f, 6f };
+    private static readonly float[] s_bossSpacing = { 40f, 25f, 15f, 8f };
+    private static readonly float[] s_bossClearRadius = { 3f, 2f, 1.5f, 1f };
+    private static readonly int[] s_bossPlanTries = { 120, 200, 300, 400 };
+    private const long BossPlanRetryMs = 1_000;
     private const float GuideInterval = 0.5f;
 
     private const float StuckDistance = 60f;
@@ -114,6 +117,13 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
     private readonly List<BossDrop> _drops = new();
     private bool _bossPlanned;
     private bool _bossDropped;
+    private long _bossDropAtMs;
+    private long _nextBossPlanMs;
+    private int _bossRelax;
+    private bool _bossSeen;      // 이 판에 살아 있는 보스를 본 적(투하·고정·비춤)
+    private int _lastExit = -1;  // 최후 수단으로 열어 둔 탈출구 Index
+    private FieldMap _hookedMap;
+    private bool _hooked;
     private bool _timeUp;
     private int _warnedClosed;
     private readonly HashSet<int> _reopened = new();
@@ -249,6 +259,16 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
         return Mathf.Clamp(Mathf.Clamp(step, 0, MaxStep) * exitCount / MaxStep, 0, exitCount);
     }
 
+    /// <summary>이 단계에 이 탈출구(<paramref name="index"/>)가 열려 있나 — 닫는 순서 앞 N개가 닫히고, 다시 연 것은 열림.</summary>
+    public static bool IsExitOpen(int step, int index, int[] order, ICollection<int> reopened)
+    {
+        if (reopened != null && reopened.Contains(index)) return true;
+        if (order == null) return true;
+        int closed = ClosedExitsAt(step, order.Length);
+        for (int k = 0; k < closed; k++) if (order[k] == index) return false;
+        return true;
+    }
+
     /// <summary>맵 넓이(칸²)에 따른 투하 보스 수. 30000칸마다 하나 더, 1~<see cref="MaxBosses"/>.</summary>
     public static int BossCountFor(int width, int height)
     {
@@ -290,22 +310,56 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
 
     #endregion
 
-    private void Awake() => Current = this;
+    private void Awake()
+    {
+        Current = this;
+        if (_bossUnits.Count == 0) Debug.LogError("[HiveAlert] _bossUnits 비었음 — 보스 투하 없음, 제한 시간 뒤 탈출구는 최후 수단 하나만", this);
+        if (_exitKey == null) Debug.LogError("[HiveAlert] _exitKey 비었음 — 보스를 잡아도 신호기 없음", this);
+    }
+
+    private void OnEnable()
+    {
+        if (_map == null) _map = FieldMap.Current;
+        Hook(true);
+    }
+
+    private void OnDisable() => Hook(false);
+
+    // 구독은 짝으로. 맵은 OnEnable 때 없을 수 있어 Start에서 한 번 더(_hookedMap으로 이중 구독 막음).
+    private void Hook(bool on)
+    {
+        if (on == _hooked) return;
+        _hooked = on;
+        if (on)
+        {
+            _hookedMap = _map;
+            if (_hookedMap != null) _hookedMap.OnLoadedEvent += ResetRun;
+            if (_run != null) _run.OnRunStartedEvent += ResetRun;
+            Enemy.OnAnyDeadEvent += HandleEnemyDead;
+        }
+        else
+        {
+            if (_hookedMap != null) _hookedMap.OnLoadedEvent -= ResetRun;
+            _hookedMap = null;
+            if (_run != null) _run.OnRunStartedEvent -= ResetRun;
+            Enemy.OnAnyDeadEvent -= HandleEnemyDead;
+        }
+    }
 
     private void Start()
     {
         if (_map == null) _map = FieldMap.Current;
-        if (_map != null) _map.OnLoadedEvent += ResetRun;
-        if (_run != null) _run.OnRunStartedEvent += ResetRun;
-        Enemy.OnAnyDeadEvent += HandleEnemyDead;
+        if (_hooked && _hookedMap == null && _map != null)
+        {
+            _hookedMap = _map;
+            _map.OnLoadedEvent += ResetRun;
+        }
+
         ResetRun();
     }
 
     private void OnDestroy()
     {
-        if (_map != null) _map.OnLoadedEvent -= ResetRun;
-        if (_run != null) _run.OnRunStartedEvent -= ResetRun;
-        Enemy.OnAnyDeadEvent -= HandleEnemyDead;
         ClearGuide();
         _reinforcements.Clear();
         _farSince.Clear();
@@ -336,6 +390,11 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
         _drops.Clear();
         _bossPlanned = false;
         _bossDropped = false;
+        _bossDropAtMs = 0;
+        _nextBossPlanMs = 0;
+        _bossRelax = 0;
+        _bossSeen = false;
+        _lastExit = -1;
         _timeUp = false;
         _warnedClosed = 0;
         _reopened.Clear();
@@ -368,18 +427,29 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
         {
             _nextGuide = Time.unscaledTime + GuideInterval;
             RefreshGuide();
+            TickLastExit();
         }
     }
 
-    // 협동 게스트 — 호스트 시계(초)를 따라간다. 증원·보스는 호스트 것이 비춰 온다.
+    // 협동 게스트 — 호스트 시계(ms)를 따라간다. 증원·보스는 호스트 것이 비춰 온다.
+    // 호스트보다 앞서 있으면(먼저 셌거나 호스트가 판을 다시 시작) 호스트 값으로 내리고 단계·제한 시간을 다시 맞춘다.
     private void TickFromHost()
     {
-        long seconds = NetWorldTransport.HostHiveSeconds;
-        Suppressed = seconds < 0;
-        if (seconds < 0) return;
+        long target = NetWorldTransport.HostHiveMs;
+        Suppressed = target < 0;
+        if (target < 0) return;
 
-        long target = seconds * 1000;
         if (target > ElapsedMs) Advance(target - ElapsedMs);
+        else if (target < ElapsedMs) RewindTo(target);
+    }
+
+    private void RewindTo(long ms)
+    {
+        ElapsedMs = ms;
+        Step = StepAt(ms);
+        _timeUp = Step >= MaxStep;
+        _warnedClosed = ClosedExitsAt(StepAt(ms + ExitWarnMs), ExtractionZone.All.Count);
+        if (!_timeUp && _lastExit >= 0) { _reopened.Remove(_lastExit); _lastExit = -1; }
     }
 
     /// <summary>시계를 민다(검증·치트에서도 부른다). 단계가 오르면 바로 증원 한 번, 그 뒤로 간격마다.</summary>
@@ -389,7 +459,7 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
         if (_nextWaveMs == 0) _nextWaveMs = FirstWaveMs; // 0단계 첫 물결
         ElapsedMs += deltaMs;
 
-        TickExitWarning();
+        TickExitWarning(deltaMs);
         TickBossDrop();
 
         int step = StepAt(ElapsedMs);
@@ -435,26 +505,31 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
             _exitOrderSeed = seed;
         }
 
-        int closed = ClosedExitsAt(Step, count);
+        // 한 번에 여럿 닫혀도(시계 점프) 통신 줄은 한 번, 남은 수는 다 닫은 뒤로.
+        int newlyClosed = 0;
         for (int i = 0; i < count; i++)
         {
             ExtractionZone zone = zones[i];
             if (zone == null) continue;
-            bool shut = false;
-            for (int k = 0; k < closed; k++) if (_exitOrder[k] == zone.Index) { shut = true; break; }
-            bool open = !shut || _reopened.Contains(zone.Index);
-            if (zone.IsOpen && !open) Notice(Localization.Format("ui.hive.exitClosed", "[기지] 탈출구 하나가 닫혔다 — 남은 탈출구 {0}", Math.Max(0, OpenExits - 1)));
+            bool open = IsExitOpen(Step, zone.Index, _exitOrder, _reopened);
+            if (zone.IsOpen && !open) newlyClosed++;
             zone.SetOpen(open);
         }
+
+        if (newlyClosed > 0)
+            Notice(newlyClosed == 1
+                ? Localization.Format("ui.hive.exitClosed", "[기지] 탈출구 하나가 닫혔다 — 남은 탈출구 {0}", OpenExits)
+                : Localization.Format("ui.hive.exitsClosed", "[기지] 탈출구 {0}개가 닫혔다 — 남은 탈출구 {1}", newlyClosed, OpenExits));
     }
 
-    // 다음 닫힘 30초 전 한 번.
-    private void TickExitWarning()
+    // 다음 닫힘 30초 전 한 번. 30초보다 큰 점프(치트·게스트 따라잡기)면 경고 없이 넘긴다 — 이미 지났거나 곧 닫힘 줄이 뜬다.
+    private void TickExitWarning(long deltaMs)
     {
         int count = ExtractionZone.All.Count;
         int soon = ClosedExitsAt(StepAt(ElapsedMs + ExitWarnMs), count);
         if (soon <= ClosedExitsAt(Step, count) || soon <= _warnedClosed) return;
         _warnedClosed = soon;
+        if (deltaMs > ExitWarnMs) return;
         Notice(soon >= count
             ? Localization.Get("ui.hive.timeWarn", "[기지] 30초 뒤 제한 시간 — 마지막 탈출구가 닫힌다")
             : Localization.Get("ui.hive.exitWarn", "[기지] 30초 뒤 탈출구 하나가 닫힌다"));
@@ -515,6 +590,54 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
 
     private static void Notice(string line) => OnNoticeEvent?.Invoke(line);
 
+    // 최후 수단 — 제한 시간이 지나고 탈출구가 다 닫혔는데, 이 판에 보스를 한 번도 못 봤고 신호기도 어디에도 없으면
+    // 내 기체에서 가장 가까운 탈출구 하나를 열어 둔다(갇힘 방지). 0.5초마다.
+    private void TickLastExit()
+    {
+        if (!_timeUp || _lastExit >= 0 || _bossSeen || OpenExits > 0) return;
+        if (_exitKey != null && BeaconExists()) return;
+
+        Player mecha = PlayerPilot.LocalMecha;
+        if (mecha == null) return;
+
+        ExtractionZone best = null;
+        float bestSqr = float.MaxValue;
+        IReadOnlyList<ExtractionZone> zones = ExtractionZone.All;
+        for (int i = 0; i < zones.Count; i++)
+        {
+            if (zones[i] == null) continue;
+            float d = ((Vector2)zones[i].transform.position - (Vector2)mecha.transform.position).sqrMagnitude;
+            if (d < bestSqr) { bestSqr = d; best = zones[i]; }
+        }
+
+        if (best == null) return;
+        _lastExit = best.Index;
+        _reopened.Add(best.Index);
+        best.SetOpen(true);
+        Debug.LogWarning("[HiveAlert] 보스 없음·신호기 없음 — 최후 수단으로 탈출구 " + best.Index + " 열어 둠", this);
+        Notice(Localization.Get("ui.hive.lastExit", "[기지] 비상 통로 확보 — 가장 가까운 탈출구 하나를 열어 뒀다"));
+    }
+
+    // 신호기가 바닥이나 누군가의 적재함(안전 칸 포함)에 있나.
+    private bool BeaconExists()
+    {
+        uint id = _exitKey.Id;
+        IReadOnlyList<WorldItem> items = WorldItem.Active;
+        for (int i = 0; i < items.Count; i++)
+            if (items[i] != null && items[i].Stack.itemId == id) return true;
+
+        for (int i = 0; i < PlayerPilot.All.Count; i++)
+        {
+            Player mecha = PlayerPilot.All[i] != null ? PlayerPilot.All[i].Mecha : null;
+            InventoryController inv = mecha != null ? mecha.GetCompo<InventoryController>() : null;
+            if (inv == null) continue;
+            if (inv.Inventory != null && inv.Inventory.CountOf(id) > 0) return true;
+            if (inv.SafeSlot != null && inv.SafeSlot.CountOf(id) > 0) return true;
+        }
+
+        return false;
+    }
+
     #endregion
 
     #region 보스 투하
@@ -523,50 +646,77 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
     {
         if (Mirrors || _bossUnits.Count == 0 || _enemies == null) return;
 
-        if (!_bossPlanned && ElapsedMs >= BossDropMs - BossWarnMs)
+        // 자리를 못 찾으면 1초마다 다시, 매번 조건을 한 단계 느슨하게. 늦게 정해져도 예고는 늘 20초.
+        if (!_bossPlanned && ElapsedMs >= BossDropMs - BossWarnMs && ElapsedMs >= _nextBossPlanMs)
         {
-            _bossPlanned = true;
-            PlanBossDrops();
+            PlanBossDrops(_bossRelax);
             if (_drops.Count > 0)
+            {
+                _bossPlanned = true;
+                _bossDropAtMs = Math.Max(BossDropMs, ElapsedMs + BossWarnMs);
                 Notice(Localization.Format("ui.hive.bossWarn", "[기지] 보스 투하 예고 — {0}초 뒤, 빨간 화살표", (int)(BossWarnMs / 1000)));
+            }
+            else
+            {
+                _nextBossPlanMs = ElapsedMs + BossPlanRetryMs;
+                if (_bossRelax < s_bossMinDistance.Length - 1) _bossRelax++;
+            }
         }
 
-        if (_bossPlanned && !_bossDropped && ElapsedMs >= BossDropMs)
+        if (_bossPlanned && !_bossDropped && ElapsedMs >= _bossDropAtMs)
         {
             _bossDropped = true;
             DropBosses();
         }
     }
 
-    private void PlanBossDrops()
+    private void PlanBossDrops(int relax)
     {
         _drops.Clear();
         if (_map == null || _map.Grid == null) return;
         Player mecha = PlayerPilot.LocalMecha;
         if (mecha == null) return;
 
+        relax = Mathf.Clamp(relax, 0, s_bossMinDistance.Length - 1);
+        float minDistance = s_bossMinDistance[relax];
+        float spacing = s_bossSpacing[relax];
+        float clear = s_bossClearRadius[relax];
+
         MapGrid grid = _map.Grid;
         int want = BossCountFor(grid.Width, grid.Height);
         bool[] reach = ReachFrom(grid, grid.WorldToCell(mecha.transform.position));
-        Vector2 from = mecha.transform.position;
 
-        for (int tries = 0; tries < 120 && _drops.Count < want; tries++)
+        for (int tries = 0; tries < s_bossPlanTries[relax] && _drops.Count < want; tries++)
         {
             Vector2Int cell = new(GameRandom.World.Range(0, grid.Width), GameRandom.World.Range(0, grid.Height));
             if (grid.Get(cell) != TerrainType.Floor) continue;
             if (reach != null && !reach[cell.y * grid.Width + cell.x]) continue;
 
             Vector2 at = grid.CellCenter(cell);
-            if ((at - from).sqrMagnitude < BossMinDistance * BossMinDistance) continue;
-            if (grid.OverlapsWall(at, BossClearRadius) || NoLandingZone.Contains(at) || InExtraction(at)) continue;
+            if (NearAnyMecha(at, minDistance)) continue;
+            if (grid.OverlapsWall(at, clear) || NoLandingZone.Contains(at) || InExtraction(at)) continue;
 
             bool crowded = false;
             for (int i = 0; i < _drops.Count; i++)
-                if ((_drops[i].at - at).sqrMagnitude < BossSpacing * BossSpacing) { crowded = true; break; }
+                if ((_drops[i].at - at).sqrMagnitude < spacing * spacing) { crowded = true; break; }
             if (crowded) continue;
 
             _drops.Add(new BossDrop { at = at, cell = cell });
         }
+    }
+
+    // 모든 기체(협동 손님 포함) 중 하나라도 이 거리 안에 있나.
+    private static bool NearAnyMecha(Vector2 at, float distance)
+    {
+        float sqr = distance * distance;
+        for (int i = 0; i < PlayerPilot.All.Count; i++)
+        {
+            Player mecha = PlayerPilot.All[i] != null ? PlayerPilot.All[i].Mecha : null;
+            if (mecha == null || mecha.IsDead) continue;
+            if (((Vector2)mecha.transform.position - at).sqrMagnitude < sqr) return true;
+        }
+
+        return false;
     }
 
     private void DropBosses()
@@ -620,6 +770,7 @@ public class HiveAlert : MonoBehaviour, IEnemyDirector
             {
                 Enemy enemy = all[i];
                 if (enemy == null || enemy.IsDead || enemy.GetCompo<BossController>() == null) continue;
+                _bossSeen = true;
                 SetGuide(enemy, enemy.transform.position);
             }
         }

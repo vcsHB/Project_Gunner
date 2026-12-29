@@ -105,7 +105,7 @@ public class LootContainer : MonoBehaviour, IInteractable
 
     private void Awake()
     {
-        Inventory = new Inventory(_capacity);
+        Inventory = new Inventory(_capacity) { IsLootBox = true };
         Inventory.OnSlotChangedEvent += HandleSlotChanged;
     }
 
@@ -194,26 +194,30 @@ public class LootContainer : MonoBehaviour, IInteractable
     {
         if (first == null || who == null) return;
 
-        Collect(first, who, s_scan);
-        for (int i = 0; i < s_scan.Count; i++) s_scan[i].Interact(who);
+        Collect(first, who, s_scan, false);
+        // Interact가 이벤트로 다시 Collect(안내 글 ×N)를 부를 수 있다 — 지역 버퍼에 옮겨 돈다.
+        int count = s_scan.Count;
+        LootContainer[] open = new LootContainer[count];
+        s_scan.CopyTo(open);
         s_scan.Clear();
+        for (int i = 0; i < count; i++) open[i].Interact(who);
     }
 
-    /// <summary>한 번에 열릴 수(<paramref name="first"/> 포함). 안내 글 "×N".</summary>
+    /// <summary>한 번에 새로 열릴 수(<paramref name="first"/> 포함, 이미 창이 열린 것 빼고). 안내 글 "×N".</summary>
     public static int CountAround(LootContainer first, Agent who)
     {
         if (first == null || who == null) return 0;
 
-        Collect(first, who, s_scan);
+        Collect(first, who, s_scan, true);
         int count = s_scan.Count;
         s_scan.Clear();
         return count;
     }
 
-    private static void Collect(LootContainer first, Agent who, List<LootContainer> into)
+    private static void Collect(LootContainer first, Agent who, List<LootContainer> into, bool skipViewed)
     {
         into.Clear();
-        if (first.CanInteract(who)) into.Add(first);
+        if (first.CanInteract(who) && !(skipViewed && first.IsViewed)) into.Add(first);
 
         Vector2 center = who.transform.position;
         float r2 = ScanRadius * ScanRadius;
@@ -222,22 +226,28 @@ public class LootContainer : MonoBehaviour, IInteractable
         {
             LootContainer c = s_all[i];
             if (c == null || c == first || !c.CanInteract(who)) continue;
+            if (skipViewed && c.IsViewed) continue;
             if ((c.InteractPosition - center).sqrMagnitude > r2) continue;
             into.Add(c);
         }
 
         if (into.Count - start > 1)
-            into.Sort(start, into.Count - start, new DistanceOrder(center));
+        {
+            s_distanceOrder.Center = center;
+            into.Sort(start, into.Count - start, s_distanceOrder);
+        }
 
         if (into.Count > ScanMax) into.RemoveRange(ScanMax, into.Count - ScanMax);
     }
 
-    private readonly struct DistanceOrder : IComparer<LootContainer>
+    // 하나를 돌려 쓴다(구조체를 IComparer로 넘기면 박싱).
+    private static readonly DistanceOrder s_distanceOrder = new();
+
+    private sealed class DistanceOrder : IComparer<LootContainer>
     {
-        private readonly Vector2 _center;
-        public DistanceOrder(Vector2 center) => _center = center;
+        public Vector2 Center;
         public int Compare(LootContainer a, LootContainer b)
-            => (a.InteractPosition - _center).sqrMagnitude.CompareTo((b.InteractPosition - _center).sqrMagnitude);
+            => (a.InteractPosition - Center).sqrMagnitude.CompareTo((b.InteractPosition - Center).sqrMagnitude);
     }
 
     #endregion
@@ -390,5 +400,6 @@ public class LootContainer : MonoBehaviour, IInteractable
     {
         s_all.Clear();
         OnOpenRequestedEvent = null;
+        OnAnySearchedEvent = null;
     }
 }

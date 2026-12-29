@@ -117,7 +117,7 @@ public class KillFeedback : MonoBehaviour
         }
     }
 
-    /// <summary>몸 그림 — 켜진 SpriteRenderer 중 가장 큰 것(그림자·테두리 복사 제외).</summary>
+    /// <summary>몸 그림 — 켜진 SpriteRenderer 중 가장 큰 것. 그림자(<see cref="Shadow"/>) 밑은 뺀다 — 적 테두리(<see cref="HostileLook"/>)도 그 밑. 사거리 고리는 MeshRenderer라 안 걸린다.</summary>
     private static SpriteRenderer BodyRenderer(Enemy enemy)
     {
         SpriteRenderer best = null;
@@ -125,8 +125,7 @@ public class KillFeedback : MonoBehaviour
         foreach (SpriteRenderer sr in enemy.GetComponentsInChildren<SpriteRenderer>())
         {
             if (sr.sprite == null || !sr.enabled) continue;
-            string n = sr.gameObject.name;
-            if (n.Contains("Shadow") || n.Contains("HostileRim") || n.Contains("Range")) continue;
+            if (sr.GetComponentInParent<Shadow>(true) != null) continue;
 
             Vector3 size = sr.bounds.size;
             float area = size.x * size.y;

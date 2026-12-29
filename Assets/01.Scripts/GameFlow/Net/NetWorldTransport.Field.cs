@@ -41,7 +41,7 @@ public static partial class NetWorldTransport
     {
         public int k = -1;          // 처치 비율 ‰
         public List<int> s = new(); // 다 잡은 적 자리 순번(MapDataSO.Enemies)
-        public long h = -1;         // 하이브 경계 판 시계(초) — R-3, -1 없음
+        public long h = -1;         // 하이브 경계 판 시계(ms) — R-3, -1 없음
         public List<int> b = new(); // 보스 투하 예고 칸 (x, y) 짝
 
         public bool Equal(ProgressWire other)
@@ -76,8 +76,8 @@ public static partial class NetWorldTransport
     /// <summary>합류 게스트: 호스트 판에서 그 적 자리를 다 잡았다.</summary>
     public static bool HostSiteCleared(int index) => IsJoined && s_hostProgress != null && s_hostProgress.s.Contains(index);
 
-    /// <summary>합류 게스트: 호스트 판의 하이브 경계 시계(초). 아직 못 받았으면 -1.</summary>
-    public static long HostHiveSeconds => IsJoined && s_hostProgress != null ? s_hostProgress.h : -1;
+    /// <summary>합류 게스트: 호스트 판의 하이브 경계 시계(ms). 아직 못 받았으면 -1.</summary>
+    public static long HostHiveMs => IsJoined && s_hostProgress != null ? s_hostProgress.h : -1;
 
     /// <summary>합류 게스트: 호스트가 예고한 보스 투하 칸 (x, y) 짝. 없으면 null.</summary>
     public static IReadOnlyList<int> HostBossSpots => IsJoined && s_hostProgress != null ? s_hostProgress.b : null;
@@ -346,7 +346,7 @@ public static partial class NetWorldTransport
         HiveAlert alert = HiveAlert.Current;
         if (alert != null)
         {
-            wire.h = alert.ElapsedMs / 1000;
+            wire.h = alert.ElapsedMs;
             alert.CopyPendingBossCells(wire.b);
         }
 

@@ -33,15 +33,18 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
 
     // 중개인 한 줄 — 튜토리얼 단계와 따로, 잠깐 상자를 빌려 쓴다(귀환 요약 등). 화면 상태라 로컬.
     private static string s_remark;
+    private static System.Action s_remarkShown;
     private static event System.Action OnRemarkEvent;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { s_remark = null; OnRemarkEvent = null; }
+    private static void ResetStatics() { s_remark = null; s_remarkShown = null; OnRemarkEvent = null; }
 
-    /// <summary>중개인 한 줄을 띄운다 — 단계 글보다 앞, 다 읽고 <see cref="_remarkHold"/>초 또는 누르면 단계 글로 돌아간다.</summary>
-    public static void Remark(string line)
+    /// <summary>중개인 한 줄을 띄운다 — 단계 글보다 앞, 다 읽고 <see cref="_remarkHold"/>초 또는 누르면 단계 글로 돌아간다.
+    /// <paramref name="onShown"/> = 상자가 실제로 그 줄을 띄울 때 한 번(상자가 꺼져 있으면 켜질 때). 그 전에 다른 줄이 덮으면 안 불린다.</summary>
+    public static void Remark(string line, System.Action onShown = null)
     {
         if (string.IsNullOrEmpty(line)) return;
         s_remark = line;
+        s_remarkShown = onShown;
         OnRemarkEvent?.Invoke();
     }
 
@@ -123,6 +126,9 @@ public class HudTutorialComms : MonoBehaviour, IPointerClickHandler
 
     private void BeginRemark()
     {
+        System.Action shown = s_remarkShown;
+        s_remarkShown = null;
+        shown?.Invoke();
         _showingRemark = true;
         ResetTyping();
         if (_body != null) _body.SetActive(true);

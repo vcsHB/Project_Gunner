@@ -40,6 +40,9 @@ public class Inventory : IItemSlotContainer
     /// </summary>
     public bool IsReadOnly { get; set; }
 
+    /// <summary>필드 적재함(잔해·상자) 칸 — 적재함끼리는 바로 못 옮긴다(<see cref="ItemTransfer.CanMove"/>, 내 적재함을 거친다). <see cref="LootContainer"/>가 켠다.</summary>
+    public bool IsLootBox { get; set; }
+
     public static string ReadOnlyReason => Localization.Get("ui.inventory.readonly", "꺼낼 수 없습니다");
 
     /// <summary>

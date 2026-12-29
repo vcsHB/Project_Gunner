@@ -114,13 +114,23 @@ public class EnemyIdleState : EnemyState
         else TickFollow(squad);
     }
 
-    /// <summary>필드 판 시작 뒤 이 시간(초, 씬 시간) 동안 먼저 덤비지 않는다 — 착지하자마자 드론 선공 막기.</summary>
+    /// <summary>필드 판 시작 뒤 이 시간(초) 동안 먼저 덤비지 않는다 — 착지하자마자 드론 선공 막기.
+    /// 판 시계(<see cref="HiveAlert.ElapsedMs"/>) 기준 — 로딩·기체 착지 전·훈련(시계 멈춤 = 고요 없음)은 안 셈. 경계가 없는 씬만 씬 시간.</summary>
     public const float EntryCalmSeconds = 15f;
 
     /// <summary>고요 중에도 이 안(몸 가장자리 거리)이면 덤빈다.</summary>
     public const float EntryCalmCloseRange = 4f;
 
-    private static bool IsEntryCalm => FieldMap.Current != null && Time.timeSinceLevelLoad < EntryCalmSeconds;
+    private static bool IsEntryCalm
+    {
+        get
+        {
+            if (FieldMap.Current == null) return false;
+            HiveAlert alert = HiveAlert.Current;
+            if (alert == null) return Time.timeSinceLevelLoad < EntryCalmSeconds;
+            return !alert.Suppressed && alert.ElapsedMs < (long)(EntryCalmSeconds * 1000f);
+        }
+    }
 
     private bool ShouldEngage()
     {

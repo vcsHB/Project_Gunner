@@ -34,6 +34,8 @@ public class PanelInventory : UIPanelBase
     private UnityEngine.UI.LayoutElement _lootAreaLayout;
     private Vector2 _lootSize;
     private int _lootLaidOut = -1;
+    private Canvas _canvas;
+    private SectionLootingInventory _lootHovered; // 마우스가 마지막으로 올라간 적재함 창 — Shift+클릭 대상
 
     // Awake가 아니라 Start에서 붙는다. Agent의 컴포넌트 초기화가 Awake에서 끝나기 때문이다.
     private void Start()
@@ -242,14 +244,59 @@ public class PanelInventory : UIPanelBase
 
         if (LootWindowOf(from) != null) return _playerCargo;
 
-        // 내 적재함 → 적재함: 열린 창 중 번호가 가장 앞인 것(보통 고른 것 = 가장 가까운 것).
+        // 내 적재함 → 적재함: 마우스가 마지막으로 올라간 창, 없거나 꽉 찼으면 기체에서 가까운 순으로 자리 있는 창.
+        // 다 꽉 찼으면 마지막 창(실패 깜빡임은 그 창에).
         if (ReferenceEquals(from, _playerCargo))
         {
+            if (_lootHovered != null && _lootHovered.IsOpen && HasRoom(_lootHovered.Inventory, stack)) return _lootHovered.Inventory;
+
+            Player mecha = PlayerPilot.LocalMecha;
+            Vector2 at = mecha != null ? (Vector2)mecha.transform.position : Vector2.zero;
+            SectionLootingInventory best = null, any = null;
+            float bestSqr = float.MaxValue;
             for (int i = 0; i < _lootWindows.Count; i++)
-                if (_lootWindows[i].IsOpen) return _lootWindows[i].Inventory;
+            {
+                SectionLootingInventory w = _lootWindows[i];
+                if (!w.IsOpen) continue;
+                if (any == null) any = w;
+                if (!HasRoom(w.Inventory, stack)) continue;
+                float d = (w.Container.InteractPosition - at).sqrMagnitude;
+                if (d < bestSqr) { bestSqr = d; best = w; }
+            }
+
+            if (best != null) return best.Inventory;
+            if (_lootHovered != null && _lootHovered.IsOpen) return _lootHovered.Inventory;
+            return any != null ? any.Inventory : null;
         }
 
         return null;
+    }
+
+    private static bool HasRoom(Inventory inventory, ItemStack stack)
+    {
+        if (inventory == null || !inventory.Accepts(stack, out _)) return false;
+        return stack.HasInstance ? inventory.FindEmptySlot() >= 0 : inventory.CanAdd(stack.itemId, 1);
+    }
+
+    // 열린 적재함 창 중 마우스 아래 것을 기억한다(창 밖으로 나가도 마지막 것 유지).
+    private void TrackLootHover()
+    {
+        if (_lootHovered != null && !_lootHovered.IsOpen) _lootHovered = null;
+        if (UnityEngine.InputSystem.Pointer.current == null || OpenLootCount() == 0) return;
+
+        Vector2 screen = UnityEngine.InputSystem.Pointer.current.position.ReadValue();
+        if (_canvas == null) _canvas = GetComponentInParent<Canvas>();
+        Canvas canvas = _canvas;
+        Camera camera = canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        for (int i = 0; i < _lootWindows.Count; i++)
+        {
+            if (!_lootWindows[i].IsOpen) continue;
+            if (RectTransformUtility.RectangleContainsScreenPoint((RectTransform)_lootWindows[i].transform, screen, camera))
+            {
+                _lootHovered = _lootWindows[i];
+                return;
+            }
+        }
     }
 
     private void HandleQuickMoveFailed(Inventory target, string reason)
@@ -289,6 +336,7 @@ public class PanelInventory : UIPanelBase
     {
         // 창이 스스로 닫혔다(멀어짐·차례 거둠·적재함 사라짐) — 남은 것을 다시 늘어놓는다.
         if (_lootArea != null && OpenLootCount() != _lootLaidOut) LayoutLootWindows();
+        if (IsShown && _lootArea != null) TrackLootHover();
 
         if (InventoryOwner.IsInspecting && IsShown && !MechaDetailView.IsShowable(InventoryOwner.Current)) Hide();
     }

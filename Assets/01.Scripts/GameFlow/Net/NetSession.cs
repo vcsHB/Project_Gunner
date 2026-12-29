@@ -345,6 +345,7 @@ public static class NetSession
     {
         State = state;
         Status = status ?? "";
+        GameTime.SetPauseAllowed(!IsOnline); // 협동 중엔 멈춤·멈칫 없음 — 호스트 timeScale이 손님 시계까지 끌지 않게
         OnStateChangedEvent?.Invoke();
     }
 

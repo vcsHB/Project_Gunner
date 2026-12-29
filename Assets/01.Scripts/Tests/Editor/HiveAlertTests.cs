@@ -105,4 +105,30 @@ public class HiveAlertTests
         Assert.AreEqual(2, HiveAlert.BossCountFor(200, 160));
         Assert.AreEqual(HiveAlert.MaxBosses, HiveAlert.BossCountFor(1000, 1000));
     }
+
+    [Test]
+    public void IsExitOpen_FollowsCloseOrderAndReopen()
+    {
+        int[] order = { 2, 0, 1 };
+        var none = new System.Collections.Generic.HashSet<int>();
+        for (int i = 0; i < 3; i++) Assert.IsTrue(HiveAlert.IsExitOpen(0, i, order, none), "step 0 all open");
+
+        // 닫힌 개수만큼 순서 앞에서부터 닫힌다
+        for (int s = 0; s <= HiveAlert.MaxStep; s++)
+        {
+            int closed = HiveAlert.ClosedExitsAt(s, order.Length);
+            for (int k = 0; k < order.Length; k++)
+                Assert.AreEqual(k >= closed, HiveAlert.IsExitOpen(s, order[k], order, none), "step " + s + " order " + k);
+        }
+
+        // 시간 끝 — 다 닫혔다가 신호기로 연 것만 열림
+        var reopened = new System.Collections.Generic.HashSet<int> { 0 };
+        Assert.IsTrue(HiveAlert.IsExitOpen(HiveAlert.MaxStep, 0, order, reopened));
+        Assert.IsFalse(HiveAlert.IsExitOpen(HiveAlert.MaxStep, 1, order, reopened));
+        Assert.IsFalse(HiveAlert.IsExitOpen(HiveAlert.MaxStep, 2, order, reopened));
+
+        // 순서 없음(경계 꺼짐·탈출구 정보 없음) = 열림
+        Assert.IsTrue(HiveAlert.IsExitOpen(HiveAlert.MaxStep, 0, null, null));
+        Assert.IsFalse(HiveAlert.IsExitOpen(HiveAlert.MaxStep, 2, order, null));
+    }
 }

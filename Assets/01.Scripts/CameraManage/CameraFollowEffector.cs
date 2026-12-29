@@ -298,7 +298,16 @@ public class CameraFollowEffector : MonoBehaviour, ICameraEffector
             _rig.position = Vector3.SmoothDamp(_rig.position, desired, ref _velocity, _smoothTime);
         }
 
-        _rig.position = ClampToMap(_rig.position);
+        Vector3 unclamped = _rig.position;
+        Vector3 clamped = ClampToMap(unclamped);
+        // 벽에 묶인 축의 속도는 버린다 — 남겨 두면 경계에서 돌아 나올 때 쌓인 속도로 튄다(따라가기 모드는 _followPosition을 묶지 않아 해당 없음).
+        if (!lookFollow)
+        {
+            if (!Mathf.Approximately(clamped.x, unclamped.x)) _velocity.x = 0f;
+            if (!Mathf.Approximately(clamped.y, unclamped.y)) _velocity.y = 0f;
+        }
+
+        _rig.position = clamped;
 
         UpdateZoom(Time.deltaTime);
     }

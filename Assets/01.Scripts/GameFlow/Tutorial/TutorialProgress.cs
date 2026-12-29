@@ -25,6 +25,8 @@ public sealed class TutorialProgress
     /// <summary>한 번만 하는 중개인 한 줄(<see cref="TutorialRemarkType"/> 비트) — 이미 한 것.</summary>
     public int Remarks { get; private set; }
 
+    public bool HasRemark(TutorialRemarkType remark) => (Remarks & (1 << (int)remark)) != 0;
+
     /// <summary>처음이면 표시하고 true. 이미 했으면 false.</summary>
     public bool MarkRemark(TutorialRemarkType remark)
     {
