@@ -30,7 +30,8 @@ Shader "Gunner/CommonUnit"
         _GlowOutline("Glow Outline (silhouette edge)", Range(0, 1)) = 0
         [NoScaleOffset] _Emission("Emission Mask (sprite secondary)", 2D) = "red" {}
 
-        [HideInInspector] _BuildProgress("Build Progress (U-3, 1 = off)", Range(0, 1)) = 1
+        // 0 = 끔(다 지음). 기본 0인 쪽이 안전 — 값이 빠지거나 0으로 읽혀도 건물이 다 보인다(INCIDENTS).
+        [HideInInspector] _BuildRemaining("Build Remaining (U-3, 0 = off)", Range(0, 1)) = 0
         [HideInInspector] _BuildRect("Build Rect (center xy, half size zw)", Vector) = (0,0,0.5,0.5)
 
         [MaterialToggle] _ZWrite("ZWrite", Float) = 0

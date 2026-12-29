@@ -15,6 +15,8 @@ public class SpriteExtrusion : MonoBehaviour
     private static readonly int SpriteRectId = Shader.PropertyToID("_SpriteRect");
     private static readonly int PixelsPerUnitId = Shader.PropertyToID("_PixelsPerUnit");
     private static readonly int ThicknessId = Shader.PropertyToID("_Thickness");
+    private static readonly int BuildRemainingId = Shader.PropertyToID("_BuildRemaining");
+    private static readonly int BuildRectId = Shader.PropertyToID("_BuildRect");
 
     [Tooltip("0 이상이면 머티리얼의 두께 대신 이 값(월드 유닛). 음수 = 머티리얼 값.")]
     [SerializeField] private float _thicknessOverride = -1f;
@@ -57,7 +59,17 @@ public class SpriteExtrusion : MonoBehaviour
 
         _block ??= new MaterialPropertyBlock();
         // 비우고 다시 — 덮어쓰기를 끈 뒤에도 이전 두께가 남지 않게. 머티리얼 값은 블록에 복사하지 않는다(머티리얼을 고치면 바로 보이게).
+        // 남이 넣은 건설 디졸브(Building)는 살린다 — 지우면 짓는 중 그림이 한 순간 다 보인다.
+        _renderer.GetPropertyBlock(_block);
+        bool dissolving = _block.HasFloat(BuildRemainingId);
+        float remaining = dissolving ? _block.GetFloat(BuildRemainingId) : 0f;
+        Vector4 buildRect = dissolving ? _block.GetVector(BuildRectId) : Vector4.zero;
         _block.Clear();
+        if (dissolving)
+        {
+            _block.SetFloat(BuildRemainingId, remaining);
+            _block.SetVector(BuildRectId, buildRect);
+        }
 
         Rect r = sprite.textureRect;
         float w = sprite.texture.width, h = sprite.texture.height;

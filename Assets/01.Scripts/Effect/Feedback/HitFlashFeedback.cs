@@ -23,6 +23,7 @@ using UnityEngine;
 public class HitFlashFeedback : MonoBehaviour
 {
     private static readonly int LevelId = Shader.PropertyToID("_HitBlinkLevel");
+    private static readonly int BuildRemainingId = Shader.PropertyToID("_BuildRemaining");
     private const string CommonUnitShader = "Gunner/CommonUnit";
 
     [Tooltip("CommonUnit이 아닌 렌더러에 잠깐 씌울 재질. 번쩍임 세기는 이 재질의 Hit Blink Level.")]
@@ -211,7 +212,11 @@ public class HitFlashFeedback : MonoBehaviour
     /// </summary>
     private static void ClearLevel(SpriteRenderer r)
     {
-        if (r.TryGetComponent(out SpriteExtrusion extrusion) && extrusion.isActiveAndEnabled) SetLevel(r, 0f);
+        if (r.TryGetComponent(out SpriteExtrusion extrusion) && extrusion.isActiveAndEnabled) { SetLevel(r, 0f); return; }
+        // 짓는 중(건설 디졸브 블록)이면 블록을 두고 값만 0 — null이면 디졸브까지 지워진다.
+        s_block ??= new MaterialPropertyBlock();
+        r.GetPropertyBlock(s_block);
+        if (s_block.HasFloat(BuildRemainingId)) SetLevel(r, 0f);
         else r.SetPropertyBlock(null);
     }
 

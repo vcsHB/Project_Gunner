@@ -472,3 +472,10 @@ assets.Sort((a, b) => {
 - `BuildGrid[Vector2Int]`(IsInside + 곱) 26만 번 ≈ 27ms(에디터 Mono). `RaidFlowField.Begin` 비용 찍기 58ms → `BuildGrid.CopyCells` 한 번 + int 배열 = 3ms
 - 같은 이유로 Dijkstra 이웃도 Vector2Int 대신 int x/y
 - 메서드 이름 `Step`이 `const Step`과 겹쳐 CS0102 → `Advance`
+
+## 다 지은 큰 건물이 안 보임 — 지형 청크와 정렬 동점 (U-3 수정)
+
+- 증상: 주둔지 센터타워·조립기 본체 안 보임(Work 겹그림만). MPB를 아무 값이나 하나 넣으면 보임 → 셰이더 값이 아니라 그리는 순서
+- 원인: 두 건물 `BuiltVisual` = Background:1, U-7a로 주둔지에 깔린 `MapChunkView` 청크(바닥까지 그림)도 Background:1. 동점 → 배칭(SRP Batcher/MPB 유무)에 따라 순서가 바뀜. U-3 셰이더 cbuffer 변경이 계기. 다른 건물은 Object 층이라 무사
+- 결론: Background 쓰는 건물 그림 3·4(센터타워·조립기·거점 핵심). 새 그림을 Background에 둘 땐 청크(1)보다 위로. 필드 `ExtractionZone`도 Background 1·2 — 같은 위험(안 고침)
+- 덤: 기본값 0인 셰이더 속성 함정 — 끔 = 1 같은 값은 MPB가 빠지거나 0으로 읽힐 때 다 사라진다. "남은 양"(`_BuildRemaining`, 0 = 끔)처럼 0이 안전한 쪽으로

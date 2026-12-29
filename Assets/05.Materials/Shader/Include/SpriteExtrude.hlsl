@@ -31,7 +31,7 @@ CBUFFER_START(UnityPerMaterial)
     half   _GlowSatMin;
     half   _GlowValMin;
     half   _GlowOutline;
-    float  _BuildProgress;
+    float  _BuildRemaining;
     float4 _BuildRect;
 CBUFFER_END
 
@@ -127,7 +127,7 @@ half3 ApplyAccentGlow(half3 lit, half3 raw, half4 vcol, float2 uv, half isSide)
 }
 
 // 건설 디졸브(U-3) — 짓는 중 건물의 그림이 PPU 픽셀 칸 단위로 가장자리부터 가운데로 채워진다.
-// _BuildProgress 0~1(1 = 끔, 기본), _BuildRect = 오브젝트 공간 (가운데 xy, 반 크기 zw). Building이 렌더러별 MaterialPropertyBlock으로 넣는다.
+// _BuildRemaining 0~1(남은 양 = 1 - 진행률. 0 = 끔, 기본 — 값이 빠져 0으로 읽혀도 다 보인다), _BuildRect = 오브젝트 공간 (가운데 xy, 반 크기 zw). Building이 렌더러별 MaterialPropertyBlock으로 넣는다.
 // 칸은 오브젝트 공간 자리로 정한다(텍스처 텍셀이 아니라) — Sliced로 늘린 그림도 월드 픽셀 격자에 맞는다.
 // 아직 안 지은 칸은 옅은 청사진(BuildGhost), 막 지어지는 칸은 밝게(BuildFront).
 static const half3 BuildTint = half3(0.45, 0.85, 1.0);
@@ -142,18 +142,19 @@ float BuildHash(float2 c)
 // x = 지어졌나(0/1), y = 막 지어지는 칸(0/1).
 half2 BuildMask(float2 posOS)
 {
-    if (_BuildProgress >= 1.0) return half2(1, 0);
+    if (_BuildRemaining <= 0.0) return half2(1, 0);
+    float progress = 1.0 - _BuildRemaining;
     float2 cell = floor(posOS * _PixelsPerUnit);
     float2 rel = abs((cell + 0.5) / _PixelsPerUnit - _BuildRect.xy) / max(_BuildRect.zw, 1e-3);
     float edge = saturate(max(rel.x, rel.y));                   // 0 = 가운데, 1 = 가장자리
     float th = saturate((1.0 - edge) * 0.85 + BuildHash(cell) * 0.15);
-    half built = th < _BuildProgress ? 1.0 : 0.0;
-    return half2(built, built * (th > _BuildProgress - BuildFrontWidth ? 1.0 : 0.0));
+    half built = th < progress ? 1.0 : 0.0;
+    return half2(built, built * (th > progress - BuildFrontWidth ? 1.0 : 0.0));
 }
 
 half4 BuildFinish(half4 c, half4 rawTop, half2 topMask)
 {
-    if (_BuildProgress >= 1.0) return c;
+    if (_BuildRemaining <= 0.0) return c;
     if (topMask.y > 0.0) c.rgb = lerp(c.rgb, BuildTint, 0.65);
     half ghost = rawTop.a * (1.0 - topMask.x) * BuildGhostAlpha;
     if (c.a < ghost) c = half4(lerp(rawTop.rgb, BuildTint, 0.6), ghost);

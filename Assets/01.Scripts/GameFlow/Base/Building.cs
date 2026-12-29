@@ -7,7 +7,7 @@ using UnityEngine;
 ///
 /// | 비주얼 | 언제 |
 /// |---|---|
-/// | <see cref="_constructionVisual"/> | 아직 레벨 0(계획·처음 짓는 중) — 디졸브를 못 쓰는 그림(재질에 `_BuildProgress` 없음)만 |
+/// | <see cref="_constructionVisual"/> | 아직 레벨 0(계획·처음 짓는 중) — 디졸브를 못 쓰는 그림(재질에 `_BuildRemaining` 없음)만 |
 /// | <see cref="_builtVisual"/> | 다 지었다. 디졸브 그림이면 짓는 중에도(진행률만큼 픽셀이 채워진다, U-3) |
 /// | <see cref="_planMark"/> | 공사가 계획돼 드론을 기다린다 |
 ///
@@ -110,10 +110,10 @@ public class Building : MonoBehaviour
         }
     }
 
-    // 건설 디졸브(U-3) — 다 지은 그림을 셰이더(Gunner/CommonUnit `_BuildProgress`)로 진행률만큼 채운다.
+    // 건설 디졸브(U-3) — 다 지은 그림을 셰이더(Gunner/CommonUnit `_BuildRemaining` = 1 - 진행률)로 채운다.
     // 처음 짓기 = 0 → 1(기다리는 동안 0 = 청사진), 헐기 = 1 → 0(가운데부터 흩어짐). 업그레이드는 다 지은 그림 그대로(드론 광선만).
     // 렌더러별 MaterialPropertyBlock — 재질 복제 없음. 끝나면 블록을 비워 배처로 돌려보낸다. 도는 동안만 enabled(Update).
-    private static readonly int BuildProgressId = Shader.PropertyToID("_BuildProgress");
+    private static readonly int BuildRemainingId = Shader.PropertyToID("_BuildRemaining");
     private static readonly int BuildRectId = Shader.PropertyToID("_BuildRect");
     private static MaterialPropertyBlock s_block;
 
@@ -133,7 +133,7 @@ public class Building : MonoBehaviour
             SpriteRenderer[] all = _builtVisual.GetComponentsInChildren<SpriteRenderer>(true);
             if (all.Length == 0) return false;
             foreach (SpriteRenderer sr in all)
-                if (sr.sharedMaterial == null || !sr.sharedMaterial.HasProperty(BuildProgressId)) return false;
+                if (sr.sharedMaterial == null || !sr.sharedMaterial.HasProperty(BuildRemainingId)) return false;
             _dissolveRenderers = all;
             return true;
         }
@@ -185,7 +185,7 @@ public class Building : MonoBehaviour
     {
         s_block ??= new MaterialPropertyBlock();
         sr.GetPropertyBlock(s_block);
-        s_block.SetFloat(BuildProgressId, progress);
+        s_block.SetFloat(BuildRemainingId, 1f - progress);
         s_block.SetVector(BuildRectId, rect);
         sr.SetPropertyBlock(s_block);
     }
