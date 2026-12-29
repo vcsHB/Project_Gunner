@@ -74,6 +74,7 @@ public class MiningParticles : MonoBehaviour
     {
         s_instance = null;
         s_missing = false;
+        s_lastRemaining.Clear();
     }
 
     // 씬 로드 전 — 씬의 채굴기 OnEnable보다 먼저 걸어야 한다. BaseState·AutoMiner 이벤트는 SubsystemRegistration에서 비워진 뒤다.
@@ -93,6 +94,7 @@ public class MiningParticles : MonoBehaviour
     // 지난 씬 자리에 남은 파티클을 지운다.
     private static void HandleSceneUnloaded(Scene scene)
     {
+        s_lastRemaining.Clear();
         if (s_instance != null) s_instance.ClearAll();
     }
 
@@ -114,10 +116,19 @@ public class MiningParticles : MonoBehaviour
         return s_instance;
     }
 
+    // 블록별 마지막으로 본 남은 양 — 줄었을 때만 조각을 쏜다(새 판 리셋은 늘고, 손님 첫 스냅숏은 처음 보는 값).
+    // 처음 보는 블록: 호스트·혼자면 씬 블록의 남은 양(이 핸들러가 블록 갱신보다 먼저 걸린다 — Hook이 BeforeSceneLoad), 손님이면 기준만 적는다.
+    private static readonly System.Collections.Generic.Dictionary<int, int> s_lastRemaining = new();
+
     private static void HandleNodeChanged(int nodeIndex, int remaining)
     {
         ResourceFieldGenerator field = ResourceFieldGenerator.Base;
         if (field == null || !field.TryGetNode(nodeIndex, out ResourceNode node) || node == null) return;
+
+        if (!s_lastRemaining.TryGetValue(nodeIndex, out int prev))
+            prev = NetWorldTransport.IsGuest ? remaining : node.Remaining;
+        s_lastRemaining[nodeIndex] = remaining;
+        if (remaining >= prev) return;
 
         MiningParticles fx = Ensure();
         if (fx != null) fx.EmitChunks(node.transform.position, node.Color, remaining <= 0 ? 2 : 1);
@@ -126,12 +137,15 @@ public class MiningParticles : MonoBehaviour
     private void Awake()
     {
         _params = new ParticleSystem.EmitParams { applyShapeToPosition = false };
-        _nextDust = Time.unscaledTime;
+        _nextDust = Time.time;
     }
 
+    // 게임 시간 — 일시정지(timeScale 0)에는 파티클도 멈춰(Scaled 시뮬레이션) 쏘면 쌓이기만 한다. 채굴기는 BeamTarget을 쥔 채라 여기서 막는다.
+    // 공사 멈춤(IsWorkPaused)은 채굴기를 세우지 않는다 — 안 본다.
     private void Update()
     {
-        float now = Time.unscaledTime;
+        if (Time.timeScale <= 0f) return;
+        float now = Time.time;
         if (now < _nextDust) return;
         _nextDust = now + _dustInterval;
 
@@ -175,7 +189,7 @@ public class MiningParticles : MonoBehaviour
 
     private void EmitChunks(Vector2 at, Color color, int scale)
     {
-        if (_chunk == null) return;
+        if (_chunk == null || Time.timeScale <= 0f) return;
         if (!CameraViewBounds.TryGet(Camera.main, _viewMargin, out Rect view) || !view.Contains(at))
         {
             SkippedOffscreen++;
@@ -195,7 +209,7 @@ public class MiningParticles : MonoBehaviour
     // 1초 창 — 창 안에서 상한까지만.
     private bool TakeEmit()
     {
-        float now = Time.unscaledTime;
+        float now = Time.time;
         if (now - _windowStart >= 1f)
         {
             _windowStart = now;

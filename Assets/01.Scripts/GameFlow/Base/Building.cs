@@ -73,6 +73,7 @@ public class Building : MonoBehaviour
     {
         bool dissolve = UsesDissolve;
         if (_constructionVisual != null) _constructionVisual.SetActive(!IsBuilt && !dissolve);
+        // 디졸브 그림은 계획 때부터 켜진다 — 그 아래 동작물(빛·파티클·소리·포탑)은 IsBuilt/IsOperational을 스스로 봐야 한다. 지금은 BuildingWorkAnim뿐(IsOperational 봄). OnValidate가 경고.
         if (_builtVisual != null) _builtVisual.SetActive(IsBuilt || dissolve);
         SetDissolving(dissolve && Record != null && (!IsBuilt || Record.job == BuildJobType.Demolish && Record.IsWorking));
         TintBroken(IsBroken);
@@ -138,6 +139,25 @@ public class Building : MonoBehaviour
             return true;
         }
     }
+
+#if UNITY_EDITOR
+    // 디졸브 그림(계획 때부터 켜짐) 아래에 그림 말고 도는 것이 있으면 경고 — 짓기 전에 빛·소리·포탑이 돈다.
+    private void OnValidate()
+    {
+        if (_builtVisual == null || Application.isPlaying) return;
+
+        SpriteRenderer[] all = _builtVisual.GetComponentsInChildren<SpriteRenderer>(true);
+        if (all.Length == 0) return;
+        foreach (SpriteRenderer sr in all)
+            if (sr.sharedMaterial == null || !sr.sharedMaterial.HasProperty(BuildRemainingId)) return;
+
+        foreach (Component c in _builtVisual.GetComponentsInChildren<Component>(true))
+        {
+            if (c == null || c is Transform || c is SpriteRenderer || c is SpriteExtrusion || c is ArtSlotSprite || c is BuildingWorkAnim) continue;
+            Debug.LogWarning($"[Building] {name}: 디졸브 BuiltVisual 아래 {c.GetType().Name}({c.gameObject.name}) — 계획 단계부터 켜진다. IsBuilt를 직접 보게 하거나 밖으로 뺄 것.", this);
+        }
+    }
+#endif
 
     /// <summary>지금 디졸브 진행률(0~1, 1 = 다 보임). 확인용.</summary>
     public float BuildDissolve => !_dissolving || Record == null ? 1f

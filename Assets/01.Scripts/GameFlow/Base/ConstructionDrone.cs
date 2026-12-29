@@ -40,8 +40,19 @@ public class ConstructionDrone : MonoBehaviour
     private float _phase;
     private float _orbitTime; // 공사 멈춤(P) 중엔 안 흐른다 — 궤도가 그 자리에 선다
 
+    private static bool s_warnedNoBeam;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() => s_warnedNoBeam = false;
+
     private void Awake()
     {
+        if (_beamMaterial == null && !s_warnedNoBeam)
+        {
+            s_warnedNoBeam = true;
+            Debug.LogWarning($"[ConstructionDrone] {name}: _beamMaterial 없음 — 공사 광선이 안 보인다.", this);
+        }
+
         // 드론마다 꼭짓점 3개짜리 메시 하나(꼭짓점 = 드론, 끝 = 건물 위 쓸기 선). 재질은 공유.
         var go = new GameObject("Beam");
         _beamTransform = go.transform;

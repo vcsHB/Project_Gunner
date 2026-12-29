@@ -59,7 +59,8 @@ SoundManager.Play(SoundDataSO, position, follow)                   → SoundHand
 | 프리팹 | `Resources/World/MiningParticles` — 자식 `Dust`(FX_Add, 알파)·`Chunk`(FX_Add_Opaque). 월드 공간, 방출·모양 모듈 끔, Effect_Front 3(빔 4 아래) |
 | 생성 | 하나(플레이어별 아님), DDOL. `AutoMiner.OnEnabledEvent` 또는 첫 `BaseState.OnNodeChangedEvent`에서 지연 생성. 씬 내릴 때 `Clear` |
 | 먼지 | `Update`가 `AutoMiner.Active` 돌며 `BeamTarget` 있는 것만 `_dustInterval`(0.3초)마다 — 블록 가장자리 → 채굴기 쪽 ±40°. 색 = 광석 색 35% 흰쪽 |
-| 조각 | `OnNodeChangedEvent`(호스트 거둠·손님 미러 둘 다) → 블록 자리 사방 5개(다 캤으면 10) |
+| 조각 | `OnNodeChangedEvent`(호스트 거둠·손님 미러 둘 다) → 블록 자리 사방 5개(다 캤으면 10). `s_lastRemaining`(블록별 마지막 값)보다 **줄었을 때만** — 처음 보는 블록 기준 = 씬 블록 `Remaining`(핸들러가 BeforeSceneLoad라 블록 갱신보다 먼저), 손님이면 기준만 적음(첫 스냅숏 폭발 방지). 새 판 리셋(늘어남) 무시. 씬 내릴 때 비움 |
+| 시간 | 게임 시간(`Time.time`) — 파티클이 Scaled 시뮬레이션이라 timeScale 0이면 안 쏜다(쌓임 방지). 공사 멈춤 `IsWorkPaused`는 채굴기와 무관 |
 | 거름 | 화면 상자(`CameraViewBounds` + 2) 밖 안 쏨. 1초 창에 Emit 호출 30번 상한(넘치면 버림, 시작 채굴기 돌림) |
 | 정적 | `s_instance`·`s_missing` SubsystemRegistration 리셋. 구독은 BeforeSceneLoad(`SceneManager.sceneUnloaded`는 빼고 건다 — 도메인 리로드 꺼짐) |
 | 확인용 | `Emitted`·`SkippedOffscreen`·`SkippedCap`·`EmitsInWindow`·`LiveParticles` |

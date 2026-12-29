@@ -35,8 +35,24 @@ public class SpriteExtrusion : MonoBehaviour
 
     private void OnDisable()
     {
-        if (_renderer != null) _renderer.SetPropertyBlock(null);
         _applied = null;
+        if (_renderer == null) return;
+
+        // 건설 디졸브(Building)는 남긴다 — Apply와 같은 까닭.
+        _block ??= new MaterialPropertyBlock();
+        _renderer.GetPropertyBlock(_block);
+        if (!_block.HasFloat(BuildRemainingId))
+        {
+            _renderer.SetPropertyBlock(null);
+            return;
+        }
+
+        float remaining = _block.GetFloat(BuildRemainingId);
+        Vector4 buildRect = _block.GetVector(BuildRectId);
+        _block.Clear();
+        _block.SetFloat(BuildRemainingId, remaining);
+        _block.SetVector(BuildRectId, buildRect);
+        _renderer.SetPropertyBlock(_block);
     }
 
     private void OnValidate() => _applied = null;

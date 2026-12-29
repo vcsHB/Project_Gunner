@@ -37,6 +37,7 @@ public class UICheckController : MonoBehaviour
 
     private readonly List<Entry> _entries = new();
     private readonly List<AnimationClip> _clips = new();
+    private AnimationClip _samplePulse;
     private Entry _open;
     private GameObject _openHud;
     private Vector2 _scroll;
@@ -58,7 +59,11 @@ public class UICheckController : MonoBehaviour
         if (_sample != null) _sample.gameObject.SetActive(false);
     }
 
-    private void OnDestroy() => Application.logMessageReceived -= HandleLog;
+    private void OnDestroy()
+    {
+        Application.logMessageReceived -= HandleLog;
+        if (_samplePulse != null) Destroy(_samplePulse); // 런타임에 만든 클립 — 에셋이 아니라 직접 없앤다
+    }
 
     private void HandleLog(string condition, string stackTrace, LogType type)
     {
@@ -115,7 +120,8 @@ public class UICheckController : MonoBehaviour
     private void CollectClips()
     {
         _clips.Clear();
-        _clips.Add(MakeSamplePulse());
+        if (_samplePulse == null) _samplePulse = MakeSamplePulse();
+        _clips.Add(_samplePulse);
 
         if (AssetDatabase.IsValidFolder(ClipFolder))
             foreach (string guid in AssetDatabase.FindAssets("t:AnimationClip", new[] { ClipFolder }))
@@ -166,9 +172,7 @@ public class UICheckController : MonoBehaviour
                     if (db != null && db.All.Count > 0) PopupItemCodex.Open(db.All[0]);
                     break;
                 case EntryKind.Hud:
-                    GarrisonUILoader loader = GarrisonUILoader.Current;
-                    Transform parent = loader != null ? loader.transform.Find("HudLayer") : null;
-                    _openHud = Instantiate(entry.prefab, parent != null ? parent : loader != null ? loader.transform : null, false);
+                    _openHud = Instantiate(entry.prefab, HudParent(), false);
                     _openHud.name = entry.prefab.name;
                     break;
             }
@@ -181,6 +185,29 @@ public class UICheckController : MonoBehaviour
         _open = entry;
         entry.errors = _errorCount - before;
         _status = $"{entry.name} 열림 — 에러 {entry.errors}";
+    }
+
+    // 로더 HudLayer → 로더 → MainCanvas HudLayer → 아무 캔버스 → 샘플의 캔버스. 캔버스 밖에 두면 "안 보임"이 거짓으로 뜬다.
+    private Transform HudParent()
+    {
+        GarrisonUILoader loader = GarrisonUILoader.Current;
+        if (loader != null)
+        {
+            Transform layer = loader.transform.Find("HudLayer");
+            return layer != null ? layer : loader.transform;
+        }
+
+        MainCanvas main = FindAnyObjectByType<MainCanvas>();
+        if (main != null)
+        {
+            Transform layer = main.transform.Find("HudLayer");
+            return layer != null ? layer : main.transform;
+        }
+
+        Canvas canvas = _sample != null ? _sample.GetComponentInParent<Canvas>(true) : null;
+        if (canvas == null) canvas = FindAnyObjectByType<Canvas>();
+        if (canvas == null) Debug.LogWarning("[UICheck] 캔버스가 없다 — HUD를 캔버스 밖에 둔다.");
+        return canvas != null ? canvas.rootCanvas.transform : null;
     }
 
     private static readonly MethodInfo s_loaderGet = typeof(GarrisonUILoader).GetMethod(nameof(GarrisonUILoader.Get));
