@@ -44,6 +44,10 @@ public static class NetBaseTransport
 
     // 게스트
     private static BaseSnapshot s_pending;
+    private static BaseSnapshot s_last; // 마지막에 입힌 것 — 확보 지역에 들어와 터를 켤 때 다시 입힌다(C-8)
+
+    /// <summary>게스트: 호스트 스냅샷을 입혔다 — 확보 지역 필드가 터를 켤지 본다(<see cref="FieldSiteHost"/>).</summary>
+    public static event System.Action OnMirrorAppliedEvent;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
@@ -56,6 +60,8 @@ public static class NetBaseTransport
         s_dirty = false;
         s_fresh.Clear();
         s_pending = null;
+        s_last = null;
+        OnMirrorAppliedEvent = null;
         UnwatchBuildings();
         BaseAuthority.EndMirror();
     }
@@ -273,7 +279,9 @@ public static class NetBaseTransport
         {
             BaseSnapshot s = s_pending;
             s_pending = null;
+            s_last = s;
             BaseState.Current.ApplyMirror(s);
+            OnMirrorAppliedEvent?.Invoke();
             return;
         }
 
@@ -313,6 +321,7 @@ public static class NetBaseTransport
             ItemInstanceRegistry.Clear();
             BaseAuthority.BeginMirror();
             BaseState.BeginMirror(snapshot);
+            s_last = snapshot;
 
             if (pilot != null)
             {
@@ -329,9 +338,18 @@ public static class NetBaseTransport
         BaseCommands.ForgetPending();
         if (!BaseAuthority.IsMirror) return;
 
+        s_last = null;
         BaseAuthority.EndMirror();
-        if (BaseState.Current != null) BaseState.Current.Storage.IsReadOnly = false;
+        if (BaseState.Current != null) BaseState.Current.SetStorageReadOnly(false);
         if (PlayerPilot.Local != null) SetProfileId(PlayerPilot.Local.Profile, PlayerProfile.LocalId);
+    }
+
+    /// <summary>게스트: 마지막 호스트 스냅샷을 지금 켠 터에 다시 입힌다 — 확보 지역에 들어와 터를 켠 직후. 없으면 false.</summary>
+    public static bool ReapplyLast()
+    {
+        if (!BaseAuthority.IsMirror || s_last == null) return false;
+        BaseState.Current.ApplyMirror(s_last);
+        return true;
     }
 
     private static void SetProfileId(PlayerProfile profile, int id)

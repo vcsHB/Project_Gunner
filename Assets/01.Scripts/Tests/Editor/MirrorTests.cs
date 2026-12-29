@@ -79,4 +79,50 @@ public class MirrorTests
         b.ApplyMirror(JsonUtility.FromJson<BaseSnapshot>(json));
         Assert.AreEqual(json, b.CaptureSyncJson());
     }
+
+    // C-8 — 호스트가 켠 확보 지역 터 하나만 보내고, 게스트는 그 터에 섰을 때만 입힌다. 호스트가 비우면 마지막 모습 그대로.
+    [Test]
+    public void Sites_HostActiveOnly_GuestAppliesWhenStanding()
+    {
+        BaseState host = new(7);
+        BaseState guest = new(7);
+        try
+        {
+            host.AddSite(2); // 꺼진 확보 지역 — 안 보낸다
+            host.AddSite(3).Pending = true;
+            host.AddSite(1);
+            host.SetActiveSite(1);
+            host.AddBuilt(10, new Vector2Int(4, 4), 1, 50);
+
+            BaseSnapshot here = JsonUtility.FromJson<BaseSnapshot>(host.CaptureSyncJson());
+            Assert.AreEqual(1, here.activeSite);
+            Assert.AreEqual(1, here.sites.Count);
+            Assert.AreEqual(1, here.sites[0].regionId);
+            Assert.AreEqual(0, here.buildings.Count, "평평한 필드는 늘 주둔지");
+
+            guest.ApplyMirror(here);
+            Assert.IsTrue(guest.HasSite(1));
+            Assert.IsTrue(guest.FindSite(1).Storage.IsReadOnly);
+            Assert.AreEqual(0, guest.Buildings.Count, "주둔지에 선 게스트는 주둔지를 비춘다");
+
+            guest.SetActiveSite(1);
+            guest.ApplyMirror(here);
+            Assert.AreEqual(1, guest.Buildings.Count);
+
+            host.SetActiveSite(SiteState.GarrisonId);
+            BaseSnapshot away = JsonUtility.FromJson<BaseSnapshot>(host.CaptureSyncJson());
+            Assert.AreEqual(0, away.sites.Count);
+            guest.ApplyMirror(away);
+            Assert.AreEqual(1, guest.Buildings.Count, "호스트가 비운 터는 마지막 모습");
+
+            guest.SetActiveSite(SiteState.GarrisonId);
+            guest.ApplyMirror(away);
+            Assert.IsFalse(guest.HasSite(1), "안 보낸 터는 내려놓는다");
+        }
+        finally
+        {
+            host.Dispose();
+            guest.Dispose();
+        }
+    }
 }

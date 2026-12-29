@@ -93,6 +93,17 @@
 - `ClearMirror` = 비춘 개체 레지스트리 Release. `BuildingRecord.repairPaid`도 `MirrorStack` 거침
 - `GarrisonBootstrap`(새 게임 구성)은 비춤 중 안 입힘
 
+### 확보 지역 비춤 (C-8)
+
+- 호스트 `CaptureSyncJson` = 평평한 필드(늘 주둔지) + `sites[]`에 호스트 `ActiveSite` 하나(확보·Pending 아님). `activeSite` = 그 번호
+- 게스트 `ApplyMirror`: 전역(regions·contracts·projects·연구·보스) → `MirrorSiteList`(받은 터 `AddSite` 빈 자리 + 창고 ReadOnly, 안 온 터 `_sites.Remove` — RemoveSite 아님, 개체는 SyncMirrorInstances) → 게스트 `ActiveSite` 것만 입힘(주둔지 = `Flat()`, 지역 = 그 `sites[]` 항목, 없으면 멈춤 = 호스트 부재). `s_mirrorSite` 바뀌면 `s_mirrorParts` 비움
+- `NetBaseTransport.s_last`·`OnMirrorAppliedEvent`·`ReapplyLast()`
+- `FieldSiteHost` 게스트: Awake에서 구독 + `TryOpenMirror`(IsJoined && HasSite → SetActiveSite → ReapplyLast → Open). ApplyBlocks·BindSite·CaptureBlocks 안 함(블럭 = D-7c). 스냅샷마다: 안 켰으면 켤지, 켰는데 `Regions.FindRuins(R)` 오면 base 끄고 주둔지 터로
+- 확보·재확보 퀘스트 = 호스트만(`ContractTracker.StartCapture`가 IsMirror·IsJoined면 false)
+- 명령 `BaseCommand.site`(Run이 ActiveSiteId로 채움) — `Execute`: `site ≠ 호스트 ActiveSiteId`면 ProjectBegin·OutputTake·씬 명령 거절(`ui.net.hostAwaySite`, 주둔지면 `hostAway`). Deposit·Pay는 `SiteWallet` → 그 터 창고(없으면 거절). 넘침 Refund는 지갑 경로 그대로(켜진 터 타워 출고함일 수 있음)
+- EndMirror = `SetStorageReadOnly(false)` 모든 터
+- 테스트 `MirrorTests.Sites_HostActiveOnly_GuestAppliesWhenStanding`
+
 ## 기지 명령 — `BaseCommands` (`GameFlow/Base/Command/`)
 
 - `BaseCommand`(값만: type·seq·building·data·x·y·arg·index·job·quiet) · `BaseCommandType`(0 None … 17 ProjectBegin, 18 Deposit, 19 Pay, 20 ContractComplete, **값 고정·재사용 금지**) · `BaseCommandReply`(seq·type·ok·reason·quiet)

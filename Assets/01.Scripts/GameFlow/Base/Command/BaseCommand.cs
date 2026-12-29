@@ -64,6 +64,9 @@ public sealed class BaseCommand
     /// <summary>실패해도 알리지 않는다(끌어 깔기의 꺾기처럼 덤으로 보낸 것).</summary>
     public bool quiet;
 
+    /// <summary>보낸 쪽이 서 있는 터(regionId, 0 = 주둔지) — 호스트가 다른 터에 있으면 터 명령은 거절(C-8). <see cref="BaseCommands.Run(BaseCommand, out string)"/>가 채운다.</summary>
+    public int site;
+
     public UnityEngine.Vector2Int Cell => new(x, y);
 }
 

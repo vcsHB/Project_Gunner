@@ -2004,3 +2004,7 @@ MonoBehaviour:
     - "\uD3D0\uD5C8 \u2014 \uAC70\uC810\uC744 \uB2E4\uC2DC \uC815\uB9AC\uD558\uACE0
       \uD575\uC2EC\uC744 \uC138\uC6B0\uBA74 \uB418\uCC3E\uC2B5\uB2C8\uB2E4"
     - "Ruins \u2014 clear the strongholds again and place a core to retake the region"
+  - key: ui.net.hostAwaySite
+    values:
+    - "\uD638\uC2A4\uD2B8\uAC00 \uADF8 \uAE30\uC9C0\uC5D0 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - The host isn't at that base

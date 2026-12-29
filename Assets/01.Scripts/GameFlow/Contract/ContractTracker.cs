@@ -193,6 +193,7 @@ public class ContractTracker : MonoBehaviour
     // 핵심 자리 = 표식 → 맵 거점 → 의뢰 첫 칸.
     private bool StartCapture(Track track, bool recapture)
     {
+        if (BaseAuthority.IsMirror || NetWorldTransport.IsJoined) return false; // 확보·재확보는 호스트만(C-8) — 터는 호스트가 만들고 비춤으로 온다
         Vector2Int core;
         if (!_map.Data.TryGetCoreSite(out core))
         {

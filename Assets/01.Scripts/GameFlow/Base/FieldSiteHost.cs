@@ -39,7 +39,14 @@ public class FieldSiteHost : MonoBehaviour
         FieldRuins ruins = gameObject.AddComponent<FieldRuins>();
 
         int regionId = RegionId;
-        if (regionId == SiteState.GarrisonId || BaseAuthority.IsMirror) return; // 비춤은 C-8 전까지 주둔지만
+        if (regionId == SiteState.GarrisonId) return;
+        if (BaseAuthority.IsMirror)
+        {
+            // 게스트(C-8) — 호스트가 이 터에 있어 스냅샷에 보냈으면 비춰 켠다. 블럭은 필드 동기화(D-7c)가, 터 상태는 비춤이.
+            NetBaseTransport.OnMirrorAppliedEvent += HandleMirrorApplied;
+            TryOpenMirror();
+            return;
+        }
         if (!BaseState.Current.HasSite(regionId))
         {
             ruins.Apply(); // 잃은 지역 — 폐허 벽·상자(C-6)
@@ -92,6 +99,7 @@ public class FieldSiteHost : MonoBehaviour
 
     private void OnDestroy()
     {
+        NetBaseTransport.OnMirrorAppliedEvent -= HandleMirrorApplied;
         if (FieldMap.Current != null)
         {
             FieldMap.Current.OnLayingEvent -= HandleMapLaying;
@@ -106,7 +114,7 @@ public class FieldSiteHost : MonoBehaviour
     // 맵을 다시 깔았다(새 판·맵 교체 치트) — 마지막으로 적은 블럭 차이를 다시 입힌다.
     private void HandleMapLoaded()
     {
-        if (IsEnabled && RegionId == BaseState.Current.ActiveSiteId) ApplyBlocks();
+        if (IsEnabled && !BaseAuthority.IsMirror && RegionId == BaseState.Current.ActiveSiteId) ApplyBlocks();
     }
 
     /// <summary>터의 블럭 차이를 지금 맵에 입힌다. 쓴 칸 수.</summary>
@@ -121,7 +129,7 @@ public class FieldSiteHost : MonoBehaviour
     /// <summary>지금 맵의 블럭 차이(처음 <c>.gmap</c>과 다른 칸 + 설치 블록)를 터에 적는다 — 씬을 떠나기 직전·저장 직전.</summary>
     public void CaptureBlocks()
     {
-        if (!IsEnabled) return;
+        if (!IsEnabled || BaseAuthority.IsMirror) return; // 게스트 블럭은 호스트 것
         FieldMap map = FieldMap.Current;
         SiteState site = BaseState.Current.ActiveSite;
         if (map == null || map.Blocks == null || map.Data == null || site == null || site.RegionId != RegionId) return;
@@ -159,6 +167,31 @@ public class FieldSiteHost : MonoBehaviour
 
         // 이미 놓인 맵 광석 — 칸을 잡고 남은 양을 터에 적는다(Start는 이미 지났다).
         if (ResourceFieldGenerator.Field != null) ResourceFieldGenerator.Field.BindSite();
+        return true;
+    }
+
+    // 게스트: 스냅샷이 왔다 — 아직 안 켰으면 켤지, 켰는데 그 지역을 잃었으면 끈다.
+    private void HandleMirrorApplied()
+    {
+        if (!IsEnabled) { TryOpenMirror(); return; } // 도착 자리·적재함 내리기는 씬을 열 때만(Start)
+
+        int regionId = RegionId;
+        if (BaseState.Current.Regions.FindRuins(regionId) == null) return; // 호스트가 자리를 비웠을 뿐이면 마지막 모습 그대로
+        _base.SetActive(false);
+        BaseState.Current.SetActiveSite(SiteState.GarrisonId);
+        NetBaseTransport.ReapplyLast();
+    }
+
+    /// <summary>게스트: 호스트가 이 지역 터를 보냈으면 그 터를 켜고 마지막 스냅샷을 입힌 뒤 기지를 연다.</summary>
+    private bool TryOpenMirror()
+    {
+        int regionId = RegionId;
+        if (IsEnabled || _base == null || regionId == SiteState.GarrisonId || !BaseAuthority.IsMirror) return false;
+        if (!NetWorldTransport.IsJoined || !BaseState.Current.HasSite(regionId)) return false;
+
+        BaseState.Current.SetActiveSite(regionId);
+        NetBaseTransport.ReapplyLast();
+        Open();
         return true;
     }
 

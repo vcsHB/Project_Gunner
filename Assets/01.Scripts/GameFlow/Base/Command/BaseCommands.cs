@@ -56,6 +56,7 @@ public static class BaseCommands
     {
         reason = null;
         if (cmd == null || cmd.type == BaseCommandType.None) return false;
+        cmd.site = BaseState.Current.ActiveSiteId;
 
         if (IsRemote)
         {
@@ -92,6 +93,18 @@ public static class BaseCommands
         => IsRemote && inv != null && BaseState.Current != null && inv == BaseState.Current.Storage;
 
     // 작업·계획을 건 사람만 취소한다(RepairBay.Cancel과 같은 규칙). 0 = 기지 것, 건 사람이 자리에 없으면 누구나(혼자 이어 한 저장 등).
+    // 게스트 창고 옮기기(Deposit·Pay)는 보낸 쪽 터 창고로 — 호스트가 다른 터에 있어도 꺼진 터 창고는 있다. 그 터가 없으면(잃었다) 거절.
+    private static bool SiteWallet(BaseCommand cmd, PlayerProfile who, ref CostWallet wallet, out string reason)
+    {
+        reason = null;
+        BaseState state = BaseState.Current;
+        if (cmd.site == state.ActiveSiteId) return true;
+        SiteState site = state.FindSite(cmd.site);
+        if (site == null) { reason = NotInSite; return false; }
+        wallet = new CostWallet(site.Storage, who?.Storage, who != null ? who.Id : 0);
+        return true;
+    }
+
     private static bool CanTouch(int ownerId, PlayerProfile who)
         => ownerId == 0 || (who != null && who.Id == ownerId) || PlayerDirectory.Find(ownerId) == null;
 
@@ -144,6 +157,7 @@ public static class BaseCommands
 
     private static string Unavailable => Localization.Get("ui.base.commandUnavailable", "지금은 할 수 없습니다");
     private static string NotInGarrison => Localization.Get("ui.net.hostAway", "호스트가 주둔지에 없습니다");
+    private static string NotInSite => Localization.Get("ui.net.hostAwaySite", "호스트가 그 기지에 없습니다");
 
     /// <summary>실행한다(혼자·호스트). <paramref name="who"/> = 비용을 내고 물건을 받는 사람.</summary>
     public static bool Execute(BaseCommand cmd, PlayerProfile who, out string reason)
@@ -151,6 +165,7 @@ public static class BaseCommands
         reason = null;
         BaseState state = BaseState.Current;
         CostWallet wallet = StorageRoute.WalletOf(who);
+        bool sameSite = cmd.site == state.ActiveSiteId; // 보낸 쪽과 호스트가 같은 터(C-8). 혼자·호스트 자신은 늘 같다
 
         switch (cmd.type)
         {
@@ -172,10 +187,12 @@ public static class BaseCommands
             {
                 ProjectDataSO p = ProjectService.Find(cmd.data);
                 if (p == null) { reason = Unavailable; return false; }
+                if (!sameSite) { reason = NotInSite; return false; } // 비용이 켜진 터 창고에서 나간다
                 return ProjectService.Begin(p, wallet, out reason);
             }
             case BaseCommandType.OutputTake:
             {
+                if (!sameSite) { reason = NotInSite; return false; }
                 OutputBin bin = state.FindOutput(cmd.building);
                 if (bin == null) { reason = Unavailable; return false; }
                 BuildingRecord binOwner = state.Find(cmd.building);
@@ -190,6 +207,7 @@ public static class BaseCommands
                 // 게스트 쪽에서 이미 일어난 일을 옮기는 것 — 기지 물자만, 넘치면 센터타워 출고함(Refund).
                 uint itemId = (uint)cmd.data;
                 if (cmd.arg <= 0 || !StorageRoute.IsBaseStock(itemId)) { reason = Unavailable; return false; }
+                if (!SiteWallet(cmd, who, ref wallet, out reason)) return false;
                 ItemStack lost = wallet.Refund(itemId, cmd.arg);
                 if (!lost.IsEmpty) Debug.LogWarning($"[BaseCommands] 게스트 입고 {lost.count}개를 둘 곳이 없다(센터타워 없음).");
                 return true;
@@ -198,6 +216,7 @@ public static class BaseCommands
             {
                 uint itemId = (uint)cmd.data;
                 if (cmd.arg <= 0 || !StorageRoute.IsBaseStock(itemId)) { reason = Unavailable; return false; }
+                if (!SiteWallet(cmd, who, ref wallet, out reason)) return false;
                 int shortfall = wallet.Shared.Remove(itemId, cmd.arg);
                 if (shortfall > 0) Debug.LogWarning($"[BaseCommands] 게스트 지출 {shortfall}개가 호스트 창고에 없었다(스냅샷 사이에 먼저 쓰였다).");
                 return true;
@@ -217,7 +236,8 @@ public static class BaseCommands
             }
         }
 
-        // 나머지는 건물이 서 있는 씬이 있어야 한다.
+        // 나머지는 건물이 서 있는 씬이 있어야 한다 — 보낸 쪽과 같은 터의.
+        if (!sameSite) { reason = cmd.site == SiteState.GarrisonId ? NotInGarrison : NotInSite; return false; }
         BaseBuilder builder = BaseBuilder.Current;
         if (builder == null) { reason = NotInGarrison; return false; }
         BuildingRecord record = cmd.building != 0 ? state.Find(cmd.building) : null;

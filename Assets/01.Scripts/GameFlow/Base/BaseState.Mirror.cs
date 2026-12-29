@@ -10,6 +10,7 @@ public sealed partial class BaseState
     private static readonly Dictionary<uint, uint> s_mirrorIds = new();
     private static readonly Dictionary<uint, string> s_mirrorInstanceJson = new();
     private static readonly Dictionary<string, string> s_mirrorParts = new();
+    private static int s_mirrorSite; // 터 부분(건물·창고…)을 마지막에 입힌 터 — 바뀌면 그 부분 글자 비교를 버린다
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetMirrorStatics() => ClearMirrorMaps(release: false);
@@ -24,12 +25,16 @@ public sealed partial class BaseState
         s_mirrorIds.Clear();
         s_mirrorInstanceJson.Clear();
         s_mirrorParts.Clear();
+        s_mirrorSite = SiteState.GarrisonId;
     }
 
-    /// <summary>호스트: 게스트에게 보낼 기지 한 벌(JSON, 개인 것 없음). 시각 칸(savedMs·lastSeenMs)은 0 — 지난번 것과 글자로 비교한다.</summary>
+    /// <summary>
+    /// 호스트: 게스트에게 보낼 기지 한 벌(JSON, 개인 것 없음). 시각 칸(savedMs·lastSeenMs)은 0 — 지난번 것과 글자로 비교한다.
+    /// 주둔지(평평한 필드) + 호스트가 지금 켠 확보 지역 터 하나만(C-8) — 그 터에 같이 선 게스트가 비춘다. 다른 터는 안 보낸다.
+    /// </summary>
     public string CaptureSyncJson()
     {
-        BaseSnapshot s = Capture(null, null, garrisonOnly: true); // 확보 지역 터는 아직 안 비춘다 — 주둔지(평평한 필드)와 그 개체만
+        BaseSnapshot s = Capture(null, null, garrisonOnly: true);
         s.savedMs = 0;
         s.lastSeenMs = 0;
         return JsonUtility.ToJson(s);
@@ -61,40 +66,85 @@ public sealed partial class BaseState
 
         _nextBuildingId = s.nextBuildingId;
         _nextOrder = s.nextOrder;
-        _droneOverride = s.droneOverride;
         LastSeenMs = WorldClock.NowMs;
         Research.PausedMs = s.researchPausedMs;
 
-        if (s.raid != null) Overwrite("raid", s.raid, Raid);
-        if (s.outpost != null) Overwrite("outpost", s.outpost, Outpost);
         if (s.regions != null) Overwrite("regions", s.regions, Regions);
         if (s.contracts != null) Overwrite("contracts", s.contracts, Contracts);
         if (s.projects != null) Overwrite("projects", s.projects, Projects);
 
         BossKills.Clear();
         if (s.bossKills != null) BossKills.AddRange(s.bossKills);
-
-        MirrorBuildings(s.buildings);
-        MirrorNodes(s);
-        MirrorStorage(s.storage);
-        MirrorOutputs(s.outputs);
-        MirrorFabricators(s.fabricators);
-        MirrorWorkshops(s.workshops);
         MirrorResearch(s);
-        MirrorRepairs(s.repairs);
+
+        // 터 — 호스트가 보낸 확보 지역 터는 빈 자리로라도 둔다(FieldSiteHost가 켤지 본다). 안 보낸 터는 지운다(켜진 것 빼고).
+        MirrorSiteList(s);
+
+        // 켜진 터의 것만 입힌다. 호스트가 그 터에 없으면(보낸 것에 없음) 마지막 모습 그대로.
+        SiteSnapshot site = ActiveSite.IsGarrison ? s.Flat() : FindSiteSnapshot(s, ActiveSiteId);
+        if (site == null) return;
+        if (s_mirrorSite != ActiveSiteId)
+        {
+            s_mirrorSite = ActiveSiteId;
+            s_mirrorParts.Clear(); // 다른 터의 글자와 비교하지 않게(전역 부분도 한 번 더 입힐 뿐)
+        }
+
+        BaseSnapshot v = new();
+        v.SetFlat(site);
+        _droneOverride = v.droneOverride;
+        if (v.raid != null) Overwrite("raid", v.raid, Raid);
+        if (v.outpost != null) Overwrite("outpost", v.outpost, Outpost);
+
+        MirrorBuildings(v.buildings);
+        MirrorNodes(v);
+        MirrorStorage(v.storage);
+        MirrorOutputs(v.outputs);
+        MirrorFabricators(v.fabricators);
+        MirrorWorkshops(v.workshops);
+        MirrorRepairs(v.repairs);
 
         Miners.Clear();
-        foreach (MinerState m in s.miners) Miners[m.buildingId] = m;
+        foreach (MinerState m in v.miners) Miners[m.buildingId] = m;
         BeltLines.Clear();
-        foreach (BeltLine line in s.belts)
+        foreach (BeltLine line in v.belts)
         {
             foreach (BeltCargo c in line.cargo) c.stack = MirrorStack(c.stack);
             BeltLines.Add(line);
         }
         TowerExtracts.Clear();
-        TowerExtracts.AddRange(s.extracts);
+        TowerExtracts.AddRange(v.extracts);
         Drones.Clear();
-        Drones.AddRange(s.drones);
+        Drones.AddRange(v.drones);
+    }
+
+    private static SiteSnapshot FindSiteSnapshot(BaseSnapshot s, int regionId)
+    {
+        if (s.sites == null) return null;
+        for (int i = 0; i < s.sites.Count; i++)
+            if (s.sites[i] != null && s.sites[i].regionId == regionId) return s.sites[i];
+        return null;
+    }
+
+    private void MirrorSiteList(BaseSnapshot s)
+    {
+        HashSet<int> sent = new();
+        if (s.sites != null)
+            foreach (SiteSnapshot site in s.sites)
+            {
+                if (site == null || site.regionId == SiteState.GarrisonId) continue;
+                sent.Add(site.regionId);
+                AddSite(site.regionId).Storage.IsReadOnly = true; // 비춘 창고 — 넣고 빼기는 Deposit·Pay로
+            }
+
+        List<int> keys = new(_sites.Keys);
+        foreach (int key in keys)
+            if (key != SiteState.GarrisonId && key != ActiveSiteId && !sent.Contains(key)) _sites.Remove(key); // RemoveSite 아님 — 개체는 SyncMirrorInstances가 놓는다
+    }
+
+    /// <summary>비춤 끝 — 모든 터 창고를 다시 쓸 수 있게(<see cref="NetBaseTransport"/> EndMirror).</summary>
+    public void SetStorageReadOnly(bool readOnly)
+    {
+        foreach (SiteState site in _sites.Values) site.Storage.IsReadOnly = readOnly;
     }
 
     // 부분 JSON이 지난번과 다르면 true(그리고 적는다).

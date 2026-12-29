@@ -7,7 +7,7 @@ public sealed partial class BaseState
     /// <summary>지금 기지 + <paramref name="profile"/>의 개인 창고·격납고를 담는다. <paramref name="parked"/> = 씬에 세워 둔 기체(아직 격납고에 안 적힌 것).</summary>
     public BaseSnapshot Capture(PlayerProfile profile, List<MechaRecord> parked = null) => Capture(profile, parked, garrisonOnly: false);
 
-    /// <param name="garrisonOnly">주둔지만(확보 지역 터 빼고, activeSite 0) — 게스트 비춤용(<see cref="CaptureSyncJson"/>).</param>
+    /// <param name="garrisonOnly">비춤용(<see cref="CaptureSyncJson"/>) — 주둔지 + 지금 켠 확보 지역 터 하나만.</param>
     private BaseSnapshot Capture(PlayerProfile profile, List<MechaRecord> parked, bool garrisonOnly)
     {
         BaseSnapshot s = new()
@@ -21,7 +21,7 @@ public sealed partial class BaseState
             regions = Regions,
             contracts = Contracts,
             projects = Projects,
-            activeSite = garrisonOnly || ActiveSite.Pending ? SiteState.GarrisonId : ActiveSiteId,
+            activeSite = ActiveSite.Pending ? SiteState.GarrisonId : ActiveSiteId,
         };
 
         // 주둔지 = 평평한 필드(옛 저장과 같은 자리), 확보 지역 = sites[](regionId 순 — 비춤이 글자로 비교한다).
@@ -29,7 +29,7 @@ public sealed partial class BaseState
         List<int> keys = new(_sites.Keys);
         keys.Sort();
         foreach (int key in keys)
-            if (key != SiteState.GarrisonId && !garrisonOnly && !_sites[key].Pending) s.sites.Add(CaptureSite(_sites[key])); // 퀘스트 중인 터는 아직 기지가 아니다
+            if (key != SiteState.GarrisonId && !_sites[key].Pending && (!garrisonOnly || _sites[key] == ActiveSite)) s.sites.Add(CaptureSite(_sites[key])); // 퀘스트 중인 터는 아직 기지가 아니다
 
         s.bossKills.AddRange(BossKills);
 

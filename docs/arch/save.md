@@ -68,7 +68,7 @@ Version 1 유지, 덧붙이기만. 평평한 터 필드(`buildings`·`storage`·
 - `CollectBaseIds`·`CollectRepairCores` = 모든 터
 - `BaseState.Rebuild(s, shiftTime, out remap)` = 싱글턴·타이머 없이 세움(테스트 왕복). `Restore` = Rebuild → s_current → ResumeTimers. 터마다 `RestoreSite`가 그 터를 켜 둔 채 품(GetOutput 등이 켜진 터를 봄, 같은 regionId 둘째부터 무시), 끝에 **늘 주둔지**(`activeSite`는 기록만 — 확보 지역은 필드 들어갈 때 `FieldSiteHost`가 켬). `ReloadGarrison`도 beforeLoad 뒤 다시 `ActivateGarrisonSite`
 - `SiteState.Pending`(확보 방어 중) 터 = 안 적음, 켜져 있으면 `activeSite` 0
-- 비춤(`CaptureSyncJson`) = `Capture(.., garrisonOnly: true)` — 터 복사 없이 주둔지만(C-8까지)
+- 비춤(`CaptureSyncJson`) = `Capture(.., garrisonOnly: true)` — 주둔지 + 호스트 켠 확보 지역 터 하나(C-8, [net](net.md#확보-지역-비춤-c-8)). `BaseCommand.site`는 전송만
 - `BaseState.Dispose()` = 타이머 + `WorldClock.OnSuspendingEvent` 구독 풀기(교체·테스트 TearDown)
 
 ## 확보 지역 저장 — 교전 창
