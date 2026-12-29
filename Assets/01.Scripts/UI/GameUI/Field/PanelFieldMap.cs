@@ -54,13 +54,21 @@ public class PanelFieldMap : UIPanelBase, IPointerClickHandler
         if (e.button != PointerEventData.InputButton.Middle || _viewport == null || HudFieldMinimap.Current == null) return;
         if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(_viewport, e.position, e.pressEventCamera, out Vector2 p)) return;
 
-        PopupMapPing.Open(LocalToWorld(p - _viewport.rect.min));
+        if (TryLocalToWorld(p - _viewport.rect.min, out Vector2 world)) PopupMapPing.Open(world);
     }
 
-    /// <summary>뷰포트 UI 좌표(왼쪽 아래 기준) → 월드.</summary>
-    public Vector2 LocalToWorld(Vector2 local)
+    /// <summary>
+    /// 뷰포트 UI 좌표(왼쪽 아래 기준) → 월드. 지난번 그린 그림 기준 — 아직 안 그렸거나 그림 밖(맞춤 여백)이면 false.
+    /// </summary>
+    public bool TryLocalToWorld(Vector2 local, out Vector2 world)
     {
+        world = Vector2.zero;
         HudFieldMinimap map = HudFieldMinimap.Current;
-        return map != null && _ppc > 0f ? map.CellToWorld((local - _min) / _ppc) : Vector2.zero;
+        if (map == null || map.Texture == null || _ppc <= 0f) return false;
+
+        Vector2 cell = (local - _min) / _ppc;
+        if (cell.x < 0f || cell.y < 0f || cell.x >= map.Texture.width || cell.y >= map.Texture.height) return false;
+        world = map.CellToWorld(cell);
+        return true;
     }
 }

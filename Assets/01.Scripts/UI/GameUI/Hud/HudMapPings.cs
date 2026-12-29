@@ -14,6 +14,7 @@ using UnityEngine.UI;
 /// | 화면 밖, 이미 봄 | 안 보임(가장자리 표시는 한 번 보면 끝) |
 ///
 /// HUD 층이라 줌과 상관없이 같은 크기. 끝나기 1초 전부터 흐려진다.
+/// 전체 지도(<see cref="PanelBaseMap"/>·<see cref="PanelFieldMap"/>)가 떠 있으면 "봄"으로 치지 않는다 — 지도에 가려 강조가 안 보인다.
 /// </summary>
 public class HudMapPings : MonoBehaviour
 {
@@ -35,6 +36,8 @@ public class HudMapPings : MonoBehaviour
         public CanvasGroup group;
         public bool seen;
         public Tween pulse;
+        public int shownDist = int.MinValue; // 글에 쓴 거리(m, 화면 안 = -1) — 바뀔 때만 글을 새로 만든다
+        public bool shownEdge;
     }
 
     private readonly List<View> _views = new();
@@ -58,6 +61,11 @@ public class HudMapPings : MonoBehaviour
     {
         MapPings.OnPlacedEvent += HandlePlaced;
         MapPings.OnRemovedEvent += HandleRemoved;
+
+        // 꺼져 있던 동안 생기고 없어진 것 — 지금 살아 있는 핑으로 다시 맞춘다.
+        for (int i = _views.Count - 1; i >= 0; i--) DestroyView(i);
+        IReadOnlyList<MapPing> active = MapPings.Active;
+        for (int i = 0; i < active.Count; i++) HandlePlaced(active[i]);
     }
 
     private void OnDisable()
@@ -70,6 +78,22 @@ public class HudMapPings : MonoBehaviour
     {
         if (Current == this) Current = null;
         for (int i = 0; i < _views.Count; i++) _views[i].pulse?.Kill();
+    }
+
+    private void DestroyView(int i)
+    {
+        _views[i].pulse?.Kill();
+        if (_views[i].root != null) Destroy(_views[i].root.gameObject);
+        _views.RemoveAt(i);
+    }
+
+    // 전체 지도가 떠 있다 — 만들지 않고 이미 있는 것만 본다.
+    private static bool FullMapShown()
+    {
+        GarrisonUILoader loader = GarrisonUILoader.Current;
+        if (loader == null) return false;
+        return (loader.IsLoaded<PanelBaseMap>() && loader.Get<PanelBaseMap>().IsShown)
+            || (loader.IsLoaded<PanelFieldMap>() && loader.Get<PanelFieldMap>().IsShown);
     }
 
     private void HandlePlaced(MapPing ping)
@@ -96,17 +120,14 @@ public class HudMapPings : MonoBehaviour
         if (view.label != null) view.label.color = color;
         if (view.ring != null) view.ring.color = new Color(color.r, color.g, color.b, 0f);
         _views.Add(view);
-        Place(view, Camera.main);
+        Place(view, Camera.main, FullMapShown());
     }
 
     private void HandleRemoved(int id)
     {
         for (int i = _views.Count - 1; i >= 0; i--)
         {
-            if (_views[i].ping.Id != id) continue;
-            _views[i].pulse?.Kill();
-            if (_views[i].root != null) Destroy(_views[i].root.gameObject);
-            _views.RemoveAt(i);
+            if (_views[i].ping.Id == id) DestroyView(i);
         }
     }
 
@@ -115,14 +136,15 @@ public class HudMapPings : MonoBehaviour
         MapPings.Tick();
 
         Camera cam = Camera.main;
+        bool mapShown = _views.Count > 0 && FullMapShown();
         int edge = 0;
         for (int i = 0; i < _views.Count; i++)
-            if (Place(_views[i], cam)) edge++;
+            if (Place(_views[i], cam, mapShown)) edge++;
         EdgeShown = edge;
     }
 
     // true = 가장자리 표시 중.
-    private bool Place(View view, Camera cam)
+    private bool Place(View view, Camera cam, bool mapShown)
     {
         if (view.root == null || cam == null) return false;
 
@@ -133,7 +155,7 @@ public class HudMapPings : MonoBehaviour
         Vector2 half = size * 0.5f - new Vector2(_edgeMargin, _edgeMargin);
         bool offScreen = Mathf.Abs(local.x) > half.x || Mathf.Abs(local.y) > half.y;
 
-        if (!offScreen && !view.seen)
+        if (!offScreen && !view.seen && !mapShown)
         {
             view.seen = true;
             Pulse(view);
@@ -161,14 +183,25 @@ public class HudMapPings : MonoBehaviour
 
         if (view.label != null)
         {
-            string text = view.ping.Text;
+            // 글은 거리(m)·가장자리 여부가 바뀔 때만 새로 만든다(매 프레임 글 할당 없음).
+            int dist = -1;
             if (offScreen)
             {
                 Vector2 from = PlayerPilot.LocalMecha != null ? (Vector2)PlayerPilot.LocalMecha.transform.position : (Vector2)cam.transform.position;
-                string dist = Localization.Format("ui.objective.distance", "{0}m", Mathf.RoundToInt(Vector2.Distance(from, world)));
-                text = string.IsNullOrEmpty(text) ? dist : text + " " + dist;
+                dist = Mathf.RoundToInt(Vector2.Distance(from, world));
             }
-            if (view.label.text != text) view.label.text = text;
+            if (dist != view.shownDist || offScreen != view.shownEdge)
+            {
+                view.shownDist = dist;
+                view.shownEdge = offScreen;
+                string text = view.ping.Text;
+                if (offScreen)
+                {
+                    string d = Localization.Format("ui.objective.distance", "{0}m", dist);
+                    text = string.IsNullOrEmpty(text) ? d : text + " " + d;
+                }
+                view.label.text = text;
+            }
         }
 
         if (view.group != null)

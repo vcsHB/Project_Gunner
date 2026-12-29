@@ -95,6 +95,23 @@ public class PlayerInput : ScriptableObject, Controls.IPlayerActions
         _controls.Player.Enable();
     }
 
+    /// <summary>글 쓰는 중(<see cref="UITyping"/>) — ESC(Pause)만 남기고 게임 액션을 끈다. 끄는 순간 눌린 것은 canceled로 풀린다.</summary>
+    public bool IsTypingBlocked { get; private set; }
+
+    public void SetTyping(bool typing)
+    {
+        if (_controls == null || typing == IsTypingBlocked) return;
+
+        IsTypingBlocked = typing;
+        InputAction pause = _controls.Player.Pause;
+        foreach (InputAction action in _controls.Player.Get().actions)
+        {
+            if (action == pause) continue;
+            if (typing) action.Disable();
+            else action.Enable();
+        }
+    }
+
     private void OnDisable() => ReleaseDevices();
 
     /// <summary>장치를 놓고 눌린 상태를 지운다. 사본이 없어질 때(OnDisable) 저절로.</summary>
@@ -111,6 +128,7 @@ public class PlayerInput : ScriptableObject, Controls.IPlayerActions
             _controls.Dispose();
 
         _controls = null;
+        IsTypingBlocked = false;
 
         // 플레이 모드를 나가도 SO는 살아있으므로 눌린 상태가 남지 않게 정리한다.
         MoveInput = Vector2.zero;

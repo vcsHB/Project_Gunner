@@ -79,29 +79,78 @@ public static class MapPings
 
     public static Vector2 WorldOf(Vector2Int cell) => new(cell.x + 0.5f, cell.y + 0.5f);
 
+    /// <summary>글 정리 — 줄바꿈·탭 등 제어 문자는 칸, 서식 꺾쇠는 뺀다, <see cref="MaxText"/>자까지.</summary>
     public static string Clean(string text)
     {
         if (string.IsNullOrEmpty(text)) return string.Empty;
-        text = text.Replace('\n', ' ').Replace('\r', ' ').Replace("<", "").Replace(">", "").Trim();
+
+        System.Text.StringBuilder sb = new(Math.Min(text.Length, MaxText * 2));
+        for (int i = 0; i < text.Length; i++)
+        {
+            char ch = text[i];
+            if (ch == '<' || ch == '>') continue;
+            sb.Append(char.IsControl(ch) ? ' ' : ch);
+        }
+        text = sb.ToString().Trim();
         return text.Length > MaxText ? text.Substring(0, MaxText) : text;
     }
 
-    /// <summary>이 컴퓨터에서 찍었다 — 보이고, 협동이면 보낸다.</summary>
-    public static MapPing Place(Vector2 world, string text, int color)
+    /// <summary>지금 판의 땅 안인가 — 주둔지·필드 격자(<see cref="BaseGrid.Current"/>, 없으면 <see cref="MapGrid.Current"/>). 격자가 없으면 통과.</summary>
+    public static bool InBounds(Vector2Int cell)
     {
-        color = Mathf.Clamp(color, 0, ColorCount - 1);
-        LastColor = color;
-        MapPing ping = Add(CellOf(world), Clean(text), color, WorldClock.NowMs + LifeMs);
-        if (Net != null) Net.Send(ping.Cell, ping.Text, ping.Color, LifeMs);
-        return ping;
+        Vector2 world = WorldOf(cell);
+        BuildGrid grid = BaseGrid.Current != null ? BaseGrid.Current.Grid : null;
+        if (grid != null) return grid.IsInside(grid.WorldToCell(world));
+
+        MapGrid map = MapGrid.Current;
+        return map == null || map.Contains(map.WorldToCell(world));
     }
 
-    /// <summary>선에서 왔다 — 남은 시간(ms) 기준(컴퓨터마다 시계가 달라 끝 시각을 안 보낸다). 끝난 것은 버린다.</summary>
-    public static void Receive(Vector2Int cell, string text, int color, int lifeMs)
+    public static bool InBounds(Vector2 world) => InBounds(CellOf(world));
+
+    /// <summary>이 컴퓨터에서 찍었다 — 보이고, 협동이면 보낸다. 땅 밖이면 안 찍는다(false).</summary>
+    public static bool Place(Vector2 world, string text, int color)
     {
-        lifeMs = Math.Min(lifeMs, LifeMs);
-        if (lifeMs <= 0) return;
-        Add(cell, Clean(text), Mathf.Clamp(color, 0, ColorCount - 1), WorldClock.NowMs + lifeMs);
+        Vector2Int cell = CellOf(world);
+        if (!InBounds(cell)) return false;
+
+        color = Mathf.Clamp(color, 0, ColorCount - 1);
+        LastColor = color;
+        MapPing ping = Add(cell, Clean(text), color, WorldClock.NowMs + LifeMs);
+        if (Net != null) Net.Send(ping.Cell, ping.Text, ping.Color, LifeMs);
+        return true;
+    }
+
+    /// <summary>
+    /// 선에서 왔다 — 남은 시간(ms) 기준(컴퓨터마다 시계가 달라 끝 시각을 안 보낸다). 끝난 것·땅 밖은 버린다.
+    /// 넘길 값(<paramref name="cleaned"/>) = 정리한 것 — 호스트가 받은 그대로 넘기지 않게.
+    /// </summary>
+    public static bool Receive(Vector2Int cell, string text, int color, int lifeMs, out PingValues cleaned)
+    {
+        cleaned = new PingValues(cell, Clean(text), Mathf.Clamp(color, 0, ColorCount - 1), Math.Min(lifeMs, LifeMs));
+        if (cleaned.LifeMs <= 0 || !InBounds(cell)) return false;
+
+        Add(cell, cleaned.Text, cleaned.Color, WorldClock.NowMs + cleaned.LifeMs);
+        return true;
+    }
+
+    public static bool Receive(Vector2Int cell, string text, int color, int lifeMs) => Receive(cell, text, color, lifeMs, out _);
+
+    /// <summary>정리한 선 값(<see cref="Receive(Vector2Int, string, int, int, out PingValues)"/>).</summary>
+    public readonly struct PingValues
+    {
+        public readonly Vector2Int Cell;
+        public readonly string Text;
+        public readonly int Color;
+        public readonly int LifeMs;
+
+        public PingValues(Vector2Int cell, string text, int color, int lifeMs)
+        {
+            Cell = cell;
+            Text = text;
+            Color = color;
+            LifeMs = lifeMs;
+        }
     }
 
     private static MapPing Add(Vector2Int cell, string text, int color, long endMs)

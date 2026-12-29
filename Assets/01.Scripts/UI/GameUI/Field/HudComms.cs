@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -59,6 +59,7 @@ public class HudComms : MonoBehaviour
         if (keyboard == null) return;
 
         if (_notice != null && Time.unscaledTime >= _noticeUntil) { _notice = null; Refresh(); }
+        if (UITyping.IsTyping) return; // 핑 글 등 — C·숫자를 단축키로 쓰지 않는다
         if (keyboard.cKey.wasPressedThisFrame) SetOpen(!_open);
         if (!_open) return;
 

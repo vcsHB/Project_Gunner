@@ -2018,3 +2018,15 @@ MonoBehaviour:
     - "\uB5A0\uB098 \uC788\uB358 \uC0AC\uC774\uC5D0\uB3C4 \uC2B5\uACA9\uC740 \uB05D\uB098\uC9C0
       \uC54A\uC558\uC2B5\uB2C8\uB2E4"
     - The raid never ended while you were away
+  - key: ui.ping.title
+    values:
+    - "\uD551 \uCC0D\uAE30"
+    - Place ping
+  - key: ui.ping.place
+    values:
+    - "\uCC0D\uAE30"
+    - Place
+  - key: ui.ping.hint
+    values:
+    - "\uAE00(\uBE44\uC6CC\uB3C4 \uB428)"
+    - Note (optional)

@@ -28,10 +28,11 @@ public static partial class NetWorldTransport
     public static string PingToJson(Vector2Int cell, string text, int color, int lifeMs)
         => JsonUtility.ToJson(new PingWire { x = cell.x, y = cell.y, t = text, c = color, l = lifeMs });
 
-    private static void ApplyPing(PingWire wire)
+    // 받아 보인다. false = 버렸다(끝남·땅 밖). cleaned = 정리한 값(넘길 때 씀).
+    private static bool ApplyPing(PingWire wire, out MapPings.PingValues cleaned)
     {
-        if (wire == null) return;
-        MapPings.Receive(new Vector2Int(wire.x, wire.y), wire.t ?? string.Empty, wire.c, wire.l);
+        cleaned = default;
+        return wire != null && MapPings.Receive(new Vector2Int(wire.x, wire.y), wire.t ?? string.Empty, wire.c, wire.l, out cleaned);
     }
 
     private static bool ReceivePing(NetworkManager nm, ulong sender, bool fromHost, byte kind, string json)
@@ -40,16 +41,15 @@ public static partial class NetWorldTransport
 
         if (fromHost)
         {
-            if (SharesWithHost) ApplyPing(JsonUtility.FromJson<PingWire>(json));
+            if (SharesWithHost) ApplyPing(JsonUtility.FromJson<PingWire>(json), out _);
             return true;
         }
 
         // 호스트 — 같은 판 게스트가 찍었다. 보이고 다른 같은 판 게스트에게 넘긴다.
         if (!nm.IsServer || sender == NetworkManager.ServerClientId || !HostSharesWith(sender)) return true;
-        PingWire wire = JsonUtility.FromJson<PingWire>(json);
-        if (wire == null) return true;
-        ApplyPing(wire);
-        SendToGuestsExcept(nm, sender, KindPing, JsonUtility.ToJson(wire));
+        // 정리한 값을 넘긴다 — 받은 글 그대로(긴 글·꺾쇠·땅 밖 칸)를 다른 게스트에게 퍼뜨리지 않게.
+        if (!ApplyPing(JsonUtility.FromJson<PingWire>(json), out MapPings.PingValues v)) return true;
+        SendToGuestsExcept(nm, sender, KindPing, PingToJson(v.Cell, v.Text, v.Color, v.LifeMs));
         return true;
     }
 

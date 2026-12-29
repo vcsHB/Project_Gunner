@@ -142,7 +142,7 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
     private static void Keyboard()
     {
         UnityEngine.InputSystem.Keyboard kb = UnityEngine.InputSystem.Keyboard.current;
-        if (kb == null || !kb.mKey.wasPressedThisFrame || PopupMapPing.IsTyping) return;
+        if (kb == null || !kb.mKey.wasPressedThisFrame || UITyping.IsTyping) return;
 
         PanelBaseMap.Toggle();
     }
@@ -156,15 +156,17 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
         RectTransform root = _overlayRoot != null ? _overlayRoot : (RectTransform)transform;
         if (grid == null || !RectTransformUtility.ScreenPointToLocalPointInRectangle(root, eventData.position, eventData.pressEventCamera, out Vector2 p)) return;
 
-        Vector2 cell = (p - root.rect.min) / _ppc;
-        PopupMapPing.Open(grid.Origin + cell * grid.CellSize);
+        if (TryLocalToWorld(p - root.rect.min, out Vector2 world)) PopupMapPing.Open(world); // 땅 밖은 Open이 거른다
     }
 
-    /// <summary>확인용 — 미니맵 UI 좌표(겹그림 뿌리 왼쪽 아래 기준) → 월드.</summary>
-    public Vector2 LocalToWorld(Vector2 local)
+    /// <summary>미니맵 UI 좌표(겹그림 뿌리 왼쪽 아래 기준) → 월드. 아직 안 그렸으면(배율 0) false.</summary>
+    public bool TryLocalToWorld(Vector2 local, out Vector2 world)
     {
         BuildGrid grid = BaseGrid.Current != null ? BaseGrid.Current.Grid : null;
-        return grid != null ? grid.Origin + local / _ppc * grid.CellSize : Vector2.zero;
+        world = Vector2.zero;
+        if (grid == null || _ppc <= 0f) return false;
+        world = grid.Origin + local / _ppc * grid.CellSize;
+        return true;
     }
 
     private void CreateTexture(BuildGrid grid)

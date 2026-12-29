@@ -29,7 +29,7 @@ public class DebugItemSpawner : MonoBehaviour
 
     private void Update()
     {
-        if (!_enableHotkeys || Keyboard.current == null) return;
+        if (!_enableHotkeys || Keyboard.current == null || UITyping.IsTyping) return;
 
         for (int i = 0; i < _entries.Count; i++)
         {

@@ -151,6 +151,12 @@ public class PlayerPilot : MonoBehaviour
         return null;
     }
 
+    // 글 쓰는 중엔 게임 액션을 끈다(WASD·E·B·Space…) — 이 화면 주인의 입력만.
+    private void Update()
+    {
+        if (_isLocal && _input != null) _input.SetTyping(UITyping.IsTyping);
+    }
+
     private void OnDestroy()
     {
         if (!s_all.Contains(this)) return; // 건너온 조종권에 자리를 내준 씬의 사본

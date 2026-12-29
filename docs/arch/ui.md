@@ -208,10 +208,10 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 
 ## 지도 핑 — `MapPings`·`HudMapPings`·`PopupMapPing` (U-4, 2026-12-30)
 
-- 상태 `GameFlow/MapPings.cs` static: `Active`(≤8, 오래된 것부터 밀림)·`LifeMs` 20000·`MaxText` 24·색 번호 0~4 → `ColorOf` = UIPalette accent/info/good/warn/bad. `Place`(로컬 → Net.Send) / `Receive`(선) / `Tick`(만료) / `Clear`. 이벤트 `OnPlacedEvent`·`OnRemovedEvent`. 칸 = `CellOf` 내림, `World` = 칸 + 0.5
-- 입력: 휠클릭 — `HudMinimap`·`PanelBaseMap`·`HudFieldMinimap`·`PanelFieldMap` 각 `OnPointerClick`(Middle) → 월드 → `PopupMapPing.Open(world)`. 각자 `LocalToWorld(local)`(확인용, 뷰포트 왼쪽 아래 기준). 필드 미니맵은 지난 `DrawWindow`의 min·scale 저장
-- `PopupMapPing`(UI/Common, `Resources/UI/Base/`, `GarrisonUILoader.Get`) — 입력칸 + 색 칸(견본 복제, `Selected` 자식) + 찍기. Enter = Submit. `IsTyping` static → M 단축키 막음(두 미니맵)
-- `HudMapPings`(HUD, 두 씬 SpawnHud) — 핑마다 템플릿 복제(Pointer>Shape·Ring·Label·CanvasGroup), 월드 → 뷰포트 → 로컬. 화면 밖 + 아직 못 봄 = 가장자리 화살표(HudObjective와 같은 계산) + 거리. 처음 화면 안 = `seen` + 펄스 한 번(DOTween, 링 퍼짐). 본 뒤 화면 밖 = 숨김. 끝 1초 흐려짐. 확인용 `EdgeShown`·`Pulses`
+- 상태 `GameFlow/MapPings.cs` static: `Active`(≤8, 오래된 것부터 밀림)·`LifeMs` 20000·`MaxText` 24·색 번호 0~4 → `ColorOf` = UIPalette accent/info/good/warn/bad. `Place`(로컬 → Net.Send, 땅 밖 false) / `Receive(.., out PingValues)`(선, 땅 밖·끝남 false, 정리한 값 돌려줌) / `Tick`(만료) / `Clear`. `InBounds` = `BaseGrid.Current.Grid` 없으면 `MapGrid.Current`(둘 다 없으면 통과). `Clean` = 제어 문자(`char.IsControl`) → 칸, 꺾쇠 뺌, 24자. 이벤트 `OnPlacedEvent`·`OnRemovedEvent`. 칸 = `CellOf` 내림, `World` = 칸 + 0.5
+- 입력: 휠클릭 — `HudMinimap`·`PanelBaseMap`·`HudFieldMinimap`·`PanelFieldMap` 각 `OnPointerClick`(Middle) → 월드 → `PopupMapPing.Open(world)`. 미니맵·필드 지도는 `TryLocalToWorld(local, out world)`(아직 안 그렸으면 false — 안 열림), `PanelFieldMap`은 맞춤 여백(그림 밖)도 false. `PanelBaseMap`은 `LocalToWorld` 그대로 — 격자 밖은 `PopupMapPing.Open`이 `InBounds`로 거름. 필드 미니맵은 지난 `DrawWindow`의 min·scale 저장. `PanelFieldMap` `_overlayRoot` = Viewport 자식, 크기 0·왼쪽 아래 고정 → 원점이 `_viewport` 왼쪽 아래와 같음
+- `PopupMapPing`(UI/Common, `Resources/UI/Base/`, `GarrisonUILoader.Get`) — 입력칸 + 색 칸(견본 복제, `Selected` 자식) + 찍기. Enter = Submit. `IsTyping` static(OnShow true / OnHide·OnDisable false, OnHide에서 입력칸 선택 해제). 글 입력 판정은 `UI/UITyping.IsTyping`(이 창 || 고른 `TMP_InputField.isFocused`) 한 곳 — `PlayerPilot.Update` → `PlayerInput.SetTyping`(Pause 빼고 Player 액션 전부 Disable → 눌린 것 canceled) + 키보드 직접 읽는 곳(`HudComms` C·1·2, 두 미니맵 M, `BuildPlacementController` P·Space, `DebugItemSpawner`)
+- `HudMapPings`(HUD, 두 씬 SpawnHud) — 핑마다 템플릿 복제(Pointer>Shape·Ring·Label·CanvasGroup), 월드 → 뷰포트 → 로컬. 화면 밖 + 아직 못 봄 = 가장자리 화살표(HudObjective와 같은 계산) + 거리. 처음 화면 안 = `seen` + 펄스 한 번(DOTween, 링 퍼짐) — 전체 지도(`PanelBaseMap`/`PanelFieldMap` IsShown, `IsLoaded`로만 봄)가 떠 있으면 seen 안 함. 글은 거리(m 반올림)·가장자리 여부가 바뀔 때만 새로 만듦(`shownDist`·`shownEdge`). OnEnable에서 `MapPings.Active`로 표식 다시 만듦. 본 뒤 화면 밖 = 숨김. 끝 1초 흐려짐. 확인용 `EdgeShown`·`Pulses`
 - 미니맵·지도 점: `MapOverlay.Draw`·`HudFieldMinimap.DrawMarks`에 핑 색 점
 - 그림 슬롯 `UI_MapPing`(임시 흰 사각 45°)
 

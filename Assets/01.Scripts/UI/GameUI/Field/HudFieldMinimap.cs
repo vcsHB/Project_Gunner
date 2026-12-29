@@ -58,7 +58,7 @@ public class HudFieldMinimap : MonoBehaviour, IPointerClickHandler
     private void Update()
     {
         Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.mKey.wasPressedThisFrame && !PopupMapPing.IsTyping) ToggleMap();
+        if (keyboard != null && keyboard.mKey.wasPressedThisFrame && !UITyping.IsTyping) ToggleMap();
 
         MapGrid grid = MapGrid.Current;
         if (grid == null) return;
@@ -84,14 +84,16 @@ public class HudFieldMinimap : MonoBehaviour, IPointerClickHandler
         // 휠클릭 = 그 자리에 핑(U-4).
         if (_grid == null || _overlayRoot == null
             || !RectTransformUtility.ScreenPointToLocalPointInRectangle(_overlayRoot, eventData.position, eventData.pressEventCamera, out Vector2 p)) return;
-        PopupMapPing.Open(LocalToWorld(p - _overlayRoot.rect.min));
+        if (TryLocalToWorld(p - _overlayRoot.rect.min, out Vector2 world)) PopupMapPing.Open(world); // 땅 밖은 Open이 거른다
     }
 
-    /// <summary>미니맵 UI 좌표(겹그림 뿌리 왼쪽 아래 기준) → 월드. 지난 프레임에 그린 창 기준.</summary>
-    public Vector2 LocalToWorld(Vector2 local)
+    /// <summary>미니맵 UI 좌표(겹그림 뿌리 왼쪽 아래 기준) → 월드. 지난 프레임에 그린 창 기준 — 아직 안 그렸으면 false.</summary>
+    public bool TryLocalToWorld(Vector2 local, out Vector2 world)
     {
-        if (_grid == null || _windowScale.x <= 0f) return Vector2.zero;
-        return _grid.Origin + _windowMin + new Vector2(local.x / _windowScale.x, local.y / _windowScale.y);
+        world = Vector2.zero;
+        if (_grid == null || _windowScale.x <= 0f || _windowScale.y <= 0f) return false;
+        world = _grid.Origin + _windowMin + new Vector2(local.x / _windowScale.x, local.y / _windowScale.y);
+        return true;
     }
 
     /// <summary>전체 지도 쪽 — 칸 좌표 → 월드.</summary>

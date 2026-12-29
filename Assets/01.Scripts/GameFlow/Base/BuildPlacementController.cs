@@ -197,12 +197,7 @@ public class BuildPlacementController : MonoBehaviour
     }
 
     // 입력 칸에 쓰는 중이면 Space를 카메라가 가로채지 않는다.
-    private static bool IsTyping()
-    {
-        UnityEngine.EventSystems.EventSystem es = UnityEngine.EventSystems.EventSystem.current;
-        GameObject selected = es != null ? es.currentSelectedGameObject : null;
-        return selected != null && selected.GetComponent<TMPro.TMP_InputField>() != null;
-    }
+    private static bool IsTyping() => UITyping.IsTyping;
 
     /// <summary>
     /// B — 주둔지: 지휘 모드에서는 할 일이 없다(늘 켜져 있다). 기체에 타 있으면(시험 운전) 내려서 지휘로 돌아간다.

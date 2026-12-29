@@ -28,16 +28,19 @@ public class PopupMapPing : UIPanelBase
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => IsTyping = false;
 
-    /// <summary>그 자리에 찍을 핑 입력을 연다.</summary>
-    public static void Open(Vector2 world)
+    /// <summary>그 자리에 찍을 핑 입력을 연다. 땅 밖(<see cref="MapPings.InBounds(Vector2)"/>)이면 안 연다(false).</summary>
+    public static bool Open(Vector2 world)
     {
+        if (!MapPings.InBounds(world)) return false;
+
         GarrisonUILoader loader = GarrisonUILoader.Current;
         PopupMapPing popup = loader != null ? loader.Get<PopupMapPing>() : null;
-        if (popup == null) { MapPings.Place(world, string.Empty, MapPings.LastColor); return; } // 창이 없으면 바로
+        if (popup == null) return MapPings.Place(world, string.Empty, MapPings.LastColor); // 창이 없으면 바로
 
         popup._world = world;
         if (popup.IsShown) popup.Focus();
         else popup.Show();
+        return true;
     }
 
     protected override void Awake()
@@ -52,9 +55,11 @@ public class PopupMapPing : UIPanelBase
         }
     }
 
-    private void OnDestroy()
+    // 떠 있는 채로 꺼지거나 파괴돼도(씬 전환) 입력이 막힌 채로 남지 않게.
+    protected override void OnDisable()
     {
-        if (IsShown) IsTyping = false;
+        base.OnDisable();
+        IsTyping = false;
     }
 
     protected override void OnShow()
@@ -67,7 +72,16 @@ public class PopupMapPing : UIPanelBase
         Focus();
     }
 
-    protected override void OnHide() => IsTyping = false;
+    protected override void OnHide()
+    {
+        IsTyping = false;
+        if (_input == null) return;
+
+        // 숨겨도 고른 채로 남으면 다른 입력 칸처럼 보인다(UITyping).
+        _input.DeactivateInputField();
+        UnityEngine.EventSystems.EventSystem es = UnityEngine.EventSystems.EventSystem.current;
+        if (es != null && es.currentSelectedGameObject == _input.gameObject) es.SetSelectedGameObject(null);
+    }
 
     protected override void RefreshLocalization()
     {
