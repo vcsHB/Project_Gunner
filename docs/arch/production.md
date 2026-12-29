@@ -157,7 +157,7 @@
 | | |
 |---|---|
 | `MinerState` | 채굴기 하나 — 캘 블록(`MinerTarget` = 순번·아이템 Id), 레벨별 한 개 시간(ms), **마지막으로 거둔 시각**, 멈춤. `BaseState.Miners`(건물 번호 →) |
-| `AutoMiner` | 건물 프리팹의 기능 컴포넌트. 자리 확인·계획 때 블록 찾기(`Prepare`)·씬에서 1초마다 거두기·빔·받기 [E] |
+| `AutoMiner` | 건물 프리팹의 기능 컴포넌트. 자리 확인·계획 때 블록 찾기(`Prepare`)·씬에서 1초마다 거두기·빔·받기 [E]. `Active`(켜진 것)·`OnEnabledEvent`·`BeamTarget` = 채굴 파티클용([feedback](feedback.md#공유-방출기--miningparticles-채굴)) |
 
 - **자리** — 남은 블록이 변에 하나라도 닿아야 한다(`BaseBuilder.CanPlace` → "자원 블록 옆에 지어야 합니다"). 닿은 블록 전부를 발견 순서대로 캔다
 - **계획할 때 블록을 적는다** — 블록의 아이템·양은 씬의 생성기가 시드로 정해서, 씬 밖에서도 캐려면 그때 적어 둬야 한다. 아직 안 캔 블록은 그 양을 `BaseState.Nodes`에 써 둔다

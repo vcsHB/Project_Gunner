@@ -50,6 +50,20 @@ SoundManager.Play(SoundDataSO, position, follow)                   → SoundHand
 | `FX_GunFire_1` | `WeaponFeedback` 발사 | 탄이 나가는 방향. 총구를 따라간다 |
 | `FX_GroundScratch` | `SkidFeedback` | 진행 방향의 반대. 발밑을 따라가며 계속 뿜는다 |
 
+## 공유 방출기 — `MiningParticles` (채굴)
+
+풀 이펙트(`ParticleEffect`) 대신 **종류별 ParticleSystem 하나 + `Emit(EmitParams)`** — 건물 수와 무관하게 그리기 한 번, 할당 없음. 많은 건물이 계속 뿜는 연출은 이 방식.
+
+| | |
+|---|---|
+| 프리팹 | `Resources/World/MiningParticles` — 자식 `Dust`(FX_Add, 알파)·`Chunk`(FX_Add_Opaque). 월드 공간, 방출·모양 모듈 끔, Effect_Front 3(빔 4 아래) |
+| 생성 | 하나(플레이어별 아님), DDOL. `AutoMiner.OnEnabledEvent` 또는 첫 `BaseState.OnNodeChangedEvent`에서 지연 생성. 씬 내릴 때 `Clear` |
+| 먼지 | `Update`가 `AutoMiner.Active` 돌며 `BeamTarget` 있는 것만 `_dustInterval`(0.3초)마다 — 블록 가장자리 → 채굴기 쪽 ±40°. 색 = 광석 색 35% 흰쪽 |
+| 조각 | `OnNodeChangedEvent`(호스트 거둠·손님 미러 둘 다) → 블록 자리 사방 5개(다 캤으면 10) |
+| 거름 | 화면 상자(`CameraViewBounds` + 2) 밖 안 쏨. 1초 창에 Emit 호출 30번 상한(넘치면 버림, 시작 채굴기 돌림) |
+| 정적 | `s_instance`·`s_missing` SubsystemRegistration 리셋. 구독은 BeforeSceneLoad(`SceneManager.sceneUnloaded`는 빼고 건다 — 도메인 리로드 꺼짐) |
+| 확인용 | `Emitted`·`SkippedOffscreen`·`SkippedCap`·`EmitsInWindow`·`LiveParticles` |
+
 ## 사운드 — `SoundPlayer` 풀
 
 **풀은 `SoundPlayer` 하나뿐입니다.** 소리마다 프리팹을 만들지 않고, 클립은 재생할 때 넣습니다. `SoundPlayer`를 직접 꺼내지 말고 `SoundManager.Play`를 쓰세요 — 동시 재생 수를 거기서 셉니다.

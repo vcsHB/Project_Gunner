@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -29,9 +30,22 @@ public class AutoMiner : MonoBehaviour, IInteractable, IBeltSource, IBuildingAct
     [Tooltip("받기 거리를 재는 곳. 비우면 건물 가운데.")]
     [SerializeField] private Transform _interactPoint;
 
+    private static readonly List<AutoMiner> s_active = new();
+
+    /// <summary>켜진 채굴기(씬). 채굴 파티클(<see cref="MiningParticles"/>)이 돈다.</summary>
+    public static IReadOnlyList<AutoMiner> Active => s_active;
+
+    /// <summary>채굴기가 켜졌다 — 표현(채굴 파티클)이 이걸로 생긴다.</summary>
+    public static event Action<AutoMiner> OnEnabledEvent;
+
     private Building _building;
     private float _nextSettle;
     private bool _periodsSynced;
+
+    /// <summary>지금 캐는 블록(빔이 닿는 곳). 안 일하면 null. 표현용.</summary>
+    public ResourceNode BeamTarget { get; private set; }
+
+    public Vector2 WorkPosition => _building.WorkPoint.position;
 
     public Building Building => _building;
 
@@ -128,13 +142,35 @@ public class AutoMiner : MonoBehaviour, IInteractable, IBeltSource, IBuildingAct
         if (_beam != null) _beam.enabled = false;
     }
 
-    private void OnEnable() => InteractableRegistry.Register(this);
-    private void OnDisable() => InteractableRegistry.Unregister(this);
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay()
+    {
+        s_active.Clear();
+        OnEnabledEvent = null;
+    }
+
+    private void OnEnable()
+    {
+        InteractableRegistry.Register(this);
+        s_active.Add(this);
+        OnEnabledEvent?.Invoke(this);
+    }
+
+    private void OnDisable()
+    {
+        InteractableRegistry.Unregister(this);
+        s_active.Remove(this);
+        BeamTarget = null;
+    }
 
     private void Update()
     {
         MinerState state = State;
-        if (state == null) return;
+        if (state == null)
+        {
+            BeamTarget = null;
+            return;
+        }
 
         // 수치를 바꿨으면 씬에 들어올 때 따라간다(밸런스 조정이 이미 지은 채굴기에도 닿게).
         if (!_periodsSynced)
@@ -154,9 +190,10 @@ public class AutoMiner : MonoBehaviour, IInteractable, IBeltSource, IBuildingAct
 
     private void UpdateBeam(MinerState state)
     {
+        ResourceNode target = _building.IsOperational && !state.exhausted ? CurrentTarget(state) : null;
+        BeamTarget = target;
         if (_beam == null) return;
 
-        ResourceNode target = _building.IsOperational && !state.exhausted ? CurrentTarget(state) : null;
         _beam.enabled = target != null;
         if (target == null) return;
 
