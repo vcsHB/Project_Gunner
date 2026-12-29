@@ -459,3 +459,16 @@ assets.Sort((a, b) => {
 - `BuildGrid.FootprintAt` = `RoundToInt(로컬 - size/2)` — 홀수 크기 + 정수 자리면 .5 → 은행가 반올림(짝수 쪽). 원점이 바뀌면(U-7a 맵 원점 이동) 밀리는 방향도 바뀜
 - 증상: 조립기 `AssemblerSpot` (-9,0) → 건물 그림 (-8.5,0.5). 자식(`BuildPointReserve`)·예약 원은 옛 자리
 - 결론: 미리 세우는 건물 자리 = 짝수 크기는 칸 모서리(정수), 홀수 크기는 칸 가운데(.5)
+
+## 주둔지 플레이 진입 ~20초 — 씬 코드가 아니다 (U-7c)
+
+- 프로파일러 첫 프레임 24.2s: PlayerLoop 15.9s 중 `RenderPlayModeViewCameras` 14.0s(URP 첫 렌더 — VolumeManager.Initialize 1.5s, RenderGraph·CameraData 등 거의 Mono.JIT), EditorLoop 8.3s, 스크립트 Start(GarrisonZone.Start 0.7s, 대부분 JIT) ~1s
+- 씬 코드(Stopwatch): 맵 읽기 92ms·MapGrid 11ms·청크 Bind 95ms·BaseGrid.Build 66ms·광석 102ms·옛 미니맵 79ms
+- Enter Play Mode Options 꺼짐 → 매 진입 도메인 리로드 별도(1~3분, MCP 끊김)
+- 결론: 줄이려면 에디터 설정(Enter Play Mode Options·Code Optimization Release) — 빌드에선 해당 없음. 씬 쪽 최적화는 효과 작음
+
+## 큰 격자 칸마다 indexer — 512칸이면 수십 ms (U-7c)
+
+- `BuildGrid[Vector2Int]`(IsInside + 곱) 26만 번 ≈ 27ms(에디터 Mono). `RaidFlowField.Begin` 비용 찍기 58ms → `BuildGrid.CopyCells` 한 번 + int 배열 = 3ms
+- 같은 이유로 Dijkstra 이웃도 Vector2Int 대신 int x/y
+- 메서드 이름 `Step`이 `const Step`과 겹쳐 CS0102 → `Advance`

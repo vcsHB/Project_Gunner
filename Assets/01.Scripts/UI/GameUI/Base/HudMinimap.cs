@@ -4,9 +4,11 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// 주둔지 미니맵 — 오른쪽 위. <b>격자 한 칸 = 1픽셀</b> 텍스처(<see cref="Texture"/>)를 점 필터로 키워 그린다.
-/// 텍스처는 칸이 바뀔 때만 다시 칠한다(건물·블록 이벤트 → 더러움 표시 → LateUpdate). 카메라 사각형·기체·드론 점은 매 프레임(<see cref="MapOverlay"/>).
-/// 누르거나 M → 전체 지도(<see cref="PanelBaseMap"/>). 전체 지도도 이 텍스처를 쓴다.
+/// 주둔지 미니맵 — 오른쪽 위. 텍스처 한 픽셀 = 격자 <see cref="CellsPerTexel"/>×<see cref="CellsPerTexel"/>칸(작은 격자는 1칸), 점 필터로 키워 그린다.
+/// 큰 맵(주둔지 512칸)은 칸을 모아 칠한다 — 한 픽셀 안에 건물이 있으면 건물 색, 없으면 블록, 땅, 벽 순(작은 건물도 1픽셀은 남는다).
+/// 다시 칠하기는 바뀐 픽셀만 — 건물 이벤트 = 그 자리, 블록 이벤트·1초마다 = 건물·블록이 있던 픽셀(<c>_content</c>). 처음 한 번만 전체.
+/// 카메라 사각형·기체·드론·적 점은 매 프레임(<see cref="MapOverlay"/>, 점은 최소 3~4px).
+/// 누르거나 M → 전체 지도(<see cref="PanelBaseMap"/>). 전체 지도도 이 텍스처를 쓴다(격자 전체를 덮는다).
 /// <see cref="GarrisonUILoader"/>가 주둔지에 들어올 때 만든다.
 /// </summary>
 public class HudMinimap : MonoBehaviour, IPointerClickHandler
@@ -17,7 +19,7 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
     [Tooltip("한 칸 픽셀 수(미니맵 크기 = 격자 × 이 값).")]
     [SerializeField, Min(1)] private int _pixelsPerCell = 4;
 
-    [Tooltip("미니맵 최대 크기(UI 픽셀). 큰 맵(주둔지 512칸)은 한 칸을 1픽셀보다 작게 줄여 이 안에 맞춘다.")]
+    [Tooltip("미니맵 최대 크기(UI 픽셀). 큰 맵(주둔지 512칸)은 칸을 모아 한 픽셀로 줄여 이 안에 맞춘다.")]
     [SerializeField] private Vector2 _maxSize = new(200f, 144f);
 
     [Header("색")]
@@ -34,37 +36,73 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
 
     public static HudMinimap Current { get; private set; }
 
-    /// <summary>한 칸 = 1픽셀(점 필터). 격자가 없으면 null.</summary>
+    /// <summary>격자 전체를 덮는 텍스처(점 필터). 격자가 없으면 null.</summary>
     public Texture2D Texture => _texture;
+
+    /// <summary>텍스처 한 픽셀이 덮는 칸 수(한 변).</summary>
+    public int CellsPerTexel => _k;
 
     private Texture2D _texture;
     private Color32[] _pixels;
-    private bool _dirty = true;
+    private int _k = 1;
+    private int _texW, _texH;
+    private BuildGrid _paintedGrid;
+
+    // 다시 칠할 픽셀. _paintAll = 전체.
+    private bool _paintAll = true;
+    private bool _repaintContent;
+    private bool[] _dirtyMark;
+    private readonly List<int> _dirty = new();
+
+    // 건물·블록이 있는 픽셀 — 블록 손 채굴·공사 단계는 이벤트가 따로 없어 1초마다 여기만 다시 칠한다.
+    private bool[] _contentMark;
+    private readonly List<int> _content = new();
+
     private MapOverlay _overlay;
     private System.Func<Vector2, Vector2> _toLocal; // 매 프레임 람다를 새로 만들지 않게(GC)
 
     private void Awake()
     {
         Current = this;
-        BaseState.OnBuildingChangedEvent += MarkDirty;
-        BaseState.OnBuildingRemovedEvent += MarkDirty;
+        BaseState.OnBuildingChangedEvent += MarkBuilding;
+        BaseState.OnBuildingRemovedEvent += MarkBuilding;
         BaseState.OnNodeChangedEvent += MarkNodeDirty;
     }
 
     private void OnDestroy()
     {
         if (Current == this) Current = null;
-        BaseState.OnBuildingChangedEvent -= MarkDirty;
-        BaseState.OnBuildingRemovedEvent -= MarkDirty;
+        BaseState.OnBuildingChangedEvent -= MarkBuilding;
+        BaseState.OnBuildingRemovedEvent -= MarkBuilding;
         BaseState.OnNodeChangedEvent -= MarkNodeDirty;
         if (_texture != null) Destroy(_texture);
     }
 
-    private void MarkDirty(BuildingRecord _) => _dirty = true;
-    private void MarkNodeDirty(int a, int b) => _dirty = true;
+    // 건물 자리(크기만큼)의 픽셀. 옮긴 건물은 옛 자리도 _content로 다시 칠해진다.
+    private void MarkBuilding(BuildingRecord record)
+    {
+        if (record == null || _dirtyMark == null) { _paintAll = true; return; }
+
+        int x0 = Mathf.Max(0, record.cell.x) / _k, y0 = Mathf.Max(0, record.cell.y) / _k;
+        int x1 = Mathf.Min(_texW - 1, (record.cell.x + record.size - 1) / _k);
+        int y1 = Mathf.Min(_texH - 1, (record.cell.y + record.size - 1) / _k);
+        for (int y = y0; y <= y1; y++)
+        for (int x = x0; x <= x1; x++)
+            MarkTexel(y * _texW + x);
+        _repaintContent = true; // 옮김·지움 — 전에 있던 자리
+    }
+
+    private void MarkNodeDirty(int a, int b) => _repaintContent = true;
+
+    private void MarkTexel(int t)
+    {
+        if (t < 0 || t >= _dirtyMark.Length || _dirtyMark[t]) return;
+        _dirtyMark[t] = true;
+        _dirty.Add(t);
+    }
 
     private float _nextRefresh;
-    private float _ppc = 1f; // 실제 한 칸 픽셀 — _pixelsPerCell, 최대 크기를 넘으면 줄인다
+    private float _ppc = 1f; // UI 픽셀 / 칸
 
     private void Update()
     {
@@ -73,12 +111,10 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
         BuildGrid grid = BaseGrid.Current != null ? BaseGrid.Current.Grid : null;
         if (grid == null) return;
 
-        // 블록 손 채굴·공사 단계는 이벤트가 따로 없어 가끔 다시 칠한다.
-        if (Time.unscaledTime >= _nextRefresh) { _nextRefresh = Time.unscaledTime + 1f; _dirty = true; }
+        if (Time.unscaledTime >= _nextRefresh) { _nextRefresh = Time.unscaledTime + 1f; _repaintContent = true; }
 
-        if (_texture == null || _texture.width != grid.Width || _texture.height != grid.Height) CreateTexture(grid);
-        _ppc = Mathf.Min(_pixelsPerCell, _maxSize.x / grid.Width, _maxSize.y / grid.Height);
-        if (_dirty) Paint(grid);
+        if (_texture == null || _paintedGrid != grid) CreateTexture(grid);
+        if (_paintAll || _repaintContent || _dirty.Count > 0) Paint(grid);
 
         if (_image != null)
         {
@@ -104,32 +140,100 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
     private void CreateTexture(BuildGrid grid)
     {
         if (_texture != null) Destroy(_texture);
-        // 큰 맵은 줄여 그린다 — 점 필터면 칸이 빠져 깜빡이니 그때만 선형.
-        bool shrinks = grid.Width * _pixelsPerCell > _maxSize.x || grid.Height * _pixelsPerCell > _maxSize.y;
-        _texture = new Texture2D(grid.Width, grid.Height, TextureFormat.RGBA32, false) { filterMode = shrinks ? FilterMode.Bilinear : FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "BaseMinimap" };
-        _pixels = new Color32[grid.Width * grid.Height];
-        _dirty = true;
+        _paintedGrid = grid;
+
+        // 한 칸이 1픽셀보다 작아지면 k×k칸을 한 픽셀로 모은다. 화면 픽셀 = 텍스처 픽셀 × 정수(점 필터가 고르게).
+        float fit = Mathf.Min(_pixelsPerCell, _maxSize.x / grid.Width, _maxSize.y / grid.Height);
+        _k = fit >= 1f ? 1 : Mathf.CeilToInt(Mathf.Max(grid.Width / _maxSize.x, grid.Height / _maxSize.y));
+        _texW = (grid.Width + _k - 1) / _k;
+        _texH = (grid.Height + _k - 1) / _k;
+        _ppc = _k == 1 ? Mathf.Max(1f, Mathf.Floor(fit)) : Mathf.Max(1, Mathf.FloorToInt(Mathf.Min(_maxSize.x / _texW, _maxSize.y / _texH))) / (float)_k;
+
+        _texture = new Texture2D(_texW, _texH, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "BaseMinimap" };
+        _pixels = new Color32[_texW * _texH];
+        _dirtyMark = new bool[_pixels.Length];
+        _contentMark = new bool[_pixels.Length];
+        _dirty.Clear();
+        _content.Clear();
+        _paintAll = true;
     }
 
     private void Paint(BuildGrid grid)
     {
-        _dirty = false;
         BaseState state = BaseState.Current;
         BaseBuilder builder = BaseBuilder.Current;
         ResourceFieldGenerator nodes = ResourceFieldGenerator.Base;
 
-        for (int y = 0; y < grid.Height; y++)
-        for (int x = 0; x < grid.Width; x++)
+        if (_paintAll)
         {
-            int owner = grid[new Vector2Int(x, y)];
-            _pixels[y * grid.Width + x] = ColorOf(owner, state, builder, nodes);
+            _paintAll = false;
+            _content.Clear();
+            for (int t = 0; t < _pixels.Length; t++)
+            {
+                _contentMark[t] = false;
+                PaintTexel(grid, t, state, builder, nodes);
+            }
         }
+        else
+        {
+            if (_repaintContent)
+                for (int i = 0; i < _content.Count; i++) MarkTexel(_content[i]);
+
+            for (int i = 0; i < _dirty.Count; i++) PaintTexel(grid, _dirty[i], state, builder, nodes);
+
+            // 더는 건물·블록이 없는 픽셀은 목록에서 뺀다.
+            for (int i = _content.Count - 1; i >= 0; i--)
+                if (!_contentMark[_content[i]]) _content.RemoveAt(i);
+        }
+
+        for (int i = 0; i < _dirty.Count; i++) _dirtyMark[_dirty[i]] = false;
+        _dirty.Clear();
+        _repaintContent = false;
 
         _texture.SetPixels32(_pixels);
         _texture.Apply(false);
     }
 
-    private Color ColorOf(int owner, BaseState state, BaseBuilder builder, ResourceFieldGenerator nodes)
+    // k×k칸 중 가장 앞선 것: 센터타워 > 건물 > 블록 > 다 캔 블록 > 땅 > 벽·비워 둔 자리. 같으면 먼저 본 칸(왼쪽 아래부터).
+    private void PaintTexel(BuildGrid grid, int t, BaseState state, BaseBuilder builder, ResourceFieldGenerator nodes)
+    {
+        int tx = t % _texW, ty = t / _texW;
+        int x0 = tx * _k, y0 = ty * _k;
+        int x1 = Mathf.Min(grid.Width, x0 + _k), y1 = Mathf.Min(grid.Height, y0 + _k);
+
+        int bestRank = -1;
+        Color best = _reserved;
+        for (int y = y0; y < y1 && bestRank < RankCore; y++)
+        for (int x = x0; x < x1; x++)
+        {
+            int owner = grid[new Vector2Int(x, y)];
+            int rank = RankOf(owner);
+            if (rank <= bestRank) continue;
+
+            Color c = ColorOf(owner, state, builder, nodes, ref rank);
+            if (rank <= bestRank) continue;
+            bestRank = rank;
+            best = c;
+        }
+
+        _pixels[t] = best;
+
+        bool content = bestRank >= RankDepleted;
+        if (content && !_contentMark[t]) _content.Add(t);
+        _contentMark[t] = content;
+    }
+
+    private const int RankWall = 0, RankGround = 1, RankDepleted = 2, RankNode = 3, RankBuilding = 4, RankCore = 5;
+
+    // 칸 주인만으로 아는 등급(블록·건물은 ColorOf가 다 캔 블록·센터타워로 고친다).
+    private static int RankOf(int owner)
+    {
+        if (owner == BuildGrid.Empty) return RankGround;
+        if (owner == BuildGrid.Reserved || owner == BuildGrid.Wall) return RankWall;
+        return owner < 0 ? RankNode : RankBuilding;
+    }
+
+    private Color ColorOf(int owner, BaseState state, BaseBuilder builder, ResourceFieldGenerator nodes, ref int rank)
     {
         if (owner == BuildGrid.Empty) return _ground;
         if (owner == BuildGrid.Reserved || owner == BuildGrid.Wall) return _reserved;
@@ -137,18 +241,22 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
         if (owner < 0)
         {
             int index = -owner - 1;
-            if (nodes == null || !nodes.TryGetNode(index, out ResourceNode node) || node == null) return _reserved;
+            if (nodes == null || !nodes.TryGetNode(index, out ResourceNode node) || node == null) { rank = RankWall; return _reserved; }
             Color c = node.Color;
-            return node.IsDepleted ? Color.Lerp(_ground, c, _depletedDim) : c;
+            if (!node.IsDepleted) return c;
+            rank = RankDepleted;
+            return Color.Lerp(_ground, c, _depletedDim);
         }
 
-        BuildingRecord record = state.Find(owner);
+        BuildingRecord record = state != null ? state.Find(owner) : null;
         if (record != null && record.IsBroken) return Color.Lerp(_ground, UIPaletteSO.Current.bad, 0.5f);
 
         BuildingDataSO data = record != null && builder != null ? builder.FindData(record.dataId) : null;
-        if (data == null) return _reserved;
+        if (data == null) { rank = RankWall; return _reserved; }
 
-        Color color = data.Prefab != null && data.Prefab.GetComponent<CenterTower>() != null
+        bool core = data.Prefab != null && data.Prefab.GetComponent<CenterTower>() != null;
+        if (core) rank = RankCore;
+        Color color = core
             ? _core
             : data.Category switch
             {

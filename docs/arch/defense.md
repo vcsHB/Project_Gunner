@@ -32,6 +32,8 @@
 ## 길 — `RaidFlowField`
 
 - 센터타워에서 거꾸로 까는 가중치 거리장. 빈 칸 1, 블록·전초기지 못 지남, 건물 = 큰 값 + 내구도. 건물 변화 때만 다시(`_flowDirty`)
+- 앞/뒤 버퍼(U-7c). `Begin` = `BuildGrid.CopyCells` → `_grid.Area` 안만 비용(밖 Blocked) + 타워 씨앗, `Advance(budget)` = 유효 pop budget개, 힙 비면 swap(`IsBuilding`·`IsReady`·`LastVisited`). `Build` = Begin + Advance(max). 질의는 앞 버퍼만 → 까는 중 = 이전 지도. 결과 = Begin 시점 칸 상태만(결정적)
+- `RaidDirector`: `FlowStepBudget`=8000/프레임, 까는 중이면 새 Begin 안 함(dirty는 남음). `Begin()`→`StartFlowRebuild`+`_awaitFlow` → 다 깔리면 `FindSpawnCells`·`NextWave`. `RebuildFlow()` = 동기(치트·측정). BaseCamp_0: 동기 54ms(옛 280ms), Begin 5ms + 17프레임 최대 3ms, 도달 128058칸
 - 걷는 적만. 비행은 직진·최근접
 - 가장 싼 **경로 전체**를 고른다 → 약한 방벽이 멀면 가까운 멀쩡한 방벽을 뚫을 수 있다
 

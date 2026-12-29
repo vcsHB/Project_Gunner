@@ -97,6 +97,9 @@ public sealed class BuildGrid
     /// <summary>칸의 주인. 밖이면 <see cref="Reserved"/> — 밖에는 놓을 수 없다.</summary>
     public int this[Vector2Int cell] => IsInside(cell) ? _cells[cell.y * Width + cell.x] : Reserved;
 
+    /// <summary>칸 주인 전부를 <paramref name="into"/>(길이 = 넓이, 색인 = y × 가로 + x)에 복사 — 큰 격자를 한 번에 읽을 때(습격 길 지도).</summary>
+    public void CopyCells(int[] into) => System.Array.Copy(_cells, into, _cells.Length);
+
     public Vector2Int WorldToCell(Vector2 world)
     {
         Vector2 local = (world - Origin) / CellSize;

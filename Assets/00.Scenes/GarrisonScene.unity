@@ -3055,63 +3055,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &1663018767
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 2715374655315129638, guid: 290a79590b9cd7a45b67c186f1c38d66, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -22.921318
-      objectReference: {fileID: 0}
-    - target: {fileID: 2715374655315129638, guid: 290a79590b9cd7a45b67c186f1c38d66, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -15.1365595
-      objectReference: {fileID: 0}
-    - target: {fileID: 2715374655315129638, guid: 290a79590b9cd7a45b67c186f1c38d66, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2715374655315129638, guid: 290a79590b9cd7a45b67c186f1c38d66, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2715374655315129638, guid: 290a79590b9cd7a45b67c186f1c38d66, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2715374655315129638, guid: 290a79590b9cd7a45b67c186f1c38d66, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2715374655315129638, guid: 290a79590b9cd7a45b67c186f1c38d66, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2715374655315129638, guid: 290a79590b9cd7a45b67c186f1c38d66, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2715374655315129638, guid: 290a79590b9cd7a45b67c186f1c38d66, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2715374655315129638, guid: 290a79590b9cd7a45b67c186f1c38d66, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6118006364926195526, guid: 290a79590b9cd7a45b67c186f1c38d66, type: 3}
-      propertyPath: m_Name
-      value: Enemy_Boss_Spider
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 290a79590b9cd7a45b67c186f1c38d66, type: 3}
 --- !u!1 &1673327624
 GameObject:
   m_ObjectHideFlags: 0
@@ -3823,4 +3766,3 @@ SceneRoots:
   - {fileID: 133722420}
   - {fileID: 1849304971}
   - {fileID: 1506649478}
-  - {fileID: 1663018767}

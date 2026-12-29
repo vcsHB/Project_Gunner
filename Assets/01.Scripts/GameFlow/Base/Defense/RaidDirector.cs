@@ -37,6 +37,9 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
     private bool _flowDirty = true;
     private long _nextFlowMs; // 길 다시 짜기 간격(습격 시계) — 부서짐이 몰려도 FlowRebuildMs에 한 번
     private const long FlowRebuildMs = 250;
+    // 길 지도를 한 프레임에 넓히는 칸 수 — 큰 맵(주둔지 512칸, 걸어 닿는 땅 ~13만 칸)을 여러 프레임에 나눠 깐다. 까는 동안은 이전 지도.
+    private const int FlowStepBudget = 8000;
+    private bool _awaitFlow; // 습격 시작 — 첫 지도가 다 깔리면 들어올 자리를 찾고 첫 파도
     // 건물마다 길에 걸리는 모양(지어짐·부서짐·자리·크기) — 계획·취소·드론 배정 같은 바뀜은 길을 다시 짜지 않는다.
     private readonly Dictionary<int, long> _footprints = new();
 
@@ -389,9 +392,9 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
         _towerFell = false;
         _alive.Clear();
 
-        RebuildFlow();
-        FindSpawnCells();
-        NextWave();
+        // 길은 여러 프레임에 나눠 깐다 — 다 깔리면 들어올 자리·첫 파도(TickRaid).
+        StartFlowRebuild();
+        _awaitFlow = true;
         Toast.Warn(Localization.Format("ui.raid.begin", "습격 — {0}에서 옵니다", SideName(Side)));
     }
 
@@ -410,7 +413,17 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
     {
         _raidMs += frameMs;
 
-        if (_flowDirty && _raidMs >= _nextFlowMs) RebuildFlow();
+        bool building = _flow != null && _flow.IsBuilding;
+        if (_flowDirty && _raidMs >= _nextFlowMs && !building) StartFlowRebuild();
+        if (_flow != null && _flow.IsBuilding) _flow.Advance(FlowStepBudget);
+
+        if (_awaitFlow)
+        {
+            if (_flow != null && _flow.IsBuilding) return;
+            _awaitFlow = false;
+            FindSpawnCells();
+            NextWave();
+        }
 
         for (int i = _alive.Count - 1; i >= 0; i--)
         {
@@ -494,6 +507,7 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
 
         _alive.Clear();
         _toSpawn = 0;
+        _awaitFlow = false;
         State.Raid.clockMs = 0;
         State.Raid.unfinished = false;
         State.Raid.count++;
@@ -632,13 +646,21 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
 
     public RaidFlowField Flow => _flow;
 
+    /// <summary>길을 한 번에 다시 깐다(치트·측정). 습격 중에는 <see cref="StartFlowRebuild"/>로 나눠 깐다.</summary>
     public void RebuildFlow()
+    {
+        StartFlowRebuild();
+        _flow?.Advance(int.MaxValue);
+    }
+
+    // 지금 상태로 칸 값을 찍고 깔기 시작 — 넓히기는 TickRaid가 프레임마다 FlowStepBudget씩.
+    private void StartFlowRebuild()
     {
         BaseBuilder builder = BaseBuilder.Current;
         if (builder == null || BaseGrid.Current == null) return;
 
         _flow ??= new RaidFlowField(BaseGrid.Current.Grid);
-        _flow.Build(State, builder.FindData, State.FindTower(), OutpostSite.Current != null ? OutpostSite.Current.BlockedCells : default);
+        _flow.Begin(State, builder.FindData, State.FindTower(), OutpostSite.Current != null ? OutpostSite.Current.BlockedCells : default);
         _flowDirty = false;
         _nextFlowMs = _raidMs + FlowRebuildMs;
         _footprints.Clear();
