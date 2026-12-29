@@ -120,6 +120,13 @@ public static class SaveSystem
         }
     }
 
+    /// <summary>개발 씬(UI 확인 등) — 이 실행은 저장을 쓰지 않는다. 씬 이름 규칙(<see cref="Boot"/>)과 별도로 못 박는다.</summary>
+    public static void DisableForDevScene()
+    {
+        Enabled = false;
+        SessionOpen = false;
+    }
+
     /// <summary>
     /// 이어 할 저장이 있는가 — 타이틀의 이어 하기 버튼. 본 파일이 깨졌어도 직전 파일이 있으면 있다.
     /// 직전 파일만 남는 건 쓰다 꺼졌을 때뿐이다 — 새 게임은 두 파일을 다 치운다(<see cref="StartNew"/>).

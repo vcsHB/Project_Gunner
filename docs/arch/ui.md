@@ -215,6 +215,17 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 - 미니맵·지도 점: `MapOverlay.Draw`·`HudFieldMinimap.DrawMarks`에 핑 색 점
 - 그림 슬롯 `UI_MapPing`(임시 흰 사각 45°)
 
+## UI 확인 씬 — `UICheckController` (U-6, 2026-12-30)
+
+- 씬 `00.Scenes/Dev/UICheckScene`(빌드 설정 밖) = 카메라 + EventSystem(InputSystemUIInputModule) + `MainCanvas` 프리팹 인스턴스 + `UICheckSample`(오버레이 캔버스 500, `SampleBox` = Image·CanvasGroup·`UIAnimationPlayer`) + `UICheckController`
+- 코드 `01.Scripts/Dev/UICheck/UICheckController.cs` — 파일 전체 `#if UNITY_EDITOR`(빌드·게임 씬 비용 0). static 없음
+- 저장: `Awake` → `SaveSystem.DisableForDevScene()`(Enabled·SessionOpen false). 씬 이름이 주둔지·타이틀이 아니라 `Boot`도 이미 끔 — 둘 다
+- 가짜 데이터: 이 실행의 `BaseState.Current`(저장 안 읽은 새것) 창고에 `MaterialDataSO`마다 200(`_fakeMaterialCount`). 그 밖은 없음
+- 목록(IMGUI 왼쪽 300px): 캔버스 안 `Panel*`/`Popup*`(`Show`) · `Resources/UI/Base` 창(프리팹 이름 = 타입 이름 → `GarrisonUILoader.Get<T>` 리플렉션 → `Show`) · `PopupItemCodex.Open(첫 아이템)` · `Hud*`(HudLayer에 Instantiate, 닫으면 Destroy). 하나씩 — 열면 앞의 것 닫음
+- 표시: 열 때 새 에러 수(`Application.logMessageReceived`), 1초 뒤 보였나(`IsShown`·alpha·HUD는 보이는 Graphic) → ✓ / 안 보임 / 에러 n. "전부 한 번씩" = 창 1초씩 → 클립 차례로(코루틴, realtime)
+- 클립: 런타임 레거시 `Sample_Pulse`(크기 1→1.15→1, 0.4초 — 프로젝트에 UI 클립이 아직 0개라 길 확인용) + `04.Animations/UI`(AssetDatabase) + 창 프리팹 `UIAnimationPlayer.EnumerateClips`. `SampleBox`에서 `Play(clip)` — 뿌리 경로("") 클립 기준
+- 안 보이는 것(에러 0, 대상이 없어 스스로 닫힘/숨음): `PanelFabricator`·`PanelResearch`·`PanelWorkshop`(Update에서 대상 건물 null → 닫음) · `PopupCenterTower`(타워 기록) · `PopupMechaInfo`(기체) · HUD `HudBoss`·`HudHiveAlert`·`HudKillStreak`·`HudMapPings`·`HudNetDebug`·`HudTutorialComms`(일이 생길 때만 뜸)
+
 ## 한글 폰트 — 정적 (2026-12-06)
 
 `11.Fonts/MonaS10 SDF`를 **Static**으로 바꿨다. 한글 완성형 11172자 전부 + 자모 + ASCII + 자주 쓰는 기호(11416자), 30pt(원본 10px 도트의 3배), 4096 아틀라스 한 장(Alpha8).
