@@ -56,21 +56,43 @@ MonoBehaviour:
   - slot: FX_Smoke
     art: {fileID: 750988659, guid: 3830ea4c78aa27348aeb88a041a1c820, type: 3}
   - slot: Building_Assembler
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: 2b3b11dcd021d224fa1d9b28364ca70e, type: 3}
   - slot: Building_Fabricator
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: 031f30b6565801842a7c973bf56811e7, type: 3}
   - slot: Building_Refinery
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: b2da61306f497484990a6be78e2da9de, type: 3}
   - slot: Building_ResearchLab
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: 5ea20e32a839ae44387ca47cfdf5405f, type: 3}
   - slot: Building_RepairBay
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: dda776488ef9450418d36f469bc065e0, type: 3}
   - slot: Building_AutoMiner
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: 46e532d3a51f319469e4ba74364cebc5, type: 3}
   - slot: Building_CenterTower
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: b939a35e84ed06640bbfdecf9c53830b, type: 3}
   - slot: Building_TurretBase
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: e267479adc6afe847b43e40878ba2eb9, type: 3}
+  - slot: Building_Workshop
+    art: {fileID: 21300000, guid: 3ef75e10f64b44f469fb29d973cd1059, type: 3}
+  - slot: Building_GunTurret_Barrel
+    art: {fileID: 21300000, guid: e43dc22c05699a4459856891d54d8463, type: 3}
+  - slot: Building_GrenadeTurret_Barrel
+    art: {fileID: 21300000, guid: a8fc742338e337e4e8e31576a08d48a1, type: 3}
+  - slot: Building_Assembler_Work
+    art: {fileID: -2255625499938746112, guid: fbbe99985c6c300489675ce15767eb47, type: 3}
+  - slot: Building_Fabricator_Work
+    art: {fileID: 8867195556503107695, guid: f2a9e2ea1ed3ea748940ca72b1d5a815, type: 3}
+  - slot: Building_Refinery_Work
+    art: {fileID: 6864339026709665179, guid: 0a956fb0498fd644e814719ea349c89e, type: 3}
+  - slot: Building_ResearchLab_Work
+    art: {fileID: 5522141347732447681, guid: dfa9858ffb33ceb459f069d7c6071044, type: 3}
+  - slot: Building_RepairBay_Work
+    art: {fileID: -7376021061451792307, guid: b2247399e3f10a444957ef1d7b419309, type: 3}
+  - slot: Building_Workshop_Work
+    art: {fileID: 7039536113539687434, guid: 034bdd6d01f81c545bea6b797ce4889a, type: 3}
+  - slot: Building_AutoMiner_Work
+    art: {fileID: -8270187297881065345, guid: 54e6d95972d933f4086a01bf64401ed6, type: 3}
+  - slot: Building_CenterTower_Work
+    art: {fileID: 5527885396017479792, guid: 1679c13f835d5cd4ea96c1e7545d4d4b, type: 3}
   - slot: Prologue_01
     art: {fileID: 0}
   - slot: Prologue_02
@@ -151,9 +173,9 @@ MonoBehaviour:
     art: {fileID: 3517575044196207526, guid: b380babbf2659a342921947e5200044e, type: 3}
   - slot: Boss_Circler_Wing
     art: {fileID: 0}
-  - slot: Boss_Circler_Turret
+  - slot: Boss_Circler_Wing_Broken
     art: {fileID: 0}
-  - slot: Boss_Circler_WeakPoint
+  - slot: Boss_Circler_Turret
     art: {fileID: 0}
   - slot: Boss_Circler_Missile
     art: {fileID: -6812352567853788544, guid: 0c653895debd2df42bc8e6f0d5b9fcfe, type: 3}
