@@ -115,7 +115,8 @@
 | `int.MinValue + 1` (`Wall`) | 맵 벽(필드 확보 지역, `SetWall`). 흐름장 Blocked, `IsNode` 아님. `_wallMask`가 기억 — `Clear`는 벽으로 되돌림, `Fill`은 벽 칸 건너뜀. 확보 지역 `MapBlocks.CanPlace`는 주인 있는 칸 거절 |
 | 그 밖의 음수 | 자원 블록 `NodeOccupant(순번)` |
 
-- 건물은 **정사각형**(2×2, 3×3 …). 확인·채우기 비용 = size². 50×36 기지 전체가 int 1800개
+- 건물은 **정사각형**(2×2, 3×3 …). 확인·채우기 비용 = size². 주둔지 512×512 = int 26만(옛 50×36 = 1800)
+- `_fromFieldMap` — 격자 = `MapGrid.Current` 원점·크기, 벽 = `Wall`. 확보 지역·**주둔지**(U-7) 둘 다. `_reserved` 원은 두 모드 다(BindMap 뒤). `FromFieldMap` = 맵으로 실제 만들어졌나(맵 못 읽으면 50×36 대체 → false)
 - 블록 설치(M6)도 같은 배열에 1×1로. 넓은 필드에서 칸이 수십만이 되면 청크로 나눈다
 - `BaseGrid`(씬 컴포넌트) — 오브젝트 위치가 격자 가운데. 처음 접근할 때 격자를 만든다(Awake 순서 무관)
 - 기즈모: 칸 선은 줄 수만큼, 플레이 중에는 주인 있는 칸을 색칠
@@ -132,7 +133,8 @@
 
 ### 씬 구성 (주둔지)
 
-`Base` 오브젝트(0,0) — `BaseGrid`(50×36, 예약: SortieGate·AssemblyStation·BuildPoint·ArrivalPoint 반지름 3) + `BaseBuilder`. 자식 `DroneDock`(-9,4)·`Buildings`. `ResourceField._grid` = 이 격자(블록 2×2칸).
+`GarrisonMap`(0,0, U-7, order -200) + `MapChunkView`(`TileSet_Temp`) — `StreamingAssets/Maps/BaseCamp_0.gmap`(512×512)을 `SortieMap.LoadChecked`로 직접 읽어 소유(내장 캐시 X — 주둔지 로딩 `PreloadRegions`가 캐시를 버린다), **첫 스폰 칸 = 오브젝트 자리**로 `MapDataSO.SetOrigin`(원점 (-76,-145)) → `MapGrid.SetCurrent`·뷰 Bind. OnDestroy 해제·Discard. `FieldMap`은 안 둔다(`FieldMap.Current` = 필드 판정에 쓰임). MapBlocks 없음(블록 설치·드릴 X). 씬 `Environment/Background` 꺼짐.
+`Base` 오브젝트(0,0) — `BaseGrid`(`_fromFieldMap` 켬, 예약: SortieGate·AssemblyStation·BuildPoint·ArrivalPoint 반지름 3) + `BaseBuilder`. 자식 `DroneDock`(-9,4)·`Buildings`. 센터타워 칸 (73,142) = 월드 (-3,-3)~(3,3) — 자리는 7b. `ResourceField._grid` = 이 격자.
 드론 프리팹 `03.Prefabs/World/ConstructionDrone`(드론 그림 `Unit_Drone_2_0` 0.9유닛 — 2026-12-08). 수리 드론은 `Unit_Drone_2_1`. 시험 건물(Id 1)은 지웠다(2026-12-16) — Id 1은 다시 쓰지 않는다.
 
 ### 건물 표 (2026-12-16)

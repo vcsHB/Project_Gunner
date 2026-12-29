@@ -10,6 +10,7 @@ using UnityEngine;
 ///
 /// <b>필드 확보 지역</b>(<see cref="_fromFieldMap"/>) — 크기·원점은 <see cref="MapGrid.Current"/>(칸 1:1), 걷지 못하는 칸(벽·빈 칸·낭떠러지)은 <see cref="BuildGrid.Wall"/>.
 /// 맵 칸이 바뀌면(블록 설치·드릴) 따라 바꾼다. 맵이 다시 깔리면(판 다시 시작) 벽만 다시 맞춘다 — 건물·블록 칸은 그대로.
+/// 주둔지도 이 모드다(<see cref="GarrisonMap"/>이 먼저 맵을 깐다). 비워 둘 자리(<see cref="_reserved"/>)는 두 모드 다.
 /// </summary>
 public class BaseGrid : MonoBehaviour
 {
@@ -30,6 +31,9 @@ public class BaseGrid : MonoBehaviour
 
     private BuildGrid _grid;
     private MapGrid _map;
+
+    /// <summary>격자가 맵(<see cref="MapGrid"/>) 크기로 만들어졌다 — 필드 확보 지역·주둔지 고정 맵. 맵을 못 깔아 옛 크기로 돌면 false.</summary>
+    public bool FromFieldMap => _fromFieldMap && Grid != null && _map != null;
 
     public BuildGrid Grid
     {
@@ -65,11 +69,12 @@ public class BaseGrid : MonoBehaviour
             MapGrid map = MapGrid.Current;
             _grid = new BuildGrid(map.Origin, map.Width, map.Height, 1f);
             BindMap(map);
-            return;
         }
-
-        Vector2 origin = (Vector2)transform.position - (Vector2)_size * (_cellSize * 0.5f);
-        _grid = new BuildGrid(origin, _size.x, _size.y, _cellSize);
+        else
+        {
+            Vector2 origin = (Vector2)transform.position - (Vector2)_size * (_cellSize * 0.5f);
+            _grid = new BuildGrid(origin, _size.x, _size.y, _cellSize);
+        }
 
         for (int i = 0; i < _reserved.Count; i++)
             if (_reserved[i] != null) _grid.ReserveCircle(_reserved[i].position, _reservedRadius);

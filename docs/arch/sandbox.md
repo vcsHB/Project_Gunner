@@ -37,7 +37,7 @@
 
 | | 시드 | 캔 상태 | 지금 값 |
 |---|---|---|---|
-| 주둔지(`_persistInBase`) | `BaseState.Seed`(기지가 생길 때 한 번) — 늘 같은 배치 | `BaseState.Nodes`(생성 순번 → 남은 개수). 돌아와도 캔 블록은 잔해 | 18±4개, 50×36 |
+| 주둔지(`_persistInBase`) | `BaseState.Seed`(기지가 생길 때 한 번) — 늘 같은 배치 | `BaseState.Nodes`(생성 순번 → 남은 개수). 돌아와도 캔 블록은 잔해 | **꺼짐**(U-7) — `GarrisonMap`이 있으면 맵 광석 자리(`PlaceFromMap`, 확보 지역 규칙·`BindNodes`). 흩기는 맵 못 읽을 때 대체(18±4개, 50×36). BaseCamp_0 광석 0 → 7b |
 | 필드 | 그 판의 `GameRandom.World` — 기체가 씬에 들어올 때 다시 정해진 뒤(`Start`) | 판과 함께 사라짐 | 24±6개, 60×60 |
 
 격자(`_grid`, [base](base.md#격자--buildgrid--basegrid))가 있으면 칸에 맞춰 놓고 칸을 차지한다(2026-11-30). 주둔지는 격자 있음, 필드는 없음.

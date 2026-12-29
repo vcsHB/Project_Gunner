@@ -447,3 +447,9 @@ assets.Sort((a, b) => {
 - 증상: 적재함 여럿 동시 열기 → `SectionInventoryGrid.RefreshAll` NRE(`_builder` null)
 - 원인: `PanelInventory.BuildLootWindows`가 패널 꺼진 채 복제 → `SetActive(true)`해도 부모가 꺼져 Awake 안 돎 → `SectionLootingInventory.Open` → `Bind`
 - 결론: Awake에서 만드는 필드를 공개 메서드가 쓰면 늦은 초기화(`EnsureBuilder`). 이벤트 구독은 Awake에 둠(OnDestroy 짝)
+
+## 주둔지에서 SortieMap.BuiltIn 캐시를 쓰면 안 된다 (2026-12-30, U-7a)
+
+- `SceneFlow` 주둔지 로딩 → `SortieMap.PreloadRegions()`가 내장 캐시 통째 Discard. 주둔지 맵을 `BuiltIn`으로 받으면 쓰는 중에 버려짐
+- 결론: `GarrisonMap`은 `SortieMap.LoadChecked(MapLibrary.BuiltInPath)`로 직접 읽어 소유, OnDestroy에서 Discard
+- 주둔지에 `FieldMap`을 두면 안 됨 — `FieldMap.Current != null` = "필드" 판정(SceneFlow·HudObjective·GarrisonUILoader·HiveAlert…)

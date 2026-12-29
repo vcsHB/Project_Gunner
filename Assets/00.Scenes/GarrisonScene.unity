@@ -135,7 +135,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!212 &26986691
 SpriteRenderer:
   serializedVersion: 2
@@ -500,6 +500,69 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!1 &328516481
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 328516484}
+  - component: {fileID: 328516483}
+  - component: {fileID: 328516482}
+  m_Layer: 0
+  m_Name: GarrisonMap
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &328516482
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 328516481}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7a2824220c33644b85db31569275ede, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GarrisonMap
+  _mapFile: BaseCamp_0
+  _view: {fileID: 328516483}
+--- !u!114 &328516483
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 328516481}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 85396e30aa6ee4643a9206b63840e3a1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MapChunkView
+  _tileSet: {fileID: 11400000, guid: 72af9c0f837557f47866ebff01a83545, type: 2}
+  _sortingLayer: Background
+  _sortingOrder: 1
+  _margin: 8
+--- !u!4 &328516484
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 328516481}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &426965635
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1296,6 +1359,14 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8080404473117215233, guid: 864f1af9cbf3d104486758d115783b9b, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 3003121663
+      objectReference: {fileID: 0}
+    - target: {fileID: 8080404473117215233, guid: 864f1af9cbf3d104486758d115783b9b, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
     - target: {fileID: 8368319208782959846, guid: 864f1af9cbf3d104486758d115783b9b, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -1671,8 +1742,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildPlacementController
   _builder: {fileID: 645795307}
   _ghostSprite: {fileID: 0}
-  _validColor: {r: 0.3, g: 1, b: 0.45, a: 0.45}
-  _invalidColor: {r: 1, g: 0.3, b: 0.3, a: 0.45}
+  _ghostTint: {r: 1, g: 1, b: 1, a: 0.55}
+  _ghostBlockedTint: {r: 1, g: 0.25, b: 0.2, a: 0.65}
   _selectColor: {r: 1, g: 0.9, b: 0.3, a: 0.35}
   _removeAreaColor: {r: 1, g: 0.25, b: 0.2, a: 0.18}
   _removeTargetColor: {r: 1, g: 0.2, b: 0.15, a: 0.5}
@@ -2031,6 +2102,7 @@ MonoBehaviour:
   - {fileID: 1576636899}
   - {fileID: 1379251504}
   _reservedRadius: 3
+  _fromFieldMap: 1
 --- !u!4 &645795309
 Transform:
   m_ObjectHideFlags: 0
@@ -3233,7 +3305,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6074f72b5a31d244aaff70ec8e688e34, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerPilot
-  _input: {fileID: 11400000, guid: ce4a8dade577dbb4689a13e4fc006a2f, type: 2}
+  _inputAsset: {fileID: 11400000, guid: ce4a8dade577dbb4689a13e4fc006a2f, type: 2}
   _startMecha: {fileID: 0}
   _isLocal: 1
   _persistent: 1
@@ -3742,6 +3814,7 @@ SceneRoots:
   - {fileID: 1209629038}
   - {fileID: 99782724}
   - {fileID: 645795309}
+  - {fileID: 328516484}
   - {fileID: 133722420}
   - {fileID: 1849304971}
   - {fileID: 1506649478}

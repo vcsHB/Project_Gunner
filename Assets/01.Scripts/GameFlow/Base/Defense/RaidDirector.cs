@@ -598,6 +598,9 @@ public class RaidDirector : MonoBehaviour, IEnemyDirector
             if (_spawnCells.Count > 0) return;
         }
 
+        // 주둔지 고정 맵(U-7) — 맵 가장자리가 벽이라 변 규칙이 비면 필드 규칙(센터타워에서 그 방향 40칸 둘레).
+        if (!InField && BaseGrid.Current.FromFieldMap && FindFieldSpawnCells(grid)) return;
+
         Debug.LogWarning("[RaidDirector] 적이 들어올 자리가 없다.", this);
     }
 

@@ -262,8 +262,9 @@ public class SaveTests
     [Test]
     public void VersionIsStable()
     {
-        // 올리면 지금 저장이 전부 새 게임으로 밀린다(save.md). 단계 6은 "없으면 0"으로 버전 유지가 추천안.
-        Assert.AreEqual(1, SaveSystem.Version);
+        // 올리면 지금 저장이 전부 새 게임으로 밀린다(save.md). 필드 추가는 "없으면 0"으로 버전 유지가 추천안.
+        // 2 = 주둔지 고정 맵 전환(U-7) — 칸 좌표가 바뀌어 옛 저장을 새 판으로.
+        Assert.AreEqual(2, SaveSystem.Version);
     }
 
     #region 채우기·비교

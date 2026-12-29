@@ -184,6 +184,10 @@ OnCellsChangedEvent(rect, 문서 교체·크기 = 전체) → MapEditorMarkers(�
 - `Set(cell,type)` → `Version++`, `OnCellChangedEvent(cell,전,후)` → 청크 다시 그림, 길 지도 다시 깖, 미니맵
 - 정수 격자. `WorldToCell`/`CellCenter`/`Origin`
 
+## 주둔지 맵 — `GarrisonMap` (U-7)
+
+`GameFlow/Base/GarrisonMap.cs`, order -200. BaseCamp_0을 직접 읽어 `MapGrid.Current`·`MapChunkView`. 첫 스폰 칸을 오브젝트 자리로(`MapDataSO.SetOrigin` — 원점만, `_layoutHash` 0). 판·지역·탈출구·상자·적·MapBlocks 없음. 자세히 [base](base.md#씬-구성-주둔지)
+
 ## 그림 — MapChunkView
 
 16×16 청크당 메시 하나, 카메라 둘레만 켬, 처음 켤 때 생성. 칸 변경 시 그 청크(+그림자 걸치는 옆)만. 바닥 종류 색·칸 텍스처는 위 "바닥" 절.

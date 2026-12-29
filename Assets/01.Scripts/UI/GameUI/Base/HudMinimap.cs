@@ -17,6 +17,9 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
     [Tooltip("한 칸 픽셀 수(미니맵 크기 = 격자 × 이 값).")]
     [SerializeField, Min(1)] private int _pixelsPerCell = 4;
 
+    [Tooltip("미니맵 최대 크기(UI 픽셀). 큰 맵(주둔지 512칸)은 한 칸을 1픽셀보다 작게 줄여 이 안에 맞춘다.")]
+    [SerializeField] private Vector2 _maxSize = new(200f, 144f);
+
     [Header("색")]
     [SerializeField] private Color _ground = new(0.12f, 0.13f, 0.15f, 1f);
     [SerializeField] private Color _reserved = new(0.2f, 0.21f, 0.25f, 1f);
@@ -61,6 +64,7 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
     private void MarkNodeDirty(int a, int b) => _dirty = true;
 
     private float _nextRefresh;
+    private float _ppc = 1f; // 실제 한 칸 픽셀 — _pixelsPerCell, 최대 크기를 넘으면 줄인다
 
     private void Update()
     {
@@ -73,17 +77,18 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
         if (Time.unscaledTime >= _nextRefresh) { _nextRefresh = Time.unscaledTime + 1f; _dirty = true; }
 
         if (_texture == null || _texture.width != grid.Width || _texture.height != grid.Height) CreateTexture(grid);
+        _ppc = Mathf.Min(_pixelsPerCell, _maxSize.x / grid.Width, _maxSize.y / grid.Height);
         if (_dirty) Paint(grid);
 
         if (_image != null)
         {
             _image.texture = _texture;
-            _image.rectTransform.sizeDelta = new Vector2(grid.Width, grid.Height) * _pixelsPerCell;
+            _image.rectTransform.sizeDelta = new Vector2(grid.Width, grid.Height) * _ppc;
         }
 
         _overlay ??= new MapOverlay(_overlayRoot != null ? _overlayRoot : (RectTransform)transform);
-        _toLocal ??= cell => cell * _pixelsPerCell;
-        _overlay.Draw(grid, _toLocal, _pixelsPerCell);
+        _toLocal ??= cell => cell * _ppc;
+        _overlay.Draw(grid, _toLocal, _ppc);
     }
 
     private static void Keyboard()
@@ -99,7 +104,9 @@ public class HudMinimap : MonoBehaviour, IPointerClickHandler
     private void CreateTexture(BuildGrid grid)
     {
         if (_texture != null) Destroy(_texture);
-        _texture = new Texture2D(grid.Width, grid.Height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "BaseMinimap" };
+        // 큰 맵은 줄여 그린다 — 점 필터면 칸이 빠져 깜빡이니 그때만 선형.
+        bool shrinks = grid.Width * _pixelsPerCell > _maxSize.x || grid.Height * _pixelsPerCell > _maxSize.y;
+        _texture = new Texture2D(grid.Width, grid.Height, TextureFormat.RGBA32, false) { filterMode = shrinks ? FilterMode.Bilinear : FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "BaseMinimap" };
         _pixels = new Color32[grid.Width * grid.Height];
         _dirty = true;
     }

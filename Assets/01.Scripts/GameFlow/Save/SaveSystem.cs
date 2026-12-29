@@ -39,8 +39,9 @@ public sealed class SaveFile
 /// </summary>
 public static class SaveSystem
 {
-    /// <summary>형식 버전. 담는 모양이 바뀌면 올린다 — 옛 저장은 백업으로 옮기고 새 게임(개발 중 결정, 2026-12-18).</summary>
-    public const int Version = 1;
+    /// <summary>형식 버전. 담는 모양이 바뀌면 올린다 — 옛 저장은 백업으로 옮기고 새 게임(개발 중 결정, 2026-12-18).
+    /// 2 = 주둔지가 고정 맵(BaseCamp_0, U-7)으로 — 옛 50×36 주둔지 건물·광맥 칸이 새 맵과 안 맞는다.</summary>
+    public const int Version = 2;
 
     public const float AutosaveSeconds = 60f;
 

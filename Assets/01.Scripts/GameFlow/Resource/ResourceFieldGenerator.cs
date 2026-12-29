@@ -20,6 +20,8 @@ using UnityEngine.Serialization;
 /// <b>맵이 있는 필드</b>(<see cref="FieldMap"/>)에서는 흩지 않는다 — 맵에 찍은 자리(<see cref="MapDataSO.Ores"/>)에만, 양은 <see cref="_mapAmountScale"/>배. 새 판이면 다시 놓는다.
 /// <b>확보한 지역</b>(<see cref="SceneFlow.IsInCapturedRegion"/>)이면 주둔지처럼 — 양은 터 시드(<see cref="BaseState.SiteSeed"/>), 캔 양은 터(<see cref="SiteState.Nodes"/>)에 남고,
 /// 기지 격자에 1칸씩 차지하고(<see cref="BuildGrid.NodeOccupant"/>, 순번 = 맵 광석 순번), 자동 채굴기가 찾게 <see cref="Base"/>가 된다. 판 도중 확보는 <see cref="BindSite"/>.
+/// <b>주둔지 고정 맵</b>(<see cref="GarrisonMap"/>, U-7)이 있으면 주둔지도 흩지 않고 맵 광석 자리 — 확보 지역과 같은 규칙(양 = 기지 시드, 남은 양 = 주둔지 터).
+/// 흩어 놓기(<see cref="Generate"/>)는 맵이 없을 때만(옛 50×36 주둔지) — 코드는 남겨 둔다.
 /// </summary>
 public class ResourceFieldGenerator : MonoBehaviour
 {
@@ -90,7 +92,9 @@ public class ResourceFieldGenerator : MonoBehaviour
     /// <summary>필드의 블록 배치(지도). 없으면 null.</summary>
     public static ResourceFieldGenerator Field { get; private set; }
 
-    private FieldMap _map;
+    private FieldMap _map;       // 필드 — 새 판마다 다시 놓는다
+    private MapDataSO _mapData;  // 광석 자리를 읽을 맵(필드·주둔지 고정 맵). 없으면 흩어 놓기
+    private MapGrid _mapGrid;
     private bool _siteBound; // 확보 지역 — 기지 상태 이벤트를 받는 중
 
     /// <summary>생성 순번의 블록(<see cref="BuildGrid.NodeOccupant"/>의 순번).</summary>
@@ -124,6 +128,15 @@ public class ResourceFieldGenerator : MonoBehaviour
             return;
         }
 
+        GarrisonMap garrison = _persistInBase ? GarrisonMap.Current : null;
+        if (garrison != null && garrison.Grid != null)
+        {
+            _mapData = garrison.Data;
+            _mapGrid = garrison.Grid;
+            PlaceFromMap();
+            return;
+        }
+
         Generate();
         if (_persistInBase) BaseState.OnNodeChangedEvent += HandleNodeChanged;
     }
@@ -148,16 +161,21 @@ public class ResourceFieldGenerator : MonoBehaviour
             if (_nodes[i] != null) Destroy(_nodes[i].gameObject);
         _nodes.Clear();
         _byIndex.Clear();
-        if (_prefab == null || _map.Grid == null) return;
+        if (_map != null)
+        {
+            _mapData = _map.Data;
+            _mapGrid = _map.Grid;
+        }
+        if (_prefab == null || _mapData == null || _mapGrid == null) return;
 
-        // 확보 지역 — 양은 터 시드로 늘 같게, 남은 양은 터에서.
-        bool site = SceneFlow.IsInCapturedRegion;
+        // 확보 지역·주둔지 — 양은 터 시드로 늘 같게, 남은 양은 터에서.
+        bool site = _persistInBase || SceneFlow.IsInCapturedRegion;
         BaseState state = site ? BaseState.Current : null;
         SeededRandomSource siteRandom = site ? new SeededRandomSource(state.SiteSeed(state.ActiveSiteId)) : null;
 
-        for (int i = 0; i < _map.Data.Ores.Count; i++)
+        for (int i = 0; i < _mapData.Ores.Count; i++)
         {
-            MapDataSO.OreSpot spot = _map.Data.Ores[i];
+            MapDataSO.OreSpot spot = _mapData.Ores[i];
             Entry entry = _entries.Find(e => e.ore == spot.ore);
             if (spot.ore == null || entry == null)
             {
@@ -171,14 +189,14 @@ public class ResourceFieldGenerator : MonoBehaviour
             int remaining = amount;
             if (state != null && state.Nodes.TryGetValue(i, out int saved)) remaining = saved;
 
-            ResourceNode node = Instantiate(_prefab, _map.Grid.CellCenter(spot.cell), Quaternion.identity, transform);
+            ResourceNode node = Instantiate(_prefab, _mapGrid.CellCenter(spot.cell), Quaternion.identity, transform);
             node.name = $"Node_{entry.ore.EditorName}_{i}";
             node.Setup(entry.ore, Mathf.Max(amount, remaining), remaining, entry.hardness, entry.color);
             _nodes.Add(node);
             _byIndex[i] = node;
         }
 
-        if (site) BindSite();
+        if (site) BindNodes();
     }
 
     /// <summary>
@@ -189,6 +207,12 @@ public class ResourceFieldGenerator : MonoBehaviour
     {
         if (_persistInBase || !SceneFlow.IsInCapturedRegion) return;
 
+        BindNodes();
+    }
+
+    // 맵 광석을 기지 쪽으로(확보 지역·주둔지 고정 맵) — BindSite 설명.
+    private void BindNodes()
+    {
         BaseState state = BaseState.Current;
         SiteState site = state.ActiveSite; // 터를 바꾼 뒤(떠날 때) 남은 양이 주둔지로 새지 않게 이 터에 묶는다
         BuildGrid grid = BaseGrid.Current != null ? BaseGrid.Current.Grid : null;
@@ -204,7 +228,7 @@ public class ResourceFieldGenerator : MonoBehaviour
             if (kv.Value == null) continue;
 
             int key = kv.Key;
-            if (grid != null && key < _map.Data.Ores.Count) grid.Fill(_map.Data.Ores[key].cell, 1, BuildGrid.NodeOccupant(key));
+            if (grid != null && key < _mapData.Ores.Count) grid.Fill(_mapData.Ores[key].cell, 1, BuildGrid.NodeOccupant(key));
             site.Nodes[key] = kv.Value.Remaining;
             kv.Value.OnRemainingChangedEvent += left => site.Nodes[key] = left;
         }

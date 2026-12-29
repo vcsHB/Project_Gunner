@@ -176,6 +176,13 @@ public class MapDataSO : ScriptableObject
         _layoutHash = 0;
     }
 
+    /// <summary>월드 원점만 옮긴다 — 주둔지(<see cref="GarrisonMap"/>)가 스폰 칸을 씬 자리에 맞출 때. 칸·표식은 그대로.</summary>
+    public void SetOrigin(Vector2Int origin)
+    {
+        _origin = origin;
+        _layoutHash = 0;
+    }
+
     /// <summary>맵 파일에서 만든 SO가 채운다(<see cref="MapFileConvert.ToMap"/>).</summary>
     public void SetCoreSites(List<Vector2Int> cells) => _coreSites = cells ?? new List<Vector2Int>();
 
