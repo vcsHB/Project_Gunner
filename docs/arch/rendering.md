@@ -36,6 +36,7 @@
 - 텍스처 크기는 셰이더의 `GetDimensions`로 읽는다 — `_MainTex_TexelSize`를 머티리얼 상수에 두면 2D SRP Batcher가 꺼진다([INCIDENTS](../INCIDENTS.md))
 
 ### 땅 물체 정렬 — `StructureSort` (V-2a)
+- 맵 벽 줄 덮개(V-2b)도 같은 대역·같은 `OrderFor` — [map](map.md#벽-높이-v-2b)
 
 - 건물(`BaseBuilder.Spawn`, 아래 끝 = y − size/2·칸)·광석(`ResourceNode.Setup`, y − 0.5) 렌더러 중 Background·Object 층 것 → Object 층, 순서 = `BaseOrder`(−20000) + clamp(−round(아래끝×4), ±10000) + 물체 안 순서(원래 − 최소). 아래 끝 낮을수록 앞. 발자국 안 겹치면 늘 맞음
 - 새 정렬 레이어 ✗ — 2D 조명(Light2D)의 대상 레이어 목록에 안 들어 까맣게 나옴(V-2a에서 겪음). Object 맨 아래 대역 → Object의 다른 것(상자·전초기지·놓기 미리보기 −2~500)은 늘 위, Effect_Back은 늘 아래

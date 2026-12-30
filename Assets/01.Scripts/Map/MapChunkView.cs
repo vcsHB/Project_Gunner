@@ -9,6 +9,9 @@ using UnityEngine.Rendering;
 /// 바닥 종류·벽 모양·경계 흐리기·바닥 그림자는 셰이더(<c>Gunner/MapTerrain</c>)가 픽셀마다 — 칸 텍스처 <see cref="CellTexture"/>(RGBA32 채널당 8비트, 칸 하나 = 텍셀 하나, R 바닥 Id·G 지형·B 벽 모양 Id)와
 /// <see cref="FloorAtlas"/>(바닥·벽 그림 배열·Id 표)를 블록으로 넘긴다(<c>_MapCells</c>·<c>_MapCellsRect</c>·<c>_FloorArray</c>·<c>_FloorInfo</c>). 메시는 칸마다 사각형 + 지형 스프라이트 UV(그림 없는 벽 모양·구렁용)만.
 /// 칸이 바뀌면 칸 텍스처는 그 텍셀만 고쳐 프레임에 한 번 올리고, 메시는 그 청크(+옆)만.
+/// 벽 높이(V-2b): 단단한 칸(외벽·약한 벽·블록)은 윗면을 화면 위로 <c>_WallLift</c>만큼 올려 그린다(옆면 아래 끝 = 칸 아래 끝, 판정은 칸 그대로).
+/// 8이웃 중 벽 아닌 칸이 있는 <b>가장자리 벽</b>만 맵 <b>줄마다</b> 덮개 렌더러(<see cref="StructureSort.LayerName"/> 층, 순서 = <see cref="StructureSort.OrderFor"/>(줄 아래 끝))가 윗면·옆면을 그려
+/// 건물·광석과 줄 단위로 앞뒤가 맞는다. 둘레가 다 벽인 칸은 청크(Background)가 올린 무늬만 — 덮개 정점을 아낀다.
 /// </summary>
 public class MapChunkView : MonoBehaviour
 {
@@ -34,6 +37,21 @@ public class MapChunkView : MonoBehaviour
     private readonly List<int> _triangles = new();
     private readonly Dictionary<Sprite, Vector4> _uvRects = new();
 
+    private sealed class WallRow
+    {
+        public GameObject Root;
+        public Mesh Mesh;
+        public bool Dirty = true;
+        public bool HasCells;
+    }
+
+    private WallRow[] _wallRows;
+    private MaterialPropertyBlock _overlayBlock;
+    private float _wallLift;
+    private readonly Vector4[] _solidRects = new Vector4[MaxSolidRects];
+    private readonly Vector4[] _solidRange = new Vector4[3];
+    private const int MaxSolidRects = 8; // 셰이더 _SolidRects 길이와 같게
+
     private const int CellStride = 4; // RGBA32: R 바닥, G 지형, B 벽 모양, A 안 씀
 
     private MapGrid _grid;
@@ -57,10 +75,20 @@ public class MapChunkView : MonoBehaviour
     private static readonly int FloorInfoId = Shader.PropertyToID("_FloorInfo");
     private static readonly int WallShadeId = Shader.PropertyToID("_WallShade");
     private static readonly int PixelsPerCellId = Shader.PropertyToID("_PixelsPerCell");
+    private static readonly int WallOverlayId = Shader.PropertyToID("_WallOverlay");
+    private static readonly int WallLiftId = Shader.PropertyToID("_WallLift");
+    private static readonly int SolidRectsId = Shader.PropertyToID("_SolidRects");
+    private static readonly int SolidRangeId = Shader.PropertyToID("_SolidRange");
 
     public MapTileSetSO TileSet => _tileSet;
     public int ChunkCount => _chunks != null ? _chunks.Length : 0;
     public int ActiveCount { get; private set; }
+
+    /// <summary>켜진 벽 줄 덮개 수(그릴 칸이 있는 것). 확인용.</summary>
+    public int ActiveWallRows { get; private set; }
+
+    /// <summary>벽 높이(칸) — 지형 머티리얼 <c>_WallLift</c>.</summary>
+    public float WallLift => _wallLift;
 
     /// <summary>칸 텍스처(R = 바닥 Id, G = TerrainType, B = 벽 모양 Id(판정에 맞게 고친 것, 벽 아니면 0), 바이트 그대로). Point·Clamp. 맵 없으면 null.</summary>
     public Texture2D CellTexture => _cellTexture;
@@ -83,6 +111,10 @@ public class MapChunkView : MonoBehaviour
         _columns = (_grid.Width + ChunkSize - 1) / ChunkSize;
         _rows = (_grid.Height + ChunkSize - 1) / ChunkSize;
         _chunks = new Chunk[_columns * _rows];
+        _wallRows = new WallRow[_grid.Height];
+        Material material = _tileSet.Material;
+        _wallLift = material != null && material.HasProperty(WallLiftId) ? Mathf.Max(0f, material.GetFloat(WallLiftId)) : 0f;
+        BuildSolidTable();
         _grid.OnCellChangedEvent += HandleCellChanged;
         BuildCellTexture();
         Refresh();
@@ -105,9 +137,19 @@ public class MapChunkView : MonoBehaviour
                 Destroy(chunk.Root);
             }
 
+        if (_wallRows != null)
+            foreach (WallRow row in _wallRows)
+            {
+                if (row == null) continue;
+                Destroy(row.Mesh);
+                Destroy(row.Root);
+            }
+
         _chunks = null;
+        _wallRows = null;
         _grid = null;
         ActiveCount = 0;
+        ActiveWallRows = 0;
 
         if (atlas)
         {
@@ -156,6 +198,15 @@ public class MapChunkView : MonoBehaviour
             Chunk chunk = _chunks[y / ChunkSize * _columns + x / ChunkSize];
             if (chunk != null) chunk.Dirty = true;
         }
+        MarkWallRows(cell.y - 1, cell.y + 1);
+    }
+
+    // 가장자리 판정이 8이웃이라 바뀐 칸 줄 ±1.
+    private void MarkWallRows(int y0, int y1)
+    {
+        if (_wallRows == null) return;
+        for (int y = Mathf.Max(0, y0); y <= Mathf.Min(_grid.Height - 1, y1); y++)
+            if (_wallRows[y] != null) _wallRows[y].Dirty = true;
     }
 
     /// <summary>
@@ -182,6 +233,7 @@ public class MapChunkView : MonoBehaviour
             Chunk chunk = _chunks[cy * _columns + cx];
             if (chunk != null) chunk.Dirty = true;
         }
+        MarkWallRows(y0 - 1, y1);
     }
 
     // 격자 칸 하나 → 칸 텍스처 바이트. 벽 모양은 판정에 맞게(모르는 Id·판정 다른 Id = 판정 기본) — 셰이더는 고친 Id만 본다.
@@ -250,6 +302,33 @@ public class MapChunkView : MonoBehaviour
             if (chunk.Dirty) Build(chunk, cx, cy);
             if (!chunk.Root.activeSelf) chunk.Root.SetActive(true);
         }
+
+        RefreshWallRows(cam, reach);
+    }
+
+    // 줄은 맵 폭 전체 — 세로 거리만 본다(가로로 화면 밖인 칸은 GPU가 자름).
+    private void RefreshWallRows(Camera cam, float reach)
+    {
+        ActiveWallRows = 0;
+        if (_wallRows == null || _wallLift <= 0f) return;
+
+        float camY = cam.transform.position.y - _grid.Origin.y;
+        for (int y = 0; y < _wallRows.Length; y++)
+        {
+            WallRow row = _wallRows[y];
+            bool visible = Mathf.Abs(y + 0.5f - camY) <= reach + 1f;
+            if (!visible)
+            {
+                if (row != null && row.Root.activeSelf) row.Root.SetActive(false);
+                continue;
+            }
+
+            row ??= _wallRows[y] = CreateWallRow(y);
+            if (row.Dirty) BuildWallRow(row, y);
+            bool on = row.HasCells;
+            if (row.Root.activeSelf != on) row.Root.SetActive(on);
+            if (on) ActiveWallRows++;
+        }
     }
 
     private Chunk Create(int cx, int cy)
@@ -270,17 +349,139 @@ public class MapChunkView : MonoBehaviour
         view.receiveShadows = false;
 
         _block ??= new MaterialPropertyBlock();
-        _block.SetTexture(MainTexId, _tileSet.Texture);
-        _block.SetTexture(MapCellsId, _cellTexture);
-        _block.SetVector(MapCellsRectId, new Vector4(_grid.Origin.x, _grid.Origin.y, _grid.Width, _grid.Height));
-        _block.SetFloat(WallShadeId, _tileSet.WallShade);
-        // 블록은 맵이 바뀌어도 재사용 — 바닥 값은 늘 다시 넣는다(FloorAtlas.Build는 null을 안 준다)
-        _block.SetTexture(FloorArrayId, _atlas.Array);
-        _block.SetTexture(FloorInfoId, _atlas.Info);
-        _block.SetFloat(PixelsPerCellId, _atlas.TileSize);
+        FillBlock(_block);
+        _block.SetFloat(WallOverlayId, 0f);
         view.SetPropertyBlock(_block);
 
         return new Chunk { Root = go, Mesh = mesh };
+    }
+
+    private WallRow CreateWallRow(int y)
+    {
+        GameObject go = new($"WallRow_{y}", typeof(MeshFilter), typeof(MeshRenderer));
+        go.transform.SetParent(transform, false);
+        go.transform.position = _grid.Origin;
+
+        Mesh mesh = new() { name = go.name };
+        mesh.MarkDynamic();
+        go.GetComponent<MeshFilter>().sharedMesh = mesh;
+
+        MeshRenderer view = go.GetComponent<MeshRenderer>();
+        view.sharedMaterial = _tileSet.Material;
+        view.sortingLayerName = StructureSort.LayerName;
+        view.sortingOrder = StructureSort.OrderFor(_grid.Origin.y + y); // 줄 아래 끝 = 칸 아래 끝 — 건물·광석과 같은 규칙
+        view.shadowCastingMode = ShadowCastingMode.Off;
+        view.receiveShadows = false;
+
+        _overlayBlock ??= new MaterialPropertyBlock();
+        FillBlock(_overlayBlock);
+        _overlayBlock.SetFloat(WallOverlayId, 1f);
+        view.SetPropertyBlock(_overlayBlock);
+
+        return new WallRow { Root = go, Mesh = mesh };
+    }
+
+    // 가장자리 벽 칸이 이어진 구간마다 사각형 하나. 높이·옆면이 화면 어느 쪽(돈 카메라)으로 나가도 덮게 사방으로 높이만큼 늘린다.
+    // uv.y = 줄 번호 — 셰이더가 이 줄 칸의 발자국만 그린다.
+    private void BuildWallRow(WallRow row, int y)
+    {
+        row.Dirty = false;
+        _vertices.Clear();
+        _uvs.Clear();
+        _colors.Clear();
+        _triangles.Clear();
+
+        float e = _wallLift;
+        int w = _grid.Width;
+        for (int x = 0; x < w; x++)
+        {
+            if (!IsEdgeSolid(x, y)) continue;
+            int start = x;
+            while (x + 1 < w && IsEdgeSolid(x + 1, y)) x++;
+
+            int v = _vertices.Count;
+            _vertices.Add(new Vector3(start - e, y - e));
+            _vertices.Add(new Vector3(start - e, y + 1f + e));
+            _vertices.Add(new Vector3(x + 1f + e, y + 1f + e));
+            _vertices.Add(new Vector3(x + 1f + e, y - e));
+            for (int i = 0; i < 4; i++)
+            {
+                _uvs.Add(new Vector2(0f, y));
+                _colors.Add(Color.white);
+            }
+            _triangles.Add(v);
+            _triangles.Add(v + 1);
+            _triangles.Add(v + 2);
+            _triangles.Add(v);
+            _triangles.Add(v + 2);
+            _triangles.Add(v + 3);
+        }
+
+        row.HasCells = _vertices.Count > 0;
+        row.Mesh.Clear();
+        if (!row.HasCells) return;
+        row.Mesh.SetVertices(_vertices);
+        row.Mesh.SetUVs(0, _uvs);
+        row.Mesh.SetColors(_colors);
+        row.Mesh.SetTriangles(_triangles, 0);
+        row.Mesh.RecalculateBounds();
+    }
+
+    private static bool IsSolid(TerrainType t) => t is TerrainType.OuterWall or TerrainType.WeakWall or TerrainType.Block;
+
+    // 단단한 칸이고 8이웃 중 벽 아닌 칸(바닥·구렁)이 있다. 맵 밖·빈 칸 = 벽 취급(셰이더 IsWallType과 같게).
+    private bool IsEdgeSolid(int x, int y)
+    {
+        if (!IsSolid(_grid.Get(x, y))) return false;
+        for (int dy = -1; dy <= 1; dy++)
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            if (dx == 0 && dy == 0) continue;
+            int nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= _grid.Width || ny >= _grid.Height) continue;
+            if (!_grid.Get(nx, ny).IsWall()) return true;
+        }
+        return false;
+    }
+
+    // 단단한 칸 지형 스프라이트 uv 표 — 셰이더가 올린 자리의 칸 그림을 고른다(Pick과 같은 해시).
+    private void BuildSolidTable()
+    {
+        int n = 0;
+        TerrainType[] kinds = { TerrainType.OuterWall, TerrainType.WeakWall, TerrainType.Block };
+        for (int k = 0; k < kinds.Length; k++)
+        {
+            MapTileSetSO.Entry entry = _tileSet.Find(kinds[k]);
+            int first = n, count = 0;
+            if (entry != null)
+                foreach (Sprite sprite in entry.sprites)
+                {
+                    if (n >= MaxSolidRects)
+                    {
+                        Debug.LogWarning($"[MapChunkView] 단단한 칸 스프라이트가 {MaxSolidRects}장을 넘어 뒤는 뺍니다: {kinds[k]}");
+                        break;
+                    }
+                    // 빈 칸은 안 그리던 Pick과 해시 순서를 맞추려 null도 자리를 잡는다(흰 칸 0 크기)
+                    _solidRects[n++] = sprite != null ? UvOf(sprite) : Vector4.zero;
+                    count++;
+                }
+            _solidRange[k] = new Vector4(first, count, 0f, 0f);
+        }
+        for (int i = n; i < MaxSolidRects; i++) _solidRects[i] = Vector4.zero;
+    }
+
+    private void FillBlock(MaterialPropertyBlock block)
+    {
+        block.SetTexture(MainTexId, _tileSet.Texture);
+        block.SetTexture(MapCellsId, _cellTexture);
+        block.SetVector(MapCellsRectId, new Vector4(_grid.Origin.x, _grid.Origin.y, _grid.Width, _grid.Height));
+        block.SetFloat(WallShadeId, _tileSet.WallShade);
+        // 블록은 맵이 바뀌어도 재사용 — 바닥 값은 늘 다시 넣는다(FloorAtlas.Build는 null을 안 준다)
+        block.SetTexture(FloorArrayId, _atlas.Array);
+        block.SetTexture(FloorInfoId, _atlas.Info);
+        block.SetFloat(PixelsPerCellId, _atlas.TileSize);
+        block.SetVectorArray(SolidRectsId, _solidRects);
+        block.SetVectorArray(SolidRangeId, _solidRange);
     }
 
     private void Build(Chunk chunk, int cx, int cy)

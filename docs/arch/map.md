@@ -41,7 +41,7 @@ FieldMap.Load(map) → Lay(): MapGrid 새로 + MapBlocks 새로 + MapChunkView.B
 - `FloorAtlas.Build(db, tileSet)`(Bind에서, Clear에서 Destroy, null 안 줌): `Texture2DArray` R8G8B8A8_SRGB(조각 0.. = TileSet Floor 스프라이트(기본·대체), 뒤로 def별 스프라이트). CopyTexture는 실패해도 안 던짐 → 미리 검사(`CanCopyDirect`: 형식 = ArrayFormat·정수 좌표·텍스처 안쪽) 맞으면 `Graphics.CopyTexture`, 아니면 임시 RT Blit → CopyTexture(RTToTexture 필요). RT 형식은 원본 sRGB 여부 따라 SRGB/UNorm(바이트 그대로 — linear 원본 감마 이중 방지). Blit 전후 `RenderTexture.active` 복원. 크기 다르면 경고 후 뺌, 255장 넘으면 경고 후 뺌. Basic 없음·Blit 필요한데 RTToTexture 없음·예외 = `ColorOnly`(흰 한 층, 색·노이즈만) + 경고 한 번(static) + `Info` 256×4 RGBA32 linear(줄0 바닥 색 rgb(0~1 clamp)·노이즈/0.3, 줄1 첫 조각·개수 — 모르는 Id는 기본 def, 줄2·3 = 벽 같은 꼴 — 개수 0 = 메시 `_MainTex` × 색). 첫 조각 byte라 조각 합 ≤ 255. Info는 읽기 불가(Apply makeNoLongerReadable). Destroy = 플레이 중 Destroy, 에디터 DestroyImmediate. 경고 플래그 SubsystemRegistration 리셋. 셰이더 `_PixelsPerCell`은 max(1) — 블록 없이 그려도 NaN 없음
 - 칸 텍스처 `MapChunkView.CellTexture` RGBA32(stride 4: R 바닥 Id, G TerrainType, B 벽 Id(풀린 값, 벽 아니면 0), A 0 = 예약(안 씀), Point·Clamp, w×h) → 블록 `_MapCells`·`_MapCellsRect`(원점 xy·폭·높이) + `_FloorArray`·`_FloorInfo`·`_PixelsPerCell`·`_WallShade`. `OnCellChangedEvent`면 G·B 고치고 프레임에 한 번 통째 Apply. 블록은 맵이 바뀌어도 재사용 — Create마다 바닥 값 전부 다시 넣음
 - 셰이더 `05.Materials/Shader/MapTerrain.shader`(`Gunner/MapTerrain`, 머티리얼 `World_Terrain`): 위치를 그림 픽셀(1/`_PixelsPerCell`) 가운데로 끊고 2채널 값 노이즈(`_WarpScale`)로 흔듦. Floor 칸 = `_FloorWarp`(0.42)만큼 흔든 칸이 바닥이면 그 칸 Id·좌표로 색(바닥끼리 섞임) × 그림자 하나(`_EdgeWarp`(0.2) 흔든 칸이 벽 = `_WallShade`, 아니면 3×3 벽 거리 그림자 `_ShadeWidth`), 구렁이면 `_ChasmColor` 쪽. 벽·구렁 칸 = 흔든 칸이 바닥이면 바닥이 파고듦(× 정점 색), 아니면 벽 = `WallColor`(B Id 줄2·3: 조각 있으면 배열, 없으면 `_MainTex` × 색·노이즈) × 정점 색, 구렁 `_MainTex`. 판정 영향 없음. `_MapCellsRect`·`_PixelsPerCell`·`_WallShade`·텍스처는 블록 전용이라 Properties·UnityPerMaterial 밖
-- 메시: 칸 사각형 + TileSet 스프라이트 UV, 정점 그림자는 구렁만(바닥 그림자는 셰이더). 청크 한 번 다시 만들기 ≈ 0.26ms(16×16)
+- 메시: 칸 사각형 + TileSet 스프라이트 UV, 정점 그림자는 구렁만(바닥 그림자는 셰이더). 청크 한 번 다시 만들기 ≈ 0.26ms(16×16, 1024정점)
 - 아트 슬롯 `Floor_<키>` 6줄(임시 = Floor 타일 × 색)
 
 ### 테두리 바닥 (F-1)
@@ -191,6 +191,15 @@ OnCellsChangedEvent(rect, 문서 교체·크기 = 전체) → MapEditorMarkers(�
 ## 그림 — MapChunkView
 
 16×16 청크당 메시 하나, 카메라 둘레만 켬, 처음 켤 때 생성. 칸 변경 시 그 청크(+그림자 걸치는 옆)만. 바닥 종류 색·칸 텍스처는 위 "바닥" 절.
+
+### 벽 높이 (V-2b)
+- 단단한 칸(Outer·Weak·Block, `IsSolidType` 2/3/5) 윗면을 뷰 위쪽 × `_WallLift`(머티리얼 0.5칸 = 8px)만큼 올림. 옆면 = 칸 아래 끝 ~ 올린 아래 끝, 색 × lerp(`_WallSideTop` 0.7 → `_WallSideBottom` 0.4). 구렁·바닥 평평. 판정 칸 그대로
+- 청크(Background 1): 단단한 칸 = 올린 자리(pq − lift)가 단단하면 그 칸 무늬, 아니면 제자리(가장자리는 덮개가 덮음). 안쪽 벽 윗면은 여기서 끝
+- 줄 덮개 `_wallRows[grid.Height]` (`WallRow_<y>`, 지연 생성, 세로 거리 ≤ reach+1만 켬): 층 `StructureSort.LayerName`, 순서 `OrderFor(origin.y + y)` → 건물·광석과 줄 단위 앞뒤. 메시 = 줄의 **가장자리 단단한 칸**(8이웃 중 `!IsWall()` 하나라도, 맵 밖 무시) 연속 구간마다 사각형 하나, 사방 lift만큼 늘림, uv.y = 줄 번호. 셰이더 `_WallOverlay` 1 → `WallOverlayFragment`: 윗면 = q(pq−lift)가 이 줄 단단 칸, 아니면 k=1..round(lift·ppc) 걸음으로 이 줄 칸 첫 히트 = 옆면. 앞 걸음 칸이 다른 벽이면 숨김(벽끼리 정렬 무관)
+- 블록 공용 `FillBlock` + `_SolidRects[8]`(Outer·Weak·Block 스프라이트 uv, `Pick` 해시 순)·`_SolidRange[3]`(첫·개수) — 올린 자리 칸 무늬를 셰이더가 직접 고름. 8장 넘으면 경고 후 뺌
+- 칸 변경 → 줄 y±1 Dirty, `RefreshCells` → yMin−1..yMax
+- 비용(주둔지 512², ortho 28): 덮개 134줄 켜짐·2532정점(청크 70개 71680정점의 3.5%), 줄 하나 다시 만들기 ≈ 0.16ms(맵 폭 512칸 훑기). 드로우 +134
+- 한계: 기체(Unit 층)는 늘 앞 → 벽 북쪽 기체 발이 윗면 위에. 돈 카메라에서 줄 정렬은 월드 남북 근사
 
 ## 적 — FieldEnemySpawner / FieldPaths
 

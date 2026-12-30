@@ -3,7 +3,8 @@
 //  - 바닥 칸: 노이즈로 흔든 위치의 칸이 바닥이면 그 칸의 바닥 종류로 그린다 → 바닥끼리 경계가 격자가 아니다
 //  - 바닥↔벽·구렁: 작게 흔든 위치가 벽이면 그림자 턱, 구렁이면 어둡게. 벽 칸 쪽은 흔든 위치가 바닥이면 바닥이 파고든다
 //  - 벽 그림자: 3×3 이웃 벽까지 거리(픽셀 단위로 끊음)로 어둡게 — 예전 정점 색 그림자 대신
-//  - 외벽·약한 벽 칸: 벽 모양(B)의 그림 × 색. 그림 없는 모양(장 수 0) = 메시의 지형 스프라이트(_MainTex) × 색
+//  - 외벽·약한 벽 칸: 벽 모양(B)의 그림 × 색. 그림 없는 모양(장 수 0) = 지형 스프라이트(_MainTex, _SolidRects 표) × 색
+//  - 벽 높이(V-2b, _WallLift): 단단한 칸은 화면 위로 올린 자리의 무늬. 가장자리 벽은 줄 덮개(_WallOverlay = 1, Object 층 줄마다)가 윗면·옆면을 그린다
 // 그림 = _FloorArray(Texture2DArray, 칸 크기 한 장 = 한 층), _FloorInfo(256×4: 0줄 바닥 색·노이즈, 1줄 바닥 첫 층·장 수, 2·3줄 벽 모양 같은 것) — FloorAtlas가 만든다.
 // 테두리 바닥(_FloorInfo 1줄 a > 0): 흐리지 않고 8방향 이웃이 같은 바닥인지로 판 조각을 고른다(FloorBorder.cs와 같은 규칙). 다른 바닥은 테두리 바닥 칸으로 파고들지 않는다.
 // 위치는 텍셀(_PixelsPerCell)로 끊어서 경계가 픽셀아트처럼 계단진다.
@@ -17,6 +18,9 @@ Shader "Gunner/MapTerrain"
         _EdgeWarp("Floor-Wall Warp (cells)", Range(0, 0.5)) = 0.2
         _ShadeWidth("Wall Shade Width (cells)", Range(0.05, 1)) = 0.45
         _ChasmColor("Chasm Edge", Color) = (0.02, 0.027, 0.047, 1)
+        _WallLift("Wall Height (cells)", Range(0, 1)) = 0.5
+        _WallSideTop("Wall Side Shade Top", Range(0, 1)) = 0.7
+        _WallSideBottom("Wall Side Shade Bottom", Range(0, 1)) = 0.4
 
         [HideInInspector] _Color("Tint", Color) = (1,1,1,1)
         // _MapCellsRect·_PixelsPerCell·_WallShade·_MapCells·_FloorArray·_FloorInfo = MapChunkView가 블록(MPB)으로만 — 머티리얼 속성 아님(SRP Batcher)
@@ -43,6 +47,9 @@ Shader "Gunner/MapTerrain"
         float4 _MapCellsRect;
         float _PixelsPerCell;
         float _WallShade;
+        float _WallOverlay;      // 1 = 벽 줄 덮개(MapChunkView 줄 렌더러), 0 = 지형 청크
+        float4 _SolidRects[8];   // 단단한 칸(외벽·약한 벽·블록) 지형 스프라이트 uv 사각형(xy 최소, zw 최대) — MapTileSetSO.Pick과 같은 해시로 고름
+        float4 _SolidRange[3];   // 0 외벽 · 1 약한 벽 · 2 블록: x 첫 칸, y 장 수
 
         CBUFFER_START(UnityPerMaterial)
             float _WarpScale;
@@ -51,6 +58,9 @@ Shader "Gunner/MapTerrain"
             float _ShadeWidth;
             half4 _ChasmColor;
             half4 _Color;
+            float _WallLift;
+            half _WallSideTop;
+            half _WallSideBottom;
         CBUFFER_END
 
         #define TERRAIN_FLOOR 1
@@ -181,16 +191,56 @@ Shader "Gunner/MapTerrain"
             return tile.rgb * info.rgb * Jitter(info.a, CellHash(c));
         }
 
-        // 벽 칸 c(모양 id)의 색. 그림 없는 모양 = 메시 스프라이트(_MainTex, 칸 해시가 MapTileSetSO.Pick과 같다) × 색.
-        half4 WallColor(uint id, int2 c, float2 p, float2 uv)
+        bool IsSolidType(uint t) { return t == TERRAIN_OUTER || t == TERRAIN_WEAK || t == TERRAIN_BLOCK; }
+
+        bool InMap(int2 c) { return c.x >= 0 && c.y >= 0 && c.x < (int)_MapCellsRect.z && c.y < (int)_MapCellsRect.w; }
+
+        // 단단한 칸 c의 지형 스프라이트(_MainTex) 픽셀 — 칸 해시로 고르는 것이 MapTileSetSO.Pick과 같다(메시 uv 대신: 올린 자리는 다른 칸을 읽는다)
+        half4 SolidSprite(uint t, int2 c, float2 p)
+        {
+            int idx = t == TERRAIN_OUTER ? 0 : (t == TERRAIN_WEAK ? 1 : 2);
+            float4 range = _SolidRange[idx];
+            uint count = (uint)range.y;
+            if (count == 0) return half4(0, 0, 0, 0);
+            float4 r = _SolidRects[min((uint)range.x + CellHash(c) % count, 7u)];
+            return SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, lerp(r.xy, r.zw, frac(p)), 0);
+        }
+
+        // 벽 칸 c(모양 id)의 색. 그림 없는 모양 = 지형 스프라이트 × 색.
+        half4 WallColor(uint id, int2 c, float2 p, half4 sprite)
         {
             half4 info = LOAD_TEXTURE2D(_FloorInfo, int2(id, 2));
             uint2 slices = (uint2)round(LOAD_TEXTURE2D(_FloorInfo, int2(id, 3)).rg * 255.0);
             uint h = CellHash(c);
-            half4 sprite = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv); // 조각 없는 모양의 그림 — 먼저 넣어 두어 초기화 안 된 변수 경고를 피함
             half4 tile = sprite;
             if (slices.y > 0) tile = ArrayTile(slices, h, p);
             return half4(tile.rgb * info.rgb * Jitter(info.a, h), tile.a);
+        }
+
+        // 단단한 칸(u = CellAt(c)) 윗면 색 — 블록 = 스프라이트 그대로, 벽 = 모양 색
+        half4 SolidColor(uint3 u, int2 c, float2 p)
+        {
+            half4 sprite = SolidSprite(u.y, c, p);
+            return u.y == TERRAIN_BLOCK ? sprite : WallColor(u.z, c, p, sprite);
+        }
+
+        // 벽 높이(V-2b) — 칸 좌표의 화면 위 방향 × _WallLift. 두께 셰이더처럼 카메라가 돌아도 늘 화면 위
+        float2 WallLiftVector()
+        {
+            float2 up = float2(UNITY_MATRIX_I_V._m01, UNITY_MATRIX_I_V._m11);
+            up = dot(up, up) > 1e-6 ? normalize(up) : float2(0.0, 1.0);
+            return up * _WallLift;
+        }
+
+        // q가 단단한 칸의 발자국인가 — 지형 청크와 같은 규칙(작게 흔든 자리가 바닥이면 바닥이 파고듦). 맵 밖 = 아님
+        bool SolidAt(float2 q, out int2 c, out uint3 u)
+        {
+            c = (int2)floor(q);
+            u = CellAt(c);
+            if (!InMap(c) || !IsSolidType(u.y)) return false;
+            int2 ec = (int2)floor(q + Warp(q) * _EdgeWarp);
+            uint3 e = CellAt(ec);
+            return !(e.y == TERRAIN_FLOOR && !IsBorderFloor(e.x));
         }
 
         // 3×3 이웃 벽까지 거리(칸) → 그림자.
@@ -247,12 +297,70 @@ Shader "Gunner/MapTerrain"
 
             // 벽·구렁 칸: 흔든 위치가 바닥이면 바닥이 파고든다(그 바닥 칸 기준, 벽 바로 옆이라 그림자 진하게).
             // 테두리 바닥은 안 파고든다. 반환은 한 번(이른 return은 초기화 안 된 변수 경고)
+            // 단단한 칸 = 올린 자리(pq − 높이)의 칸 무늬(V-2b) — 둘레가 다 벽인 칸은 줄 덮개가 안 그려서 여기가 윗면. 올린 자리가 단단한 칸이 아니면(가장자리, 덮개가 덮음) 제자리
             half4 res = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
             if (edge.y == TERRAIN_FLOOR && !IsBorderFloor(edge.x))
                 res = half4(FloorColor(edge.x, edgeCell, pq) * WallShadeAt(pq, edgeCell), 1);
-            else if (own.y == TERRAIN_OUTER || own.y == TERRAIN_WEAK)
-                res = WallColor(own.z, cell, pq, input.uv);
+            else if (IsSolidType(own.y))
+            {
+                float2 q = pq - WallLiftVector();
+                int2 cq = (int2)floor(q);
+                uint3 u = CellAt(cq);
+                bool lifted = InMap(cq) && IsSolidType(u.y);
+                res = lifted ? SolidColor(u, cq, q) : SolidColor(own, cell, pq);
+            }
             return res * input.color;
+        }
+
+        // 벽 줄 덮개(V-2b) — 맵 줄 하나(uv.y = 줄)의 가장자리 벽 칸만. 윗면 = 발자국을 높이만큼 화면 위로, 옆면 = 그 사이를 쓸고 간 자리(깊을수록 어둡게).
+        // 옆면은 발자국 경계 바로 아래 칸이 벽이면 안 그림(그 벽 윗면이 앞에서 덮음) → 벽끼리 정렬 순서에 안 기댄다. 정렬 = 줄마다(StructureSort 규칙)
+        half4 WallOverlayFragment(Varyings input)
+        {
+            float ppc = PixelsPerCell();
+            float2 pq = (floor(input.cellPos * ppc) + 0.5) / ppc;
+            int row = (int)round(input.uv.y);
+            float2 lift = WallLiftVector();
+            float2 q = pq - lift;
+
+            int2 c;
+            uint3 u;
+            half4 res = half4(0, 0, 0, 0);
+            if (SolidAt(q, c, u) && c.y == row)
+            {
+                res = SolidColor(u, c, q);
+            }
+            else
+            {
+                int steps = max(1, (int)round(_WallLift * ppc));
+                float2 prev = q;
+                [loop] for (int k = 1; k <= 32; k++)
+                {
+                    if (k > steps) break;
+                    float t = (float)k / steps;
+                    float2 qk = q + lift * t;
+                    if (SolidAt(qk, c, u) && c.y == row)
+                    {
+                        int2 pc = (int2)floor(prev);
+                        bool hidden = any(pc != c) && IsWallType(CellAt(pc).y);
+                        if (!hidden)
+                        {
+                            half4 col = SolidColor(u, c, qk);
+                            res = half4(col.rgb * lerp(_WallSideTop, _WallSideBottom, (half)t), col.a);
+                        }
+                        break;
+                    }
+                    prev = qk;
+                }
+            }
+            return res * input.color;
+        }
+
+        half4 MapFragment(Varyings input)
+        {
+            half4 res;
+            [branch] if (_WallOverlay > 0.5) res = WallOverlayFragment(input);
+            else res = TerrainFragment(input);
+            return res;
         }
         ENDHLSL
 
@@ -263,7 +371,7 @@ Shader "Gunner/MapTerrain"
             HLSLPROGRAM
             #pragma vertex TerrainVertex
             #pragma fragment Frag2D
-            half4 Frag2D(Varyings input) : SV_Target { return TerrainFragment(input); }
+            half4 Frag2D(Varyings input) : SV_Target { return MapFragment(input); }
             ENDHLSL
         }
 
@@ -274,7 +382,7 @@ Shader "Gunner/MapTerrain"
             HLSLPROGRAM
             #pragma vertex TerrainVertex
             #pragma fragment FragForward
-            half4 FragForward(Varyings input) : SV_Target { return TerrainFragment(input); }
+            half4 FragForward(Varyings input) : SV_Target { return MapFragment(input); }
             ENDHLSL
         }
     }
