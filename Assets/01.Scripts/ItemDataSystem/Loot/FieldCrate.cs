@@ -31,6 +31,9 @@ public class FieldCrate : MonoBehaviour
 
     public LootContainer Container => GetComponent<LootContainer>();
 
+    // 땅에 선 물체 — 벽 윗면·건물과 같은 정렬(1칸, V-2 리뷰).
+    private void Start() => StructureSort.ApplyFootprint(gameObject, transform.position, 1f);
+
     /// <summary>굴려서 채운다. 놓은 직후 한 번.</summary>
     public void Roll(int threat)
     {

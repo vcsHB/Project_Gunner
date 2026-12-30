@@ -567,50 +567,63 @@ public sealed partial class BaseState
     /// <summary>이 실행에서 채굴기 줄이 닿을 곳에 내려놓은 개수(저장 안 함 — 안내 "캔 것이 창고에", <see cref="TutorialCondMinedToStorage"/>). 줄이 서 있으면 다시 켜도 곧 다시 찬다.</summary>
     public int MinedDelivered { get; private set; }
 
-    /// <summary>모든 줄을 거둔다 — 출발 채굴기를 먼저 거두고, 처리량만큼 싣고, 닿은 것은 센터타워로(<see cref="Deposit"/>).</summary>
+    /// <summary>모든 줄을 거둔다 — 출발 채굴기를 먼저 거두고, 처리량만큼 싣고, 닿은 것은 센터타워로(<see cref="Deposit"/>). 칸을 같이 지나는 줄(합류)은 처리량을 나눠 쓴다(<see cref="BeltMerge"/>).</summary>
     public void SettleBelts()
     {
         if (BaseAuthority.IsMirror) return; // 호스트가 정한다
         long now = WorldClock.NowMs;
-        for (int i = 0; i < BeltLines.Count; i++)
-            SettleBelt(BeltLines[i], now);
+        List<List<int>> groups = BeltMerge.Groups(BeltLines);
+        for (int g = 0; g < groups.Count; g++)
+            SettleBeltGroup(groups[g], now);
     }
 
-    private void SettleBelt(BeltLine line, long now)
+    private readonly List<BeltLine> _beltMembers = new();
+    private readonly List<OutputBin> _beltBins = new();
+
+    private void SettleBeltGroup(List<int> group, long now)
     {
-        BuildingRecord sink = Find(line.sinkId);
+        _beltMembers.Clear();
+        _beltBins.Clear();
 
-        // 끊긴 줄(칸이 아직 안 지어졌거나 헐리는 중)은 쉰다 — 실린 것도 멈춘다. 처리량은 쌓지 않는다.
-        if (!IsBeltActive(line, sink))
+        for (int i = 0; i < group.Count; i++)
         {
-            line.nextPullMs = Math.Max(line.nextPullMs, now);
-            return;
+            BeltLine line = BeltLines[group[i]];
+
+            // 끊긴 줄(칸이 아직 안 지어졌거나 헐리는 중)은 쉰다 — 실린 것도 멈춘다. 처리량은 쌓지 않는다.
+            if (!IsBeltActive(line, Find(line.sinkId)))
+            {
+                line.nextPullMs = Math.Max(line.nextPullMs, now);
+                continue;
+            }
+
+            SettleMiner(line.sourceId);
+            if (line.nextPullMs <= 0) line.nextPullMs = now;
+            _beltMembers.Add(line);
+            _beltBins.Add(FindOutput(line.sourceId));
         }
 
-        SettleMiner(line.sourceId);
+        BeltMerge.Pull(_beltMembers, now,
+            i => _beltBins[i] != null && !_beltBins[i].IsEmpty,
+            i => { _beltBins[i].TakeOne(out ItemStack stack); return stack; });
 
-        if (line.nextPullMs <= 0) line.nextPullMs = now;
-
-        OutputBin bin = FindOutput(line.sourceId);
-        long period = Math.Max(1L, line.periodMs);
-
-        while (line.nextPullMs <= now && (!line.IsDeadEnd || line.cargo.Count < line.tileIds.Count) && bin != null && bin.TakeOne(out ItemStack stack))
+        for (int i = 0; i < _beltMembers.Count; i++)
         {
-            line.cargo.Add(new BeltCargo { stack = stack, departMs = line.nextPullMs, arriveMs = line.nextPullMs + line.TransitMs });
-            line.nextPullMs += period;
-        }
+            BeltLine line = _beltMembers[i];
 
-        if (bin == null || bin.IsEmpty || (line.IsDeadEnd && line.cargo.Count >= line.tileIds.Count)) line.nextPullMs = Math.Max(line.nextPullMs, now);
+            // 실을 것이 없거나 막혀 찼으면 지금으로 — 쉬는 동안 처리량을 쌓아 두지 않는다.
+            if (_beltBins[i] == null || _beltBins[i].IsEmpty || (line.IsDeadEnd && line.cargo.Count >= line.tileIds.Count)) line.nextPullMs = Math.Max(line.nextPullMs, now);
 
-        if (line.IsDeadEnd) return; // 닿을 곳이 없다 — 쌓여 있는다
+            if (line.IsDeadEnd) continue; // 닿을 곳이 없다 — 쌓여 있는다
 
-        for (int c = 0; c < line.cargo.Count; c++)
-        {
-            if (line.cargo[c].arriveMs > now) continue;
+            BuildingRecord sink = Find(line.sinkId);
+            for (int c = 0; c < line.cargo.Count; c++)
+            {
+                if (line.cargo[c].arriveMs > now) continue;
 
-            if (ActiveSite.IsGarrison && Miners.ContainsKey(line.sourceId)) MinedDelivered += line.cargo[c].stack.count; // 안내용 — 주둔지 것만
-            Deposit(sink, line.cargo[c].stack);
-            line.cargo.RemoveAt(c--);
+                if (ActiveSite.IsGarrison && Miners.ContainsKey(line.sourceId)) MinedDelivered += line.cargo[c].stack.count; // 안내용 — 주둔지 것만
+                Deposit(sink, line.cargo[c].stack);
+                line.cargo.RemoveAt(c--);
+            }
         }
     }
 

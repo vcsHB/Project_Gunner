@@ -38,9 +38,12 @@
 ### 땅 물체 정렬 — `StructureSort` (V-2a)
 - 맵 벽 줄 덮개(V-2b)도 같은 대역·같은 `OrderFor` — [map](map.md#벽-높이-v-2b)
 
-- 건물(`BaseBuilder.Spawn`, 아래 끝 = y − size/2·칸)·광석(`ResourceNode.Setup`, y − 0.5) 렌더러 중 Background·Object 층 것 → Object 층, 순서 = `BaseOrder`(−20000) + clamp(−round(아래끝×4), ±10000) + 물체 안 순서(원래 − 최소). 아래 끝 낮을수록 앞. 발자국 안 겹치면 늘 맞음
-- 새 정렬 레이어 ✗ — 2D 조명(Light2D)의 대상 레이어 목록에 안 들어 까맣게 나옴(V-2a에서 겪음). Object 맨 아래 대역 → Object의 다른 것(상자·전초기지·놓기 미리보기 −2~500)은 늘 위, Effect_Back은 늘 아래
-- Unit·Effect_Front(포탑 머리·내구도 줄·드론)는 안 건드림
+- 대상 = `ApplyFootprint(root, center, 한 변)`: 건물(`BaseBuilder.Spawn`, size·칸)·광석(`ResourceNode.Setup` footprint — 기지 `_nodeCells`×칸 = 2, 필드 1)·`FieldCrate.Start`(1)·`ContractUplink.Start`(1)·`OutpostSite.Build` 본체(Size·칸)·`SupplyCrate` 착지 순간(1). 렌더러 중 Background·Object 층 것 → Object 층, 순서 = `BaseOrder`(−20000) + clamp(−round(아래끝×4), ±10000) + 물체 안 순서. 아래 끝 낮을수록 앞. 발자국 안 겹치면 늘 맞음
+- 물체 안 순서(0~3): Background 것(원래 − 최소 Bg) 먼저, Object 것은 그 뒤(Bg 폭 + 원래 − 최소 Obj). 넘치면 3 + LogWarning. 이미 대역(≤ −10000+4)이면 대역 안 차이 그대로(멱등). static 캐시 SubsystemRegistration 리셋
+- 대역 밖(늘 위): `WorldItem`(떨어진 아이템)·`SupportStrike`·놓기 미리보기·보급 상자 떨어질 자리 표시. Effect_Back은 늘 아래
+- 새 정렬 레이어 ✗ — 2D 조명(Light2D)의 대상 레이어 목록에 안 들어 까맣게 나옴(V-2a에서 겪음)
+- Unit·Effect_Front(포탑 머리·내구도 줄·드론)는 안 건드림. 포탑 Plate = Sprite-Lit-Default(올림 0) → 머리(Unit, 올림 0)와 맞음, 공사 그림만 World_Block
+- 연출 기준점 `Lifted(p, LiftOf(go))` — LiftOf = 렌더러 재질 최대 올림(`_Lift`<0 → `_Thickness`, 꺼진 것 포함, 인스턴스별 캐시). AutoMiner 빔 양 끝·ConstructionDrone 쓸기 중심. 내구도 막대(로컬 +y)는 안 옮김
 - 확인 값: AutoMiner (5,13) −20048/Work −20047, 구리 광석 (3,13) −20050, 센터타워 −19988
 
 ### 아직

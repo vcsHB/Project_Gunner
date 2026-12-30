@@ -197,8 +197,9 @@ public class AutoMiner : MonoBehaviour, IInteractable, IBeltSource, IBuildingAct
         _beam.enabled = target != null;
         if (target == null) return;
 
-        _beam.SetPosition(0, _building.WorkPoint.position);
-        _beam.SetPosition(1, target.transform.position);
+        // 윗면이 올라간 만큼(V-2a) — 두께 있는 그림의 윗면에 닿게.
+        _beam.SetPosition(0, StructureSort.Lifted(_building.WorkPoint.position, StructureSort.LiftOf(_building.gameObject)));
+        _beam.SetPosition(1, StructureSort.Lifted(target.transform.position, StructureSort.LiftOf(target.gameObject)));
     }
 
     private static ResourceNode CurrentTarget(MinerState state)

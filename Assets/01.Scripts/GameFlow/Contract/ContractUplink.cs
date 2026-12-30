@@ -41,6 +41,9 @@ public class ContractUplink : MonoBehaviour, IInteractable
 
     private void OnDisable() => InteractableRegistry.Unregister(this);
 
+    // 땅에 선 물체 — 벽 윗면·건물과 같은 정렬(1칸, V-2 리뷰).
+    private void Start() => StructureSort.ApplyFootprint(gameObject, transform.position, 1f);
+
     private void Update()
     {
         if (_linker == null) return;

@@ -162,6 +162,7 @@ public class OutpostSite : MonoBehaviour, IEnemyDirector
 
         _body = Instantiate(_bodyVisual, Center, Quaternion.identity, transform);
         _body.name = "OutpostBody";
+        StructureSort.ApplyFootprint(_body, Center, size); // 땅에 선 물체 — 건물과 같은 정렬
         Health health = StructureBody.Build(_body.transform, size - 0.2f, FactionType.Enemy, MaxHealth, State.health);
         _bodyStructure = health;
 

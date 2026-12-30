@@ -326,7 +326,7 @@ public class ResourceFieldGenerator : MonoBehaviour
                 // 격자 위에서는 차지한 칸(_nodeCells × _nodeCells)에 맞춘다 — 그림이 칸 밖으로 나가 보이지 않게.
                 if (grid != null) node.transform.localScale = Vector3.one * (_nodeCells * grid.CellSize * _nodeFill);
                 node.name = $"Node_{entry.ore.EditorName}_{index}";
-                node.Setup(entry.ore, amount, remaining, entry.hardness, entry.color);
+                node.Setup(entry.ore, amount, remaining, entry.hardness, entry.color, grid != null ? _nodeCells * grid.CellSize : 1f);
                 _nodes.Add(node);
                 _byIndex[index] = node;
 

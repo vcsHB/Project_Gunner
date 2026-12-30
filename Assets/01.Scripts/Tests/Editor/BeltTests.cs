@@ -139,4 +139,92 @@ public class BeltTests
         Assert.IsFalse(lines[0].IsDeadEnd);
         Assert.IsFalse(lines[1].IsDeadEnd);
     }
+
+    /// <summary>줄들을 묶음별로 <paramref name="ms"/> 동안 거두고 실은 개수(줄마다). 출고함은 끝없이 찼다고 본다(<paramref name="empty"/> 줄만 비었다).</summary>
+    private static int[] PullFor(List<BeltLine> lines, long ms, long step, int empty = -1)
+    {
+        int[] pulled = new int[lines.Count];
+        for (int i = 0; i < lines.Count; i++) { lines[i].periodMs = 100; lines[i].msPerTile = 50; lines[i].nextPullMs = 1; }
+
+        List<List<int>> groups = BeltMerge.Groups(lines);
+        for (long t = step; t < ms + step; t += step)
+        {
+            long now = System.Math.Min(t, ms);
+            foreach (List<int> g in groups)
+            {
+                List<BeltLine> members = g.ConvertAll(i => lines[i]);
+                BeltMerge.Pull(members, now, i => g[i] != empty, i => { pulled[g[i]]++; return new ItemStack(1, 1); });
+            }
+
+            foreach (BeltLine l in lines) l.cargo.Clear(); // 닿았다고 본다
+        }
+
+        return pulled;
+    }
+
+    [TestCase(1L)]
+    [TestCase(1000L)] // 한 번에 몰아 거둬도 같다
+    public void Merge_SharesDownstreamCapacity(long step)
+    {
+        Add(Miner, 0, 0);
+        Add(Belt, 1, 0, dir: 1);
+        Add(Belt, 2, 0, dir: 1);
+        Add(Tower, 3, 0);
+        Add(Miner, 2, -1);
+
+        List<BeltLine> lines = Trace();
+        Assert.AreEqual(1, BeltMerge.Groups(lines).Count);
+
+        int[] pulled = PullFor(lines, 10_000, step);
+        Assert.AreEqual(100, pulled[0] + pulled[1], 1); // 한 줄 몫 — 100ms에 하나
+        Assert.AreEqual(pulled[0], pulled[1], 1);       // 돌아가며
+    }
+
+    [Test]
+    public void Merge_OneSourceEmpty_OtherGetsFullCapacity()
+    {
+        Add(Miner, 0, 0);
+        Add(Belt, 1, 0, dir: 1);
+        Add(Belt, 2, 0, dir: 1);
+        Add(Tower, 3, 0);
+        Add(Miner, 2, -1);
+
+        List<BeltLine> lines = Trace();
+        int[] pulled = PullFor(lines, 10_000, 1, empty: 1);
+        Assert.AreEqual(0, pulled[1]);
+        Assert.AreEqual(100, pulled[0], 1);
+    }
+
+    [Test]
+    public void SeparateLines_KeepOwnCapacity()
+    {
+        Add(Miner, 0, 0);
+        Add(Belt, 1, 0, dir: 1);
+        Add(Tower, 2, 0, size: 2);
+        Add(Miner, 0, 1);
+        Add(Belt, 1, 1, dir: 1);
+
+        List<BeltLine> lines = Trace();
+        Assert.AreEqual(2, BeltMerge.Groups(lines).Count);
+
+        int[] pulled = PullFor(lines, 10_000, 1);
+        Assert.AreEqual(100, pulled[0], 1);
+        Assert.AreEqual(100, pulled[1], 1);
+    }
+
+    [Test]
+    public void Merge_DeadEnd_FillsSharedTilesOnce()
+    {
+        Add(Miner, 0, 0);
+        Add(Belt, 1, 0, dir: 1);
+        Add(Belt, 2, 0, dir: 1);
+        Add(Miner, 2, -1); // 센터타워 없음
+
+        List<BeltLine> lines = Trace();
+        Assert.IsTrue(lines[0].IsDeadEnd);
+        foreach (BeltLine l in lines) { l.periodMs = 100; l.msPerTile = 50; l.nextPullMs = 1; }
+
+        BeltMerge.Pull(lines, 10_000, _ => true, _ => new ItemStack(1, 1));
+        Assert.AreEqual(2, lines[0].cargo.Count + lines[1].cargo.Count); // 두 칸
+    }
 }

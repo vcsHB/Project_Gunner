@@ -85,7 +85,8 @@ public class ResourceNode : MonoBehaviour
         if (_renderer != null) _visualHome = _renderer.transform.localPosition;
     }
 
-    public void Setup(MaterialDataSO ore, int total, int remaining, float hardness, Color color)
+    /// <param name="footprint">발자국 한 변(월드) — 정렬 기준 아래 끝 = 가운데 - 반 변. 기지 광석은 2칸.</param>
+    public void Setup(MaterialDataSO ore, int total, int remaining, float hardness, Color color, float footprint = 1f)
     {
         _ore = ore;
         _hardness = Mathf.Max(0.01f, hardness);
@@ -94,8 +95,8 @@ public class ResourceNode : MonoBehaviour
 
         Color = color;
         if (_renderer != null) _renderer.color = color;
-        // 1칸 — 발자국 아래 끝 = 가운데 - 반 칸(V-2a, 건물과 같은 정렬).
-        StructureSort.Apply(gameObject, transform.position.y - 0.5f);
+        // 발자국 아래 끝 = 가운데 - 반 변(V-2a, 건물과 같은 정렬).
+        StructureSort.ApplyFootprint(gameObject, transform.position, footprint);
 
         if (IsDepleted) ApplyDepleted();
         else if (!s_minable.Contains(this)) s_minable.Add(this);

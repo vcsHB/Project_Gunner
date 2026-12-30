@@ -178,7 +178,7 @@ public class ConstructionDrone : MonoBehaviour
 
         float half = (working.Record != null ? working.Record.size : 1) * 0.5f;
         float reach = half * _beamSpread;
-        Vector3 center = working.transform.position;
+        Vector3 center = StructureSort.Lifted(working.transform.position, StructureSort.LiftOf(working.gameObject)); // 공사 그림 윗면(V-2a)
 
         float phase = _orbitTime / _sweepSeconds + _phase;
         int pass = Mathf.FloorToInt(phase) & 3;

@@ -40,6 +40,7 @@ public class SupplyCrate : MonoBehaviour, IInteractable
         _landed = true;
         if (_body != null) _body.enabled = true;
         if (_marker != null) _marker.enabled = false;
+        StructureSort.ApplyFootprint(gameObject, transform.position, 1f); // 내려앉은 뒤에만 — 떨어질 자리 표시는 늘 위에
         OnLandedEvent?.Invoke(transform.position);
         InteractableRegistry.Register(this);
     }
