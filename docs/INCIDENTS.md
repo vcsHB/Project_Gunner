@@ -477,5 +477,11 @@ assets.Sort((a, b) => {
 
 - 증상: 주둔지 센터타워·조립기 본체 안 보임(Work 겹그림만). MPB를 아무 값이나 하나 넣으면 보임 → 셰이더 값이 아니라 그리는 순서
 - 원인: 두 건물 `BuiltVisual` = Background:1, U-7a로 주둔지에 깔린 `MapChunkView` 청크(바닥까지 그림)도 Background:1. 동점 → 배칭(SRP Batcher/MPB 유무)에 따라 순서가 바뀜. U-3 셰이더 cbuffer 변경이 계기. 다른 건물은 Object 층이라 무사
-- 결론: Background 쓰는 건물 그림 3·4(센터타워·조립기·거점 핵심). 새 그림을 Background에 둘 땐 청크(1)보다 위로. 필드 `ExtractionZone`도 Background 1·2 — 같은 위험(안 고침)
+- 결론: (V-2a부터 건물 땅 그림은 `StructureSort`가 Object 층으로 옮김 → 이 동점은 없음) 새 그림을 Background에 둘 땐 청크(1)보다 위로. 필드 `ExtractionZone`도 Background 1·2 — 같은 위험(안 고침)
 - 덤: 기본값 0인 셰이더 속성 함정 — 끔 = 1 같은 값은 MPB가 빠지거나 0으로 읽힐 때 다 사라진다. "남은 양"(`_BuildRemaining`, 0 = 끔)처럼 0이 안전한 쪽으로
+
+## 새 정렬 레이어에 둔 그림이 까맣다 — 2D 조명 대상 목록 (V-2a)
+
+- 증상: 정렬 레이어 `Structure`를 새로 만들고 건물을 옮기자 건물이 다 새까맣게
+- 원인: Light2D마다 `Target Sorting Layers` 목록을 따로 든다 — 새 레이어는 어느 조명에도 없음 → 조명 0
+- 결론: 새 정렬 레이어 대신 기존 층(Object) 안 순서 대역으로(`StructureSort.BaseOrder`). 꼭 새 층이 필요하면 씬·프리팹의 Light2D 전부에 더해야 함

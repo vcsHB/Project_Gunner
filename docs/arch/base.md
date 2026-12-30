@@ -130,7 +130,7 @@
 - `BuildingDataSO` — `Id`(**재사용 금지**, 아이템 Id와 따로), 크기, 프리팹, 레벨별 비용(`ItemAmount`)·짓는 초. 레벨 1 = 처음 짓기
 - `Building` — 씬 표현. 상태는 기록에 있다. 짓는 중/완성 비주얼 전환. 기능 컴포넌트(수리 시설 등)는 `IsOperational`·`Level`·`OnChangedEvent`를 본다. 업그레이드 중에는 이전 레벨로 계속 돈다
 - `Building` 비주얼 세 칸: 짓기 전(`_constructionVisual`) / 다 지음(`_builtVisual`) / 드론 기다림(`_planMark`). 빔 받는 곳 `_workPoint`
-- 건설 디졸브(U-3): `_builtVisual` 렌더러가 전부 `_BuildRemaining` 있는 재질(`World_Block`)이면 레벨 0에도 `_builtVisual`을 켜고 `_constructionVisual`은 끔. 진행률 = 짓기 `Progress`(기다림 0 = 청사진) / 헐기 `1 − Progress` / 업그레이드 = 디졸브 없음. 렌더러별 MPB(`_BuildRemaining` = 1 − 진행률·`_BuildRect` = 발자국을 렌더러 오브젝트 공간으로), 도는 동안만 `enabled`(Update), 끝나면 `SetPropertyBlock(null)`(SpriteExtrusion 있으면 남은 양 0만). SpriteExtrusion·HitFlash는 블록을 비울 때 디졸브 값을 살린다. `Work`(BuildingWorkAnim, 런타임 칸 스프라이트) = `Unit_Flat`(두께 0) — `_SpriteRect` 없어 입체가 틀어진다. 큰 건물(센터타워·조립기·거점 핵심)은 정렬 Background 3·4 — 지형 청크(Background 1)와 같으면 배칭에 따라 가려진다. 포탑(Sprite-Lit-Default)은 옛 짓는 중 그림. 확인 값 `BuildDissolve`
+- 건설 디졸브(U-3): `_builtVisual` 렌더러가 전부 `_BuildRemaining` 있는 재질(`World_Block`)이면 레벨 0에도 `_builtVisual`을 켜고 `_constructionVisual`은 끔. 진행률 = 짓기 `Progress`(기다림 0 = 청사진) / 헐기 `1 − Progress` / 업그레이드 = 디졸브 없음. 렌더러별 MPB(`_BuildRemaining` = 1 − 진행률·`_BuildRect` = 발자국을 렌더러 오브젝트 공간으로), 도는 동안만 `enabled`(Update), 끝나면 `SetPropertyBlock(null)`(SpriteExtrusion 있으면 남은 양 0만). SpriteExtrusion·HitFlash는 블록을 비울 때 디졸브 값을 살린다. `Work`(BuildingWorkAnim, 런타임 칸 스프라이트) = `World_Overlay`(두께 0, 올림 0.4375) — `_SpriteRect` 없어 입체가 틀어진다. 정렬 = `StructureSort`(스폰 때, Object 층 아래 끝 기준 — [rendering](rendering.md#땅-물체-정렬--structuresort-v-2a)). 포탑(Sprite-Lit-Default)은 옛 짓는 중 그림. 확인 값 `BuildDissolve`
 - 그림: BuiltVisual = 아트 슬롯 `Building_*`(칸 크기 Sliced) + 자식 `Work` 작동 시트 — `IBuildingActivity.IsBusy`(Fabricator·Workshop·ResearchLab·RepairBay·AutoMiner·CenterTower·AssemblyStation, 표현 전용)일 때만 돈다 ([rendering](rendering.md#아트-슬롯--artslottableso-결정-i))
 - `BaseBuilder` — 기지 씬에 하나. 계획의 확인·지불(계획하는 사람의 창고에서), 기록 → 오브젝트, 드론 수 맞추기·배정. 카탈로그는 컴포넌트의 목록(전역 조회 SO를 만들지 않았다)
 
@@ -215,7 +215,7 @@
 - **가장자리 스크롤**(2026-12-16) — 기체를 안 탔을 때 커서가 화면 가장자리 `_edgeScrollPixels`(12px) 안이면 그쪽으로(WASD와 같은 속도, 합쳐서 정규화). 창 포커스가 없거나 끌기·영역 헐기 중이거나 커서가 화면 밖이면 끈다. 에디터: `EditorWindow.mouseOverWindow`가 GameView일 때만(다른 창 위에서도 포커스가 남고 커서 자리가 가장자리에 남아 끝없이 흐르던 것 — 다듬기 1)
 - **시점 범위** — `CameraFollowEffector.SetBuildBounds`(격자 + `_panMarginCells` 6칸). `PanBuildView`·`CenterBuildView` 둘 다 자른다. 지휘 시점 켤 때 `BuildPlacementController.SetActive`가 넣는다
 - **센터타워로** — 입력 `CenterView`(Home·Space) → `HandleCenterView`. 탔으면(Space=활공) 무시, TMP 입력 칸 선택 중이면 무시
-- 이름표 없음(U-1에서 뺌). `Resources/World/BuildingLabel` 프리팹은 안 씀(지우기 보류). 센터타워·조립기 `BuiltVisual`·`Work` = `World_Block`(돌출), `ConstructionVisual`은 Sprite-Lit-Default. 거점 핵심(`Building_StrongholdCore`)은 그림 슬롯 비어 그대로
+- 이름표 없음(U-1에서 뺌). `Resources/World/BuildingLabel` 프리팹은 안 씀(지우기 보류). 센터타워·조립기 `BuiltVisual` = `World_Block`(돌출)·`Work` = `World_Overlay`, `ConstructionVisual`은 Sprite-Lit-Default. 거점 핵심(`Building_StrongholdCore`)은 그림 슬롯 비어 그대로
 
 - 탑승하면 지휘 모드가 꺼지고(입력 막기·건설 시점 해제) **B = 내려서 지휘로**(`Toggle`)
 - 아무것도 저절로 타지 않는다 — 귀환 기체·시작 구성·조립기의 새 기체 모두 세우기만(`PlayerPilot.EnterScene`의 주둔지 분기, `GarrisonBootstrap.ApplyMecha`, `AssemblyStation.Execute`)

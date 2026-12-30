@@ -10,6 +10,10 @@
 // _SpriteRect — 스프라이트의 UV 영역. 시트에서 잘라 쓴 스프라이트는 영역 밖이 이웃 그림이라 꼭 막아야 한다.
 //               기본 (0,0,1,1) = 텍스처 하나가 스프라이트 하나. 시트 스프라이트는 SpriteExtrusion 컴포넌트가 넣는다.
 // 메시는 Full Rect를 전제한다 — Tight 메시는 실루엣에 붙어 있어 늘릴 꼭짓점이 엉뚱할 수 있다.
+//
+// 올림(V-2a): 그린 자리 전체를 화면 위로 _Lift만큼 올린다 → 옆면 아래 끝 = 발자국 아래 끝, 윗면은 발자국 위로 선다.
+//             _Lift < 0(기본 -1) = 두께만큼. 판정·충돌·디졸브 칸(buildPos)은 올리기 전 자리(발자국) 그대로.
+//             두께 0인 덧그림(건물 Work, 기체 평면 파츠)은 _Lift를 따로 줘서 밑그림과 같이 올린다.
 
 TEXTURE2D(_MainTex);
 SAMPLER(sampler_MainTex);
@@ -33,6 +37,7 @@ CBUFFER_START(UnityPerMaterial)
     half   _GlowOutline;
     float  _BuildRemaining;
     float4 _BuildRect;
+    float  _Lift;
 CBUFFER_END
 
 // 진영 강조색 발광 마스크(E-4). 스프라이트 보조 텍스처 _Emission(흰 = 빛남)이 있으면 그것, 없으면 채도 높은 픽셀을 고른다.
@@ -77,6 +82,17 @@ void ExtrudeVertex(inout float3 positionOS, inout float2 uv, float2 flip, out fl
         positionOS.xy += push;
         uv += push * slope;
     }
+}
+
+// 화면 위 방향으로 올릴 양(오브젝트 공간). 정점 위치에 더해 그리기만 옮긴다 — buildPos 등 판정은 올리기 전 자리.
+float3 ExtrudeLiftOS()
+{
+    float lift = _Lift < 0.0 ? _Thickness : _Lift;
+    if (lift <= 0.0) return float3(0.0, 0.0, 0.0);
+    float3 viewUpWS = float3(UNITY_MATRIX_I_V._m01, UNITY_MATRIX_I_V._m11, UNITY_MATRIX_I_V._m21);
+    viewUpWS.z = 0.0;
+    viewUpWS = dot(viewUpWS, viewUpWS) > 1e-6 ? normalize(viewUpWS) : float3(0.0, 1.0, 0.0);
+    return float3(mul((float3x3)GetWorldToObjectMatrix(), viewUpWS * lift).xy, 0.0);
 }
 
 half4 SampleSpriteMasked(float2 uv)

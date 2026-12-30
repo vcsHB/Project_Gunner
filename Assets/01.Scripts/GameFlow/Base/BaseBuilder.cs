@@ -525,6 +525,8 @@ public class BaseBuilder : MonoBehaviour
         Building building = Instantiate(data.Prefab, position, data.Rotatable ? RotationOf(record) : Quaternion.identity, _root != null ? _root : transform);
         building.name = $"Building_{data.name}_{record.id}";
         building.Bind(data, record);
+        // 발자국 아래 끝으로 정렬(V-2a) — 윗면이 올라가 아래 건물이 위 건물 옆면을 덮는다.
+        StructureSort.Apply(building.gameObject, position.y - data.Size * 0.5f * (Grid != null ? Grid.CellSize : 1f));
 
         _spawned[record.id] = building;
     }

@@ -10,16 +10,21 @@
 - **조각** — 윗면이 비었으면 위로 거슬러 올라가며(`_Steps`번) 처음 걸리는 불투명 픽셀이 옆면. 깊을수록 어둡다(`_SideShadeTop→Bottom`, `_SideColor`). 반투명 가장자리는 옆면 위에 얹는다
 - **노멀 패스** — 옆면은 화면 아래를 향한 노멀. 아래에서 오는 2D 조명에 옆면이 밝아진다
 - 패스 셋: `Universal2D`(조명) · `NormalsRendering` · `UniversalForward`(2D 렌더러 밖)
+- **올림(V-2a)** — `_Lift`(월드, <0 = `_Thickness`) = 클립 위치에만 `positionOS + ExtrudeLiftOS()`(뷰 위쪽 × lift, 오브젝트 공간으로). 윗면이 두께만큼 올라가 옆면 아래 끝 = 발자국 아래 끝(물체가 발자국 위에 선다). 충돌·소켓은 발자국 그대로. `buildPos`는 올리기 전 값 → 디졸브 칸 그대로. 두께 0 재질이 같은 물체의 두께 재질과 맞추려면 `_Lift`를 그 두께로(아래 표)
 - **건설 디졸브(U-3)** — `_BuildRemaining`(= 1 − 진행률, 기본 0 = 끔 — 빠지거나 0으로 읽혀도 다 보임, 균일 분기로 빠짐)·`_BuildRect`(오브젝트 공간 가운데 xy·반 크기 zw). `BuildMask(posOS)`: 칸 = `floor(posOS × PPU)`(텍셀 아님 → Sliced 그림도 월드 픽셀 격자), 문턱 = (1 − 가장자리 거리(체비셰프))×0.85 + 해시×0.15 → 가장자리부터. 옆면 단계도 `posOS − downOS·t`로 판정 → 사라진 윗면은 옆면도 없음. 안 지은 칸 = 청사진(알파 0.14, `BuildTint`), 막 지은 칸(문턱 0.05 안) = 밝게. varying `buildPos`(posOS, downOS) 패스마다 TEXCOORD 하나. 값은 `Building`이 렌더러별 MPB로
 
 ### 두께는 머티리얼 값
 
 물체 종류마다 머티리얼을 나눈다 — 같은 머티리얼끼리 묶어 그리기(2D SRP Batcher)가 유지된다.
 
-| 머티리얼 | 두께 | 쓰는 곳 |
-|---|---|---|
-| `Unit_Common` | 0.12, 6단계 | 기체 파츠 |
-| `World_Block` | 0.45, 16단계 | 자원 블록, 건물 |
+| 머티리얼 | 두께 | `_Lift` | 쓰는 곳 |
+|---|---|---|---|
+| `Unit_Common` | 0.15 | −1(=0.15) | 기체 파츠 |
+| `Unit_Flat` | 0 | 0.15 | 기체 평면 파츠·FactionGlow 평면 복사본 — Unit_Common 두께와 손으로 맞춤 |
+| `World_Block` | 0.4375(7px), 16단계 | −1 | 자원 블록, 건물 |
+| `World_Overlay` | 0 | 0.4375 | 건물 `Work` 작동 시트 — World_Block 두께와 손으로 맞춤 |
+| `World_Flat` | 0 | 0 | 컨베이어(물건 그림 Effect_Front가 발자국에 그려져 평면) |
+| `M_HitFlash` | 0 | −1 | CommonUnit 아닌 렌더러 번쩍임(올림 없음 — 원래도 평면) |
 
 건설 드론은 떠 있는 물체라 기본 `Sprite-Lit-Default`(두께 없음).
 
@@ -30,9 +35,16 @@
 - **시트에서 잘라 쓴 스프라이트(Multiple)** 는 영역 밖이 이웃 그림이다 → `SpriteExtrusion` 컴포넌트가 UV 영역·PPU를 넣는다(MaterialPropertyBlock). 이 렌더러들은 배칭에서 빠진다 — 파츠 정도의 수에만. 블록·건물처럼 많은 것은 **텍스처 하나 = 스프라이트 하나**로(셰이더 기본 영역 0~1이 맞는다). `SpriteExtrusion._thicknessOverride`로 그 렌더러만 두께를 바꿀 수 있다
 - 텍스처 크기는 셰이더의 `GetDimensions`로 읽는다 — `_MainTex_TexelSize`를 머티리얼 상수에 두면 2D SRP Batcher가 꺼진다([INCIDENTS](../INCIDENTS.md))
 
+### 땅 물체 정렬 — `StructureSort` (V-2a)
+
+- 건물(`BaseBuilder.Spawn`, 아래 끝 = y − size/2·칸)·광석(`ResourceNode.Setup`, y − 0.5) 렌더러 중 Background·Object 층 것 → Object 층, 순서 = `BaseOrder`(−20000) + clamp(−round(아래끝×4), ±10000) + 물체 안 순서(원래 − 최소). 아래 끝 낮을수록 앞. 발자국 안 겹치면 늘 맞음
+- 새 정렬 레이어 ✗ — 2D 조명(Light2D)의 대상 레이어 목록에 안 들어 까맣게 나옴(V-2a에서 겪음). Object 맨 아래 대역 → Object의 다른 것(상자·전초기지·놓기 미리보기 −2~500)은 늘 위, Effect_Back은 늘 아래
+- Unit·Effect_Front(포탑 머리·내구도 줄·드론)는 안 건드림
+- 확인 값: AutoMiner (5,13) −20048/Work −20047, 구리 광석 (3,13) −20050, 센터타워 −19988
+
 ### 아직
 
-- Y 정렬(아래 물체가 앞) — 옆면이 아래 물체와 겹칠 때 필요. 정렬 레이어 구성 전체에 걸리는 일이라 따로
+- 기체(Unit 층)는 건물(Object 층) 뒤에 있어도 늘 앞. 기체 머즐 소켓은 올린 그림보다 0.15 아래
 - 격자 블록(M6)은 구역별 메시(윗면+앞면)가 더 싸다 — 그때 다시
 
 ## 진영 발광 — `FactionGlow` + CommonUnit Faction Glow (E-4, 2026-12-28)

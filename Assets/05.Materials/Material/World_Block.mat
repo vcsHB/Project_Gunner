@@ -54,11 +54,12 @@ Material:
     - _GlowStrength: 0
     - _GlowValMin: 0.3
     - _HitBlinkLevel: 0
+    - _Lift: -1
     - _PixelsPerUnit: 16
     - _SideShadeBottom: 0.4
     - _SideShadeTop: 0.7
     - _Steps: 16
-    - _Thickness: 0.45
+    - _Thickness: 0.4375
     - _ZWrite: 0
     m_Colors:
     - _BuildRect: {r: 0, g: 0, b: 0.5, a: 0.5}

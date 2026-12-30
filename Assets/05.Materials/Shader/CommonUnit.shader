@@ -20,6 +20,8 @@ Shader "Gunner/CommonUnit"
         _SideShadeBottom("Side Shade (bottom)", Range(0, 1)) = 0.45
         _PixelsPerUnit("Pixels Per Unit", Float) = 16
         [HideInInspector] _SpriteRect("Sprite UV Rect", Vector) = (0,0,1,1)
+        // 윗면 올림(V-2a). 음수 = 두께만큼(옆면 아래 끝이 발자국 아래 끝). 두께 0인 덧그림은 밑그림 두께를 적는다.
+        _Lift("Lift (world units, <0 = thickness)", Float) = -1
 
         [Header(Faction Glow)]
         _GlowColor("Glow Color", Color) = (1,1,1,1)
@@ -103,7 +105,7 @@ Shader "Gunner/CommonUnit"
                 float2 downOS;
                 ExtrudeVertex(input.positionOS, input.uv, unity_SpriteProps.xy, o.stepUV, downOS);
 
-                o.positionCS = TransformObjectToHClip(input.positionOS);
+                o.positionCS = TransformObjectToHClip(input.positionOS + ExtrudeLiftOS());
                 o.buildPos = float4(input.positionOS.xy, downOS);
                 o.uv = input.uv;
                 o.lightingUV = half2(ComputeScreenPos(o.positionCS / o.positionCS.w).xy);
@@ -187,7 +189,7 @@ Shader "Gunner/CommonUnit"
                 float2 downOS;
                 ExtrudeVertex(input.positionOS, input.uv, unity_SpriteProps.xy, o.stepUV, downOS);
 
-                o.positionCS = TransformObjectToHClip(input.positionOS);
+                o.positionCS = TransformObjectToHClip(input.positionOS + ExtrudeLiftOS());
                 o.buildPos = float4(input.positionOS.xy, downOS);
                 o.uv = input.uv;
                 o.normalWS = TransformObjectToWorldDir(input.normal);
@@ -260,7 +262,7 @@ Shader "Gunner/CommonUnit"
                 float2 downOS;
                 ExtrudeVertex(input.positionOS, input.uv, unity_SpriteProps.xy, o.stepUV, downOS);
 
-                o.positionCS = TransformObjectToHClip(input.positionOS);
+                o.positionCS = TransformObjectToHClip(input.positionOS + ExtrudeLiftOS());
                 o.buildPos = float4(input.positionOS.xy, downOS);
                 o.uv = input.uv;
                 o.color = input.color * _Color * unity_SpriteColor;

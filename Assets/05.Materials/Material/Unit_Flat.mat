@@ -66,6 +66,7 @@ Material:
     - _GlowStrength: 0
     - _GlowValMin: 0.3
     - _HitBlinkLevel: 0
+    - _Lift: 0.15
     - _PixelsPerUnit: 16
     - _SideShadeBottom: 0.45
     - _SideShadeTop: 0.75

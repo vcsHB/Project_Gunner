@@ -94,6 +94,8 @@ public class ResourceNode : MonoBehaviour
 
         Color = color;
         if (_renderer != null) _renderer.color = color;
+        // 1칸 — 발자국 아래 끝 = 가운데 - 반 칸(V-2a, 건물과 같은 정렬).
+        StructureSort.Apply(gameObject, transform.position.y - 0.5f);
 
         if (IsDepleted) ApplyDepleted();
         else if (!s_minable.Contains(this)) s_minable.Add(this);
