@@ -6,12 +6,12 @@ using UnityEngine;
 ///
 /// | 하는 일 | |
 /// |---|---|
-/// | 줄 찾기 | 출고함이 있는 건물(채굴기·제작소)에 <b>변이 닿은</b> 벨트 칸(그 건물을 가리키지 않고, 다른 벨트가 들어오지 않는 칸)에서 시작해, 칸이 가리키는 쪽으로 따라가다 센터타워에 닿으면 한 줄. 꺾임 가능, 마주 보는 칸·고리·막힘은 끊김 |
+/// | 줄 찾기 | <see cref="BeltTracer"/> — 다 지은 칸만, 칸은 앞을 뺀 세 변에서 받는다. 출고함 건물(채굴기·제작소)에 받는 변이 닿은 칸에서 시작해 센터타워까지. 마주 보는 칸·고리·막힘은 끊김 |
 /// | 거두기 | <see cref="_settleInterval"/>마다 <see cref="BaseState.SettleBelts"/>. 줄이 바뀔 때는 거둔 다음 바꾼다 |
 /// | 표현 | 실린 것을 떠난·닿을 시각 사이로 칸 위에 그린다(아이템 월드 그림). 위치는 계산일 뿐 상태가 아니다 |
 ///
 /// 줄 모양은 씬에서만 찾는다(격자·데이터가 씬에 있어서). 씬 밖에서 칸이 다 지어지면 다음에 씬에 들어올 때 이어진다.
-/// 칸이 다 지어지지 않았거나 헐리는 중이면 줄은 쉰다(기지 상태가 본다).
+/// 계획·공사 중 칸은 줄에 안 든다(그 앞에서 막힌 줄). 헐리는 중·부서진 칸이 든 줄은 쉰다(기지 상태가 본다).
 /// </summary>
 [DefaultExecutionOrder(110)]
 public class ConveyorNetwork : MonoBehaviour
@@ -89,89 +89,34 @@ public class ConveyorNetwork : MonoBehaviour
     private void Rebuild()
     {
         BuildGrid grid = _builder.Grid;
-        List<BeltLine> lines = new();
-        HashSet<int> visited = new();
+        List<BeltLine> lines = BeltTracer.Trace(State.Buildings, cell => State.Find(grid[cell]), KindOf);
 
-        List<BuildingRecord> records = State.Buildings;
-        for (int i = 0; i < records.Count; i++)
+        // 줄의 수치는 첫 칸의 것.
+        for (int i = 0; i < lines.Count; i++)
         {
-            BuildingRecord start = records[i];
-            Conveyor conveyor = ConveyorOf(start);
+            Conveyor conveyor = ConveyorOf(State.Find(lines[i].tileIds[0]));
             if (conveyor == null) continue;
-
-            // 출발 — 출고함 있는 건물에 변이 닿은 칸(앞쪽 말고 등·옆). 다른 벨트가 이 칸으로 들어오면 가운데 칸이지 출발이 아니다.
-            BuildingRecord source = FindSourceBeside(grid, start);
-            if (source == null || IsFedByConveyor(grid, start)) continue;
-
-            BeltLine line = new() { sourceId = source.id, msPerTile = conveyor.MsPerTile, periodMs = conveyor.PeriodMs };
-            visited.Clear();
-
-            BuildingRecord current = start;
-            while (current != null && visited.Add(current.id))
-            {
-                line.tileIds.Add(current.id);
-
-                BuildingRecord next = State.Find(grid[current.cell + BuildingRecord.DirStep(current.dir)]);
-                if (next == null) break;
-
-                if (ConveyorOf(next) != null)
-                {
-                    // 마주 보는 칸은 막힘.
-                    if (((next.dir - current.dir) & 3) == 2) break;
-                    current = next;
-                    continue;
-                }
-
-                if (IsSink(next)) line.sinkId = next.id;
-                break;
-            }
-
-            lines.Add(line); // 센터타워에 닿지 않아도 줄 — 끝에 쌓인다
+            lines[i].msPerTile = conveyor.MsPerTile;
+            lines[i].periodMs = conveyor.PeriodMs;
         }
 
         State.SetBeltLines(lines);
     }
 
-    // 등 뒤 먼저, 그다음 왼쪽·오른쪽.
-    private BuildingRecord FindSourceBeside(BuildGrid grid, BuildingRecord tile)
+    private BeltNodeKind KindOf(BuildingRecord record)
     {
-        int[] order = { (tile.dir + 2) & 3, (tile.dir + 3) & 3, (tile.dir + 1) & 3 };
-        for (int i = 0; i < order.Length; i++)
-        {
-            BuildingRecord near = State.Find(grid[tile.cell + BuildingRecord.DirStep(order[i])]);
-            if (IsSource(near)) return near;
-        }
-
-        return null;
-    }
-
-    private bool IsFedByConveyor(BuildGrid grid, BuildingRecord tile)
-    {
-        for (int d = 0; d < 4; d++)
-        {
-            BuildingRecord near = State.Find(grid[tile.cell + BuildingRecord.DirStep(d)]);
-            if (near != null && ConveyorOf(near) != null && near.cell + BuildingRecord.DirStep(near.dir) == tile.cell) return true;
-        }
-
-        return false;
+        Building prefab = PrefabOf(record);
+        if (prefab == null) return BeltNodeKind.None;
+        if (prefab.GetComponent<Conveyor>() != null) return BeltNodeKind.Belt;
+        if (prefab.GetComponent<IBeltSource>() != null) return BeltNodeKind.Source;
+        if (prefab.GetComponent<CenterTower>() != null) return BeltNodeKind.Sink;
+        return BeltNodeKind.None;
     }
 
     private Conveyor ConveyorOf(BuildingRecord record)
     {
         Building prefab = PrefabOf(record);
         return prefab != null && prefab.TryGetComponent(out Conveyor c) ? c : null;
-    }
-
-    private bool IsSource(BuildingRecord record)
-    {
-        Building prefab = PrefabOf(record);
-        return prefab != null && prefab.GetComponent<IBeltSource>() != null;
-    }
-
-    private bool IsSink(BuildingRecord record)
-    {
-        Building prefab = PrefabOf(record);
-        return prefab != null && prefab.GetComponent<CenterTower>() != null;
     }
 
     private Building PrefabOf(BuildingRecord record)
@@ -251,7 +196,7 @@ public class ConveyorNetwork : MonoBehaviour
         if (tile == null) return false;
 
         BuildingRecord prev = index > 0 ? State.Find(line.tileIds[index - 1]) : null;
-        Vector2 inStep = BuildingRecord.DirStep(prev != null ? prev.dir : tile.dir);
+        Vector2 inStep = BuildingRecord.DirStep(prev != null ? prev.dir : EntryDir(grid, tile, line.sourceId));
         Vector2 outStep = BuildingRecord.DirStep(tile.dir);
 
         Vector2 center = grid.FootprintCenter(tile.cell, 1);
@@ -261,6 +206,18 @@ public class ConveyorNetwork : MonoBehaviour
             ? Vector2.Lerp(center - inStep * half, center, frac * 2f)
             : Vector2.Lerp(center, center + outStep * half, (frac - 0.5f) * 2f);
         return true;
+    }
+
+    // 첫 칸에 들어오는 방향 — 출발 건물이 닿은 변(등·왼쪽·오른쪽)의 반대쪽으로. 못 찾으면 칸 방향.
+    private static int EntryDir(BuildGrid grid, BuildingRecord tile, int sourceId)
+    {
+        for (int k = 0; k < 3; k++)
+        {
+            int side = BeltTracer.InputSide(tile.dir, k);
+            if (grid[tile.cell + BuildingRecord.DirStep(side)] == sourceId) return (side + 2) & 3;
+        }
+
+        return tile.dir;
     }
 
     private SpriteRenderer Get(int index)
