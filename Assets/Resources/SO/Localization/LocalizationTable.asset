@@ -2030,3 +2030,7 @@ MonoBehaviour:
     values:
     - "\uAE00(\uBE44\uC6CC\uB3C4 \uB428)"
     - Note (optional)
+  - key: ui.research.hiddenAll
+    values:
+    - "\uC120\uD589 \uC5F0\uAD6C\uAC00 \uD544\uC694\uD569\uB2C8\uB2E4"
+    - Requires prior research

@@ -167,7 +167,8 @@ public class PanelResearch : UIPanelBase
             IReadOnlyList<TechNodeSO> all = TechNodeSO.All;
             for (int n = 0; n < all.Count; n++)
             {
-                if (all[n].Page != page) continue;
+                // 분모도 보이는 것만 — 숨은 노드 개수를 탭에서 드러내지 않는다.
+                if (all[n].Page != page || !IsVisible(all[n])) continue;
                 total++;
                 if (State.LevelOf(all[n]) > 0) opened++;
             }
@@ -277,6 +278,23 @@ public class PanelResearch : UIPanelBase
 
         _treeContent.sizeDelta = max + _treeMargin;
         if (resetScroll) _treeContent.anchoredPosition = Vector2.zero;
+        else ClampScroll();
+    }
+
+    // 다시 짓기로 내용이 줄면(거울 단계 낮춤 등) 남은 위치가 빈 곳을 가리킨다 — 새 크기 안으로.
+    private void ClampScroll()
+    {
+        UnityEngine.UI.ScrollRect scroll = _treeContent.GetComponentInParent<UnityEngine.UI.ScrollRect>();
+        if (scroll != null) scroll.StopMovement();
+
+        RectTransform viewport = scroll != null && scroll.viewport != null ? scroll.viewport : _treeContent.parent as RectTransform;
+        if (viewport == null) return;
+
+        Vector2 over = Vector2.Max(Vector2.zero, _treeContent.rect.size - viewport.rect.size);
+        Vector2 pos = _treeContent.anchoredPosition;
+        pos.x = Mathf.Clamp(pos.x, -over.x, 0f);
+        pos.y = Mathf.Clamp(pos.y, 0f, over.y);
+        _treeContent.anchoredPosition = pos;
     }
 
     private const float CrossLineHeight = 18f;
@@ -425,6 +443,13 @@ public class PanelResearch : UIPanelBase
         }
     }
 
+    private static bool PageHasNodes(TechPageType page)
+    {
+        IReadOnlyList<TechNodeSO> all = TechNodeSO.All;
+        for (int i = 0; i < all.Count; i++) if (all[i].Page == page) return true;
+        return false;
+    }
+
     private void RenderDetail()
     {
         TechNodeSO node = _selected;
@@ -432,7 +457,9 @@ public class PanelResearch : UIPanelBase
 
         if (node == null)
         {
-            if (_textDetail != null) _textDetail.text = Localization.Get("ui.research.empty", "노드가 없습니다");
+            if (_textDetail != null) _textDetail.text = PageHasNodes(_page)
+                ? Localization.Get("ui.research.hiddenAll", "선행 연구가 필요합니다")
+                : Localization.Get("ui.research.empty", "노드가 없습니다");
             EnsureRows(_actionRows, _actionRoot, 0, HandleAction);
             return;
         }
