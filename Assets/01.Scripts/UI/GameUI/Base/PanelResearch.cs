@@ -12,6 +12,7 @@ using UnityEngine;
 /// | 트리 | 노드 = 편집기에서 놓은 자리(<see cref="TechNodeSO.Position"/>), 같은 페이지 선행 = 꺾인 선, 다른 페이지 선행 = 노드 안 꼬리표. 고른 노드의 선행·후행은 테두리. 끌어서 움직인다(ScrollRect) |
 /// | 오른쪽 | 고른 노드 — 설명·다음 단계 효과·선행(✓/✗)·"연구" 줄(비용) + 진행 중 연구(취소) |
 ///
+/// 보이는 노드 = 열림·연구 중·바로 걸 수 있음(<see cref="IsVisible"/>) — 그 너머는 노드·선 다 숨김(자리는 편집기 자리 그대로, 당겨 채우지 않음). 보이는 집합이 바뀌면 트리를 다시 짓는다(스크롤 유지).
 /// 노드 색 = 상태(잠김·걸 수 있음·연구 중·열림·최대). 줄 견본(<see cref="_rowTemplate"/>)은 탭·연구 줄·진행 줄이 같이 쓴다.
 /// </summary>
 public class PanelResearch : UIPanelBase
@@ -59,6 +60,7 @@ public class PanelResearch : UIPanelBase
     private ResearchLab _lab;
     private TechPageType _page;
     private TechPageType _builtPage = (TechPageType)(-1);
+    private readonly HashSet<TechNodeSO> _builtVisible = new();
     private TechNodeSO _selected;
     private string _message;
     private Color _textColor = Color.white;
@@ -141,8 +143,9 @@ public class PanelResearch : UIPanelBase
         if (_textMessage != null) _textMessage.text = _message ?? Localization.Get("ui.research.hint", "노드를 골라 연구합니다. 연구는 기지 전체에 열립니다.");
 
         RenderTabs();
-        if (_builtPage != _page) BuildTree();
-        if (_selected == null || _selected.Page != _page) _selected = FirstOf(_page);
+        if (_builtPage != _page) BuildTree(true);
+        else if (VisibleChanged()) BuildTree(false);
+        if (_selected == null || _selected.Page != _page || !_nodes.ContainsKey(_selected)) _selected = FirstOf(_page);
 
         RenderNodes();
         RenderDetail();
@@ -188,9 +191,27 @@ public class PanelResearch : UIPanelBase
 
     private Vector2 Offset => new(_treeMargin.x * 0.5f, -_treeMargin.y * 0.5f);
 
-    private void BuildTree()
+    /// <summary>열림·연구 중·선행(배리어 포함) 충족 = 바로 걸 수 있음. 공용 연구 상태 기준(협동도 같다).</summary>
+    public static bool IsVisible(TechNodeSO node)
+        => node != null && (State.LevelOf(node) > 0 || State.FindJob(node.Id) != null || TechEffects.PrereqsMet(node));
+
+    private bool VisibleChanged()
+    {
+        int count = 0;
+        IReadOnlyList<TechNodeSO> all = TechNodeSO.All;
+        for (int i = 0; i < all.Count; i++)
+        {
+            if (all[i].Page != _page || !IsVisible(all[i])) continue;
+            if (!_builtVisible.Contains(all[i])) return true;
+            count++;
+        }
+        return count != _builtVisible.Count;
+    }
+
+    private void BuildTree(bool resetScroll)
     {
         _builtPage = _page;
+        _builtVisible.Clear();
 
         foreach (UnityEngine.UI.Button b in _nodes.Values) if (b != null) Destroy(b.gameObject);
         _nodes.Clear();
@@ -209,8 +230,9 @@ public class PanelResearch : UIPanelBase
         for (int i = 0; i < all.Count; i++)
         {
             TechNodeSO node = all[i];
-            if (node.Page != _page) continue;
+            if (node.Page != _page || !IsVisible(node)) continue;
 
+            _builtVisible.Add(node);
             Vector2 size = baseSize + new Vector2(0f, CrossPageCount(node) * CrossLineHeight);
             _nodeSizes[node] = size;
             max = Vector2.Max(max, node.Position + size);
@@ -220,19 +242,19 @@ public class PanelResearch : UIPanelBase
         for (int i = 0; i < all.Count; i++)
         {
             TechNodeSO node = all[i];
-            if (node.Page != _page) continue;
+            if (!_builtVisible.Contains(node)) continue;
 
             for (int p = 0; p < node.Prereqs.Count; p++)
             {
                 TechNodeSO from = node.Prereqs[p].node;
-                if (from != null && from.Page == _page) AddEdge(from, node, Mathf.Max(1, node.Prereqs[p].level));
+                if (from != null && from.Page == _page && _builtVisible.Contains(from)) AddEdge(from, node, Mathf.Max(1, node.Prereqs[p].level));
             }
         }
 
         for (int i = 0; i < all.Count; i++)
         {
             TechNodeSO node = all[i];
-            if (node.Page != _page) continue;
+            if (!_builtVisible.Contains(node)) continue;
 
             UnityEngine.UI.Button button = Instantiate(_nodeTemplate, _treeContent);
             button.gameObject.SetActive(true);
@@ -254,7 +276,7 @@ public class PanelResearch : UIPanelBase
         }
 
         _treeContent.sizeDelta = max + _treeMargin;
-        _treeContent.anchoredPosition = Vector2.zero;
+        if (resetScroll) _treeContent.anchoredPosition = Vector2.zero;
     }
 
     private const float CrossLineHeight = 18f;
@@ -606,7 +628,7 @@ public class PanelResearch : UIPanelBase
         TechNodeSO best = null;
         for (int i = 0; i < all.Count; i++)
         {
-            if (all[i].Page != page) continue;
+            if (all[i].Page != page || !IsVisible(all[i])) continue;
             if (best == null || all[i].Tier < best.Tier || (all[i].Tier == best.Tier && all[i].Position.x < best.Position.x)) best = all[i];
         }
         return best;
