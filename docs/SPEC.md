@@ -6,9 +6,9 @@
 
 | | |
 |---|---|
-| 끝난 조각 | — |
-| 다음 조각 | W-0 감사 |
-| 답 대기 | 시작 시점(사용량 73%) |
+| 끝난 조각 | W-0 정적 감사 |
+| 다음 조각 | W-1 (W-0 실행 중 값 확인은 W-1과 같이) |
+| 답 대기 | 에디터 비었는지 |
 
 ## 기준 (레퍼런스 관례 — Mindustry·Arc Raiders·아머드 코어)
 
@@ -29,6 +29,25 @@
 | W-0 | 감사(QA) — UICheckScene과 주둔지·필드 실제 흐름에서 창·HUD마다 위치·크기·겹침·닫기 수단·클릭 새기·읽힘을 보고 위 기준 대비 목록을 만든다. 우선순위 매김 |
 | W-1 | 모달 기본기 — `UIPanelBase`에 창 종류(모달/옆/팝업). 공용 어두운 배경(팔레트 색, 창과 같이 페이드), 배경 클릭 닫기, 월드 입력 막기, 겹친 모달은 한 겹. 모든 창에 종류 지정 |
 | W-2~ | 감사 목록 고치기 — 영역별(주둔지 HUD·기지 창·인벤토리·필드 HUD)로 조각을 나눈다 |
+
+## 감사 목록 (W-0, 정적 — 프리팹 값·코드만. 실행 중 값은 남음: 실제 영역·HUD 겹침·형제 순서·S/M/L·여는 키 토글 Tab·B·E·지도)
+
+| P | 창 | 문제 | 고칠 방향 | 조각 |
+|---|---|---|---|---|
+| 1 | PopupMapPing | 루트에 엉뚱한 `PopupMechaInfo`(slot Info, esc) — 기체 선택 시 핑 창이 켜질 수 있음 | 제거. PopupCenterTower에도 붙어 있음 — 의도인지 확인 | W-3 |
+| 1 | 모달 전부 | dim은 PanelGamePause만 | 공용 dim | W-1 |
+| 1 | 가운데 고정 크기 모달(Assembly 680×820·BaseTasks 900×760·ItemCodex 620×680·MapPing) | `BuildPlacementController` 285·546·558이 `IsPointerOverUI`만 봄 → 창 밖 클릭이 건물 선택·설치, 휠은 줌 | dim이 레이캐스트 받기 | W-1 |
+| 1 | Research·BaseTasks·PlanetMap·BaseMap·FieldMap | `_blocksGameplayInput` 꺼짐 → 필드 지도 연 채 좌클릭 발사 가능(`PlayerHandController`는 `UIInputBlocker`만) | 모달 종류면 자동 막기 | W-1 |
+| 1 | PanelBuild | esc 안 닫힘·닫기 X 없음, B만 | 종류 정하기(옆 창/도구 막대) | W-5 |
+| 2 | 슬롯 | Research·BaseTasks slot None, Fabricator·Workshop·Assembly·PlanetMap Work → Research와 Fabricator 동시에 뜸 | 모달은 한 자리 | W-1·W-2 |
+| 2 | MapPing | 가운데 고정, Info 자리 | 작은 팝업, 누른 자리 근처 | W-3 |
+| 2 | Fabricator·Workshop·Research | 루트 전체 늘림인데 `_fullScreen=false` — 바탕이 화면 전체 덮는 듯 | 프레임 형식 통일 | W-2 |
+| 2 | ItemCodex·RunResult·Inventory·ItemSplit | `UIWindowFrame` 없음 → 머리·닫기 X·팔레트 따로. Codex 닫기는 오른쪽 아래 200×50 a=0 | 프레임 붙이기 | W-3·W-4 |
+| 2 | 정보 창 | CenterTower 1000×720 vs BuildingInfo 560×640·MechaInfo 560×520 — 같은 Info 자리 | 폭 통일 | W-3 |
+| 2 | PanelBuild | 왼쪽 아래 368×620, Hint 720×44가 폭 넘침 | | W-5 |
+| 3 | PartEquipmentStatus | 탄 글자 14·18px(기준 2304, 실제 ×0.83), TextLeftAmmo·TextAmmoType raycastTarget → HUD가 클릭 가로챔. HUD인데 UIPanelBase | | W-5 |
+
+나누기: W-2 기지 창(Fabricator·Workshop·Research·Assembly·BaseTasks·PlanetMap — 자리·프레임·확인 버튼) · W-3 정보 창·작은 팝업(BuildingInfo·MechaInfo·CenterTower 폭, MapPing, ItemContext·ItemSplit 프레임) · W-4 인벤토리·도감·결과 프레임·닫기 X · W-5 HUD(PanelBuild·PartEquipmentStatus·겹침, 실행 중 값 뒤)
 
 ## 가정한 결정
 
