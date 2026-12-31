@@ -60,6 +60,8 @@ public class PopupItemCodex : UIPanelBase
 
     protected override void Awake()
     {
+        // 인벤토리·제작 창(모달) 위에서 연다 — 그 창을 닫지 않고 겹친다. 프리팹 대신 코드에서 정한다(창 하나뿐, 어디서 열든 같다).
+        SetKind(UIWindowKind.Modal, overModal: true);
         base.Awake();
         if (_buttonClose != null) _buttonClose.onClick.AddListener(Hide);
     }

@@ -1290,6 +1290,8 @@ MonoBehaviour:
   _blocksGameplayInput: 0
   _closesOnCancel: 1
   _windowSlot: 1
+  _windowKind: 0
+  _overModal: 0
   canvasGroup: {fileID: 3653577063098268350}
   _animation: {fileID: 0}
   _frame: {fileID: 6928429380705666592}
@@ -1327,6 +1329,8 @@ MonoBehaviour:
   _blocksGameplayInput: 1
   _closesOnCancel: 1
   _windowSlot: 0
+  _windowKind: 3
+  _overModal: 0
   canvasGroup: {fileID: 3653577063098268350}
   _animation: {fileID: 0}
   _frame: {fileID: 6928429380705666592}

@@ -6,9 +6,9 @@
 
 | | |
 |---|---|
-| 끝난 조각 | W-0 정적 감사 |
-| 다음 조각 | W-1 (W-0 실행 중 값 확인은 W-1과 같이) |
-| 답 대기 | 에디터 비었는지 |
+| 끝난 조각 | W-0 정적 감사 · W-1 모달 기본기 |
+| 다음 조각 | W-2 기지 창 |
+| 답 대기 | 없음 |
 
 ## 기준 (레퍼런스 관례 — Mindustry·Arc Raiders·아머드 코어)
 
@@ -46,12 +46,32 @@
 | 2 | 정보 창 | CenterTower 1000×720 vs BuildingInfo 560×640·MechaInfo 560×520 — 같은 Info 자리 | 폭 통일 | W-3 |
 | 2 | PanelBuild | 왼쪽 아래 368×620, Hint 720×44가 폭 넘침 | | W-5 |
 | 3 | PartEquipmentStatus | 탄 글자 14·18px(기준 2304, 실제 ×0.83), TextLeftAmmo·TextAmmoType raycastTarget → HUD가 클릭 가로챔. HUD인데 UIPanelBase | | W-5 |
+| 2 | Fabricator·Workshop·Research·PlanetMap·BaseMap·Inventory | (실행) 루트가 화면 전체 1920×1080 — dim이 안 보이고 HUD 자원 줄·미니맵을 덮음. 바탕 클릭 닫기도 못 씀 | 가운데 프레임 크기로 | W-2·W-4 |
+| 2 | PopupBuildingInfo | (실행) Content·Footer가 둘 다 루트 전체(1453,0)-(1920,533) — 겹쳐 그려짐 | 세로 배치 | W-3 |
+| 3 | PopupCenterTower | (실행) 833×600 오른쪽 아래 — 아래 가운데 안내 줄(660~1260) 오른쪽을 덮음 | 정보 창 폭 통일 때 | W-3 |
+| 3 | 여는 키 | (코드) Tab=PanelInventory.Toggle(일시정지 중 무시)·M=PanelBaseMap.Toggle·필드 지도=HudFieldMinimap.ToggleMap — 다시 누르면 닫힘. B=지휘 모드 토글이라 모달 뒤에서도 바뀜. 연구·작업장 등은 건물 클릭으로만 열고 키 없음 | B는 모달 중 무시 | W-5 |
+| 3 | 안내 상자(튜토리얼) | (실행) 모달 dim 위에 그려짐 — 의도면 유지 | 확인 | W-5 |
 
 나누기: W-2 기지 창(Fabricator·Workshop·Research·Assembly·BaseTasks·PlanetMap — 자리·프레임·확인 버튼) · W-3 정보 창·작은 팝업(BuildingInfo·MechaInfo·CenterTower 폭, MapPing, ItemContext·ItemSplit 프레임) · W-4 인벤토리·도감·결과 프레임·닫기 X · W-5 HUD(PanelBuild·PartEquipmentStatus·겹침, 실행 중 값 뒤)
 
 ## 가정한 결정
 
+- W-1 창 종류는 `UIPanelBase._windowKind`(enum `UIWindowKind` None·Modal·Side·Popup, 뒤에만 추가). PanelItemCodex·PanelPlanetMap은 프리팹이 따로 관리되어 코드(`SetKind`)로 지정
+- 도감은 인벤토리 위에 겹쳐 뜨는 모달(`_overModal`) — 인벤토리를 닫지 않고 dim이 도감 아래로 옮겨감. 나머지 모달은 열면 다른 모달을 닫는다(한 번에 하나)
+- dim 색 `UIPaletteSO.modalDim`(남색 기운 검정 α0.6), 0.15초 페이드. 일시정지가 열려 있으면 공용 dim은 빠진다(일시정지 자기 dim만 — 두 겹 방지)
+- 바탕 클릭 닫기는 왼쪽 버튼만. `_closesOnCancel` 꺼진 모달은 클릭만 먹는다. 작은 팝업은 밖 클릭(오른쪽 포함)이면 닫히고 그 클릭은 월드로 안 간다
+- 모달이 떠 있으면 지휘 시점 WASD·가장자리 스크롤도 멈춘다(`UIPanelBase.HasModal`)
+- 일시정지 창은 종류 None으로 두고 자기 dim 유지. PanelBuild는 W-5. MapPing에 붙은 엉뚱한 PopupMechaInfo는 W-3
+
 ## 손 확인
+
+- W-1 작업 현황(또는 조립) 창을 열면 뒤가 어두워지고, 창 밖을 누르면 닫히며 뒤 건물이 선택되지 않는다. 휠로 줌이 안 된다
+- W-1 어두운 정도가 적당한지(α0.6 — 스크린샷에선 옅어 보였다)
+- W-1 인벤토리에서 도감을 열면 어두운 막이 한 겹만, 도감을 닫으면 인벤토리가 남는다
+- W-1 건물을 눌러 정보 창이 떠도 뒤는 어두워지지 않고 다른 건물을 바로 누를 수 있다
+- W-1 지도 핑·아이템 메뉴·나누기 창이 떠 있을 때 밖을 누르면 닫히기만 하고 뒤가 반응하지 않는다
+- W-1 필드에서 지도를 연 채 좌클릭해도 쏘지 않는다
+- W-1 ESC 일시정지를 모달 위에서 열면 어두운 막이 두 겹으로 겹치지 않는다
 
 ---
 

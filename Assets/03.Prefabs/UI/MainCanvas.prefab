@@ -15196,6 +15196,8 @@ MonoBehaviour:
   _blocksGameplayInput: 0
   _closesOnCancel: 1
   _windowSlot: 0
+  _windowKind: 3
+  _overModal: 0
   canvasGroup: {fileID: 0}
   _animation: {fileID: 0}
   _menu: {fileID: 2587937135094872176}
@@ -16447,6 +16449,8 @@ MonoBehaviour:
   _blocksGameplayInput: 1
   _closesOnCancel: 1
   _windowSlot: 0
+  _windowKind: 0
+  _overModal: 0
   canvasGroup: {fileID: 2560208874637581885}
   _animation: {fileID: 0}
   _buttonNewGame: {fileID: 0}
@@ -18030,6 +18034,8 @@ MonoBehaviour:
   _blocksGameplayInput: 0
   _closesOnCancel: 0
   _windowSlot: 0
+  _windowKind: 0
+  _overModal: 0
   canvasGroup: {fileID: 5163012430776052755}
   _animation: {fileID: 0}
   _slot: 1
@@ -22122,6 +22128,8 @@ MonoBehaviour:
   _blocksGameplayInput: 1
   _closesOnCancel: 1
   _windowSlot: 0
+  _windowKind: 1
+  _overModal: 0
   canvasGroup: {fileID: 2711563511299334489}
   _animation: {fileID: 0}
   _playerInventory: {fileID: 7665937532709114827}
@@ -24303,6 +24311,8 @@ MonoBehaviour:
   _blocksGameplayInput: 0
   _closesOnCancel: 1
   _windowSlot: 0
+  _windowKind: 3
+  _overModal: 0
   canvasGroup: {fileID: 0}
   _animation: {fileID: 0}
   _textTitle: {fileID: 7870484192467590175}
@@ -27016,6 +27026,8 @@ MonoBehaviour:
   _blocksGameplayInput: 0
   _closesOnCancel: 0
   _windowSlot: 0
+  _windowKind: 0
+  _overModal: 0
   canvasGroup: {fileID: 8046926514909141594}
   _animation: {fileID: 0}
   _slot: 2

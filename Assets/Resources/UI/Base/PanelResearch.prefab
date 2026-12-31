@@ -829,6 +829,8 @@ MonoBehaviour:
   _blocksGameplayInput: 0
   _closesOnCancel: 1
   _windowSlot: 0
+  _windowKind: 1
+  _overModal: 0
   canvasGroup: {fileID: 1089400280730110296}
   _animation: {fileID: 0}
   _textTitle: {fileID: 4961228161950805359}

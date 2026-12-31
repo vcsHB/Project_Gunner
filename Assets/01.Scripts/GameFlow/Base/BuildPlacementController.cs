@@ -634,6 +634,7 @@ public class BuildPlacementController : MonoBehaviour
         UpdateDrag();
         UpdateRemoveDrag();
         if (_cameraFollow == null) return;
+        if (UIPanelBase.HasModal) return; // 모달 뒤 월드는 멈춰 둔다 — WASD·가장자리로 시점이 흐르지 않게
 
         Vector2 move = _input.MoveInput + EdgeScroll();
         if (move.sqrMagnitude > 1f) move.Normalize();

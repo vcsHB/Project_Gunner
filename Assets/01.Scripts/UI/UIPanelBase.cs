@@ -15,6 +15,22 @@ public enum UIWindowSlot
     Work = 2,
 }
 
+/// <summary>창의 종류. 값은 뒤에만 더한다(프리팹에 숫자로 저장).</summary>
+public enum UIWindowKind
+{
+    /// <summary>규칙 없음(HUD·도구 막대·일시정지 — 일시정지는 자기 어두운 바탕이 있다).</summary>
+    None = 0,
+
+    /// <summary>큰 작업 창. 뒤를 어둡게 덮고(<see cref="UIBackdrop"/>) 월드 입력을 막는다. 한 번에 하나 — 열면 다른 모달이 닫힌다(<c>_overModal</c>은 예외).</summary>
+    Modal = 1,
+
+    /// <summary>옆 창(정보 창). 어둡게 하지 않고 월드는 그대로 조작된다.</summary>
+    Side = 2,
+
+    /// <summary>작은 팝업. 밖을 누르면 닫히고, 그 클릭은 월드에 닿지 않는다.</summary>
+    Popup = 3,
+}
+
 /// <summary>
 /// 켜고 끄는 UI(Panel·Popup)의 바탕. 오브젝트를 끄지 않고 CanvasGroup으로 숨긴다.
 ///
@@ -26,6 +42,9 @@ public enum UIWindowSlot
 /// 닫히는 중에 다시 열면 Hide를 끊고 Show를 튼다.
 ///
 /// <b>자리</b>(<see cref="UIWindowSlot"/>) — 정보 창·작업 창은 같은 자리에 하나만 뜬다. 열 때 같은 자리의 다른 창을 닫는다.
+///
+/// <b>종류</b>(<see cref="UIWindowKind"/>) — 모달은 열 때 다른 모달을 닫고 같은 층 맨 앞으로 오며, 맨 위 모달 바로 밑에 어두운 바탕 한 겹이 깔린다.
+/// 팝업은 맨 위 팝업 바로 밑에 투명한 받이가 깔려 밖 클릭을 먹고 닫는다. 바탕·받이는 <see cref="UIBackdrop"/>이 프레임 끝에 맞춘다.
 /// </summary>
 [RequireComponent(typeof(CanvasGroup))]
 public class UIPanelBase : MonoBehaviour, IWindowPanel
@@ -40,6 +59,33 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
 
     [Tooltip("같은 자리에는 하나만 뜬다(정보 = 오른쪽, 작업 = 가운데).")]
     [SerializeField] private UIWindowSlot _windowSlot;
+
+    [Tooltip("모달 = 어두운 바탕·월드 입력 막기·한 번에 하나. 옆 창 = 월드 그대로. 팝업 = 밖을 누르면 닫힘.")]
+    [SerializeField] private UIWindowKind _windowKind;
+
+    [Tooltip("모달인데 다른 모달을 닫지 않고 그 위에 겹친다(도감 — 인벤토리·제작 창에서 연다).")]
+    [SerializeField] private bool _overModal;
+
+    // 떠 있는 모달·팝업. 나중에 열린 것이 뒤 — 바탕은 마지막 것 밑에 깔린다.
+    private static readonly List<UIPanelBase> s_modals = new();
+    private static readonly List<UIPanelBase> s_popups = new();
+
+    public UIWindowKind Kind => _windowKind;
+
+    public bool ClosesOnCancel => _closesOnCancel;
+
+    /// <summary>마지막으로 열린 프레임. 연 그 클릭이 곧바로 "밖 클릭"으로 닫지 않게(<see cref="UIBackdrop"/>).</summary>
+    public int ShownFrame { get; private set; } = -1;
+
+    private bool BlocksInput => _blocksGameplayInput || _windowKind == UIWindowKind.Modal;
+
+    /// <summary>코드가 종류를 정하는 창(프리팹 값을 덮는다). 뜨기 전 Awake에서만 부른다 — 떠 있는 동안 바꾸면 입력 막기 셈이 어긋난다.</summary>
+    protected void SetKind(UIWindowKind kind, bool overModal)
+    {
+        if (IsShown) return;
+        _windowKind = kind;
+        _overModal = overModal;
+    }
 
     // 자리가 있는 떠 있는 창.
     private static readonly List<UIPanelBase> s_slotted = new();
@@ -100,6 +146,7 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
 
         s_cancelStack.Remove(this);
         s_slotted.Remove(this);
+        if (s_modals.Remove(this) | s_popups.Remove(this)) UIBackdrop.MarkDirty();
 
         // 열린 채로 꺼지거나 파괴되면 아무도 빼주지 않아 조작이 영영 막힌다.
         ReleaseBlock();
@@ -119,9 +166,19 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
         if (IsShown) return;
 
         CloseSameSlot();
+        if (_windowKind == UIWindowKind.Modal)
+        {
+            if (!_overModal) CloseOtherModals();
+            transform.SetAsLastSibling(); // 같은 층의 옆 창보다 앞 — 바탕 밑으로 깔리게
+        }
+
         SetShown(true);
+        ShownFrame = Time.frameCount;
         PlayShowAnimation();
         OnShow();
+
+        if (_windowKind == UIWindowKind.Modal || _windowKind == UIWindowKind.Popup) UIBackdrop.Ensure(_windowKind, transform.parent);
+        UIBackdrop.MarkDirty();
     }
 
     public void Hide()
@@ -136,6 +193,7 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
             HandleHideAnimationDone();
 
         OnHide();
+        UIBackdrop.MarkDirty();
 
         if (!animated) OnHideCompletedEvent?.Invoke(this);
     }
@@ -188,6 +246,11 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
         s_slotted.Remove(this);
         if (value && _windowSlot != UIWindowSlot.None) s_slotted.Add(this);
 
+        s_modals.Remove(this);
+        s_popups.Remove(this);
+        if (value && _windowKind == UIWindowKind.Modal) s_modals.Add(this);
+        if (value && _windowKind == UIWindowKind.Popup) s_popups.Add(this);
+
         if (canvasGroup == null) return;
 
         if (applyAlpha) canvasGroup.alpha = value ? 1f : 0f;
@@ -207,6 +270,31 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
             if (other != this && other._windowSlot == _windowSlot && other.IsShown) other.Hide();
         }
     }
+
+    private void CloseOtherModals()
+    {
+        for (int i = s_modals.Count - 1; i >= 0; i--)
+        {
+            if (i >= s_modals.Count) continue;
+            UIPanelBase other = s_modals[i];
+            if (other == null) { s_modals.RemoveAt(i); continue; }
+            if (other != this && other.IsShown) other.Hide();
+        }
+    }
+
+    /// <summary>맨 위(마지막에 열린) 떠 있는 모달 또는 팝업. 없으면 null.</summary>
+    public static UIPanelBase TopOf(UIWindowKind kind)
+    {
+        List<UIPanelBase> list = kind == UIWindowKind.Modal ? s_modals : kind == UIWindowKind.Popup ? s_popups : null;
+        if (list == null) return null;
+
+        for (int i = list.Count - 1; i >= 0; i--)
+            if (list[i] != null && list[i].IsShown && list[i].isActiveAndEnabled) return list[i];
+        return null;
+    }
+
+    /// <summary>모달이 하나라도 떠 있다 — 월드 쪽 시점 이동 같은 것을 멈출 때.</summary>
+    public static bool HasModal => TopOf(UIWindowKind.Modal) != null;
 
     /// <summary>그 자리에 떠 있는 창을 닫는다.</summary>
     public static void HideSlot(UIWindowSlot slot)
@@ -245,11 +333,13 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
     {
         s_cancelStack.Clear();
         s_slotted.Clear();
+        s_modals.Clear();
+        s_popups.Clear();
     }
 
     private void ApplyBlock(bool shown)
     {
-        if (!_blocksGameplayInput) return;
+        if (!BlocksInput) return;
 
         if (shown && !_pushedBlock)
         {

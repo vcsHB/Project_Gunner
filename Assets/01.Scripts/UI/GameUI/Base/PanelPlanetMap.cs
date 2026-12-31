@@ -75,6 +75,8 @@ public class PanelPlanetMap : UIPanelBase
 
     protected override void Awake()
     {
+        // 이 창 프리팹은 따로 관리한다(커밋 제외) — 종류는 코드에서 정한다.
+        SetKind(UIWindowKind.Modal, overModal: false);
         base.Awake();
 
         if (_planetInput != null)

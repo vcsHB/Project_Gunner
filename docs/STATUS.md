@@ -175,7 +175,7 @@
 |---|---|---|
 | SlicedFilledImage | ✅ | 9슬라이스 + fillAmount 동시 지원, 전용 인스펙터 |
 | SimpleGauge | ✅ | |
-| UIPanelBase | ✅ | CanvasGroup 기반 Show/Hide/Toggle. `_closesOnCancel` 창은 열린 순서로 쌓여 ESC가 맨 위부터 닫는다(`TryCloseTop`). 자리(`_windowSlot` 정보·작업)마다 하나만(2026-12-16) |
+| UIPanelBase | ✅ | CanvasGroup 기반 Show/Hide/Toggle. `_closesOnCancel` 창은 열린 순서로 쌓여 ESC가 맨 위부터 닫는다(`TryCloseTop`). 자리(`_windowSlot` 정보·작업)마다 하나만(2026-12-16). 종류(`_windowKind` 모달·옆·팝업, W-1) — 모달은 공용 dim(`UIBackdrop`)·입력 막기·한 번에 하나, 팝업은 밖 클릭 닫기 ([ui](arch/ui.md)) |
 | UI 틀 | 🟡 (2026-12-16) `UIWindowFrame`(머리·닫기 X) · `UIPaletteSO`(색 한 곳) · `UIButtonStyle`(주·보조·위험) · `UIListRow`. 주둔지 창 전부 적용, 정보 창 = 오른쪽 아래·작업 창 = 가운데. **인벤토리·HUD·결과 화면은 옛 모양, 꾸밈(그림·최종 색)은 마지막 단계** ([ui](arch/ui.md#ui-틀--창-틀자리팔레트-2026-12-16)) |
 | 일시정지 | 🟡 | ESC / 패드 Start(`PlayerInput.OnPauseEvent`, `Pause` 액션). 다른 창이 떠 있으면 그 창 먼저. `PanelGamePause` → `GameTime.RequestPause`, 게임플레이 입력 막음. 계속하기 / 게임 종료. **UI 임시** |
 | SectionInventoryGrid ↔ Inventory | ✅ | 슬롯 변경 이벤트 구독. 칸 묶음(Content)에 ContentSizeFitter — 없을 땐 높이 300 고정이라 창고(60칸)가 스크롤되지 않았다(2026-12-08 고침). 칸은 `CellInventorySlot` 프리팹으로 용량만큼 자동 생성. 배너에 사용 칸 "5 / 30"(남은 칸 3 이하 주황) |

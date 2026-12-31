@@ -138,6 +138,9 @@ UI 애니메이션은 **레거시 `Animation` 컴포넌트**로 튼다. UI마다
 |---|---|
 | 창 틀 `UIWindowFrame` | 창 루트에 붙는다. 머리 띠(`Header`, 높이 64) — 제목(`Title`) + 닫기 X(`ButtonClose` → `Hide`). 바탕·머리 색은 팔레트. 도구 막대(`PanelBuild`)는 X 없음 |
 | 자리 `UIPanelBase._windowSlot` | `Info` = 오른쪽 아래(pivot (1,0), (-40, 36)) — 건물·기체·센터타워 창. `Work` = 가운데 — 제작·조립. **같은 자리에는 하나만** — 열 때 같은 자리의 다른 창을 닫는다(`CloseSameSlot`). `None` = 규칙 없음 |
+| 종류 `UIPanelBase._windowKind` (W-1) | enum `UIWindowKind` None0·Modal1·Side2·Popup3(뒤에만). Modal = 공용 dim + 입력 막기 자동(`BlocksInput`) + 열면 다른 모달 닫음(`CloseOtherModals`, `_overModal`이면 안 닫음 — 도감) + `SetAsLastSibling`. Side = dim·막기 없음. Popup = 투명 `PopupCatcher`가 밖 클릭 받아 닫음. 목록 `s_modals`·`s_popups`(SetShown·OnDisable 유지, SubsystemRegistration 리셋), `TopOf(kind)`·`HasModal`. 코드 지정 `SetKind`(Awake 전, 프리팹 커밋 제외인 PanelPlanetMap·PopupItemCodex) |
+| `UIBackdrop` (W-1) | `UI/UIBackdrop.cs`. 정적 둘 `ModalDim`·`PopupCatcher`, 처음 `Ensure`때 생성(Canvas+GraphicRaycaster+CanvasGroup+Image). LateUpdate에서 `MarkDirty` 보고 대상(`TopOf`) 바로 앞 형제로 옮김·대상 부모로 재부모(WindowLayer/GameCanvas/Popups). 대상이 override 캔버스면 같은 sorting layer, order-1. 크기 = 루트 캔버스. 알파 0.15초(unscaled), 일시정지 열림이면 0(`PanelGamePause` 자기 dim). raycast 받음 → `IsPointerOverUI` 참 → BuildPlacementController 클릭·호버·휠 안 감. `Press(screen,left)` — 맨 위 히트가 자기(또는 팝업 루트 전체 이미지 — ItemContext·ItemSplit)면 닫기. 모달은 왼쪽만·`ClosesOnCancel`일 때. 보여진 프레임엔 안 받음(`ShownFrame`) |
+| 색 `UIPaletteSO.modalDim` | (0.02,0.03,0.05,0.6) |
 | 전체 화면 `UIWindowFrame._fullScreen` | 루트 stretch + 바탕 `UIPaletteSO.screenBackground`(불투명). 행성 지도(`Content` > `LeftPanel` 420 · `Center`(행성 1:1 맞춤·목적지 줄) · `RightPanel` 460 > `Tabs`·`Pages`·`Footer`)·필드 지도·기지 지도 |
 | 닫기 | X · ESC(`_closesOnCancel`, 틀을 단 창은 전부 켬) · 빈 땅 클릭(건설 컨트롤러가 고르기를 거둔다 → 정보 창이 닫힌다) |
 | 정보 창의 고르기 | 정보 창은 `OnHide`에서 **자기 것이 골라져 있을 때만** 고르기를 거둔다 — 같은 자리의 다른 창이 열려 닫힌 것이면 새 고르기를 건드리지 않는다 |
