@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | 끝난 조각 | W-0 정적 감사 · W-1 모달 기본기(+리뷰 수정 A·B) |
-| 다음 조각 | W-2 기지 창 |
+| 다음 조각 | W-2 기지 창 — 1/3 리셋 뒤 |
 | 답 대기 | 없음 |
 
 ## 기준 (레퍼런스 관례 — Mindustry·Arc Raiders·아머드 코어)
@@ -46,6 +46,7 @@
 | 2 | 정보 창 | CenterTower 1000×720 vs BuildingInfo 560×640·MechaInfo 560×520 — 같은 Info 자리 | 폭 통일 | W-3 |
 | 2 | PanelBuild | 왼쪽 아래 368×620, Hint 720×44가 폭 넘침 | | W-5 |
 | 3 | PartEquipmentStatus | 탄 글자 14·18px(기준 2304, 실제 ×0.83), TextLeftAmmo·TextAmmoType raycastTarget → HUD가 클릭 가로챔. HUD인데 UIPanelBase | | W-5 |
+| 1 | UIInputBlocker | 주둔지에서 창 없이 막기 카운트 1 — 창 시스템 밖 누군가가 잡고 있음 | 잡는 곳 찾기 | W-5 |
 | 2 | Fabricator·Workshop·Research·PlanetMap·BaseMap·Inventory | (실행) 루트가 화면 전체 1920×1080 — dim이 안 보이고 HUD 자원 줄·미니맵을 덮음. 바탕 클릭 닫기도 못 씀 | 가운데 프레임 크기로 | W-2·W-4 |
 | 2 | PopupBuildingInfo | (실행) Content·Footer가 둘 다 루트 전체(1453,0)-(1920,533) — 겹쳐 그려짐 | 세로 배치 | W-3 |
 | 3 | PopupCenterTower | (실행) 833×600 오른쪽 아래 — 아래 가운데 안내 줄(660~1260) 오른쪽을 덮음 | 정보 창 폭 통일 때 | W-3 |
