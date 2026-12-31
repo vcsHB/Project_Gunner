@@ -94,10 +94,10 @@ public class MechaRepair : MonoBehaviour, IAgentComponent
         if (current != null) current.OnRepairEvent += HandleRepairInput;
     }
 
-    // 게임플레이 입력이 막혀 있으면(창·건설 모드 — 건설 모드에서 R은 회전) 무시한다.
+    // 게임플레이 입력이 막혀 있으면(창·건설 모드 — 건설 모드에서 R은 회전) 무시한다. 팝업이 떠 있을 때도.
     private void HandleRepairInput()
     {
-        if (UIInputBlocker.IsBlocked) return;
+        if (UIInputBlocker.IsBlocked || UIBackdrop.IsCatching) return;
         TryStartRepair();
     }
 

@@ -72,6 +72,9 @@ public class PanelRunResult : UIPanelBase
     /// <summary>한 번 보고 마는 창 — 닫히면 없앤다.</summary>
     public override bool ReleaseWhenHidden => true;
 
+    /// <summary>주둔지에 들어오자마자 안내 등이 다른 모달을 열어도 결과가 먼저 — 닫히지 않고 위에 남는다.</summary>
+    protected override bool StaysOverModals => true;
+
     protected override void OnShow()
     {
         s_open = this;

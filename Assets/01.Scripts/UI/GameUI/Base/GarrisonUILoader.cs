@@ -238,7 +238,10 @@ public class GarrisonUILoader : MonoBehaviour
 
         // 결과 화면은 주둔지에 들어오자마자 뜨고, 건설 창 등은 그 뒤에 만들어진다 — 늦게 만든 창이 결과를 덮지 않게.
         if (_loaded.TryGetValue(typeof(PanelRunResult), out UIPanelBase result) && result != null && result != instance && result.IsShown)
+        {
             result.transform.SetAsLastSibling();
+            UIBackdrop.MarkDirty();
+        }
 
         return instance;
     }

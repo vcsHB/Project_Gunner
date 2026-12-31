@@ -111,6 +111,9 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
     /// </summary>
     public virtual bool ReleaseWhenHidden => false;
 
+    /// <summary>다른 모달이 열려도 닫히지 않고 그 위에 남는 모달(결과 화면 — 주둔지에 들어오자마자 다른 창이 떠도 먼저 보이게).</summary>
+    protected virtual bool StaysOverModals => false;
+
     // 두 번 밀거나 두 번 빼면 카운터가 어긋난다. 실제로 밀었는지 기억한다.
     private bool _pushedBlock;
 
@@ -181,6 +184,7 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
             transform.SetAsLastSibling();
 
         SetShown(true);
+        if (_windowKind == UIWindowKind.Modal) RaiseStayingModals();
         ShownFrame = Time.frameCount;
         PlayShowAnimation();
         OnShow();
@@ -291,7 +295,20 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
             if (i >= s_modals.Count) continue;
             UIPanelBase other = s_modals[i];
             if (other == null) { s_modals.RemoveAt(i); continue; }
-            if (other != this && other.IsShown) other.Hide();
+            if (other != this && other.IsShown && !other.StaysOverModals) other.Hide();
+        }
+    }
+
+    // 남는 모달을 다시 맨 위로 — 형제 순서·모달 목록(바탕 자리)·ESC 순서 모두.
+    private void RaiseStayingModals()
+    {
+        for (int i = s_modals.Count - 1; i >= 0; i--)
+        {
+            UIPanelBase other = s_modals[i];
+            if (other == null || other == this || !other.IsShown || !other.StaysOverModals) continue;
+            if (other.transform.parent == transform.parent) other.transform.SetAsLastSibling();
+            other.Register(true);
+            return; // 하나뿐(결과 화면)
         }
     }
 
@@ -304,6 +321,18 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
         for (int i = list.Count - 1; i >= 0; i--)
             if (list[i] != null && list[i].IsShown && list[i].isActiveAndEnabled) return list[i];
         return null;
+    }
+
+    /// <summary>떠 있는 팝업을 모두 닫는다(밖 클릭 한 번).</summary>
+    public static void HideAllPopups()
+    {
+        for (int i = s_popups.Count - 1; i >= 0; i--)
+        {
+            if (i >= s_popups.Count) continue; // 닫히며 다른 창을 닫았을 수 있다
+            UIPanelBase p = s_popups[i];
+            if (p == null) { s_popups.RemoveAt(i); continue; }
+            if (p.IsShown) p.Hide();
+        }
     }
 
     /// <summary>모달이 하나라도 떠 있다 — 월드 쪽 시점 이동 같은 것을 멈출 때.</summary>

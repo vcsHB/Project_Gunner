@@ -143,7 +143,8 @@ public class UIBackdrop : MonoBehaviour
         if (_target != null && (force || NeedsPlace())) Place();
 
         bool on = _target != null;
-        _group.blocksRaycasts = on;
+        // 일시정지 메뉴가 떠 있으면 판은 클릭을 받지 않는다 — 메뉴가 판 밑 층에 있어도 눌리게.
+        _group.blocksRaycasts = on && !PanelGamePause.IsOpen;
 
         // 일시정지 메뉴는 자기 바탕(거의 불투명)이 있다 — 겹쳐 두 겹이 되지 않게 이쪽은 걷는다.
         float goal = on && _kind == UIWindowKind.Modal && !PanelGamePause.IsOpen ? 1f : 0f;
@@ -254,9 +255,15 @@ public class UIBackdrop : MonoBehaviour
         if (!outside) return false;
         if (_kind == UIWindowKind.Modal && !_target.ClosesOnCancel) return false;
 
-        _target.Hide();
+        // 팝업 위 팝업이면 한 번에 다 닫는다 — 받이는 맨 위 밑에만 깔려 밑의 팝업도 이미 "밖"이다.
+        if (_kind == UIWindowKind.Popup) UIPanelBase.HideAllPopups();
+        else _target.Hide();
         return true;
     }
+
+    /// <summary>팝업이 떠 있다 — 이번 누름은 받이가 먹는다(닫기). 월드 쪽 누름 입력(발사·수리)이 같은 누름에 반응하지 않게 본다.
+    /// 팝업은 입력 막기(<see cref="UIInputBlocker"/>)를 밀지 않는다 — 떠 있는 동안 조준·이동은 그대로.</summary>
+    public static bool IsCatching => UIPanelBase.TopOf(UIWindowKind.Popup) != null;
 
     /// <summary>확인용 — 팝업 받이.</summary>
     public static UIBackdrop Catcher => s_catcher;

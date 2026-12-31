@@ -81,9 +81,9 @@ public class PlayerHandController : HandController
 
     private void Route(EquipSlotType slot, bool pressed)
     {
-        // 인벤토리를 열어둔 채로 누른 것은 무시한다.
+        // 인벤토리를 열어둔 채로 누른 것은 무시한다. 팝업이 떠 있으면 그 누름은 팝업을 닫는 데 쓰인다(UIBackdrop).
         // 떼는 것은 막지 않는다 — 막힌 동안 뗀 것을 무시하면 계속 눌린 상태로 남는다.
-        if (pressed && UIInputBlocker.IsBlocked) return;
+        if (pressed && (UIInputBlocker.IsBlocked || UIBackdrop.IsCatching)) return;
 
         int i = SlotIndex(slot);
         if (i < 0) return;
