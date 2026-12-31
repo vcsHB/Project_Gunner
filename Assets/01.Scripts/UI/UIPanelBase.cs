@@ -136,8 +136,13 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
     {
         Localization.OnChangedEvent += RefreshLocalization;
 
-        // 떠 있는 채로 껐다 켜면 OnDisable에서 뺐던 것을 다시 밀어야 한다.
+        // 떠 있는 채로 껐다 켜면 OnDisable에서 뺐던 것(입력 막기·목록)을 다시 넣어야 한다.
         ApplyBlock(IsShown);
+        if (IsShown)
+        {
+            Register(true);
+            UIBackdrop.MarkDirty();
+        }
     }
 
     protected virtual void OnDisable()
@@ -171,14 +176,16 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
             if (!_overModal) CloseOtherModals();
             transform.SetAsLastSibling(); // 같은 층의 옆 창보다 앞 — 바탕 밑으로 깔리게
         }
+        // 팝업은 늘, 옆 창은 모달이 떠 있을 때 — 먼저 만든 창은 형제 순서가 앞이라 바탕 밑에 숨는다.
+        else if (_windowKind == UIWindowKind.Popup || (_windowKind == UIWindowKind.Side && HasModal))
+            transform.SetAsLastSibling();
 
         SetShown(true);
         ShownFrame = Time.frameCount;
         PlayShowAnimation();
         OnShow();
 
-        if (_windowKind == UIWindowKind.Modal || _windowKind == UIWindowKind.Popup) UIBackdrop.Ensure(_windowKind, transform.parent);
-        UIBackdrop.MarkDirty();
+        UIBackdrop.MarkDirty(); // 판이 없으면 프레임 끝에 만든다
     }
 
     public void Hide()
@@ -239,7 +246,19 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
     {
         IsShown = value;
         ApplyBlock(value);
+        Register(value);
+        if (value) UIBackdrop.MarkDirty(); // 처음부터 뜬 창(_shownOnStart)도 판을 받게
 
+        if (canvasGroup == null) return;
+
+        if (applyAlpha) canvasGroup.alpha = value ? 1f : 0f;
+        canvasGroup.interactable = value;
+        canvasGroup.blocksRaycasts = value;
+    }
+
+    // ESC 쌓임·자리·모달/팝업 목록. 여러 번 불러도 한 번만 들어간다(빼고 넣는다 — 맨 뒤로).
+    private void Register(bool value)
+    {
         s_cancelStack.Remove(this);
         if (value && _closesOnCancel) s_cancelStack.Add(this);
 
@@ -250,12 +269,6 @@ public class UIPanelBase : MonoBehaviour, IWindowPanel
         s_popups.Remove(this);
         if (value && _windowKind == UIWindowKind.Modal) s_modals.Add(this);
         if (value && _windowKind == UIWindowKind.Popup) s_popups.Add(this);
-
-        if (canvasGroup == null) return;
-
-        if (applyAlpha) canvasGroup.alpha = value ? 1f : 0f;
-        canvasGroup.interactable = value;
-        canvasGroup.blocksRaycasts = value;
     }
 
     private void CloseSameSlot()

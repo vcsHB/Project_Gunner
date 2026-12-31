@@ -31,30 +31,64 @@ public class UIBackdrop : MonoBehaviour
     private bool _dirty = true;
     private PointerEventData _pointer;
 
+    // 지난 자리 — 바뀐 게 없으면 Place를 건너뛴다(매 프레임 쓰면 캔버스가 매번 다시 그린다).
+    private UIPanelBase _placedFor;
+    private Canvas _targetCanvas;
+    private RectTransform _rootRect;
+    private Vector2 _rootSize;
+    private Vector3 _rootScale;
+
+    // 판이 죽었나(부모째 파괴·꺼짐) 보는 숨은 하나. 판은 창 부모 밑에 살아서 같이 사라질 수 있다.
+    private static UIBackdrop s_host;
+    private static bool s_check;
+    private bool _isHost;
+
     /// <summary>확인용 — 지금 깔려 있는 창.</summary>
     public static UIPanelBase DimTarget => s_dim != null ? s_dim._target : null;
+
+    /// <summary>확인용 — Place가 실제로 돈 횟수.</summary>
+    public static int PlaceCount { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetOnPlay()
     {
         s_dim = null;
         s_catcher = null;
+        s_host = null;
+        s_check = false;
+        PlaceCount = 0;
         s_hits.Clear();
     }
 
-    /// <summary>그 종류의 판이 없으면 만든다(처음 뜬 창의 부모 밑에). 자리는 다음 LateUpdate에서 맞춘다.</summary>
-    public static void Ensure(UIWindowKind kind, Transform parent)
-    {
-        if (parent == null) return;
-        if (kind == UIWindowKind.Modal && s_dim == null) s_dim = Create(kind, parent);
-        else if (kind == UIWindowKind.Popup && s_catcher == null) s_catcher = Create(kind, parent);
-    }
-
-    /// <summary>창이 열리거나 닫혔다 — 판의 자리를 다시 본다.</summary>
+    /// <summary>창이 열리거나 닫혔다(꺼지고 켜짐 포함) — 판의 자리를 다시 보고, 판이 없거나 죽었으면 프레임 끝에 다시 만든다.
+    /// 여기서 바로 만들지 않는다 — 부모가 켜지고 꺼지는 중엔 계층을 못 바꾼다.</summary>
     public static void MarkDirty()
     {
         if (s_dim != null) s_dim._dirty = true;
         if (s_catcher != null) s_catcher._dirty = true;
+
+        if (!Application.isPlaying) return;
+        s_check = true;
+        if (s_host == null)
+        {
+            GameObject go = new("UIBackdropHost");
+            go.hideFlags = HideFlags.HideInHierarchy;
+            DontDestroyOnLoad(go);
+            s_host = go.AddComponent<UIBackdrop>();
+            s_host._isHost = true;
+        }
+    }
+
+    // 맨 위 창이 있는데 판이 없거나 꺼진 부모 밑에 있으면 그 창 부모 밑에 새로.
+    private static void Revive(UIWindowKind kind, ref UIBackdrop field)
+    {
+        UIPanelBase top = UIPanelBase.TopOf(kind);
+        if (top == null || top.transform.parent == null) return;
+        if (field != null && field.isActiveAndEnabled) return;
+
+        if (field != null) Destroy(field.gameObject);
+        field = Create(kind, top.transform.parent);
+        field.Tick(); // 만든 프레임엔 자기 LateUpdate가 안 돈다
     }
 
     private static UIBackdrop Create(UIWindowKind kind, Transform parent)
@@ -83,6 +117,21 @@ public class UIBackdrop : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (_isHost)
+        {
+            if (!s_check) return;
+            s_check = false;
+            Revive(UIWindowKind.Modal, ref s_dim);
+            Revive(UIWindowKind.Popup, ref s_catcher);
+            return;
+        }
+
+        Tick();
+    }
+
+    private void Tick()
+    {
+        bool force = _dirty;
         if (_dirty)
         {
             _dirty = false;
@@ -91,23 +140,42 @@ public class UIBackdrop : MonoBehaviour
         else if (_target != null && (!_target.IsShown || !_target.isActiveAndEnabled))
             _target = UIPanelBase.TopOf(_kind);
 
-        if (_target != null) Place();
+        if (_target != null && (force || NeedsPlace())) Place();
 
         bool on = _target != null;
         _group.blocksRaycasts = on;
 
         // 일시정지 메뉴는 자기 바탕(거의 불투명)이 있다 — 겹쳐 두 겹이 되지 않게 이쪽은 걷는다.
         float goal = on && _kind == UIWindowKind.Modal && !PanelGamePause.IsOpen ? 1f : 0f;
-        _group.alpha = Mathf.MoveTowards(_group.alpha, goal, Time.unscaledDeltaTime / FadeSeconds);
+        if (_group.alpha != goal) _group.alpha = Mathf.MoveTowards(_group.alpha, goal, Time.unscaledDeltaTime / FadeSeconds);
+    }
+
+    // 대상·부모·형제 순서·뿌리 캔버스 크기·정렬 순서 중 하나라도 바뀌었나. 다 할당 없는 읽기.
+    private bool NeedsPlace()
+    {
+        Transform t = _target.transform;
+        if (_target != _placedFor || _rect.parent != t.parent) return true;
+        if (_rect.GetSiblingIndex() != t.GetSiblingIndex() - 1) return true;
+        if (_rootRect == null || _rootRect.rect.size != _rootSize || _rootRect.lossyScale != _rootScale) return true;
+        if (_targetCanvas != null && _targetCanvas.overrideSorting && _canvas.sortingOrder != _targetCanvas.sortingOrder - 1) return true;
+        return false;
     }
 
     private void Place()
     {
+        PlaceCount++;
         Transform t = _target.transform;
+        if (_target != _placedFor)
+        {
+            _placedFor = _target;
+            _targetCanvas = t.GetComponent<Canvas>();
+        }
+
         if (_rect.parent != t.parent)
         {
             _rect.SetParent(t.parent, false);
             gameObject.layer = t.gameObject.layer;
+            _rootRect = null;
         }
 
         int index = t.GetSiblingIndex();
@@ -117,13 +185,12 @@ public class UIBackdrop : MonoBehaviour
             _rect.SetSiblingIndex(t.GetSiblingIndex());
         }
 
-        Canvas own = t.GetComponent<Canvas>();
-        bool sort = own != null && own.overrideSorting;
+        bool sort = _targetCanvas != null && _targetCanvas.overrideSorting;
         if (_canvas.overrideSorting != sort) _canvas.overrideSorting = sort;
         if (sort)
         {
-            _canvas.sortingLayerID = own.sortingLayerID;
-            _canvas.sortingOrder = own.sortingOrder - 1;
+            _canvas.sortingLayerID = _targetCanvas.sortingLayerID;
+            _canvas.sortingOrder = _targetCanvas.sortingOrder - 1;
         }
 
         FitRoot();
@@ -132,12 +199,18 @@ public class UIBackdrop : MonoBehaviour
     // 부모가 창 안 작은 칸(인벤토리 Box/Popups)이어도 화면 전체를 덮는다.
     private void FitRoot()
     {
-        Canvas parentCanvas = _rect.parent != null ? _rect.parent.GetComponentInParent<Canvas>() : null;
-        if (parentCanvas == null) return;
+        if (_rootRect == null)
+        {
+            Canvas parentCanvas = _rect.parent != null ? _rect.parent.GetComponentInParent<Canvas>() : null;
+            if (parentCanvas == null) return;
+            _rootRect = (RectTransform)parentCanvas.rootCanvas.transform;
+        }
 
-        RectTransform root = (RectTransform)parentCanvas.rootCanvas.transform;
+        RectTransform root = _rootRect;
         Vector3 own = ((RectTransform)_rect.parent).lossyScale;
         Vector3 rs = root.lossyScale;
+        _rootSize = root.rect.size;
+        _rootScale = rs;
         if (Mathf.Approximately(own.x, 0f) || Mathf.Approximately(own.y, 0f)) return;
 
         _rect.position = root.TransformPoint(root.rect.center);
@@ -147,6 +220,7 @@ public class UIBackdrop : MonoBehaviour
     // 판(또는 화면 전체 팝업 루트)을 눌렀나. 클릭 이벤트가 아니라 누름으로 본다 — 루트가 판인 팝업은 자기 클릭 처리가 따로 없다.
     private void Update()
     {
+        if (_isHost) return;
         if (_target == null || !_target.IsShown || !_group.blocksRaycasts) return;
         if (Time.frameCount == _target.ShownFrame) return; // 연 그 누름
 
